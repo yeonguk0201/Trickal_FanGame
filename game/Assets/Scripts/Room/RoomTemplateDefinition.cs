@@ -145,6 +145,10 @@ namespace TrickalFanGame.Room
         [SerializeField, Min(1)] private int selectionWeight = DefaultSelectionWeight;
         [SerializeField] private RoomTemplateChest[] authoredChests = Array.Empty<RoomTemplateChest>();
         [SerializeField] private RoomLayoutWave[] layoutWaves = Array.Empty<RoomLayoutWave>();
+        // Layout-Roles (2026-11-26): a room Layout may set its SpawnPoints' roles freely and keep enemies out of its
+        // Encounter waves. Such a room fights only the Encounters that still fit; the importer requires at least one.
+        [SerializeField] private bool customSpawnPointRoles;
+        [SerializeField] private EncounterEnemyRole[] excludedEnemies = Array.Empty<EncounterEnemyRole>();
 
         public const int DefaultSelectionWeight = 100;
         public const int MaximumLayoutWaves = 6;
@@ -163,6 +167,11 @@ namespace TrickalFanGame.Room
         public IReadOnlyList<RoomTemplateChest> AuthoredChests => authoredChests ?? Array.Empty<RoomTemplateChest>();
         public IReadOnlyList<RoomLayoutWave> LayoutWaves => layoutWaves ?? Array.Empty<RoomLayoutWave>();
         public bool HasLayoutWaves => LayoutWaves.Count > 0;
+        public bool HasCustomSpawnPointRoles => customSpawnPointRoles;
+        public IReadOnlyList<EncounterEnemyRole> ExcludedEnemies => excludedEnemies ?? Array.Empty<EncounterEnemyRole>();
+        // Rooms that narrow their Encounters skip the ones that cannot be placed instead of failing generation.
+        public bool RestrictsEncounters => customSpawnPointRoles || ExcludedEnemies.Count > 0;
+        public bool ExcludesEnemy(EncounterEnemyRole role) => excludedEnemies != null && Array.IndexOf(excludedEnemies, role) >= 0;
 
         public void ConfigureLayoutDifficultyModifier(int modifier)
         {
@@ -177,6 +186,14 @@ namespace TrickalFanGame.Room
         public void ConfigureAuthoredChests(RoomTemplateChest[] chests)
         {
             authoredChests = chests != null ? (RoomTemplateChest[])chests.Clone() : Array.Empty<RoomTemplateChest>();
+        }
+
+        // Layout-Roles: roles replace the SpawnPoint roles when given (one per SpawnPoint).
+        public void ConfigureEncounterRestrictions(SpawnPointPlacementRole[] roles, EncounterEnemyRole[] excluded)
+        {
+            customSpawnPointRoles = roles != null;
+            if (roles != null) spawnPointRoles = (SpawnPointPlacementRole[])roles.Clone();
+            excludedEnemies = excluded != null ? excluded.Distinct().ToArray() : Array.Empty<EncounterEnemyRole>();
         }
 
         public void ConfigureLayoutWaves(RoomLayoutWave[] waves)
@@ -255,7 +272,7 @@ namespace TrickalFanGame.Room
             if (!EncounterDefinition.TryResolveRules($"layout {templateId}", waveIndex + 1,
                     ordered.Select(entry => entry.Rule).ToArray(), this, floorNumber, connections, waveIndex,
                     selectionSeed, minimumPlayerDistance, minimumDoorDistance,
-                    ordered.Select(entry => entry.SpawnPoints).ToArray(), out spawns, out error))
+                    ordered.Select(entry => entry.SpawnPoints).ToArray(), false, out spawns, out error))
                 return false;
             variants = ordered.SelectMany(entry => Enumerable.Repeat(entry.Variant, entry.Rule.Count)).ToArray();
             return true;
@@ -280,6 +297,13 @@ namespace TrickalFanGame.Room
             if (LayoutWaves.Count > MaximumLayoutWaves)
             {
                 error = $"Room template '{templateId}' has {LayoutWaves.Count} layout waves; at most {MaximumLayoutWaves}.";
+                return false;
+            }
+
+            if (ExcludedEnemies.Any(role => role == EncounterEnemyRole.Boss ||
+                                            !Enum.IsDefined(typeof(EncounterEnemyRole), role)))
+            {
+                error = $"Room template '{templateId}' excludes an invalid enemy.";
                 return false;
             }
 
@@ -635,7 +659,8 @@ namespace TrickalFanGame.Room
                 }
             }
 
-            if (SupportsRoomType(RoomType.Normal) &&
+            // Layout-Roles: a room with its own roles may leave a role out; its Encounters are narrowed instead.
+            if (SupportsRoomType(RoomType.Normal) && !customSpawnPointRoles &&
                 (declaredRoles & SpawnPointPlacementRole.AllCombat) != SpawnPointPlacementRole.AllCombat)
             {
                 error = $"Room template '{templateId}' needs melee-pressure, rear-firing, and charge-lane SpawnPoints.";

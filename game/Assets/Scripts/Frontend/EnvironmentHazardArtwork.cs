@@ -17,6 +17,8 @@ namespace TrickalFanGame.Frontend
         public const float ExtinguishSeconds = 0.8f;
         public const string Gas = "poison-gas-sheet";
         public const string Spikes = "spikes-retracted";
+        // Spike-Timing: the 주기 가시 warning drawing (one frame), optional until the artwork is added.
+        public const string SpikesWarning = "spikes-warning";
         public const string Mushroom = "mushroom-hit-preburst";
         // Trap-2 진흙케이크: four burst frames in equal cells grounded on the cake's drawn bottom. The last frame is
         // the puddle and holds until the trap fades it.
@@ -33,9 +35,11 @@ namespace TrickalFanGame.Frontend
         }
         private static readonly Dictionary<string, Sheet> Sheets = new();
         private static readonly Dictionary<string, Sprite> Sprites = new();
+        // Optional sheets (the spike warning) that are not in Resources, so they are not loaded every frame.
+        private static readonly HashSet<string> Missing = new();
 
         public static int FrameAt(string id, float elapsed) =>
-            id == Spikes || id == Mushroom ? 0 :
+            id == Spikes || id == SpikesWarning || id == Mushroom ? 0 :
             id == MudCakeBurst ? Mathf.Clamp(Mathf.FloorToInt(Mathf.Max(0f, elapsed) / MudCakeBurstFrameSeconds), 0,
                 MudCakeBurstFrames - 1) :
             id == FireExtinguish ? Mathf.Clamp(Mathf.FloorToInt(Mathf.Max(0f, elapsed) * 10f), 0, 7) :
@@ -45,13 +49,18 @@ namespace TrickalFanGame.Frontend
 
         public static Sprite Fit(string id, float elapsed, float width)
         {
+            if (Missing.Contains(id)) return null;
             if (!Sheets.TryGetValue(id, out Sheet sheet))
             {
                 TextAsset manifest = Resources.Load<TextAsset>(ResourceRoot + id);
                 Texture2D texture = Resources.Load<Texture2D>(ResourceRoot + id);
-                if (manifest == null || texture == null) return null;
+                if (manifest == null || texture == null)
+                {
+                    Missing.Add(id);
+                    return null;
+                }
                 sheet = JsonUtility.FromJson<Sheet>(manifest.text);
-                int count = id == Spikes || id == Mushroom ? 1 : id == MudCakeBurst ? MudCakeBurstFrames : 8;
+                int count = id == Spikes || id == SpikesWarning || id == Mushroom ? 1 : id == MudCakeBurst ? MudCakeBurstFrames : 8;
                 if (sheet == null || sheet.frames?.Length != count || sheet.frameWidth <= 0 ||
                     sheet.width != texture.width || sheet.height != texture.height)
                     throw new InvalidOperationException("Invalid environment hazard sheet: " + id);
@@ -71,7 +80,7 @@ namespace TrickalFanGame.Frontend
             string reference = id switch
             {
                 Tree => "obstacle-tree", Fire or FireMedium or FireLow or FireExtinguish => "trap-fire",
-                Spikes => "trap-periodic-spikes",
+                Spikes or SpikesWarning => "trap-periodic-spikes",
                 Mushroom => "trap-poison-mushroom", MudCakeBurst => "trap-mud-cake", _ => null,
             };
             Sprite intact = reference != null ? FairyKingdomArtwork.Fit(reference, width) : null;
@@ -87,6 +96,7 @@ namespace TrickalFanGame.Frontend
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ClearCache()
         {
+            Missing.Clear();
             foreach (Sprite sprite in Sprites.Values)
                 if (sprite != null)
                 {

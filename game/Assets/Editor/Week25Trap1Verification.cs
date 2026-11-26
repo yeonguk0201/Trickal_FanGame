@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 namespace TrickalFanGame.Editor
 {
     // Trap-1: the three trap Layouts (room text files with trap symbols) and the placement rules of a floor trap.
-    // A floor trap never stands within 1.5 of a door's safe entry, on a SpawnPoint, an obstacle, a pit or a chest,
+    // A floor trap never stands in a door passage (Entry-Hold, 2026-11-26; was 1.5 from the safe entry), on a SpawnPoint, an obstacle, a pit or a chest,
     // after destruction every pair of doors keeps a path avoiding permanent floor spikes; chests avoid all traps.
     public static class Week25Trap1Verification
     {
@@ -101,7 +101,7 @@ namespace TrickalFanGame.Editor
 
             ValidateGeneration(generator);
             Debug.Log("Trap-1 verification passed: floor traps are rejected off the grid, on an obstacle, a pit, a " +
-                      "chest or a SpawnPoint, within 1.5 of a door's safe entry and when they cut the trap-free path " +
+                      "chest or a SpawnPoint, in a door passage and when they cut the trap-free path " +
                       $"between the doors; {SpikeFieldId} (floor and periodic spikes in both phases), {FireLaneId} " +
                       $"(fire and spiked rocks) and {WebGardenId} (webs, poison mushrooms and puddles) match their " +
                       "files with position-based trap IDs and Layout difficulty +1, pass the obstacle and trap " +
@@ -137,8 +137,7 @@ namespace TrickalFanGame.Editor
                 RoomObstacleLayout.TryValidateFloorTraps("trap-rules", profile.Floor, doors, spawnPoints, solid, traps,
                     out error);
 
-            Assert(RoomObstacleLayout.FloorTrapDoorClearance == 1.5f && PlayerFeet.Radius == 0.3f,
-                "Floor traps keep 1.5 from a safe entry and the trap-free path is judged by the 0.3 feet circle.");
+            Assert(PlayerFeet.Radius == 0.3f, "The trap-free path is judged by the 0.3 feet circle.");
             Assert(Validate(out string reason) && Validate(out reason, Trap("trap-a", 3, 3), Trap("trap-b", 4, 4)),
                 $"Floor traps on free cells must be accepted. {reason}");
             (string label, RoomObstacleFootprint[] traps, string expected)[] rejected =
@@ -160,8 +159,9 @@ namespace TrickalFanGame.Editor
                 {
                     new RoomObstacleFootprint("trap-a", profile.CellRect(-1, 5), false),
                 }, "movement bounds"),
-                ("a trap beside the Left safe entry", new[] { Trap("trap-a", 2, 2) }, "Left safe entry"),
-                ("a trap beside the Up safe entry", new[] { Trap("trap-a", 7, 2) }, "Up safe entry"),
+                // Entry-Hold (2026-11-26): only the door passage (2 deep x 3 wide) is closed to floor traps.
+                ("a trap in the Left door passage", new[] { Trap("trap-a", 1, 3) }, "Left required door passage"),
+                ("a trap in the Up door passage", new[] { Trap("trap-a", 6, 1) }, "Up required door passage"),
                 ("a trap wall between the doors",
                     Enumerable.Range(0, 7).Select(row => Trap($"trap-{row}", 4, row)).ToArray(),
                     "avoids permanent floor spikes"),
@@ -172,12 +172,10 @@ namespace TrickalFanGame.Editor
                     $"Floor trap placement must reject {label} with its reason. Got: {reason}");
             }
 
-            // The cells just outside the 1.5 safe entry radius are free.
-            Assert(Validate(out reason, Trap("trap-a", 3, 3), Trap("trap-b", 0, 1), Trap("trap-c", 4, 0),
-                    Trap("trap-d", 6, 4)) == false && reason.Contains("Down safe entry", StringComparison.Ordinal),
-                $"A trap under the room center is inside the Down safe entry radius. Got: {reason}");
-            Assert(Validate(out reason, Trap("trap-a", 3, 3), Trap("trap-b", 0, 1), Trap("trap-c", 4, 0)),
-                $"Traps just outside every safe entry radius must be accepted. {reason}");
+            // The cells right after each passage (the old 1.5 safe entry ring) are free now.
+            Assert(Validate(out reason, Trap("trap-a", 2, 2), Trap("trap-b", 7, 2), Trap("trap-c", 6, 4),
+                    Trap("trap-d", 0, 1)),
+                $"Traps just past the door passages must be accepted. {reason}");
         }
 
         private static void ValidateLayout(RoomLayoutDocument document, RoomTemplateDefinition template,
@@ -237,11 +235,8 @@ namespace TrickalFanGame.Editor
             {
                 foreach (RoomTemplateDoor door in template.DoorSlots)
                 {
-                    Vector2 nearest = new(Mathf.Clamp(door.SafeEntryPosition.x, trap.Bounds.xMin, trap.Bounds.xMax),
-                        Mathf.Clamp(door.SafeEntryPosition.y, trap.Bounds.yMin, trap.Bounds.yMax));
-                    Assert(Vector2.Distance(nearest, door.SafeEntryPosition) >=
-                           RoomObstacleLayout.FloorTrapDoorClearance - 0.001f,
-                        $"{label} floor trap {trap.ObstacleId} is within 1.5 of the {door.Direction} safe entry.");
+                    Assert(!RoomTemplateGeometry.IsInsideRequiredDoorPassage(door, trap.Bounds.center),
+                        $"{label} floor trap {trap.ObstacleId} sits in the {door.Direction} door passage.");
                 }
 
                 Assert(template.SpawnPoints.All(point => !trap.Bounds.Contains(point)) &&

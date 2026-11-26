@@ -137,6 +137,21 @@ namespace TrickalFanGame.Editor
         public string Note { get; internal set; } = string.Empty;
         // Layout-Wave: wave1..wave6 in order. Empty keeps the old rule (the rolled Encounter's waves).
         public RoomLayoutWave[] Waves { get; internal set; } = Array.Empty<RoomLayoutWave>();
+        // Layout-Roles: roles a SpawnPoint (0-based) takes instead of its default; absent points keep the default.
+        public IReadOnlyDictionary<int, SpawnPointPlacementRole> SpawnRoles { get; internal set; } =
+            new Dictionary<int, SpawnPointPlacementRole>();
+        // Layout-Roles: enemies kept out of the room's Encounter waves.
+        public EncounterEnemyRole[] ExcludedEnemies { get; internal set; } = Array.Empty<EncounterEnemyRole>();
+        public bool RestrictsEncounters => SpawnRoles.Count > 0 || ExcludedEnemies.Length > 0;
+        // Spike-Timing: the spikes block rows, or empty when the file has none.
+        public string[] SpikeRows { get; internal set; } = Array.Empty<string>();
+
+        public int SpikeStep(int column, int row)
+        {
+            if (row >= SpikeRows.Length || column >= SpikeRows[row].Length) return 0;
+            int step = RoomLayoutFormat.SpikeStepDigits.IndexOf(SpikeRows[row][column]);
+            return step < 0 ? 0 : step;
+        }
         // Rows top to bottom, each exactly Profile.Columns symbols.
         public string[] Rows { get; internal set; } = Array.Empty<string>();
         // Header and grid with line endings normalized; the importer hashes it to skip unchanged rooms.
@@ -196,6 +211,10 @@ namespace TrickalFanGame.Editor
     {
         public const string FileSuffix = ".room.txt";
         public const string GridMarker = "grid:";
+        // Spike-Timing (2026-11-26): an optional block after the grid, the same size, giving each 주기 가시 cell its
+        // delay in 0.25 second steps: '0'~'9', 'a' (10), 'b' (11); '.' or '0' for no delay. Other cells use '.'.
+        public const string SpikesMarker = "spikes:";
+        public const string SpikeStepDigits = "0123456789ab";
         public const string CommentPrefix = "//";
         public const int MaximumWeight = 1000;
         public const int MaximumDifficulty = 5;
@@ -373,6 +392,79 @@ namespace TrickalFanGame.Editor
                 (entry.Variant != RoomLayoutVariant.Random ? $"!{VariantId(entry.Variant)}" : string.Empty) +
                 (entry.IsPinned ? "@" + string.Join("/", entry.SpawnPoints.Select(point => point + 1)) : string.Empty)));
 
+        // Layout-Roles: SpawnPoint role names (stable; append only).
+        public static readonly IReadOnlyDictionary<string, SpawnPointPlacementRole> SpawnRoleIds =
+            new Dictionary<string, SpawnPointPlacementRole>(StringComparer.Ordinal)
+            {
+                ["melee"] = SpawnPointPlacementRole.MeleePressure,
+                ["rear"] = SpawnPointPlacementRole.RearFiring,
+                ["lane"] = SpawnPointPlacementRole.ChargeLane,
+            };
+
+        public static bool TryParseSpawnRoles(string value, int spawnPointCount,
+            out Dictionary<int, SpawnPointPlacementRole> roles, out string error)
+        {
+            roles = new Dictionary<int, SpawnPointPlacementRole>();
+            foreach (string rawEntry in (value ?? string.Empty).Split(','))
+            {
+                string entry = rawEntry.Trim();
+                string[] parts = entry.Split('=');
+                if (parts.Length != 2 || !int.TryParse(parts[0].Trim(), out int number) || number < 1 ||
+                    number > spawnPointCount)
+                {
+                    error = $"'{entry}' needs a SpawnPoint 1~{spawnPointCount} and roles, like '3=lane+rear'.";
+                    return false;
+                }
+
+                SpawnPointPlacementRole role = SpawnPointPlacementRole.None;
+                foreach (string rawRole in parts[1].Split('+'))
+                {
+                    if (!SpawnRoleIds.TryGetValue(rawRole.Trim(), out SpawnPointPlacementRole added) ||
+                        (role & added) != 0)
+                    {
+                        error = $"'{entry}' uses an unknown or repeated role. Use melee, rear or lane.";
+                        return false;
+                    }
+
+                    role |= added;
+                }
+
+                if (!roles.TryAdd(number - 1, role))
+                {
+                    error = $"SpawnPoint {number} is listed twice.";
+                    return false;
+                }
+            }
+
+            error = null;
+            return true;
+        }
+
+        public static bool TryParseExcluded(string value, out EncounterEnemyRole[] excluded, out string error)
+        {
+            List<EncounterEnemyRole> list = new();
+            foreach (string rawId in (value ?? string.Empty).Split(','))
+            {
+                string id = rawId.Trim();
+                if (!EnemyIds.TryGetValue(id, out EncounterEnemyRole role) || list.Contains(role))
+                {
+                    excluded = Array.Empty<EncounterEnemyRole>();
+                    error = $"'{id}' is unknown or repeated. Use one of: {string.Join(", ", EnemyIds.Keys)}.";
+                    return false;
+                }
+
+                list.Add(role);
+            }
+
+            excluded = list.ToArray();
+            error = null;
+            return true;
+        }
+
+        public static string FormatSpawnRoles(IReadOnlyDictionary<int, SpawnPointPlacementRole> roles) =>
+            string.Join(", ", roles.OrderBy(entry => entry.Key).Select(entry => $"{entry.Key + 1}=" +
+                string.Join("+", SpawnRoleIds.Where(id => (entry.Value & id.Value) != 0).Select(id => id.Key))));
+
         public static RoomLayoutProfile FindProfile(string profileId) =>
             Profiles.FirstOrDefault(profile => string.Equals(profile.ProfileId, profileId, StringComparison.Ordinal));
 
@@ -424,9 +516,27 @@ namespace TrickalFanGame.Editor
             if (!TryReadHeader(header, fileName, parsed, out error)) return false;
 
             List<string> rows = new();
-            for (int index = gridStart; index < lines.Length; index++) rows.Add(lines[index].TrimEnd());
+            List<string> spikeRows = null;
+            int spikesStart = -1;
+            for (int index = gridStart; index < lines.Length; index++)
+            {
+                if (lines[index].Trim() == SpikesMarker)
+                {
+                    spikeRows = new List<string>();
+                    spikesStart = index + 1;
+                    continue;
+                }
+
+                (spikeRows ?? rows).Add(lines[index].TrimEnd());
+            }
+
             while (rows.Count > 0 && rows[^1].Length == 0) rows.RemoveAt(rows.Count - 1);
             if (!TryReadGrid(rows, gridStart, parsed, out error)) return false;
+            if (spikeRows != null)
+            {
+                while (spikeRows.Count > 0 && spikeRows[^1].Length == 0) spikeRows.RemoveAt(spikeRows.Count - 1);
+                if (!TryReadSpikes(spikeRows, spikesStart, parsed, out error)) return false;
+            }
 
             if (!header.ContainsKey("difficulty"))
             {
@@ -436,7 +546,8 @@ namespace TrickalFanGame.Editor
             }
 
             parsed.NormalizedText = string.Join("\n", header.OrderBy(entry => entry.Key, StringComparer.Ordinal)
-                .Select(entry => $"{entry.Key}: {entry.Value}").Append(GridMarker).Concat(parsed.Rows));
+                .Select(entry => $"{entry.Key}: {entry.Value}").Append(GridMarker).Concat(parsed.Rows)
+                .Concat(parsed.SpikeRows.Length > 0 ? parsed.SpikeRows.Prepend(SpikesMarker) : Array.Empty<string>()));
             document = parsed;
             error = null;
             return true;
@@ -460,10 +571,12 @@ namespace TrickalFanGame.Editor
         {
             foreach (string key in header.Keys)
             {
-                if (key is "id" or "profile" or "weight" or "difficulty" or "floors" or "note") continue;
+                if (key is "id" or "profile" or "weight" or "difficulty" or "floors" or "note" or "roles" or
+                    "exclude") continue;
                 if (Enumerable.Range(1, RoomTemplateDefinition.MaximumLayoutWaves).Any(number => key == WaveKey(number)))
                     continue;
-                error = $"Unknown header key '{key}'. Use id, profile, weight, difficulty, floors, note or " +
+                error = $"Unknown header key '{key}'. Use id, profile, weight, difficulty, floors, note, roles, " +
+                        "exclude or " +
                         $"wave1~wave{RoomTemplateDefinition.MaximumLayoutWaves}.";
                 return false;
             }
@@ -538,6 +651,30 @@ namespace TrickalFanGame.Editor
 
             if (header.TryGetValue("note", out string note)) document.Note = note;
 
+            // Layout-Roles: "roles: 1=melee, 3=lane+rear, 5=rear" and "exclude: leaper, charging".
+            if (header.TryGetValue("roles", out string rolesText))
+            {
+                if (!TryParseSpawnRoles(rolesText, document.Profile.SpawnPointCount,
+                        out Dictionary<int, SpawnPointPlacementRole> roles, out error))
+                {
+                    error = $"roles: {error}";
+                    return false;
+                }
+
+                document.SpawnRoles = roles;
+            }
+
+            if (header.TryGetValue("exclude", out string excludeText))
+            {
+                if (!TryParseExcluded(excludeText, out EncounterEnemyRole[] excluded, out error))
+                {
+                    error = $"exclude: {error}";
+                    return false;
+                }
+
+                document.ExcludedEnemies = excluded;
+            }
+
             // Layout-Wave: wave1, wave2, ... with no gap; none keeps the old rule.
             List<RoomLayoutWave> waves = new();
             for (int number = 1; number <= RoomTemplateDefinition.MaximumLayoutWaves; number++)
@@ -567,6 +704,45 @@ namespace TrickalFanGame.Editor
             }
 
             document.Waves = waves.ToArray();
+            error = null;
+            return true;
+        }
+
+        private static bool TryReadSpikes(List<string> rows, int start, RoomLayoutDocument document, out string error)
+        {
+            if (rows.Count != document.Rows.Length)
+            {
+                error = $"The '{SpikesMarker}' block needs {document.Rows.Length} rows like the grid; it has {rows.Count}.";
+                return false;
+            }
+
+            for (int row = 0; row < rows.Count; row++)
+            {
+                if (rows[row].Length != document.Rows[row].Length)
+                {
+                    error = $"Spikes row {row + 1} (line {start + row + 1}) needs {document.Rows[row].Length} symbols.";
+                    return false;
+                }
+
+                for (int column = 0; column < rows[row].Length; column++)
+                {
+                    char step = rows[row][column];
+                    if (step == '.') continue;
+                    if (SpikeStepDigits.IndexOf(step) < 0)
+                    {
+                        error = $"Spikes row {row + 1} uses '{step}'. Use '.', 0~9, a (10) or b (11).";
+                        return false;
+                    }
+
+                    if (step != '0' && Symbols[document.Rows[row][column]].TrapKind != RoomTrapKind.PeriodicSpikes)
+                    {
+                        error = $"Spikes row {row + 1}, column {column + 1} delays a cell without 주기 가시 (a/b).";
+                        return false;
+                    }
+                }
+            }
+
+            document.SpikeRows = rows.ToArray();
             error = null;
             return true;
         }

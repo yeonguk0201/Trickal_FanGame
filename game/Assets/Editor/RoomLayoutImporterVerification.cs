@@ -283,7 +283,7 @@ namespace TrickalFanGame.Editor
                 ("two chests side by side", Basic(id, (0, 1, 'c'), (0, 2, 'g')), "Chest at"),
                 // Trap-1: an obstacle trap follows the obstacle rules, a floor trap its own.
                 ("a fire in a door passage", Basic(id, (3, 0, '*')), "door passage"),
-                ("a floor trap beside a door's safe entry", Basic(id, (3, 2, '^')), "safe entry"),
+                ("a floor trap in a door passage", Basic(id, (3, 1, '^')), "door passage"),
                 ("a floor trap column that every path between the doors must cross",
                     Basic(id, Enumerable.Range(0, 7).Select(row => (row, 3, '^')).ToArray()),
                     "avoids permanent floor spikes"),

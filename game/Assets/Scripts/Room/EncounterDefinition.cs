@@ -345,16 +345,18 @@ namespace TrickalFanGame.Room
             EncounterWaveDefinition wave = waves[waveIndex];
             return TryResolveRules($"Encounter '{encounterId}'", wave.WaveNumber, wave.SpawnRules, template,
                 floorNumber, connections, waveIndex, selectionSeed, minimumPlayerDistance, minimumDoorDistance, null,
-                out resolved, out error);
+                true, out resolved, out error);
         }
 
         // One wave's spawn rules placed on a room: shared by Encounter waves and the fixed waves of a room Layout
         // (Layout-Wave). The seed and the wave index pick the same roles and points on every rebuild.
         // Layout-Wave-2: ruleSpawnPoints (optional, per rule) limits a rule to those 0-based SpawnPoints.
+        // Layout-Roles: honoursExclusions keeps the room's excluded enemies out (Encounter waves only; a Layout's own
+        // fixed waves name their enemies on purpose).
         public static bool TryResolveRules(string owner, int waveNumber, IReadOnlyList<EncounterSpawnRule> rules,
             RoomTemplateDefinition template, int floorNumber, IReadOnlyList<GeneratedRoomConnection> connections,
             int waveIndex, int selectionSeed, float minimumPlayerDistance, float minimumDoorDistance,
-            IReadOnlyList<IReadOnlyList<int>> ruleSpawnPoints,
+            IReadOnlyList<IReadOnlyList<int>> ruleSpawnPoints, bool honoursExclusions,
             out ResolvedEncounterSpawn[] resolved, out string error)
         {
             resolved = Array.Empty<ResolvedEncounterSpawn>();
@@ -402,8 +404,10 @@ namespace TrickalFanGame.Room
 
                 for (int instanceIndex = 0; instanceIndex < rule.Count; instanceIndex++)
                 {
+                    // Layout-Roles: an enemy the room excludes is never a candidate there.
                     EncounterEnemyCandidate[] viable = rule.Candidates.Where(candidate =>
                             EncounterEnemyFloorPool.IsAvailable(candidate.EnemyRole, floorNumber) &&
+                            !(honoursExclusions && template.ExcludesEnemy(candidate.EnemyRole)) &&
                             candidates.Any(index =>
                                 !occupied.Contains(index) && template.SupportsEnemyRole(index, candidate.EnemyRole) &&
                                 IsSafe(template.SpawnPoints[index], activeDoors)))
@@ -607,12 +611,21 @@ namespace TrickalFanGame.Room
                     if (!candidate.TryResolveWave(node.Template, node.FloorNumber, node.DirectionalConnections,
                             waveIndex, seed, out resolvedWaves[waveIndex], out error))
                     {
+                        // Layout-Roles: in a narrowed room a seeded pick can starve a later rule; that Encounter is
+                        // simply not used there.
+                        if (table != null && node.Template.RestrictsEncounters)
+                        {
+                            resolvedWaves = null;
+                            break;
+                        }
+
                         error = $"Room {node.RoomId} could not persist Encounter '{candidate.EncounterId}' " +
                                 $"wave {waveIndex + 1}. {error}";
                         return false;
                     }
                 }
 
+                if (resolvedWaves == null) continue;
                 if (table == null)
                 {
                     if (!node.Template.TryApplyLayoutWaves(candidate, resolvedWaves, node.FloorNumber,

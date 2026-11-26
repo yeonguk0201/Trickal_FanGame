@@ -75,10 +75,14 @@ namespace TrickalFanGame.Editor
                     trap.Visual.color.a == 1f, "Lowered spikes must show the solid retracted base.");
                 Sprite lowered = trap.Visual.sprite;
                 root.GetComponent<FairyKingdomArtworkView>().Refresh();
-                trap.Tick(1.6f);
-                // Trap-0 removed the warning tint: spikes stay lowered and untinted until they rise.
+                trap.Tick(1.0f);
                 Require(trap.Visual.sprite == lowered && trap.Visual.color == Color.white,
-                    "Spikes must stay lowered without a warning tint until they rise (Trap-0).");
+                    "Spikes must stay lowered and untinted before their warning.");
+                // Spike-Timing (2026-11-26): the last 0.4 s before rising shows the warning drawing, untinted.
+                trap.Tick(1.2f);
+                Require(trap.Visual.sprite.name.StartsWith(EnvironmentHazardArtwork.SpikesWarning) &&
+                        trap.Visual.color == Color.white,
+                    "Spikes must show the spikes-warning drawing in the 0.4 s before they rise.");
                 trap.Tick(2.1f);
                 Require(trap.Visual.sprite.name == "trap-periodic-spikes" && trap.Visual.color == Color.white,
                     "Raised spikes must restore original artwork.");

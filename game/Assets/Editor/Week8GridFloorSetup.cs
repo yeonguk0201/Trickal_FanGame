@@ -132,7 +132,7 @@ namespace TrickalFanGame.Editor
             slotObject.transform.localPosition = normal * RoomLayout.TransitionCenter(direction);
             RoomDoorSlot slot = slotObject.AddComponent<RoomDoorSlot>();
             Transform entry = Child(slotObject.transform, "Entry Point").transform;
-            entry.localPosition = -normal * RoomLayout.EntryInsetFromTransition;
+            entry.localPosition = -normal * RoomLayout.EntryInsetFor(RoomLayout.RoomSize, direction);
             GameObject transition = Child(slotObject.transform, "Transition");
             BoxCollider2D trigger = transition.AddComponent<BoxCollider2D>();
             trigger.isTrigger = true;

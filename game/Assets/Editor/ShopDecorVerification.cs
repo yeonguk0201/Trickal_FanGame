@@ -100,7 +100,7 @@ namespace TrickalFanGame.Editor
                     float inset = side ? sist.sideInset : 0f;
                     Assert(Vector2.Distance(slot.Doorway.transform.localPosition, inward * inset) < 0.001f &&
                            Vector2.Distance(slot.EntryPoint.localPosition,
-                               inward * (RoomLayout.EntryInsetFromTransition + inset)) < 0.001f,
+                               inward * (RoomLayout.EntryInsetFor(RoomLayout.RoomSize, slot.Direction) + inset)) < 0.001f,
                         $"Fitting the shop room moved the {slot.Direction} door wrongly or more than once.");
                 }
             }

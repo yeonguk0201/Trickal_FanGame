@@ -16,6 +16,17 @@ namespace TrickalFanGame.Enemy
         // itself cannot hit a player standing on the spawn point. It can be damaged the whole time.
         public const float SpawnActionDelaySeconds = 0.3f;
         public const float SpawnContactGraceSeconds = 0.5f;
+        // Entry-Hold (user decision, 2026-11-26): the enemies of the wave that starts as the player walks in neither
+        // move nor attack for this long, so the player's entry stop (0.2 s) never meets a shot. Later waves keep
+        // their spawn timing. Bosses have their own intro.
+        public const float EntryActionDelaySeconds = 0.8f;
+        private float entryActionReadyTime;
+        public bool IsEntryHeld => Time.time < entryActionReadyTime;
+
+        public void BeginEntryHold(float currentTime)
+        {
+            entryActionReadyTime = currentTime + EntryActionDelaySeconds;
+        }
 
         private Rigidbody2D body;
         private Health health;
@@ -91,6 +102,7 @@ namespace TrickalFanGame.Enemy
 
         public bool TryAcquireOrAlert(float detectionRange)
         {
+            if (IsEntryHeld) return false;
             if (!HasLivingTarget)
             {
                 PlayerMovement player = FindFirstObjectByType<PlayerMovement>();

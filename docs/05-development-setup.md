@@ -1117,7 +1117,7 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.Week25Trap0Verification.Verify -logFile <로그 경로>`다
   (Setup 2회 GUID 확인까지는 `SetupAndVerifyBatch`). Prefab 7개의 구성과 원화 연결, 플레이어 피해 반 칸·발 중심~발바닥 세로선이 그림 타원에 걸칠 때만 판정(위로 0.3 더 넓음, 칸 안이라도 그림 밖이면 미판정)·
   피격 무적 공유·같은 함정 1초 간격, 적 고정 피해 5와 중심의 그림 타원 판정·처치 미귀속·방의 생존 수 감소, 비행 플레이어·비행 적의
-  바닥형 무시, 주기 가시의 2초/2초(예고 없음)·A/B 반 주기·재진입 시 초기화, 거미줄 감속 40%(피해 없음)와 폭탄 제거,
+  바닥형 무시, 주기 가시의 1.5초/1.5초(올라오기 0.4초 전 예고, 2026-11-26 변경)·A/B 반 주기·재진입 시 초기화, 거미줄 감속 40%(피해 없음)와 폭탄 제거,
   불 3타·물줄기 1타·비행 차단, 가시 돌 4타·비행 통과, 독버섯 2타·드롭 없음과 독가스(반경 1.5·3초·발 중심 기준 플레이어 1회·적 1초마다
   중독 최대 3스택·중독 처치의 플레이어 귀속), 재구성 시 꺼진 불·부서진 가시 돌·독버섯·제거된 거미줄 보존을 검사한다.
   관련 회귀는 `VerifyWithRegressionsBatch`(Obstacle-1, Obstacle-7, Enemy-6, Special-2, Passive-4, 상태 이상 이펙트, 요정왕국
@@ -2560,6 +2560,14 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
 9. 채택한 방 텍스트를 `game/RoomLayouts/`에 저장하고 `Trickal Fan Game > Tools > Validate Room Layouts` → `Import Room Layouts` 순서로 적용한다. Play → F1 → `— Layout —` → `Show layouts` → `Force <id>`로 확인한다.
 
 편집기 검사는 31번 문서의 문 금지 칸·스폰·인접 배치·상자 간격과 칸 단위 연결성 사전 검사다. 연결성은 파괴형 제거 후를 기준으로 하며, 문 사이 회피 대상은 상시 바닥 가시(`^`)뿐이다. 주기 가시·장판·거미줄·진흙케이크는 통과를 허용한다. 스폰 접근에는 바닥 함정을 장벽으로 세지 않는다. Unity의 파괴 후 시야, 전체 Encounter 및 실제 충돌 반지름 검증 통과를 보장하지 않는다. 불완전한 작업도 초안으로 내보낼 수 있다. 기존 방 ID는 안정 키이므로 이름만 바꾸고 싶으면 표시 이름을 수정한다.
+
+(Entry-Hold) 바닥 함정은 문 앞 통로(`X` 칸)만 피하면 된다. 게임에서 문을 지나면 플레이어 이동이 0.2초 멈추고(값: Game Scene `RoomGraphController`의 `Entry Movement Hold`), 첫 웨이브 적은 0.8초 기다린다(`EnemyBehaviorContext.EntryActionDelaySeconds`). 검증: `Tools > Verify Entry Hold`. 문으로 들어와 서는 자리는 모든 방에서 바닥 끝 0.65칸 안쪽이다(`RoomLayout.EntryDepthFromFloor`). 값을 바꾸면 `Tools > Setup Entry Depth`(기존 프리팹·템플릿 이동) → `Validate/Import Room Layouts`(강제 다시 가져오기) → `Density-0` Setup 순으로 돌리고 `Tools > Verify Entry Depth`로 확인한다.
+
+(Spike-Timing) 툴바 **가시 타이밍**: 주기 가시(a·b) 칸을 클릭하면 옆 목록의 간격(기본 0.5초)만큼 늦어지고, 여러 칸을 드래그하면 지나간 순서대로 간격씩 늦어진다(물결). 우클릭은 0초. 칸 오른쪽 아래에 `+0.5`처럼 표시되고, 게임 화면의 **▶ 가시 재생**·시간 막대로 올라오는 순서를 본다. 예고 그림은 `game/Assets/Resources/EnvironmentHazards/spikes-warning.png`(+ 같은 이름 `.json`, 1프레임)을 넣으면 쓰이고, 없으면 내려간 가시를 붉게 칠한다. 그림을 넣은 뒤 `Export Room Editor Preview Art`와 `build.py`를 다시 돌린다.
+
+(Layout-Roles) 오른쪽 **스폰 자리 성격**에서 번호마다 근접·원거리·돌진을 켜고 끄고, **자동 웨이브에서 뺄 몬스터**에서 몬스터를 고른다. 자리 성격·빼기가 있는 방은 맞는 Encounter만 자동으로 뽑고, Unity Validate가 층·문 조합마다 맞는 Encounter가 있는지 확인한다(31번 §2.4, `Tools > Verify Room Layout Roles`).
+
+(Layout-Preview) 격자 아래 **게임 화면**을 켜면 실제 게임 그림(방 배경·벽, 장애물·함정·상자, 이어진 구덩이)으로 보이고, 옆 목록에서 웨이브를 고르면 직접 지정한 몬스터가 게임 규칙대로 자리에 선다(엘리트는 1.5배, 챔피언은 속성 색 외곽선). 편집은 그대로 된다. 그림은 Unity `Trickal Fan Game > Tools > Export Room Editor Preview Art`가 Play Mode에서 렌더링해 `tools/room-layout-editor/preview-art/`에 저장한 것이므로, 장애물·적 그림이 바뀌면 이 메뉴를 다시 실행하고 `build.py`를 돌린다. 배치 실행: `Unity -batchmode -projectPath game -executeMethod TrickalFanGame.Editor.RoomEditorPreviewArtExport.ExportBatch -logFile <로그>` (`-quit`·`-nographics` 없이).
 
 소스: `tools/room-layout-editor/editor.html` / 생성기: `build.py` / 브라우저 검증: `test.cjs`.
 검증 실행: `node tools/room-layout-editor/test.cjs <playwright 모듈 경로>` (설치된 Edge 사용, 임시 프로필, headless). 제한된 환경에서 Edge IPC가 차단되면 권한이 허용된 실행을 사용한다.

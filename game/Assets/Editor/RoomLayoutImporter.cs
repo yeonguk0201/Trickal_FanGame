@@ -37,7 +37,9 @@ namespace TrickalFanGame.Editor
         // Part of each room's content hash. Raise it when the importer builds a different Prefab from the same text.
         // 4: Density-0 appends generated SpawnPoints (RoomSpawnPointDensity), which the hash also covers through
         // the profile's SpawnPoint target.
-        public const int BuildRevision = 4;
+        // 5: Entry-Depth (2026-11-26) moves every arrival point to 0.65 inside the floor, which moves the generated
+        // SpawnPoints of some rooms.
+        public const int BuildRevision = 5;
 
         private const string StagingId = "staging";
         private const SpawnPointPlacementRole MeleeRear =
@@ -360,6 +362,7 @@ namespace TrickalFanGame.Editor
             }
 
             if (!template.TryValidate(out error) || !template.TryValidateLayout(out error)) return false;
+            if (template.RestrictsEncounters) return TryValidateNarrowed(template, generator, out error);
             RoomDoorDirection[] directions = (RoomDoorDirection[])Enum.GetValues(typeof(RoomDoorDirection));
             bool anyEncounter = false;
             foreach (EncounterDefinition encounter in generator.EncounterDefinitions)
@@ -403,6 +406,80 @@ namespace TrickalFanGame.Editor
 
             error = null;
             return true;
+        }
+
+        // Layout-Roles: a room with its own SpawnPoint roles or excluded enemies fights only the Encounters that still
+        // fit, so on every floor the difficulty table covers and with every door set at least one Encounter must
+        // place every wave (with seed 0, as generation pre-checks) and score inside the floor's range.
+        private static bool TryValidateNarrowed(RoomTemplateDefinition template, FloorGenerator generator,
+            out string error)
+        {
+            RoomDoorDirection[] directions = (RoomDoorDirection[])Enum.GetValues(typeof(RoomDoorDirection));
+            RoomDifficultyTable table = generator.DifficultyTable;
+            string sizeId = template.Profile.ProfileId;
+            int lastFloor = Math.Min(template.MaximumFloor, generator.EncounterDefinitions
+                .Where(encounter => encounter != null).Max(encounter => encounter.MaximumFloor));
+            bool anyFloor = false;
+            for (int floor = template.MinimumFloor; floor <= lastFloor; floor++)
+            {
+                FloorDifficultyRange range = default;
+                if (table != null && !table.TryGetFloorRange(floor, sizeId, out range)) continue;
+                if (!generator.EncounterDefinitions.Any(encounter => encounter != null &&
+                                                                   encounter.Supports(template.Profile, floor)))
+                    continue;
+                anyFloor = true;
+                for (int mask = 1; mask < 1 << directions.Length; mask++)
+                {
+                    GeneratedRoomConnection[] connections = directions
+                        .Where((_, index) => (mask & (1 << index)) != 0)
+                        .Select(direction => new GeneratedRoomConnection(direction, "layout-import")).ToArray();
+                    string doors = string.Join("+", connections.Select(connection => connection.Direction));
+                    EncounterDefinition fitting = null;
+                    string firstRejection = null;
+                    foreach (EncounterDefinition encounter in generator.EncounterDefinitions)
+                    {
+                        if (encounter == null || !encounter.Supports(template.Profile, floor)) continue;
+                        if (!encounter.TryValidateFor(template, floor, connections, out string rejection))
+                        {
+                            firstRejection ??= $"{encounter.EncounterId}: {rejection}";
+                            continue;
+                        }
+
+                        if (table != null)
+                        {
+                            ResolvedEncounterSpawn[][] waves = new ResolvedEncounterSpawn[encounter.Waves.Count][];
+                            for (int index = 0; index < waves.Length; index++)
+                                encounter.TryResolveWave(template, floor, connections, index, out waves[index], out _);
+                            if (!table.TryScore(waves, template.LayoutDifficultyModifier, out int score, out _) ||
+                                !range.Contains(score))
+                            {
+                                firstRejection ??= $"{encounter.EncounterId}: score outside floor {floor} range";
+                                continue;
+                            }
+                        }
+
+                        fitting = encounter;
+                        break;
+                    }
+
+                    if (fitting == null)
+                    {
+                        error = $"No Encounter fits this room's SpawnPoint roles and excluded enemies on floor {floor} " +
+                                $"with doors {doors}. Give a SpawnPoint back a role or exclude fewer enemies. " +
+                                $"First rejection: {firstRejection}";
+                        return false;
+                    }
+
+                    if (!TryValidateLayoutWaves(template, fitting, floor, connections, out error))
+                    {
+                        error = $"The room's fixed waves cannot be placed with doors {doors} on floor {floor}. " + error;
+                        return false;
+                    }
+                }
+            }
+
+            error = anyFloor ? null : $"No Encounter supports profile '{sizeId}' on the room's floors.";
+            return anyFloor;
         }
 
         public static bool TryValidateLayoutWaves(RoomTemplateDefinition template, EncounterDefinition encounter,
@@ -468,6 +545,10 @@ namespace TrickalFanGame.Editor
                 .Select(cell => new RoomTemplateChest(cell.Id(ChestIdPrefix), cell.Symbol.ChestKind, cell.Center))
                 .ToArray());
             template.ConfigureLayoutWaves(document.Waves);
+            template.ConfigureEncounterRestrictions(document.SpawnRoles.Count > 0
+                    ? ApplySpawnRoles(BuildSpawnPointRoles(profile, spawnPoints), document.SpawnRoles)
+                    : null,
+                document.ExcludedEnemies);
             EditorUtility.SetDirty(template);
             AssetDatabase.SaveAssetIfDirty(template);
             return template;
@@ -476,6 +557,16 @@ namespace TrickalFanGame.Editor
         // SpawnPoints 1~3 keep the roles every authored template uses (1 and 2 melee pressure, 3 the charge lane,
         // all rear firing); the Encounter-4 points after them take melee and rear firing. A Small room has one
         // extra point, which takes every role.
+        // Layout-Roles: the file's roles replace those of the listed SpawnPoints; generated points keep theirs.
+        public static SpawnPointPlacementRole[] ApplySpawnRoles(SpawnPointPlacementRole[] defaults,
+            IReadOnlyDictionary<int, SpawnPointPlacementRole> overrides)
+        {
+            SpawnPointPlacementRole[] roles = (SpawnPointPlacementRole[])defaults.Clone();
+            foreach (KeyValuePair<int, SpawnPointPlacementRole> entry in overrides)
+                if (entry.Key < roles.Length) roles[entry.Key] = entry.Value;
+            return roles;
+        }
+
         public static SpawnPointPlacementRole[] BuildSpawnPointRoles(RoomLayoutProfile profile,
             IReadOnlyList<Vector2> spawnPoints)
         {
@@ -537,6 +628,9 @@ namespace TrickalFanGame.Editor
                     instance.transform.localScale = Vector3.one;
                     RoomTrap trap = instance.GetComponent<RoomTrap>();
                     trap.ConfigurePlacement(id, cell.Symbol.SecondPhase);
+                    // Spike-Timing: the file's delay for this 주기 가시 cell (0 without a spikes block).
+                    if (cell.Symbol.TrapKind == RoomTrapKind.PeriodicSpikes)
+                        trap.ConfigureTiming(document.SpikeStep(cell.Column, cell.Row));
                     if (!trap.TryValidate(out string error)) throw new InvalidOperationException(error);
                 }
 

@@ -72,7 +72,7 @@ namespace TrickalFanGame.Editor
                     return new RoomTemplateDoor(
                         direction,
                         normal * transitionCenter,
-                        normal * (transitionCenter - RoomLayout.EntryInsetFromTransition));
+                        normal * (transitionCenter - RoomLayout.EntryInsetFor(roomSize, direction)));
                 })
                 .ToArray();
         }
@@ -282,7 +282,7 @@ namespace TrickalFanGame.Editor
             {
                 Vector2 normal = RoomLayout.Direction(slot.Direction);
                 slot.transform.localPosition = normal * TransitionCenter(roomSize, slot.Direction);
-                slot.EntryPoint.localPosition = -normal * RoomLayout.EntryInsetFromTransition;
+                slot.EntryPoint.localPosition = -normal * RoomLayout.EntryInsetFor(roomSize, slot.Direction);
             }
         }
 

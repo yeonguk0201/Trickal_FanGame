@@ -32,7 +32,7 @@ const assert = require('node:assert/strict');
  await page.fill('#selRow','5');await page.fill('#selCol','8');await page.click('#moveNumeric');assert.equal(await cell(5,8).textContent(),'#');
  await page.locator('[data-symbol="1"]').click();await cell(4,10).click();await cell(4,12).click();
  assert.equal(await cell(4,10).textContent(),'');assert.equal(await cell(4,12).textContent(),'1');
- await page.locator('[data-symbol="#"]').click();await cell(4,13).click();assert.equal(await cell(4,13).textContent(),''); // Right of spawn forbidden.
+ await page.locator('[data-symbol="#"]').click();await cell(4,13).click();assert.equal(await cell(4,13).textContent(),'#');await page.click('#undo');assert.equal(await cell(4,13).textContent(),''); // A rock beside a spawn is allowed (2026-11-26: Unity checks all sides alike).
  await page.locator('[data-symbol="a"]').click();await cell(2,11).click();assert.equal(await cell(2,11).textContent(),'');
  await page.click('[data-tool="rect"]');
  a=await cell(7,4).boundingBox();b=await cell(8,6).boundingBox();
@@ -97,8 +97,61 @@ const assert = require('node:assert/strict');
  await page.click('#import');await page.fill('#textValue',pinned);await page.click('#applyText');
  assert.equal(await page.evaluate(()=>room().waves.map(waveText).join(' / ')),'auto / sniper*2!champion-shots@5/6, chaser!normal');
  for(const broken of ['jyubi!elite','chaser*3@1/2','self-destruct!champion-blast','chaser!king','chaser@9']){await page.click('#import');await page.fill('#textValue',pinned.replace(/wave2: .*/,'wave2: '+broken));await page.click('#applyText');assert(await page.locator('#textDialog').isVisible(),broken);await page.locator('#textDialog [data-close]').click()}
+ // Layout-Preview: the game art draws under a transparent grid; a fixed wave stands its enemies with variant marks.
+ assert(await page.evaluate(()=>!!ART&&Object.keys(ART.enemies).length===ENEMIES.length&&ENEMIES.every(([id])=>ART.enemies[id])));
+ assert(await page.evaluate(()=>[...new Set(DATA.rooms.flatMap(r=>r.grid.join('').split('')))].every(ch=>ch==='.'||spawn(ch)||ART.symbols[ch])));
+ const carpet=await page.evaluate(()=>serialize(rooms.find(r=>r.id==='large-clockwork-carpet')).replace('large-clockwork-carpet','large-preview-check').replace('grid:','wave1: auto'+String.fromCharCode(10)+'wave2: sniper*2!champion-shots@5/6, chaser!normal'+String.fromCharCode(10)+'grid:'));
+ await page.click('#import');await page.fill('#textValue',carpet);await page.click('#applyText');
+ await page.check('#gameView');assert(await page.locator('#board.game').count()===1);
+ const art=await page.locator('#gameLayer img').count();assert(art>1,'room background and symbols');
+ await page.selectOption('#previewWave','1');
+ const withWave=await page.locator('#gameLayer img').count();assert.equal(withWave-art,3,'sniper*2@5/6 and chaser on the grid');
+ assert.equal(await page.locator('#gameLayer .tag').count(),2);
+ assert((await page.locator('#gameCaption').innerText()).includes('웨이브 2'));
+ await page.selectOption('#previewWave','0');assert((await page.locator('#gameCaption').innerText()).includes('자동'));
+ await page.uncheck('#gameView');assert.equal(await page.locator('#gameLayer img').count(),0);
+ // Layout-Roles: spawn roles per number and enemies kept out of auto waves round-trip through the room text.
+ await page.click('#roles [data-point="1"][data-role="lane"]');await page.click('#roles [data-point="5"][data-role="melee"]');
+ assert.equal(await page.evaluate(()=>rolesText(room())),'1=melee+rear+lane, 5=rear');
+ assert.equal(await page.evaluate(()=>laneCount(room())),2);
+ await page.click('#roles [data-point="5"][data-role="rear"]');assert.equal(await page.evaluate(()=>rolesText(room())),'1=melee+rear+lane, 5=rear');
+ await page.click('#roles [data-point="1"][data-role="lane"]');await page.click('#roles [data-point="1"][data-role="lane"]');
+ await page.click('#exclude [data-enemy="leaper"]');await page.click('#exclude [data-enemy="charging"]');
+ const restricted=await page.evaluate(()=>serialize(room()));
+ assert(restricted.includes('roles: 1=melee+rear+lane, 5=rear'+String.fromCharCode(10)+'exclude: charging, leaper'+String.fromCharCode(10)),restricted);
+ await page.click('#import');await page.fill('#textValue',restricted.replace('large-preview-check','large-roles-copy'));await page.click('#applyText');
+ assert.equal(await page.evaluate(()=>rolesText(room())+' / '+room().exclude.join(',')),'1=melee+rear+lane, 5=rear / charging,leaper');
+ await page.evaluate(()=>{const x=room();x.waves=[{entries:[{roles:['charging'],count:2}]}];render()});await page.waitForTimeout(80);
+ assert(!(await page.locator('#issues').innerText()).includes('돌진 자리는'));
+ await page.evaluate(()=>{room().waves=[{entries:[{roles:['charging'],count:3}]}];render()});await page.waitForTimeout(80);
+ assert((await page.locator('#issues').innerText()).includes('돌진 자리는 2개'));
+ await page.click('#resetRoles');assert.equal(await page.evaluate(()=>rolesText(room())),'');
+ for(const broken of ['roles: 7=melee','roles: 1=fly','exclude: dragon']){await page.click('#import');await page.fill('#textValue',restricted.replace('large-preview-check','large-roles-bad').replace(/roles: .*/,broken.startsWith('roles')?broken:'roles: 1=melee').replace(/exclude: .*/,broken.startsWith('exclude')?broken:'exclude: leaper'));await page.click('#applyText');assert(await page.locator('#textDialog').isVisible(),broken);await page.locator('#textDialog [data-close]').click()}
+ // Spike-Timing: the timing tool delays 주기 가시 cells (click, drag wave, right click reset), the spikes: block
+ // round-trips, and the game view plays the 3 s cycle with its warning.
+ const spikeText=await page.evaluate(()=>serialize(rooms.find(r=>r.id==='basic-four-beat-floor')).replace('basic-four-beat-floor','basic-spike-check'));
+ await page.click('#import');await page.fill('#textValue',spikeText);await page.click('#applyText');
+ await page.click('[data-tool="timing"]');await page.selectOption('#timingGap','2');
+ await cell(3,4).click();assert.equal(await page.evaluate(()=>spikeStep(room(),2,3)),2);assert.equal(await cell(3,4).getAttribute('data-timing'),'+0.5');
+ a=await cell(3,9).boundingBox();b=await cell(3,10).boundingBox();
+ await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:6});await page.mouse.up();
+ assert.deepEqual(await page.evaluate(()=>[spikeStep(room(),2,8),spikeStep(room(),2,9)]),[0,2]);
+ const timed=await page.evaluate(()=>serialize(room()));const NL=String.fromCharCode(10);
+ assert(timed.includes('spikes:'+NL+'.............'+NL+'.............'+NL+'...20...02...'+NL+'.............'+NL+'...00...00...'),timed);
+ await page.click('#import');await page.fill('#textValue',timed.replace('basic-spike-check','basic-spike-copy'));await page.click('#applyText');
+ assert.deepEqual(await page.evaluate(()=>room().spikes),{'2,3':2,'2,9':2});
+ await cell(3,4).click({button:'right'});assert.equal(await page.evaluate(()=>spikeStep(room(),2,3)),0);
+ await cell(2,2).click();assert.equal(await page.evaluate(()=>Object.keys(room().spikes).length),1,'Only 주기 가시 cells take a delay.');
+ await page.check('#gameView');assert(await page.locator('#spikeControls.on').count()===1);
+ await page.locator('#spikeTime').fill('1.2');
+ assert(await page.evaluate(()=>{const warn=(ART.spikes?.warning||ART.symbols.a).src;return [...document.querySelectorAll('#gameLayer img')].some(img=>img.src===warn)}));
+ assert.equal(await page.evaluate(()=>[spikeState(false,0,1.2),spikeState(true,0,0),spikeState(false,4,2.0),spikeState(false,4,2.6),spikeState(false,0,3.1)].join()),'warn,up,low,up,low');
+ await page.uncheck('#gameView');await page.click('[data-tool="paint"]');
+ for(const broken of ['.....5.......','...z0...00...']){await page.click('#import');await page.fill('#textValue',timed.replace('basic-spike-check','basic-spike-bad').replace('...00...00...',broken));await page.click('#applyText');assert(await page.locator('#textDialog').isVisible(),broken);await page.locator('#textDialog [data-close]').click()}
+ // Obstacles, pits and traps avoid only the door passage X; chests and SpawnPoints also its side O (docs/31 §4.5).
+ assert.deepEqual(await page.evaluate(()=>{const keep=current;current=rooms.find(r=>r.profile==='basic').id;const grid=room().grid;const out=['#','o','*','^','c'].map(ch=>[MASK.basic[0][4],localError(0,4,ch,grid.map(()=>'.'.repeat(13))),localError(0,5,ch,grid.map(()=>'.'.repeat(13)))]);current=keep;return out.map(([m,o,x])=>m+(o?'1':'0')+(x?'1':'0'))}),['O01','O01','O01','O01','O11']);
  // Clean visual review of a built-in layout in the isolated test browser.
  await page.fill('#search','large-clockwork-carpet');await page.locator('.room').click();await page.fill('#search','');await page.selectOption('#zoom','32');await page.screenshot({path:path.resolve(__dirname,'../../tmp/room-layout-editor-preview.png'),fullPage:true});
- assert.deepEqual(errors,[]);console.log(`PASS: ${initial} rooms; 5 sizes, placement guards, drag/move/zoom, undo/redo, rectangle, reload, reset, JSON/text round-trip, download, malformed import, duplicate/delete, layout waves, wave variants and spawn pins.`);
+ assert.deepEqual(errors,[]);console.log(`PASS: ${initial} rooms; 5 sizes, placement guards, drag/move/zoom, undo/redo, rectangle, reload, reset, JSON/text round-trip, download, malformed import, duplicate/delete, layout waves, wave variants and spawn pins, game art preview, spawn roles and exclusions, spike timing.`);
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

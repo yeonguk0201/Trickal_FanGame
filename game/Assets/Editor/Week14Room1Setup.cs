@@ -77,7 +77,8 @@ namespace TrickalFanGame.Editor
                 result[index] = new RoomTemplateDoor(
                     direction,
                     normal * RoomLayout.TransitionCenter(direction),
-                    normal * (RoomLayout.TransitionCenter(direction) - RoomLayout.EntryInsetFromTransition));
+                    normal * (RoomLayout.TransitionCenter(direction) -
+                              RoomLayout.EntryInsetFor(RoomLayout.RoomSize, direction)));
             }
 
             return result;

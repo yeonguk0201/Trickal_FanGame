@@ -47,8 +47,9 @@ namespace TrickalFanGame.Room
         public const float GridStep = 0.5f;
         // Grid-1: the narrowest gap a Layout may leave open between walls, obstacles and pits (one Layout cell).
         public const float MinimumPassageWidth = 1f;
-        // A floor trap keeps this far from every door's safe entry point, so entering a room never lands on one.
-        public const float FloorTrapDoorClearance = 1.5f;
+        // Entry-Hold (2026-11-26): a floor trap only stays out of the door passage, like an obstacle (2 deep x 3 wide).
+        // The player stops for RoomGraphController.EntryMovementHold after a door, so the old 1.5 clearance from the
+        // safe entry (3 x 3) is no longer needed to keep a held key off a trap.
         private const float Tolerance = 0.0001f;
 
         public static bool TryCollectFootprints(GameObject roomPrefab, out List<RoomObstacleFootprint> footprints,
@@ -168,9 +169,11 @@ namespace TrickalFanGame.Room
 
                 foreach (RoomTemplateDoor door in doors)
                 {
-                    if (Distance(door.SafeEntryPosition, bounds) >= FloorTrapDoorClearance - Tolerance) continue;
-                    error = $"Layout '{layoutId}' floor trap '{trap.ObstacleId}' is within " +
-                            $"{FloorTrapDoorClearance} of the {door.Direction} safe entry.";
+                    Rect passage = ExpandAlongDoor(RoomTemplateGeometry.RequiredDoorPassageBounds(door),
+                        door.Direction, ActorRadius);
+                    if (!Overlaps(passage, bounds)) continue;
+                    error = $"Layout '{layoutId}' floor trap '{trap.ObstacleId}' sits in the {door.Direction} " +
+                            "required door passage.";
                     return false;
                 }
 

@@ -218,7 +218,8 @@ namespace TrickalFanGame.Shop
                 Vector2 inward = -RoomLayout.Direction(slot.Direction);
                 if (slot.Doorway != null) slot.Doorway.transform.localPosition = inward * inset;
                 if (slot.EntryPoint != null)
-                    slot.EntryPoint.localPosition = inward * (RoomLayout.EntryInsetFromTransition + inset);
+                    slot.EntryPoint.localPosition =
+                        inward * (RoomLayout.EntryInsetFor(RoomLayout.RoomSize, slot.Direction) + inset);
             }
         }
 
