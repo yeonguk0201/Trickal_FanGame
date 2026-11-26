@@ -3,6 +3,7 @@ profile: large
 weight: 100
 difficulty: 1
 note: 좌상단과 우하단의 넓은 구덩이, 반대편의 짧은 나무 줄.
+spawns: auto
 grid:
 .....................
 .4.oooo..............

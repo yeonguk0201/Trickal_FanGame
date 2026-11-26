@@ -57,7 +57,7 @@ const assert = require('node:assert/strict');
    await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:12});await page.mouse.up();
    await page.waitForTimeout(80);
    const disconnected=await page.locator('#issues').innerText();
-   assert.equal(disconnected.includes('문 사이가 연결되지'),['^','T','o'].includes(symbol),symbol);
+   assert.equal(disconnected.includes('문 사이가 연결되지'),['^','o'].includes(symbol),symbol); // Trees break like rocks (2026-11-26).
  }
  // Layout-Wave: no waves keeps the old rule; waves can be auto or fixed, export/import round-trips, checks run.
  await page.click('#new');await page.selectOption('#newProfile','large');await page.fill('#newSlug','wave-plan');await page.click('#create');
@@ -74,7 +74,7 @@ const assert = require('node:assert/strict');
  await page.click('#import');await page.fill('#textValue',planned.replace('large-wave-plan','large-wave-copy'));await page.click('#applyText');
  assert.equal(await page.evaluate(()=>room().waves.map(waveText).join(' / ')),'auto / chaser*3, sniper|chaser');
  await page.locator('.wave').nth(1).locator('input[type=number]').first().fill('12');await page.locator('.wave').nth(1).locator('input[type=number]').first().dispatchEvent('change');
- await page.waitForTimeout(80);assert((await page.locator('#issues').innerText()).includes('스폰 자리 11개보다 많습니다'));
+ await page.waitForTimeout(80);{const cap=await page.evaluate(()=>spawnCap(room()));assert(cap<12&&(await page.locator('#issues').innerText()).includes(`스폰 자리 ${cap}개보다 많습니다`),String(cap))}
  await page.selectOption('.wave select[data-wave="1"]','auto');await page.click('#clearWaves');
  assert.equal(await page.evaluate(()=>room().waves.length),0);await page.click('#undo');assert.equal(await page.evaluate(()=>room().waves.length),2);
  await page.click('#import');await page.fill('#textValue',planned.replace('wave1: auto','wave1: dragon*2'));await page.click('#applyText');assert(await page.locator('#textDialog').isVisible());await page.locator('#textDialog [data-close]').click();
@@ -96,11 +96,11 @@ const assert = require('node:assert/strict');
  const pinned=(await page.evaluate(()=>serialize(room()))).replace(/wave2: .*/,'wave2: sniper*2!champion-shots@5/6, chaser!normal').replace('large-wave-copy','large-wave-pins');
  await page.click('#import');await page.fill('#textValue',pinned);await page.click('#applyText');
  assert.equal(await page.evaluate(()=>room().waves.map(waveText).join(' / ')),'auto / sniper*2!champion-shots@5/6, chaser!normal');
- for(const broken of ['jyubi!elite','chaser*3@1/2','self-destruct!champion-blast','chaser!king','chaser@9']){await page.click('#import');await page.fill('#textValue',pinned.replace(/wave2: .*/,'wave2: '+broken));await page.click('#applyText');assert(await page.locator('#textDialog').isVisible(),broken);await page.locator('#textDialog [data-close]').click()}
+ for(const broken of ['jyubi!elite','chaser*3@1/2','self-destruct!champion-blast','chaser!king','chaser@17']){await page.click('#import');await page.fill('#textValue',pinned.replace(/wave2: .*/,'wave2: '+broken));await page.click('#applyText');assert(await page.locator('#textDialog').isVisible(),broken);await page.locator('#textDialog [data-close]').click()}
  // Layout-Preview: the game art draws under a transparent grid; a fixed wave stands its enemies with variant marks.
  assert(await page.evaluate(()=>!!ART&&Object.keys(ART.enemies).length===ENEMIES.length&&ENEMIES.every(([id])=>ART.enemies[id])));
  assert(await page.evaluate(()=>[...new Set(DATA.rooms.flatMap(r=>r.grid.join('').split('')))].every(ch=>ch==='.'||spawn(ch)||ART.symbols[ch])));
- const carpet=await page.evaluate(()=>serialize(rooms.find(r=>r.id==='large-clockwork-carpet')).replace('large-clockwork-carpet','large-preview-check').replace('grid:','wave1: auto'+String.fromCharCode(10)+'wave2: sniper*2!champion-shots@5/6, chaser!normal'+String.fromCharCode(10)+'grid:'));
+ const carpet=(await page.evaluate(()=>{const r=rooms.find(r=>r.profile==='large'&&r.autoSpawns&&[1,2,3,4,5,6].every(n=>spawnList(r).some(p=>p.n===n)));return serialize(r).replace(r.id,'large-preview-check')})).replace('grid:','wave1: auto'+String.fromCharCode(10)+'wave2: sniper*2!champion-shots@5/6, chaser!normal'+String.fromCharCode(10)+'grid:');
  await page.click('#import');await page.fill('#textValue',carpet);await page.click('#applyText');
  await page.check('#gameView');assert(await page.locator('#board.game').count()===1);
  const art=await page.locator('#gameLayer img').count();assert(art>1,'room background and symbols');
@@ -126,7 +126,7 @@ const assert = require('node:assert/strict');
  await page.evaluate(()=>{room().waves=[{entries:[{roles:['charging'],count:3}]}];render()});await page.waitForTimeout(80);
  assert((await page.locator('#issues').innerText()).includes('돌진 자리는 2개'));
  await page.click('#resetRoles');assert.equal(await page.evaluate(()=>rolesText(room())),'');
- for(const broken of ['roles: 7=melee','roles: 1=fly','exclude: dragon']){await page.click('#import');await page.fill('#textValue',restricted.replace('large-preview-check','large-roles-bad').replace(/roles: .*/,broken.startsWith('roles')?broken:'roles: 1=melee').replace(/exclude: .*/,broken.startsWith('exclude')?broken:'exclude: leaper'));await page.click('#applyText');assert(await page.locator('#textDialog').isVisible(),broken);await page.locator('#textDialog [data-close]').click()}
+ for(const broken of ['roles: 17=melee','roles: 1=fly','exclude: dragon']){await page.click('#import');await page.fill('#textValue',restricted.replace('large-preview-check','large-roles-bad').replace(/roles: .*/,broken.startsWith('roles')?broken:'roles: 1=melee').replace(/exclude: .*/,broken.startsWith('exclude')?broken:'exclude: leaper'));await page.click('#applyText');assert(await page.locator('#textDialog').isVisible(),broken);await page.locator('#textDialog [data-close]').click()}
  // Spike-Timing: the timing tool delays 주기 가시 cells (click, drag wave, right click reset), the spikes: block
  // round-trips, and the game view plays the 3 s cycle with its warning.
  const spikeText=await page.evaluate(()=>serialize(rooms.find(r=>r.id==='basic-four-beat-floor')).replace('basic-four-beat-floor','basic-spike-check'));
@@ -150,8 +150,19 @@ const assert = require('node:assert/strict');
  for(const broken of ['.....5.......','...z0...00...']){await page.click('#import');await page.fill('#textValue',timed.replace('basic-spike-check','basic-spike-bad').replace('...00...00...',broken));await page.click('#applyText');assert(await page.locator('#textDialog').isVisible(),broken);await page.locator('#textDialog [data-close]').click()}
  // Obstacles, pits and traps avoid only the door passage X; chests and SpawnPoints also its side O (docs/31 §4.5).
  assert.deepEqual(await page.evaluate(()=>{const keep=current;current=rooms.find(r=>r.profile==='basic').id;const grid=room().grid;const out=['#','o','*','^','c'].map(ch=>[MASK.basic[0][4],localError(0,4,ch,grid.map(()=>'.'.repeat(13))),localError(0,5,ch,grid.map(()=>'.'.repeat(13)))]);current=keep;return out.map(([m,o,x])=>m+(o?'1':'0')+(x?'1':'0'))}),['O01','O01','O01','O01','O11']);
+ // Authored-Spawns: numbered 1~9 then extra 's' in reading order; roles follow an 's' when another is added before
+ // it; the auto fill flag round-trips; a manual room with fewer spawns than the size's largest wave is warned.
+ const extraCheck=await page.evaluate(()=>{const keep=current;const x=clone(rooms.find(r=>r.profile==='wide'));x.id='wide-extra-check';x.autoSpawns=false;x.waves=[];x.roles={};x.exclude=[];x.spikes={};rooms.push(x);current=x.id;
+   const free=[];x.grid.forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='.'&&!localError(r,c,'s'))free.push([r,c])}));const [p1,p2]=[free.at(-1),free[0]];
+   let before=snapshot();set(...p1,'s');record(before);const first=spawnNumberAt(room(),...p1);
+   before=snapshot();room().roles={[first]:['rear']};record(before);
+   before=snapshot();paint(...p2,'s');record(before);const moved=spawnNumberAt(room(),...p1),early=spawnNumberAt(room(),...p2);
+   const text=serialize(room());const res={kept:room().grid[p1[0]][p1[1]],first,moved,early,roleAt:Object.keys(room().roles).join(),auto:text.includes('spawns: auto'),warn:checkRoom().some(i=>i.text.includes('큰 Encounter'))};current=keep;return res});
+ assert.equal(extraCheck.kept,'s');assert.equal(extraCheck.first,6);assert.equal(extraCheck.early,6);assert.equal(extraCheck.moved,7);assert.equal(extraCheck.roleAt,'7');
+ assert.equal(extraCheck.auto,false);
+ assert.equal(await page.evaluate(()=>serialize(rooms.find(r=>r.id==='basic-broken-domino')).includes('spawns: auto')),true);
  // Clean visual review of a built-in layout in the isolated test browser.
  await page.fill('#search','large-clockwork-carpet');await page.locator('.room').click();await page.fill('#search','');await page.selectOption('#zoom','32');await page.screenshot({path:path.resolve(__dirname,'../../tmp/room-layout-editor-preview.png'),fullPage:true});
- assert.deepEqual(errors,[]);console.log(`PASS: ${initial} rooms; 5 sizes, placement guards, drag/move/zoom, undo/redo, rectangle, reload, reset, JSON/text round-trip, download, malformed import, duplicate/delete, layout waves, wave variants and spawn pins, game art preview, spawn roles and exclusions, spike timing.`);
+ assert.deepEqual(errors,[]);console.log(`PASS: ${initial} rooms; 5 sizes, placement guards, drag/move/zoom, undo/redo, rectangle, reload, reset, JSON/text round-trip, download, malformed import, duplicate/delete, layout waves, wave variants and spawn pins, game art preview, spawn roles and exclusions, spike timing, authored spawns.`);
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

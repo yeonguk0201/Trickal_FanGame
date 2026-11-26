@@ -2,6 +2,7 @@ id: basic-pantry
 profile: basic
 weight: 40
 note: 간식상자·빵상자·음식상자가 모인 식량 창고
+spawns: auto
 grid:
 S.S.......S.S
 .............

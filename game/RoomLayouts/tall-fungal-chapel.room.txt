@@ -3,6 +3,7 @@ profile: tall
 weight: 100
 difficulty: 1
 note: 상단 두 군락과 하단의 작은 군락이 중앙의 긴 빈 통로를 감싼다.
+spawns: auto
 grid:
 .............
 .PP4......PP.

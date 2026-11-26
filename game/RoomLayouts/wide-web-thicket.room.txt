@@ -1,6 +1,7 @@
 id: wide-web-thicket
 profile: wide
 note: 양쪽 거미줄 덤불 앞에 독버섯이 있는 넓은 함정 방
+spawns: auto
 grid:
 ....w...........w....
 ...www.........www...

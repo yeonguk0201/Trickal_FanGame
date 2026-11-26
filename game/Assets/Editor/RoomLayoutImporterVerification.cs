@@ -259,9 +259,10 @@ namespace TrickalFanGame.Editor
                 ("a missing row", Basic(id).Replace("\n.............\n", "\n"), file, "grid rows"),
                 ("a short row", Basic(id).Replace("......3......", "......3....."), file, "symbols"),
                 ("an unknown symbol", Basic(id, (0, 0, '?')), file, "unknown symbol"),
-                ("a missing SpawnPoint", Basic(id, (3, 6, '.')), file, "exactly once"),
-                ("a repeated SpawnPoint", Basic(id, (0, 0, '3')), file, "exactly once"),
-                ("a SpawnPoint beyond the profile", Basic(id, (0, 0, '6')), file, "only SpawnPoints"),
+                ("a missing SpawnPoint", Basic(id, (3, 6, '.')), file, "at least, each once"),
+                ("a repeated SpawnPoint", Basic(id, (0, 0, '3')), file, "at least, each once"),
+                // Authored-Spawns (2026-11-26): 6~9 are allowed after 5, but the numbers run from 1 without a gap.
+                ("a SpawnPoint number after a gap", Basic(id, (0, 0, '7')), file, "without a gap"),
             };
             foreach ((string label, string text, string fileName, string expected) in malformed)
             {
@@ -276,9 +277,9 @@ namespace TrickalFanGame.Editor
                 ("a pit in a door passage", Basic(id, (0, 6, 'o')), "door passage"),
                 ("a SpawnPoint in a door passage", Basic(id, (3, 6, '.'), (0, 6, '3')), "door passage"),
                 ("a wall that cuts the doors apart",
-                    Basic(id, Enumerable.Range(0, 7).Select(row => (row, 3, 'T')).ToArray()), "safe entry"),
+                    Basic(id, Enumerable.Range(0, 7).Select(row => (row, 3, 'o')).ToArray()), "safe entry"), // Pits: trees break (2026-11-26).
                 ("a SpawnPoint walled in by obstacles",
-                    Basic(id, (2, 6, 'T'), (4, 6, 'T'), (3, 5, 'T'), (3, 7, 'T')), "not reachable"),
+                    Basic(id, (2, 6, 'o'), (4, 6, 'o'), (3, 5, 'o'), (3, 7, 'o')), "not reachable"),
                 ("a chest in a door passage", Basic(id, (3, 1, 'c')), "door passage"),
                 ("two chests side by side", Basic(id, (0, 1, 'c'), (0, 2, 'g')), "Chest at"),
                 // Trap-1: an obstacle trap follows the obstacle rules, a floor trap its own.

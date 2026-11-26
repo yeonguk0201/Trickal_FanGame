@@ -1,6 +1,7 @@
 id: large-web-garden
 profile: large
 note: 거미줄 구석에 독버섯이 자라고 장판이 깔린 정원
+spawns: auto
 grid:
 .....................
 ..ww.............ww..

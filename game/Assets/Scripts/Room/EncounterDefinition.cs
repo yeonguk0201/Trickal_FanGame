@@ -611,9 +611,9 @@ namespace TrickalFanGame.Room
                     if (!candidate.TryResolveWave(node.Template, node.FloorNumber, node.DirectionalConnections,
                             waveIndex, seed, out resolvedWaves[waveIndex], out error))
                     {
-                        // Layout-Roles: in a narrowed room a seeded pick can starve a later rule; that Encounter is
-                        // simply not used there.
-                        if (table != null && node.Template.RestrictsEncounters)
+                        // Layout-Roles / Authored-Spawns: a seeded pick can starve a later rule in a room with its own
+                        // SpawnPoints; that Encounter is simply not used there.
+                        if (table != null)
                         {
                             resolvedWaves = null;
                             break;

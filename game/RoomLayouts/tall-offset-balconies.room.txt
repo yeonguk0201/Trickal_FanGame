@@ -3,6 +3,7 @@ profile: tall
 weight: 100
 difficulty: 1
 note: 왼쪽 위와 오른쪽 아래에 길쭉한 2×3 구덩이.
+spawns: auto
 grid:
 .............
 ..oo.........

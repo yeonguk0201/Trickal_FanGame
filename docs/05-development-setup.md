@@ -2565,6 +2565,8 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
 
 (Spike-Timing) 툴바 **가시 타이밍**: 주기 가시(a·b) 칸을 클릭하면 옆 목록의 간격(기본 0.5초)만큼 늦어지고, 여러 칸을 드래그하면 지나간 순서대로 간격씩 늦어진다(물결). 우클릭은 0초. 칸 오른쪽 아래에 `+0.5`처럼 표시되고, 게임 화면의 **▶ 가시 재생**·시간 막대로 올라오는 순서를 본다. 예고 그림은 `game/Assets/Resources/EnvironmentHazards/spikes-warning.png`(+ 같은 이름 `.json`, 1프레임)을 넣으면 쓰이고, 없으면 내려간 가시를 붉게 칠한다. 그림을 넣은 뒤 `Export Room Editor Preview Art`와 `build.py`를 다시 돌린다.
 
+(Authored-Spawns) 스폰은 팔레트의 `1`~`9`와 **추가 스폰 `s`**(10·11…번, 최대 16개)로 찍는다. 방 속성의 **스폰 자동 채움(예전 방식)**을 끄면 찍은 스폰만 쓰고, 크기별 자동 웨이브 최대 인원(small 4·basic 5·wide/tall 6·large 8)보다 적으면 경고가 뜬다. 편집기의 **전체 JSON 저장** 파일은 `python tools/room-layout-editor/apply_json.py <json>`(`--dry-run` 가능)으로 `game/RoomLayouts/*.room.txt`에 쓰고 Unity `Validate`/`Import Room Layouts`를 돌린다. 검증: `Tools > Verify Room Layout Authored Spawns`.
+
 (Layout-Roles) 오른쪽 **스폰 자리 성격**에서 번호마다 근접·원거리·돌진을 켜고 끄고, **자동 웨이브에서 뺄 몬스터**에서 몬스터를 고른다. 자리 성격·빼기가 있는 방은 맞는 Encounter만 자동으로 뽑고, Unity Validate가 층·문 조합마다 맞는 Encounter가 있는지 확인한다(31번 §2.4, `Tools > Verify Room Layout Roles`).
 
 (Layout-Preview) 격자 아래 **게임 화면**을 켜면 실제 게임 그림(방 배경·벽, 장애물·함정·상자, 이어진 구덩이)으로 보이고, 옆 목록에서 웨이브를 고르면 직접 지정한 몬스터가 게임 규칙대로 자리에 선다(엘리트는 1.5배, 챔피언은 속성 색 외곽선). 편집은 그대로 된다. 그림은 Unity `Trickal Fan Game > Tools > Export Room Editor Preview Art`가 Play Mode에서 렌더링해 `tools/room-layout-editor/preview-art/`에 저장한 것이므로, 장애물·적 그림이 바뀌면 이 메뉴를 다시 실행하고 `build.py`를 돌린다. 배치 실행: `Unity -batchmode -projectPath game -executeMethod TrickalFanGame.Editor.RoomEditorPreviewArtExport.ExportBatch -logFile <로그>` (`-quit`·`-nographics` 없이).

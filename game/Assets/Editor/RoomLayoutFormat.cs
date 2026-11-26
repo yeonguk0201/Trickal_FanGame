@@ -143,6 +143,9 @@ namespace TrickalFanGame.Editor
         // Layout-Roles: enemies kept out of the room's Encounter waves.
         public EncounterEnemyRole[] ExcludedEnemies { get; internal set; } = Array.Empty<EncounterEnemyRole>();
         public bool RestrictsEncounters => SpawnRoles.Count > 0 || ExcludedEnemies.Length > 0;
+        // Authored-Spawns: "spawns: auto" keeps the old fill (Density-0 adds SpawnPoints up to the size's target);
+        // without it the room has only the SpawnPoints its grid marks. Rooms made before 2026-11-26 carry the line.
+        public bool AutoSpawns { get; internal set; }
         // Spike-Timing: the spikes block rows, or empty when the file has none.
         public string[] SpikeRows { get; internal set; } = Array.Empty<string>();
 
@@ -172,6 +175,7 @@ namespace TrickalFanGame.Editor
 
         public IEnumerable<RoomLayoutCell> Traps => Cells().Where(cell => cell.Symbol.IsTrap);
 
+        // Numbered SpawnPoints by number, then the extra ones ('s') in reading order.
         public Vector2[] SpawnPoints => CellsOf(RoomLayoutCellKind.SpawnPoint)
             .OrderBy(cell => cell.Symbol.SpawnIndex).Select(cell => cell.Center).ToArray();
 
@@ -211,6 +215,14 @@ namespace TrickalFanGame.Editor
     {
         public const string FileSuffix = ".room.txt";
         public const string GridMarker = "grid:";
+        // Authored-Spawns (user decision, 2026-11-26): a room has only the SpawnPoints its file marks (no generated
+        // ones): '1'~'9' each at most once from 1 up without a gap (at least the profile's count), then any number of
+        // 's', numbered on in reading order, up to MaximumSpawnPoints in all. A wave fields at most that many enemies.
+        public const char ExtraSpawnSymbol = 's';
+        public const string AutoSpawnsValue = "auto";
+        public const int ExtraSpawnIndex = 99;
+        public const int MaximumNumberedSpawnPoints = 9;
+        public const int MaximumSpawnPoints = 16;
         // Spike-Timing (2026-11-26): an optional block after the grid, the same size, giving each 주기 가시 cell its
         // delay in 0.25 second steps: '0'~'9', 'a' (10), 'b' (11); '.' or '0' for no delay. Other cells use '.'.
         public const string SpikesMarker = "spikes:";
@@ -269,7 +281,8 @@ namespace TrickalFanGame.Editor
         public static string VariantId(RoomLayoutVariant variant) =>
             VariantIds.FirstOrDefault(entry => entry.Value == variant).Key;
 
-        public const int MaximumWaveEntryCount = 12;
+        // Authored-Spawns: as many as a room's SpawnPoints.
+        public const int MaximumWaveEntryCount = MaximumSpawnPoints;
 
         // "auto", or entries split by commas: "chaser*3, sniper|ranged*2" places three 불효자손-광기 and two enemies
         // each picked from 저격·원거리. A missing "*n" means one. Layout-Wave-2: "!elite" fixes the entry's variant
@@ -532,6 +545,7 @@ namespace TrickalFanGame.Editor
 
             while (rows.Count > 0 && rows[^1].Length == 0) rows.RemoveAt(rows.Count - 1);
             if (!TryReadGrid(rows, gridStart, parsed, out error)) return false;
+            if (!TryCheckSpawnReferences(parsed, out error)) return false;
             if (spikeRows != null)
             {
                 while (spikeRows.Count > 0 && spikeRows[^1].Length == 0) spikeRows.RemoveAt(spikeRows.Count - 1);
@@ -572,11 +586,11 @@ namespace TrickalFanGame.Editor
             foreach (string key in header.Keys)
             {
                 if (key is "id" or "profile" or "weight" or "difficulty" or "floors" or "note" or "roles" or
-                    "exclude") continue;
+                    "exclude" or "spawns") continue;
                 if (Enumerable.Range(1, RoomTemplateDefinition.MaximumLayoutWaves).Any(number => key == WaveKey(number)))
                     continue;
                 error = $"Unknown header key '{key}'. Use id, profile, weight, difficulty, floors, note, roles, " +
-                        "exclude or " +
+                        "exclude, spawns or " +
                         $"wave1~wave{RoomTemplateDefinition.MaximumLayoutWaves}.";
                 return false;
             }
@@ -654,7 +668,7 @@ namespace TrickalFanGame.Editor
             // Layout-Roles: "roles: 1=melee, 3=lane+rear, 5=rear" and "exclude: leaper, charging".
             if (header.TryGetValue("roles", out string rolesText))
             {
-                if (!TryParseSpawnRoles(rolesText, document.Profile.SpawnPointCount,
+                if (!TryParseSpawnRoles(rolesText, MaximumSpawnPoints,
                         out Dictionary<int, SpawnPointPlacementRole> roles, out error))
                 {
                     error = $"roles: {error}";
@@ -662,6 +676,17 @@ namespace TrickalFanGame.Editor
                 }
 
                 document.SpawnRoles = roles;
+            }
+
+            if (header.TryGetValue("spawns", out string spawnsText))
+            {
+                if (spawnsText != AutoSpawnsValue)
+                {
+                    error = $"spawns: '{spawnsText}' must be '{AutoSpawnsValue}' (or leave the line out).";
+                    return false;
+                }
+
+                document.AutoSpawns = true;
             }
 
             if (header.TryGetValue("exclude", out string excludeText))
@@ -692,18 +717,34 @@ namespace TrickalFanGame.Editor
                     return false;
                 }
 
-                int lastPoint = wave.Entries.SelectMany(entry => entry.SpawnPoints).DefaultIfEmpty(-1).Max();
-                if (lastPoint >= document.Profile.SpawnPointCount)
-                {
-                    error = $"{WaveKey(number)}: SpawnPoint {lastPoint + 1} does not exist; " +
-                            $"'{document.Profile.ProfileId}' has 1~{document.Profile.SpawnPointCount}.";
-                    return false;
-                }
-
                 waves.Add(wave);
             }
 
             document.Waves = waves.ToArray();
+            error = null;
+            return true;
+        }
+
+        // Authored-Spawns: roles and wave pins name SpawnPoints the grid really has.
+        private static bool TryCheckSpawnReferences(RoomLayoutDocument document, out string error)
+        {
+            int count = document.SpawnPoints.Length;
+            int lastRole = document.SpawnRoles.Keys.DefaultIfEmpty(-1).Max();
+            if (lastRole >= count)
+            {
+                error = $"roles: SpawnPoint {lastRole + 1} does not exist; the grid has 1~{count}.";
+                return false;
+            }
+
+            for (int index = 0; index < document.Waves.Length; index++)
+            {
+                int lastPoint = document.Waves[index].Entries.SelectMany(entry => entry.SpawnPoints)
+                    .DefaultIfEmpty(-1).Max();
+                if (lastPoint < count) continue;
+                error = $"{WaveKey(index + 1)}: SpawnPoint {lastPoint + 1} does not exist; the grid has 1~{count}.";
+                return false;
+            }
+
             error = null;
             return true;
         }
@@ -782,17 +823,24 @@ namespace TrickalFanGame.Editor
                 }
             }
 
-            for (int index = 0; index < profile.SpawnPointCount; index++)
+            // Authored-Spawns: 1~n once each without a gap (n at least the profile's count), extras 's' after them.
+            spawnCounts.TryGetValue(ExtraSpawnIndex, out int extras);
+            spawnCounts.Remove(ExtraSpawnIndex);
+            int numbered = spawnCounts.Keys.DefaultIfEmpty(-1).Max() + 1;
+            for (int index = 0; index < Math.Max(numbered, profile.SpawnPointCount); index++)
             {
                 if (spawnCounts.TryGetValue(index, out int count) && count == 1) continue;
-                error = $"Profile '{profile.ProfileId}' needs SpawnPoints 1~{profile.SpawnPointCount} exactly once " +
-                        $"each; '{index + 1}' appears {count} times.";
+                error = index < profile.SpawnPointCount
+                    ? $"Profile '{profile.ProfileId}' needs SpawnPoints 1~{profile.SpawnPointCount} at least, each " +
+                      $"once; '{index + 1}' appears {count} times."
+                    : $"SpawnPoint '{index + 1}' appears {count} times; number SpawnPoints from 1 without a gap " +
+                      $"(use '{ExtraSpawnSymbol}' for more).";
                 return false;
             }
 
-            if (spawnCounts.Keys.Any(index => index >= profile.SpawnPointCount))
+            if (numbered + extras > MaximumSpawnPoints)
             {
-                error = $"Profile '{profile.ProfileId}' has only SpawnPoints 1~{profile.SpawnPointCount}.";
+                error = $"The grid marks {numbered + extras} SpawnPoints; a room has at most {MaximumSpawnPoints}.";
                 return false;
             }
 
@@ -837,11 +885,15 @@ namespace TrickalFanGame.Editor
                 new RoomLayoutSymbol('P', RoomLayoutCellKind.ObstacleTrap, "독버섯",
                     trapKind: RoomTrapKind.PoisonMushroom),
             };
-            for (int index = 0; index < 9; index++)
+            for (int index = 0; index < MaximumNumberedSpawnPoints; index++)
             {
                 symbols.Add(new RoomLayoutSymbol((char)('1' + index), RoomLayoutCellKind.SpawnPoint,
                     $"SpawnPoint {index + 1}", spawnIndex: index));
             }
+
+            // Authored-Spawns (2026-11-26): an unnumbered SpawnPoint; extras follow the numbered ones in reading order.
+            symbols.Add(new RoomLayoutSymbol(ExtraSpawnSymbol, RoomLayoutCellKind.SpawnPoint, "extra SpawnPoint",
+                spawnIndex: ExtraSpawnIndex));
 
             return symbols.ToDictionary(symbol => symbol.Symbol);
         }

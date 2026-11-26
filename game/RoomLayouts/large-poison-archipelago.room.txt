@@ -3,6 +3,7 @@ profile: large
 weight: 100
 difficulty: 1
 note: 크기가 다른 세 버섯 섬이 넓은 방을 삼각형으로 나눈다.
+spawns: auto
 grid:
 .....................
 .....................

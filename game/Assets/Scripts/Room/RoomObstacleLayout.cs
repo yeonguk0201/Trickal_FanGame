@@ -216,6 +216,19 @@ namespace TrickalFanGame.Room
             IReadOnlyList<RoomTemplateDoor> doors,
             IReadOnlyList<Vector2> spawnPoints,
             IReadOnlyList<RoomObstacleFootprint> footprints,
+            out string error) =>
+            TryValidate(layoutId, movementBounds, encounterBounds, doors, spawnPoints, footprints, null, out error);
+
+        // Authored-Spawns (2026-11-26): with spawnRoles, only SpawnPoints that take rear firing need the sight
+        // coverage; a melee-only point may hide.
+        public static bool TryValidate(
+            string layoutId,
+            Rect movementBounds,
+            Rect encounterBounds,
+            IReadOnlyList<RoomTemplateDoor> doors,
+            IReadOnlyList<Vector2> spawnPoints,
+            IReadOnlyList<RoomObstacleFootprint> footprints,
+            IReadOnlyList<SpawnPointPlacementRole> spawnRoles,
             out string error)
         {
             if (footprints == null || footprints.Count == 0)
@@ -302,6 +315,8 @@ namespace TrickalFanGame.Room
 
             for (int index = 0; index < spawnPoints.Count; index++)
             {
+                if (spawnRoles != null && index < spawnRoles.Count &&
+                    (spawnRoles[index] & SpawnPointPlacementRole.RearFiring) == 0) continue;
                 float coverage = SightCoverage(spawnPoints[index], samples, remaining);
                 if (coverage < MinimumSightCoverage)
                 {

@@ -50,7 +50,7 @@ namespace TrickalFanGame.Editor
                 "A fixed wave must write back to the same text.");
             foreach (string broken in new[]
                      {
-                         "", "boss", "chaser*0", "chaser*13", "chaser|chaser", "chaser,,sniper", "dragon",
+                         "", "boss", "chaser*0", "chaser*17", "chaser|chaser", "chaser,,sniper", "dragon",
                          "jyubi!elite", "chaser|jyubi!champion", "self-destruct!champion-blast", "chaser!king",
                          "chaser*3@1/2", "chaser@0", "chaser@1/1", "chaser@", "chaser@a",
                      })

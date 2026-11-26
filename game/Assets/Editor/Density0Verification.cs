@@ -404,7 +404,12 @@ namespace TrickalFanGame.Editor
                 string profileId = template.Profile.ProfileId;
                 int target = Density0Setup.SpawnPointTarget(profileId);
                 Assert(template.TryValidate(out string error) && template.TryValidateLayout(out error), error);
-                Assert(template.SpawnPoints.Count == target,
+                // Authored-Spawns (2026-11-26): a room Layout keeps exactly the SpawnPoints its file marks; only the
+                // hand-built templates are still filled up to the size's target.
+                bool authoredOnly = RoomLayoutImporter.IsImportedTemplate(template) &&
+                                    documents.TryGetValue(template.TemplateId, out RoomLayoutDocument layout) &&
+                                    !layout.AutoSpawns;
+                Assert(authoredOnly || template.SpawnPoints.Count == target,
                     $"Template '{template.TemplateId}' must have {target} SpawnPoints, not {template.SpawnPoints.Count}.");
 
                 int authored;
@@ -415,8 +420,9 @@ namespace TrickalFanGame.Editor
                         $"Imported template '{template.TemplateId}' has no Layout file.");
                     authored = document.SpawnPoints.Length;
                     expected = RoomLayoutImporter.ResolveSpawnPoints(document);
-                    Assert(template.SpawnPointRoles.SequenceEqual(RoomLayoutImporter.BuildSpawnPointRoles(
-                            RoomLayoutFormat.FindProfile(profileId), template.SpawnPoints)),
+                    Assert(template.SpawnPointRoles.SequenceEqual(RoomLayoutImporter.ApplySpawnRoles(
+                            RoomLayoutImporter.BuildSpawnPointRoles(RoomLayoutFormat.FindProfile(profileId),
+                                template.SpawnPoints), document.SpawnRoles)),
                         $"Imported template '{template.TemplateId}' must use the importer's SpawnPoint roles.");
                 }
                 else

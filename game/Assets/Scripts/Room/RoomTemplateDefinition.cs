@@ -734,7 +734,7 @@ namespace TrickalFanGame.Room
             if (!LayoutResults.TryGetValue(key, out error))
             {
                 if (RoomObstacleLayout.TryValidate(templateId, profile.MovementBounds, profile.EncounterBounds,
-                        doorSlots, spawnPoints, footprints, out error))
+                        doorSlots, spawnPoints, footprints, spawnPointRoles, out error))
                 {
                     RoomObstacleLayout.TryValidateFloorTraps(templateId, profile.MovementBounds, doorSlots,
                         spawnPoints, footprints, floorTraps, out error);
@@ -778,6 +778,9 @@ namespace TrickalFanGame.Room
             if (spawnPoints != null)
             {
                 foreach (Vector2 point in spawnPoints) AppendKey(key, point);
+            // Authored-Spawns: sight coverage depends on which points take rear firing.
+            if (spawnPointRoles != null)
+                foreach (SpawnPointPlacementRole role in spawnPointRoles) key.Append((int)role).Append(',');
             }
 
             AppendKey(key, footprints);

@@ -3,6 +3,7 @@ profile: large
 weight: 40
 difficulty: 1
 note: 상하 금돌 객석 네 묶음과 양옆의 짧은 금돌 기둥이 중앙 무대를 둘러싼다.
+spawns: auto
 grid:
 ..GGGGGG.....GGGGGG..
 ..GGGGGG.....GGGGGG..

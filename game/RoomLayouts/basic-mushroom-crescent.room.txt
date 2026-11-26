@@ -3,6 +3,7 @@ profile: basic
 weight: 100
 difficulty: 1
 note: 왼쪽 가장자리에서 안으로 휘어 들어오는 독버섯 군락.
+spawns: auto
 grid:
 PPP..........
 ..P......5...

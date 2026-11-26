@@ -2,6 +2,7 @@ id: large-quarry
 profile: large
 weight: 80
 note: 짱돌과 황금돌, 랜덤박스가 흩어진 채석장
+spawns: auto
 grid:
 .....................
 .##...............##.

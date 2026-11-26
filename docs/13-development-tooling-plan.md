@@ -806,6 +806,19 @@ Claude는 녹음도 음원 생성 모델도 없지만 효과음은 파라미터�
   - 검증: `RoomLayoutWaveVerification.Verify`(변형·자리 파싱 왕복·거부, 자리 고정 배치, 변형 덮어쓰기, 생성 방의 챔피언
     지정) 통과, 브라우저 `test.cjs` 통과. Play 확인 대기.
 
+### 직접 찍는 스폰과 예전 규칙 정리 (Authored-Spawns, 2026-11-26)
+
+- 사용자 결정: 스폰 자동 생성(Density-0)은 적 수 실험용이었으므로 직접 찍은 스폰만 쓴다. 기존 방은 `spawns: auto`로 예전 방식 유지,
+  새로 만들거나 다시 찍는 방은 끈다.
+- 형식: `1`~`9`(1부터 빈 번호 없이, 프로필 최소 이상) + 추가 스폰 `s`(읽는 순서로 10·11…), 최대 16. `roles`·`@`는 격자 뒤에서 개수를 확인한다.
+- 레이아웃 방은 모두 "층·문 조합마다 맞는 Encounter 하나 이상"으로 가져온다(런타임은 seed 배치가 안 되는 Encounter를 건너뜀).
+- 나무는 돌처럼 부서지므로 가져오기의 길·시야 검사에서도 부서지는 장애물로 본다(프리팹 검사와 일치). 시야 35%는 원거리 역할 자리만.
+- 편집기: 추가 스폰 칸 번호 표시, `s` 추가·삭제 시 `roles`·`@` 번호 자동 보정, 자동 채움 토글, 크기별 인원 경고, 길 검사에서 나무 제외.
+  저장된 방 복원이 검증 상수보다 먼저 실행되어 `roles`·웨이브·가시 타이밍이 있는 방이 새로고침에서 초기화되던 버그 수정.
+- `tools/room-layout-editor/apply_json.py`: 편집기 전체 JSON → 방 파일.
+- 검증: `RoomLayoutAuthoredSpawnsVerification`, 방 레이아웃 회귀(`Week25Trap1Verification.VerifyWithRegressionsBatch`), `Density0`,
+  Roles·Wave·SpikeTiming·EntryDepth·Spawn1·Spawn2·Obstacle2·Terrain0·Grid1 통과, 브라우저 `test.cjs` 통과.
+
 ### 주기 가시 타이밍 (Spike-Timing, 2026-11-26)
 
 - 사용자 결정: 주기 3초(1.5 내려감 + 1.5 올라옴), 올라오기 0.4초 전 예고(그림은 사용자가 제공 예정), 칸별 0.25초 단위

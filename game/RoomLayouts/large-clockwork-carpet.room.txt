@@ -3,6 +3,7 @@ profile: large
 weight: 100
 difficulty: 2
 note: 세 행의 가시 블록이 A/B 체커 무늬로 깔린 넓은 바닥.
+spawns: auto
 grid:
 .....................
 ...4............5....

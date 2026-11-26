@@ -2,6 +2,7 @@ id: wide-pit-bridges
 profile: wide
 weight: 100
 note: 구덩이 네 개 사이로 길이 난 방
+spawns: auto
 grid:
 .....................
 ..ooo...........ooo..

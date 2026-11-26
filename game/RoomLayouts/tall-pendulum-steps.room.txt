@@ -3,6 +3,7 @@ profile: tall
 weight: 100
 difficulty: 2
 note: 윗단·중단·아랫단에 서로 다른 폭과 위상의 가시 발판.
+spawns: auto
 grid:
 .............
 .............

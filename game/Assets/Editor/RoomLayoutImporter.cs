@@ -39,7 +39,9 @@ namespace TrickalFanGame.Editor
         // the profile's SpawnPoint target.
         // 5: Entry-Depth (2026-11-26) moves every arrival point to 0.65 inside the floor, which moves the generated
         // SpawnPoints of some rooms.
-        public const int BuildRevision = 5;
+        // 6: Authored-Spawns (2026-11-26) drops the generated SpawnPoints, treats trees as breakable and checks sight
+        // only from SpawnPoints that take rear firing.
+        public const int BuildRevision = 6;
 
         private const string StagingId = "staging";
         private const SpawnPointPlacementRole MeleeRear =
@@ -273,8 +275,10 @@ namespace TrickalFanGame.Editor
             }
 
             List<RoomLayoutCell> chests = document.CellsOf(RoomLayoutCellKind.Chest).ToList();
+            SpawnPointPlacementRole[] roles = ApplySpawnRoles(BuildSpawnPointRoles(profile, spawnPoints),
+                document.SpawnRoles);
             if (!RoomObstacleLayout.TryValidate(document.Id, movementBounds, encounterBounds, doors, spawnPoints,
-                    withChests, out error))
+                    withChests, roles, out error))
             {
                 return false;
             }
@@ -318,8 +322,9 @@ namespace TrickalFanGame.Editor
             terrain = new List<RoomObstacleFootprint>();
             foreach (RoomLayoutCell cell in document.Obstacles)
             {
-                terrain.Add(new RoomObstacleFootprint(ObstacleId(cell), profile.CellRect(cell.Column, cell.Row),
-                    cell.Symbol.Kind != RoomLayoutCellKind.Tree));
+                // Authored-Spawns (2026-11-26): trees break like rocks (Obstacle-7), so routes and sight treat them as
+                // breakable too; before, the importer alone still counted them as permanent walls.
+                terrain.Add(new RoomObstacleFootprint(ObstacleId(cell), profile.CellRect(cell.Column, cell.Row), true));
             }
 
             foreach (RoomLayoutPit pit in document.Pits())
@@ -344,6 +349,9 @@ namespace TrickalFanGame.Editor
             RoomLayoutProfile profile = document.Profile;
             BuildFootprints(document, out _, out List<RoomObstacleFootprint> withChests,
                 out List<RoomObstacleFootprint> floorTraps);
+            // Authored-Spawns (2026-11-26): a room Layout has exactly the SpawnPoints its file marks, unless it keeps
+            // the old fill ("spawns: auto").
+            if (!document.AutoSpawns) return document.SpawnPoints;
             return RoomSpawnPointDensity.Extend(document.Id, profile.Floor,
                 Week14Room3Setup.EncounterBounds(profile.RoomSize),
                 Week14Room3Setup.BuildDoorContracts(profile.RoomSize), document.SpawnPoints, withChests, floorTraps,
@@ -362,7 +370,10 @@ namespace TrickalFanGame.Editor
             }
 
             if (!template.TryValidate(out error) || !template.TryValidateLayout(out error)) return false;
-            if (template.RestrictsEncounters) return TryValidateNarrowed(template, generator, out error);
+            // Authored-Spawns: a room Layout fights the Encounters that fit its own SpawnPoints (a room with few
+            // points simply never rolls the big ones), so it needs one fitting Encounter per floor and door set.
+            if (template.RestrictsEncounters || IsImportedTemplate(template))
+                return TryValidateNarrowed(template, generator, out error);
             RoomDoorDirection[] directions = (RoomDoorDirection[])Enum.GetValues(typeof(RoomDoorDirection));
             bool anyEncounter = false;
             foreach (EncounterDefinition encounter in generator.EncounterDefinitions)
@@ -570,13 +581,15 @@ namespace TrickalFanGame.Editor
         public static SpawnPointPlacementRole[] BuildSpawnPointRoles(RoomLayoutProfile profile,
             IReadOnlyList<Vector2> spawnPoints)
         {
+            // Authored-Spawns: a Small room's point 4 takes every role whatever follows it.
             SpawnPointPlacementRole[] roles = RoomTemplateDefinition
                 .BuildDefaultSpawnPointRoles(spawnPoints.Take(Week19Encounter4Setup.BaseSpawnPointCount).ToArray())
-                .Concat(Enumerable.Repeat(
-                    spawnPoints.Count == Week19Encounter4Setup.BaseSpawnPointCount + 1
+                .Concat(Enumerable.Range(Week19Encounter4Setup.BaseSpawnPointCount,
+                        Math.Max(0, spawnPoints.Count - Week19Encounter4Setup.BaseSpawnPointCount))
+                    .Select(index => profile.ProfileId == Week14Room3Setup.SmallProfileId &&
+                                     index == Week19Encounter4Setup.BaseSpawnPointCount
                         ? SpawnPointPlacementRole.AllCombat
-                        : MeleeRear,
-                    spawnPoints.Count - Week19Encounter4Setup.BaseSpawnPointCount))
+                        : MeleeRear))
                 .ToArray();
             return roles;
         }

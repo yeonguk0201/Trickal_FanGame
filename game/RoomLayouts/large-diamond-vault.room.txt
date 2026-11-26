@@ -2,6 +2,7 @@ id: large-diamond-vault
 profile: large
 weight: 15
 note: 가운데 다이아몬드 상자를 옆의 폭발 상자로 여는 방
+spawns: auto
 grid:
 #...................#
 .....................

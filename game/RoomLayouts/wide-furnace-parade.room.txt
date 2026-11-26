@@ -3,6 +3,7 @@ profile: wide
 weight: 100
 difficulty: 1
 note: 상단 양쪽 여섯 칸짜리 불의 행렬과 하단의 짧은 불 행렬.
+spawns: auto
 grid:
 .******.......******.
 .....................

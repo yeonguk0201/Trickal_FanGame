@@ -3,6 +3,7 @@ profile: wide
 weight: 100
 difficulty: 2
 note: 중앙 세 행에 A/B/A 가시 기둥이 세 개 솟는다.
+spawns: auto
 grid:
 .....................
 ..4.1...........5....

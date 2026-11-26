@@ -3,6 +3,7 @@ profile: tall
 weight: 100
 difficulty: 1
 note: 중앙 위아래의 나무 줄기가 중간에서 끊겨 네 갈래 공간을 만든다.
+spawns: auto
 grid:
 .............
 .............

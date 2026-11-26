@@ -3,6 +3,7 @@ profile: wide
 weight: 100
 difficulty: 1
 note: 위쪽 왼편의 긴 수로와 아래쪽 오른편의 긴 수로.
+spawns: auto
 grid:
 ..ooooo..............
 ..ooooo.........5....

@@ -1,6 +1,7 @@
 id: tall-chasm
 profile: tall
 note: 네 구석과 가운데가 꺼진 구덩이 방
+spawns: auto
 grid:
 ooo.......ooo
 ooo.......ooo

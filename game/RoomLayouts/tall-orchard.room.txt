@@ -2,6 +2,7 @@ id: tall-orchard
 profile: tall
 weight: 100
 note: 나무가 줄지어 선 과수원
+spawns: auto
 grid:
 .............
 .............

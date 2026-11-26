@@ -3,6 +3,7 @@ profile: tall
 weight: 40
 difficulty: 1
 note: 상하 양 모서리의 금돌이 가장자리를 따라 길게 흘러내린다.
+spawns: auto
 grid:
 GGG.......GGG
 ..G4......G..

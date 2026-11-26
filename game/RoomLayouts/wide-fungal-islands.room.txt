@@ -3,6 +3,7 @@ profile: wide
 weight: 100
 difficulty: 1
 note: 좌상단·중하단·우상단에 독버섯 군락이 엇갈려 놓인다.
+spawns: auto
 grid:
 .....................
 ...PPP4........PPP...

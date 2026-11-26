@@ -3,6 +3,7 @@ profile: tall
 weight: 100
 difficulty: 1
 note: 왼쪽 위와 오른쪽 아래의 불 선반이 세로 이동을 엇갈리게 한다.
+spawns: auto
 grid:
 .............
 .............
