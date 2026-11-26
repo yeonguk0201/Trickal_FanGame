@@ -1,5 +1,5 @@
 ---
-name: ship
+name: ship-pr
 description: 현재 작업을 검증하고 커밋·푸시한 뒤, 열린 PR이 없으면 PR 생성까지 진행한다. "커밋해줘", "커밋하고 푸시", "ship", "올려줘", "PR 올려줘" 요청 시 사용.
 allowed-tools: Bash, PowerShell, Glob, Grep, Read, Skill, AskUserQuestion
 ---
@@ -9,7 +9,7 @@ allowed-tools: Bash, PowerShell, Glob, Grep, Read, Skill, AskUserQuestion
 이번 작업의 변경을 검증 → 커밋 → 푸시 → PR 순서로 올린다. 규칙의 기준은 `AGENTS.md`의 "커밋과 PR", "검증과 문서화" 절이다.
 단계가 실패하면 그 자리에서 멈추고 원인과 출력을 보고한다. 실패를 우회해서 다음 단계로 넘어가지 않는다.
 
-인자: `/ship` 뒤에 적은 말은 커밋 범위나 메시지에 대한 힌트로 쓴다(예: `/ship 문서만`, `/ship 푸시는 하지 마`).
+인자: `/ship-pr` 뒤에 적은 말은 커밋 범위나 메시지에 대한 힌트로 쓴다(예: `/ship-pr 문서만`, `/ship-pr 푸시는 하지 마`).
 
 ## 1. 변경 범위 확인
 
