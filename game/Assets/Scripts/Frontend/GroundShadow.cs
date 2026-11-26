@@ -40,6 +40,7 @@ namespace TrickalFanGame.Frontend
         private TrickalFanGame.Enemy.AmbushEnemyMotion ambushMotion;
         private bool floating;
         private bool useSpriteFootprint;
+        private TrickalFanGame.Shop.ShopDecorPiece decor;
         private bool pickup;
         public SpriteRenderer Visual => shadow;
         public string ProfileId => profileId;
@@ -82,7 +83,9 @@ namespace TrickalFanGame.Frontend
             pickup = GetComponent<RunResourcePickup>() != null || GetComponent<HealthPickup>() != null ||
                 GetComponent<SPPickup>() != null || GetComponent<TrickalFanGame.Item.ItemPickup>() != null ||
                 GetComponent<TrickalFanGame.Item.SingleUseItemPickup>() != null;
-            useSpriteFootprint = pickup || GetComponent<TrickalFanGame.Shop.ShopKeeper>() != null;
+            decor = GetComponent<TrickalFanGame.Shop.ShopDecorPiece>();
+            // Shop decor: the drawn art, not the solid area that wall pieces stretch into the wall.
+            useSpriteFootprint = pickup || decor != null || GetComponent<TrickalFanGame.Shop.ShopKeeper>() != null;
             PlayerFeet feet = GetComponentInChildren<PlayerFeet>(true);
             footprint = feet != null ? feet.Collider : GetComponent<Collider2D>();
         }
@@ -163,7 +166,9 @@ namespace TrickalFanGame.Frontend
             float width = Mathf.Max(0.08f, floor.size.x * (pickup ? 0.8f : 0.95f)) * widthMultiplier;
             float y = surface != null ? surface.position.y : floor.min.y + Mathf.Min(0.08f, floor.size.y * 0.1f);
             if (floating) y -= 0.1f;
-            shadow.transform.position = new Vector3(floor.center.x + offset.x, y + offset.y, transform.position.z);
+            // A mirrored shop decoration mirrors its reviewed horizontal offset too.
+            float offsetX = decor != null && decor.IsFlipped ? -offset.x : offset.x;
+            shadow.transform.position = new Vector3(floor.center.x + offsetX, y + offset.y, transform.position.z);
             shadow.transform.rotation = Quaternion.identity;
             Vector3 parentScale = transform.lossyScale;
             shadow.transform.localScale = new Vector3(width / Mathf.Max(0.001f, Mathf.Abs(parentScale.x)),

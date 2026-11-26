@@ -2417,6 +2417,7 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
 
 - 함정 후속 사용자 검수: 82~88번의 너비·두께·X/Y 위치·진하기를 전달값으로 확정해 `GroundShadowProfiles.json`에 반영했다. 기존 다른 프로필은 유지했다. `GroundShadowPreviewExporter.VerifyShadowsAndExportBatch` 성공 종료 코드 0 (`output/ground-shadow-traps-reviewed.log`), 주기 가시 기준점·충돌 보존과 88종 재렌더를 확인했고 함정 7종의 실제 출력 35필드 일치를 비교했다. 페이지 기본값과 `traps-overview.png`도 갱신했다. 실제 Play 미술 검수는 사용자가 수동 확인을 마쳤다(2026-10-20).
 - 적 7종 추가(2026-11-04): 미리보기 116~122번(불효자손, 곡사형, 자폭형, 잠복형 나온 모습·흙더미, 누루링-요정전사, 누루링 분열체)을 끝에 붙였다. 페이지는 파일로 직접 열면 크롬이 그림 픽셀 읽기를 막으므로 `output/ground-shadow-review`에서 `python -m http.server 8765 --bind 127.0.0.1`로 띄워 `http://127.0.0.1:8765/index.html`로 연다. 적 프리팹 연결은 `TrickalFanGame.Editor.GroundShadowProfileSetup.ApplyAndVerifyBatch`(`-batchmode -quit`, 그래픽 필요)가 연결 두 번, 연결·프로필 검증, 공용 그림자 검증, 미리보기 렌더까지 한다. 원본 프리팹을 연결하면 그 변형이 따로 붙인 그림자는 지우고 물려받은 그림자에 프로필 이름만 덮어쓴다.
+- 상점 장애물 9종(2026-11-26): 미리보기 145~153번(시스트 가판대·간판·상자 더미·물약 상자, 골디 가판대·보물 더미·받침대·통·금화 상자). 같은 그림의 모든 배치가 `shop-decor-<그림>` 프로필 하나를 쓰고, 벽까지 늘린 충돌 범위가 아니라 그림 기준으로 그림자를 놓으며 좌우 반전 배치는 위치 X도 반전한다. 사용자 확정값 9종과 잠복형 나온 모습(137번 `AmbushFairy`: 2.11 / 0.22 / (0, -0.32) / 0.65)을 `GroundShadowProfiles.json`에 반영했다. `GroundShadowPreviewExporter.VerifyShadowsAndExportBatch` 종료 코드 0, 153종 렌더와 10종 × 5필드 일치 확인 (`output/ground-shadow-shop-decor-reviewed.log`). 실제 상점 방 Play 미술 검수는 남아 있다.
 
 ### 보스 소환·점프 모션 검증 (2026-10-21)
 

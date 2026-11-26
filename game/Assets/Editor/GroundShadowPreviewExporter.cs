@@ -191,6 +191,24 @@ namespace TrickalFanGame.Editor
                 // 새마음금고 황금 기둥 (2026-11-20): a boss summon with its own drawing, standing fully risen.
                 Capture(GoldPillar(), SaemaeumGoldPillar.ShadowProfileId, "새마음금고 황금 기둥", "보스 소환물",
                     "SaemaeumGoldPillar.Create");
+                // 상점·골디 상점 장식 (2026-11-26): one entry per kind of art, intact, unmirrored.
+                ShopDecorDefinition decorDefinition = AssetDatabase.LoadAssetAtPath<ShopDecorDefinition>(
+                    ShopDecorSetup.DefinitionPath);
+                if (decorDefinition == null) throw new InvalidOperationException("Missing shop decor definition.");
+                foreach (ShopDecorDefinition.Theme theme in decorDefinition.Themes)
+                {
+                    var seen = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (ShopDecorDefinition.Piece piece in theme.pieces.OrderBy(value => value.flipX))
+                    {
+                        string art = ShopDecorPiece.ArtIdOf(piece.stages[0]);
+                        if (!seen.Add(art)) continue;
+                        DestructibleObstacle built = ShopRoomDecor.BuildPiece(piece, null,
+                            new RoomRunState("shadow-review-shop"), 0, null, null);
+                        string id = built.GetComponent<ShopDecorPiece>().ShadowProfileId;
+                        Capture(built.gameObject, id, ShopDecorName(art), theme.kind == ShopKind.Goldi ? "골디 상점 장애물" : "상점 장애물",
+                            ShopDecorSetup.DefinitionPath + " / " + art);
+                    }
+                }
                 File.WriteAllText(Path.Combine(folder, "manifest.json"), JsonUtility.ToJson(manifest, true),
                     new System.Text.UTF8Encoding(false));
                 Debug.Log($"Ground shadow review exported: {manifest.entries.Count} actual gameplay appearances, " +
@@ -228,6 +246,14 @@ namespace TrickalFanGame.Editor
             }
             throw new InvalidOperationException("No room prefab has a reward altar.");
         }
+        private static string ShopDecorName(string art) => art switch
+        {
+            "sist-stall" => "시스트 · 가판대", "sist-sign" => "시스트 · 간판",
+            "sist-crates" => "시스트 · 상자 더미", "sist-crate-potion" => "시스트 · 물약 상자",
+            "goldi-stall" => "골디 · 가판대", "goldi-treasure" => "골디 · 보물 더미",
+            "goldi-pedestal" => "골디 · 받침대", "goldi-barrel" => "골디 · 통",
+            "goldi-crate-gold" => "골디 · 금화 상자", _ => art,
+        };
         private static void Layer(GameObject owner)
         {
             foreach (Transform node in owner.GetComponentsInChildren<Transform>(true)) node.gameObject.layer = 30;
