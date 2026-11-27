@@ -431,7 +431,7 @@ namespace TrickalFanGame.Editor
                 Assert(assembler.TryApplyGeneratedGraphForVerification(FindSeed(assembler.Generator),
                     out string error), error);
                 GeneratedFloor floor = assembler.GeneratedGraph.FindFloor(1);
-                GeneratedRoomNode[] rooms = floor.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate)
+                GeneratedRoomNode[] rooms = floor.Nodes.Where(node => node.IsCombatRoom)
                     .Take(2).ToArray();
                 Assert(rooms.Length == 2, "Floor 1 needs two combat rooms.");
 
@@ -498,7 +498,7 @@ namespace TrickalFanGame.Editor
             {
                 if (generator.TryGenerateForSeed(seed, out GeneratedFloorGraph graph, out _) &&
                     graph.FindFloor(2) != null &&
-                    graph.FindFloor(1).Nodes.Count(node => node.Role == GeneratedRoomRole.Intermediate) >= 2)
+                    graph.FindFloor(1).Nodes.Count(node => node.IsCombatRoom) >= 2)
                     return seed;
             }
 

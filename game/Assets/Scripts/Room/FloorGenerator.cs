@@ -80,6 +80,10 @@ namespace TrickalFanGame.Room
         public RoomDefinition Definition { get; }
         public RoomTemplateDefinition Template { get; private set; }
         public string TemplateId => Template != null ? Template.TemplateId : null;
+        // Layout-Empty: an intermediate room whose Layout has no enemies. It rolls no Encounter and starts cleared.
+        public bool IsCombatFree => Role == GeneratedRoomRole.Intermediate && Template != null && Template.IsCombatFree;
+        // An intermediate room that fights an Encounter (every intermediate room except an empty Layout).
+        public bool IsCombatRoom => Role == GeneratedRoomRole.Intermediate && !IsCombatFree;
         public EncounterDefinition Encounter { get; private set; }
         public string EncounterId => Encounter != null ? Encounter.EncounterId : null;
         public IReadOnlyList<ResolvedEncounterSpawn[]> ResolvedEncounterWaves { get; private set; } =
@@ -263,6 +267,10 @@ namespace TrickalFanGame.Room
                      !node.Encounter.TryValidateFor(node.Template, node.FloorNumber,
                          node.DirectionalConnections, out error)))
                 { error = $"Room {node.RoomId} has an incompatible Encounter '{node.EncounterId}'. {error}"; return false; }
+                if (node.Template != null && node.Template.IsCombatFree &&
+                    (node.Role != GeneratedRoomRole.Intermediate || node.Encounter != null ||
+                     node.ResolvedEncounterWaves.Count > 0))
+                { error = $"Room {node.RoomId} uses the empty Layout '{node.TemplateId}' but is not an intermediate room without enemies."; return false; }
             }
             if (secrets > 1 || shops > 1)
             { error = $"Floor {floor.FloorNumber} has {secrets} secret and {shops} shop rooms; at most one each is allowed."; return false; }

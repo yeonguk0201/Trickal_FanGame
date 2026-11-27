@@ -476,7 +476,7 @@ namespace TrickalFanGame.Editor
         }
 
         private static IEnumerable<GeneratedRoomNode> CombatRooms(GeneratedFloor floor) =>
-            floor.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate && node.Encounter != null);
+            floor.Nodes.Where(node => node.IsCombatRoom && node.Encounter != null);
 
         private static bool RollsChest(ChestContentTable table, GeneratedRoomNode node) =>
             table.TryRollChest(RoomClearRewardSpawner.DeriveChestSeed(node.ContentSeed), out _);

@@ -256,7 +256,7 @@ namespace TrickalFanGame.Editor
                 {
                     Dictionary<string, int> distances = Distances(floor);
                     GeneratedRoomNode[] rooms = floor.Nodes
-                        .Where(node => node.Role == GeneratedRoomRole.Intermediate).ToArray();
+                        .Where(node => node.IsCombatRoom).ToArray();
                     if (rooms.Length == 0) continue;
                     int nearest = rooms.Min(node => distances[node.RoomId]);
                     int farthest = rooms.Max(node => distances[node.RoomId]);
@@ -361,7 +361,7 @@ namespace TrickalFanGame.Editor
         }
 
         private static string DifficultySignature(GeneratedFloorGraph graph) =>
-            string.Join("|", graph.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate)
+            string.Join("|", graph.Nodes.Where(node => node.IsCombatRoom)
                 .Select(node => $"{node.RoomId}:{node.EncounterId}:{node.Difficulty.Score}:" +
                                 $"{node.Difficulty.Tier}:{node.Difficulty.TargetTier}:" +
                                 string.Join("/", node.ResolvedEncounterWaves.Select(wave =>

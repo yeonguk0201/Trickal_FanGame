@@ -148,6 +148,7 @@ namespace TrickalFanGame.Editor
         public static void VerifyWithRegressionsBatch()
         {
             Verify();
+            RoomLayoutEmptyRoomVerification.Verify();
             Week25Trap1Verification.Verify();
             Week19Encounter4Verification.Verify();
             Week19Spawn2Verification.Verify();
@@ -437,8 +438,12 @@ namespace TrickalFanGame.Editor
                     $"{label} does not match its header.");
                 // Density-0: the grid's SpawnPoints come first, then the generated ones up to the size's target.
                 Vector2[] spawnPoints = RoomLayoutImporter.ResolveSpawnPoints(document);
+                // Layout-Empty: a room without enemies keeps no SpawnPoint and rolls no Encounter.
+                Assert(template.IsCombatFree == document.IsCombatFree, $"{label} lost its 'waves: none' flag.");
                 Assert(template.SpawnPoints.Count == spawnPoints.Length &&
-                       spawnPoints.Length == Density0Setup.SpawnPointTarget(document.Profile.ProfileId) &&
+                       spawnPoints.Length == (document.IsCombatFree
+                           ? 0
+                           : Density0Setup.SpawnPointTarget(document.Profile.ProfileId)) &&
                        template.SpawnPoints.Take(document.SpawnPoints.Length).SequenceEqual(document.SpawnPoints) &&
                        template.SpawnPoints.SequenceEqual(spawnPoints) &&
                        template.SpawnPointRoles.SequenceEqual(
@@ -679,7 +684,7 @@ namespace TrickalFanGame.Editor
                 foreach (GeneratedRoomNode node in graph.Nodes)
                 {
                     if (node.TemplateId == null || !uses.ContainsKey(node.TemplateId)) continue;
-                    Assert(node.Role == GeneratedRoomRole.Intermediate && node.Encounter != null,
+                    Assert(node.Role == GeneratedRoomRole.Intermediate && (node.Encounter != null) == !node.IsCombatFree,
                         $"Seed {seed} put imported room '{node.TemplateId}' into {node.Role} room {node.RoomId}.");
                     uses[node.TemplateId]++;
                 }

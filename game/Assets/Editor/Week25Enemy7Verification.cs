@@ -227,7 +227,7 @@ namespace TrickalFanGame.Editor
                         $"Seed {seed} changed its Encounter or spawn selection on regeneration.");
                 }
 
-                foreach (GeneratedRoomNode room in graph.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate))
+                foreach (GeneratedRoomNode room in graph.Nodes.Where(node => node.IsCombatRoom))
                 {
                     combatRooms++;
                     ResolvedEncounterSpawn[] spawns = room.ResolvedEncounterWaves.SelectMany(wave => wave).ToArray();
@@ -268,7 +268,7 @@ namespace TrickalFanGame.Editor
         {
             Assert(assembler.TryApplyGeneratedGraphForVerification(seed, out string error), error);
             HashSet<string> swarmRooms = new(assembler.GeneratedGraph.Nodes
-                .Where(node => node.Role == GeneratedRoomRole.Intermediate && node.FloorNumber == 1 &&
+                .Where(node => node.IsCombatRoom && node.FloorNumber == 1 &&
                                IsJyubiSwarm(node.EncounterId))
                 .Select(node => node.RoomId), StringComparer.Ordinal);
             int bound = 0;
@@ -607,7 +607,7 @@ namespace TrickalFanGame.Editor
         }
 
         private static string Signature(GeneratedFloorGraph graph) =>
-            string.Join("|", graph.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate)
+            string.Join("|", graph.Nodes.Where(node => node.IsCombatRoom)
                 .Select(node => $"{node.RoomId}:{node.EncounterId}:" + string.Join("/",
                     node.ResolvedEncounterWaves.Select(wave =>
                         string.Join(",", wave.Select(spawn => $"{spawn.Role}@{spawn.SpawnPointIndex}"))))));

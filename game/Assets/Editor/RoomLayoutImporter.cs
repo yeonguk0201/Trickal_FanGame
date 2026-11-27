@@ -62,6 +62,7 @@ namespace TrickalFanGame.Editor
             public int Chests;
             public float Density;
             public bool Rebuilt;
+            public bool CombatFree;
         }
 
         public sealed class Report
@@ -85,6 +86,7 @@ namespace TrickalFanGame.Editor
                                     $"rock {room.Rocks} fixed {room.FixedObstacles} tree {room.Trees} " +
                                     $"pit {room.PitCells} chest {room.Chests} trap {room.ObstacleTraps}+" +
                                     $"{room.FloorTraps} floor  density {room.Density:P0}" +
+                                    (room.CombatFree ? "  (no enemies)" : string.Empty) +
                                     (room.Rebuilt ? "  (rebuilt)" : string.Empty));
                 }
 
@@ -370,6 +372,13 @@ namespace TrickalFanGame.Editor
             }
 
             if (!template.TryValidate(out error) || !template.TryValidateLayout(out error)) return false;
+            // Layout-Empty: a room without enemies rolls no Encounter, so there is nothing to place.
+            if (template.IsCombatFree)
+            {
+                error = null;
+                return true;
+            }
+
             // Authored-Spawns: a room Layout fights the Encounters that fit its own SpawnPoints (a room with few
             // points simply never rolls the big ones), so it needs one fitting Encounter per floor and door set.
             if (template.RestrictsEncounters || IsImportedTemplate(template))
@@ -550,6 +559,7 @@ namespace TrickalFanGame.Editor
             template.Configure(document.Id, profileAsset, prefab, new[] { RoomType.Normal },
                 Week14Room3Setup.BuildDoorContracts(profile.RoomSize), spawnPoints, document.MinimumFloor,
                 document.MaximumFloor, BuildSpawnPointRoles(profile, spawnPoints));
+            template.ConfigureCombatFree(document.IsCombatFree);
             template.ConfigureLayoutDifficultyModifier(document.Difficulty);
             template.ConfigureSelectionWeight(document.Weight);
             template.ConfigureAuthoredChests(document.CellsOf(RoomLayoutCellKind.Chest)
@@ -805,6 +815,7 @@ namespace TrickalFanGame.Editor
                 Density = (rocks + fixedObstacles + trees + obstacleTraps + pitCells) /
                           (float)(document.Profile.Columns * document.Profile.Rows),
                 Rebuilt = rebuilt,
+                CombatFree = document.IsCombatFree,
             };
         }
 

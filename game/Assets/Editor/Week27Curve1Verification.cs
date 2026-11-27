@@ -245,7 +245,7 @@ namespace TrickalFanGame.Editor
                 }
 
                 foreach (GeneratedRoomNode room in graph.Nodes.Where(node =>
-                             node.Role == GeneratedRoomRole.Intermediate))
+                             node.IsCombatRoom))
                 {
                     int floor = room.FloorNumber;
                     Assert(floor >= 1 && floor <= 3, $"Seed {seed} generated combat floor {floor}.");
@@ -301,7 +301,7 @@ namespace TrickalFanGame.Editor
         }
 
         private static string Signature(GeneratedFloorGraph graph) => string.Join("|", graph.Nodes
-            .Where(node => node.Role == GeneratedRoomRole.Intermediate)
+            .Where(node => node.IsCombatRoom)
             .Select(node => $"{node.RoomId}:{node.EncounterId}:" + string.Join(";",
                 node.ResolvedEncounterWaves.Select(wave => string.Join(",",
                     wave.Select(spawn => $"{spawn.Role}@{spawn.SpawnPointIndex}"))))));

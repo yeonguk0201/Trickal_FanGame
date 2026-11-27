@@ -140,7 +140,7 @@ namespace TrickalFanGame.Editor
                         .SequenceEqual(repeat.Nodes.Select(node => node.EncounterId)),
                     $"Seed {seed} changed its Encounter assignment between identical generations.");
                 foreach (GeneratedRoomNode node in first.Nodes.Where(node =>
-                             node.Role == GeneratedRoomRole.Intermediate))
+                             node.IsCombatRoom))
                 {
                     Assert(node.Encounter != null && node.Encounter.TryValidateFor(node.Template,
                                node.FloorNumber, node.DirectionalConnections, out error),

@@ -80,7 +80,7 @@ namespace TrickalFanGame.Editor
                            node.Template.SupportsFloor(node.FloorNumber),
                         $"Room {node.RoomId} received incompatible template '{node.TemplateId}'.");
                     templates.Add(node.TemplateId);
-                    if (node.Role != GeneratedRoomRole.Intermediate) continue;
+                    if (!node.IsCombatRoom) continue;
                     Assert(node.Encounter != null && node.Encounter.TryValidateFor(node.Template,
                                node.FloorNumber, node.DirectionalConnections, out error), error);
                     encounters.Add(node.EncounterId);

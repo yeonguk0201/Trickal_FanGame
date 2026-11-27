@@ -312,8 +312,9 @@ namespace TrickalFanGame.Room
                     generatedNode.Role == GeneratedRoomRole.Boss ? 1 : int.MaxValue);
                 instance.Controller.Configure(generatedNode.FloorNumber, generatedNode.RoomNumber, runProgress,
                     null, spawnPoints, blockers);
+                // Layout-Empty: an empty room Layout starts cleared like the start room, so it gives no clear reward.
                 bool safeRoom = generatedNode.Role is GeneratedRoomRole.Start or GeneratedRoomRole.Treasure or
-                    GeneratedRoomRole.Secret or GeneratedRoomRole.Shop;
+                    GeneratedRoomRole.Secret or GeneratedRoomRole.Shop || generatedNode.IsCombatFree;
                 instance.Controller.BindRunState(state, safeRoom);
                 if (!BindDestructibleObstacles(instance, generatedNode, state, secretLink, out error))
                 {
@@ -755,6 +756,36 @@ namespace TrickalFanGame.Room
                 return true;
             }
 
+            if (node.IsCombatFree)
+            {
+                // Layout-Empty: no enemies and no clear reward (the room starts cleared and never registers one).
+                // Chests still work as in a combat room: the ones already recorded come back on a rebuild, and the
+                // chests the Layout marks are placed.
+                controller.ConfigurePreplacedEnemies(Array.Empty<Health>());
+                controller.ConfigureEnemyPrefabs(Array.Empty<GameObject>());
+                if (chestContentTable != null)
+                {
+                    if (!chestContentTable.TryValidate(out error))
+                    { error = $"Room {node.RoomId} requires a valid chest content table. {error}"; return false; }
+                    if (runProgress == null)
+                    { error = $"Room {node.RoomId} needs Run progress to place a chest."; return false; }
+                    RoomClearRewardSpawner chestRestorer = controller.GetComponent<RoomClearRewardSpawner>();
+                    if (chestRestorer == null)
+                        chestRestorer = controller.gameObject.AddComponent<RoomClearRewardSpawner>();
+                    RoomChestSite chestSite = WithChestRewards(new RoomChestSite(instance, node.Template, state,
+                        runProgress, graph != null && graph.Player != null ? graph.Player.transform : null,
+                        generatedGraph?.FindFloor(node.FloorNumber)?.IsKeyFree == true));
+                    chestRestorer.ConfigureChest(chestContentTable, chestSite,
+                        RoomClearRewardSpawner.DeriveChestSeed(node.ContentSeed));
+                    if (!RoomChestSpawner.TrySpawnAuthoredChests(chestContentTable, chestSite, node.ContentSeed,
+                            out _, out error))
+                    { error = $"Room {node.RoomId} could not place its Layout chests. {error}"; return false; }
+                }
+
+                error = null;
+                return true;
+            }
+
             RoomDefinition definition = node.Definition;
             GameObject[] prefabs = new GameObject[controller.SpawnPoints.Count];
             GameObject floorBossPrefab = node.Role == GeneratedRoomRole.Boss
@@ -841,7 +872,7 @@ namespace TrickalFanGame.Room
                         return false;
                     }
                 }
-                else if (controller.SpawnPoints.Count == 0)
+                else if (controller.SpawnPoints.Count == 0 && !generatedNode.IsCombatFree)
                 {
                     error = $"Generated encounter room {sceneNode.RoomId} has no spawn points.";
                     return false;

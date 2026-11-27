@@ -395,7 +395,7 @@ namespace TrickalFanGame.Editor
                 foreach (GeneratedRoomNode node in graph.Nodes)
                 {
                     if (node.TemplateId == null || !uses.ContainsKey(node.TemplateId)) continue;
-                    Assert(node.Role == GeneratedRoomRole.Intermediate && node.Encounter != null,
+                    Assert(node.Role == GeneratedRoomRole.Intermediate && (node.Encounter != null) == !node.IsCombatFree,
                         $"Seed {seed} put trap Layout '{node.TemplateId}' into {node.Role} room {node.RoomId}.");
                     uses[node.TemplateId]++;
                 }

@@ -532,8 +532,12 @@ namespace TrickalFanGame.Room
                 StringComparer.Ordinal).ToArray();
             foreach (GeneratedFloor floor in graph.Floors)
             {
+                // Layout-Empty: an empty room Layout fights nothing, so it rolls no Encounter. It still counts as a
+                // room on the route, so the distance span below is measured over the rooms that fight.
+                foreach (GeneratedRoomNode empty in floor.Nodes.Where(node => node.IsCombatFree))
+                    empty.AssignEncounter(null);
                 GeneratedRoomNode[] combatRooms = floor.Nodes
-                    .Where(node => node.Role == GeneratedRoomRole.Intermediate).ToArray();
+                    .Where(node => node.IsCombatRoom).ToArray();
                 if (combatRooms.Length == 0) continue;
                 Dictionary<string, int> distances = null;
                 int nearest = 0, farthest = 0;

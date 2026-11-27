@@ -79,7 +79,7 @@ namespace TrickalFanGame.Editor
                         Assert(node.RoomId == FloorGenerator.BuildRoomId(node.FloorNumber, node.RoomNumber),
                             "Floor-1 changed the stable room ID format.");
                         Assert(node.Template != null &&
-                               (node.Role != GeneratedRoomRole.Intermediate ||
+                               (!node.IsCombatRoom ||
                                 node.Encounter != null && node.HasDifficulty && node.ResolvedEncounterWaves.Count > 0),
                             $"Seed {seed} room {node.RoomId} has no compatible content.");
                     }

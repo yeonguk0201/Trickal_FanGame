@@ -146,6 +146,9 @@ namespace TrickalFanGame.Editor
         // Authored-Spawns: "spawns: auto" keeps the old fill (Density-0 adds SpawnPoints up to the size's target);
         // without it the room has only the SpawnPoints its grid marks. Rooms made before 2026-11-26 carry the line.
         public bool AutoSpawns { get; internal set; }
+        // Layout-Empty (2026-11-28): "waves: none" makes a room without enemies. It marks no SpawnPoint and takes no
+        // wave, roles, exclude or spawns line.
+        public bool IsCombatFree { get; internal set; }
         // Spike-Timing: the spikes block rows, or empty when the file has none.
         public string[] SpikeRows { get; internal set; } = Array.Empty<string>();
 
@@ -220,6 +223,8 @@ namespace TrickalFanGame.Editor
         // 's', numbered on in reading order, up to MaximumSpawnPoints in all. A wave fields at most that many enemies.
         public const char ExtraSpawnSymbol = 's';
         public const string AutoSpawnsValue = "auto";
+        public const string WavesKey = "waves";
+        public const string NoWavesValue = "none";
         public const int ExtraSpawnIndex = 99;
         public const int MaximumNumberedSpawnPoints = 9;
         public const int MaximumSpawnPoints = 16;
@@ -586,11 +591,11 @@ namespace TrickalFanGame.Editor
             foreach (string key in header.Keys)
             {
                 if (key is "id" or "profile" or "weight" or "difficulty" or "floors" or "note" or "roles" or
-                    "exclude" or "spawns") continue;
+                    "exclude" or "spawns" or WavesKey) continue;
                 if (Enumerable.Range(1, RoomTemplateDefinition.MaximumLayoutWaves).Any(number => key == WaveKey(number)))
                     continue;
                 error = $"Unknown header key '{key}'. Use id, profile, weight, difficulty, floors, note, roles, " +
-                        "exclude, spawns or " +
+                        "exclude, spawns, waves or " +
                         $"wave1~wave{RoomTemplateDefinition.MaximumLayoutWaves}.";
                 return false;
             }
@@ -698,6 +703,26 @@ namespace TrickalFanGame.Editor
                 }
 
                 document.ExcludedEnemies = excluded;
+            }
+
+            // Layout-Empty: "waves: none" is a room without enemies, so nothing that places enemies may follow it.
+            if (header.TryGetValue(WavesKey, out string wavesText))
+            {
+                if (wavesText != NoWavesValue)
+                {
+                    error = $"{WavesKey}: '{wavesText}' must be '{NoWavesValue}' (or leave the line out).";
+                    return false;
+                }
+
+                string conflict = header.Keys.FirstOrDefault(key => key is "roles" or "exclude" or "spawns" ||
+                    Enumerable.Range(1, RoomTemplateDefinition.MaximumLayoutWaves).Any(number => key == WaveKey(number)));
+                if (conflict != null)
+                {
+                    error = $"'{WavesKey}: {NoWavesValue}' is a room without enemies, so it cannot have '{conflict}'.";
+                    return false;
+                }
+
+                document.IsCombatFree = true;
             }
 
             // Layout-Wave: wave1, wave2, ... with no gap; none keeps the old rule.
@@ -823,11 +848,20 @@ namespace TrickalFanGame.Editor
                 }
             }
 
+            // Layout-Empty: a room without enemies has no SpawnPoint.
+            if (document.IsCombatFree && spawnCounts.Count > 0)
+            {
+                error = $"'{WavesKey}: {NoWavesValue}' is a room without enemies; remove its SpawnPoints " +
+                        $"('1'~'9', '{ExtraSpawnSymbol}').";
+                return false;
+            }
+
             // Authored-Spawns: 1~n once each without a gap (n at least the profile's count), extras 's' after them.
             spawnCounts.TryGetValue(ExtraSpawnIndex, out int extras);
             spawnCounts.Remove(ExtraSpawnIndex);
             int numbered = spawnCounts.Keys.DefaultIfEmpty(-1).Max() + 1;
-            for (int index = 0; index < Math.Max(numbered, profile.SpawnPointCount); index++)
+            int required = document.IsCombatFree ? 0 : profile.SpawnPointCount;
+            for (int index = 0; index < Math.Max(numbered, required); index++)
             {
                 if (spawnCounts.TryGetValue(index, out int count) && count == 1) continue;
                 error = index < profile.SpawnPointCount

@@ -161,8 +161,19 @@ const assert = require('node:assert/strict');
  assert.equal(extraCheck.kept,'s');assert.equal(extraCheck.first,6);assert.equal(extraCheck.early,6);assert.equal(extraCheck.moved,7);assert.equal(extraCheck.roleAt,'7');
  assert.equal(extraCheck.auto,false);
  assert.equal(await page.evaluate(()=>serialize(rooms.find(r=>r.id==='basic-broken-domino')).includes('spawns: auto')),true);
+ // Layout-Empty: the empty-room toggle clears spawns/waves (undoable), exports "waves: none" and round-trips.
+ await page.fill('#search','basic-broken-domino');await page.locator('.room').click();await page.fill('#search','');
+ await page.check('#noEnemiesField');
+ const empty=await page.evaluate(()=>({spawns:spawnList(room()).length,waves:room().waves.length,text:serialize(room()),issues:checkRoom().filter(i=>i.text.includes('빈 방')).length}));
+ assert.equal(empty.spawns,0);assert.equal(empty.waves,0);assert.equal(empty.issues,0);
+ assert(empty.text.includes('waves: none'+String.fromCharCode(10))&&!empty.text.includes('spawns: auto')&&!/wave1:|roles:|exclude:/.test(empty.text),empty.text);
+ await page.click('#import');await page.fill('#textValue',empty.text.replace('basic-broken-domino','basic-empty-roundtrip'));await page.click('#applyText');
+ assert.equal(await page.evaluate(()=>room().id+':'+room().noEnemies),'basic-empty-roundtrip:true');
+ for(const bad of ['waves: auto','waves: none'+String.fromCharCode(10)+'roles: 1=melee']){await page.click('#import');await page.fill('#textValue',empty.text.replace('basic-broken-domino','basic-empty-bad').replace('waves: none',bad));await page.click('#applyText');assert(await page.locator('#textDialog').isVisible(),bad);await page.locator('#textDialog [data-close]').click()}
+ await page.click('#undo');await page.click('#undo'); // The import, then the toggle.
+ assert.equal(await page.evaluate(()=>{const r=rooms.find(r=>r.id==='basic-broken-domino');return !r.noEnemies&&spawnList(r).length>0}),true);
  // Clean visual review of a built-in layout in the isolated test browser.
  await page.fill('#search','large-clockwork-carpet');await page.locator('.room').click();await page.fill('#search','');await page.selectOption('#zoom','32');await page.screenshot({path:path.resolve(__dirname,'../../tmp/room-layout-editor-preview.png'),fullPage:true});
- assert.deepEqual(errors,[]);console.log(`PASS: ${initial} rooms; 5 sizes, placement guards, drag/move/zoom, undo/redo, rectangle, reload, reset, JSON/text round-trip, download, malformed import, duplicate/delete, layout waves, wave variants and spawn pins, game art preview, spawn roles and exclusions, spike timing, authored spawns.`);
+ assert.deepEqual(errors,[]);console.log(`PASS: ${initial} rooms; 5 sizes, placement guards, drag/move/zoom, undo/redo, rectangle, reload, reset, JSON/text round-trip, download, malformed import, duplicate/delete, layout waves, wave variants and spawn pins, game art preview, spawn roles and exclusions, spike timing, authored spawns, empty rooms.`);
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

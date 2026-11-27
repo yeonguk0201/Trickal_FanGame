@@ -204,7 +204,7 @@ namespace TrickalFanGame.Item
             foreach (GeneratedRoomNode node in runProgress.GeneratedGraph.Nodes)
             {
                 if (node != null && string.Equals(node.RoomId, roomId, StringComparison.Ordinal))
-                    return node.Role is GeneratedRoomRole.Intermediate or GeneratedRoomRole.Boss;
+                    return node.IsCombatRoom || node.Role == GeneratedRoomRole.Boss;
             }
 
             return false;

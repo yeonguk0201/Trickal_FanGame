@@ -37,17 +37,21 @@ def serialize(room):
     if room.get('floors'):
         lines.append(f"floors: {room['floors']}")
     lines.append(f"note: {room.get('note', '')}")
+    # Layout-Empty: a room without enemies has only "waves: none" (no spawns, roles, exclude or wave lines).
+    empty = room.get('noEnemies') is True
+    if empty:
+        lines.append('waves: none')
     # Authored-Spawns: rooms exported before the flag existed keep the old SpawnPoint fill.
-    if room.get('autoSpawns', True):
+    elif room.get('autoSpawns', True):
         lines.append('spawns: auto')
-    roles = room.get('roles') or {}
+    roles = {} if empty else room.get('roles') or {}
     if roles:
         lines.append('roles: ' + ', '.join(
             f"{number}=" + '+'.join(role for role in ROLE_ORDER if role in roles[number])
             for number in sorted(roles, key=int)))
-    if room.get('exclude'):
+    if room.get('exclude') and not empty:
         lines.append('exclude: ' + ', '.join(room['exclude']))
-    for index, wave in enumerate(room.get('waves') or []):
+    for index, wave in enumerate([] if empty else room.get('waves') or []):
         lines.append(f"wave{index + 1}: {wave_text(wave)}")
     lines.append('grid:')
     lines.extend(room['grid'])

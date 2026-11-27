@@ -117,13 +117,13 @@ namespace TrickalFanGame.Editor
         private static void ValidateCombatRoomEscape(RoomGraphAssembler assembler)
         {
             int seed = FindSeed(assembler.Generator, node =>
-                node.Role == GeneratedRoomRole.Intermediate && node.Encounter != null &&
+                node.IsCombatRoom && node.Encounter != null &&
                 node.Encounter.Waves.Count >= 2);
             using TestRun run = new(assembler, seed);
             ItemDefinition item = LoadItem(Week21Spell2Setup.AfterimagePath);
             RoomNode start = run.Graph.StartingNode;
             GeneratedRoomNode generated = run.Floor.Nodes.First(node =>
-                node.Role == GeneratedRoomRole.Intermediate && node.Encounter?.Waves.Count >= 2);
+                node.IsCombatRoom && node.Encounter?.Waves.Count >= 2);
             RoomPrefab room = run.FindRoom(generated.RoomId);
             RoomController controller = room.Controller;
             RoomRunState state = run.Progress.GetRoomState(generated.RoomId);

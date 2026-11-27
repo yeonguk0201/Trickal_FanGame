@@ -68,7 +68,7 @@ namespace TrickalFanGame.Editor
                     sawPillar = true;
                     Assert(node.RoomType == RoomType.Normal,
                         "The pillar Layout must only be assigned to Normal rooms.");
-                    if (node.Role != GeneratedRoomRole.Intermediate) continue;
+                    if (!node.IsCombatRoom) continue;
                     Assert(node.Encounter != null &&
                            node.Encounter.TryValidateFor(node.Template, node.FloorNumber,
                                node.DirectionalConnections, out error), error);

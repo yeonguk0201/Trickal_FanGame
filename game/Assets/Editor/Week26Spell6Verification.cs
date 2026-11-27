@@ -290,13 +290,13 @@ namespace TrickalFanGame.Editor
         private static void ValidateEshurGrimoire(RoomGraphAssembler assembler)
         {
             int seed = FindSeed(assembler.Generator, floor =>
-                floor.Nodes.Count(node => node.Role == GeneratedRoomRole.Intermediate) >= 2);
+                floor.Nodes.Count(node => node.IsCombatRoom) >= 2);
             using TestRun run = new(assembler, seed);
             ItemDefinition grimoire = Load(Week26Spell6Setup.EshurGrimoireId);
             PlayerStats stats = run.Graph.Player.GetComponent<PlayerStats>();
             PlayerSingleUseEffects effects = run.Effects;
             GeneratedRoomNode[] combatRooms =
-                run.Floor.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate).Take(2).ToArray();
+                run.Floor.Nodes.Where(node => node.IsCombatRoom).Take(2).ToArray();
 
             run.Give(grimoire, "spell6-grimoire-start");
             Assert(run.Slot.TryUse() == SpellSlotUseResult.ConditionNotMet && run.Slot.HasItem &&
@@ -342,7 +342,7 @@ namespace TrickalFanGame.Editor
         private static void ValidateTigChallenge(RoomGraphAssembler assembler)
         {
             int seed = FindSeed(assembler.Generator, floor => floor.Nodes.Any(node =>
-                node.Role == GeneratedRoomRole.Intermediate && node.Encounter != null &&
+                node.IsCombatRoom && node.Encounter != null &&
                 node.Encounter.Waves.Count >= 2));
             using TestRun run = new(assembler, seed);
             ItemDefinition challenge = Load(Week26Spell6Setup.TigChallengeId);
@@ -350,7 +350,7 @@ namespace TrickalFanGame.Editor
             RoomPrefab bossRoom = run.FindRoom(bossNode.RoomId);
             Vector2 bossEntry = bossRoom.FindSlot(bossNode.DirectionalConnections.Single().Direction).EntryPoint.position;
             GeneratedRoomNode combatNode = run.Floor.Nodes.First(node =>
-                node.Role == GeneratedRoomRole.Intermediate && node.Encounter?.Waves.Count >= 2);
+                node.IsCombatRoom && node.Encounter?.Waves.Count >= 2);
             RoomPrefab combatRoom = run.FindRoom(combatNode.RoomId);
             RoomRunState combatState = run.Progress.GetRoomState(combatNode.RoomId);
 
@@ -422,7 +422,7 @@ namespace TrickalFanGame.Editor
 
             int seed = FindSeed(assembler.Generator, floor => floor.Nodes.Any(node =>
                 node.Role == GeneratedRoomRole.Secret && !node.IsGoldiShop) && floor.Nodes.Any(node =>
-                node.Role == GeneratedRoomRole.Intermediate && node.Encounter != null));
+                node.IsCombatRoom && node.Encounter != null));
             using (TestRun run = new(assembler, seed))
             {
                 GeneratedRoomNode secret = run.Floor.Nodes.Single(node => node.Role == GeneratedRoomRole.Secret);
@@ -439,7 +439,7 @@ namespace TrickalFanGame.Editor
                 RoomPrefab secretRoom = run.FindRoom(secret.RoomId);
                 Vector2 secretEntry = secretRoom.FindSlot(secret.DirectionalConnections[0].Direction).EntryPoint.position;
                 GeneratedRoomNode combatNode = run.Floor.Nodes.First(node =>
-                    node.Role == GeneratedRoomRole.Intermediate && node.Encounter != null);
+                    node.IsCombatRoom && node.Encounter != null);
                 RoomPrefab combatRoom = run.FindRoom(combatNode.RoomId);
                 Assert(secretRoom.RewardRoom != null && secretRoom.RewardRoom.gameObject.activeSelf &&
                        secretRoom.Node.ContentRoot.GetComponentInChildren<ShopRoom>(true) == null,

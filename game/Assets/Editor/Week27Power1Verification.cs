@@ -162,7 +162,7 @@ namespace TrickalFanGame.Editor
                 // Only combat and boss room clears charge, once per room, up to the requirement.
                 GeneratedFloor first = graph.FindFloor(1);
                 string start = first.StartingRoomId;
-                string[] combat = first.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate)
+                string[] combat = first.Nodes.Where(node => node.IsCombatRoom)
                     .Select(node => node.RoomId).ToArray();
                 Assert(combat.Length >= 3, "The test floor needs three combat rooms.");
                 progress.RecordRoomCleared(start);

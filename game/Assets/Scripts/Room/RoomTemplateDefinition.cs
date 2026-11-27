@@ -149,6 +149,9 @@ namespace TrickalFanGame.Room
         // Encounter waves. Such a room fights only the Encounters that still fit; the importer requires at least one.
         [SerializeField] private bool customSpawnPointRoles;
         [SerializeField] private EncounterEnemyRole[] excludedEnemies = Array.Empty<EncounterEnemyRole>();
+        // Layout-Empty (2026-11-28): a room Layout with no enemies ("waves: none"). It takes an ordinary combat room's
+        // place, rolls no Encounter, starts cleared like the start room (no clear reward) and needs no SpawnPoint.
+        [SerializeField] private bool combatFree;
 
         public const int DefaultSelectionWeight = 100;
         public const int MaximumLayoutWaves = 6;
@@ -172,6 +175,12 @@ namespace TrickalFanGame.Room
         // Rooms that narrow their Encounters skip the ones that cannot be placed instead of failing generation.
         public bool RestrictsEncounters => customSpawnPointRoles || ExcludedEnemies.Count > 0;
         public bool ExcludesEnemy(EncounterEnemyRole role) => excludedEnemies != null && Array.IndexOf(excludedEnemies, role) >= 0;
+        public bool IsCombatFree => combatFree;
+
+        public void ConfigureCombatFree(bool configuredCombatFree)
+        {
+            combatFree = configuredCombatFree;
+        }
 
         public void ConfigureLayoutDifficultyModifier(int modifier)
         {
@@ -614,7 +623,16 @@ namespace TrickalFanGame.Room
                 }
             }
 
-            if (spawnPoints == null || spawnPoints.Length == 0 ||
+            if (combatFree && (!SupportsRoomType(RoomType.Normal) || allowedRoomTypes.Length != 1 ||
+                                LayoutWaves.Count > 0 || customSpawnPointRoles || ExcludedEnemies.Count > 0))
+            {
+                error = $"Room template '{templateId}' has no enemies, so it must be a Normal-only room without " +
+                        "waves, SpawnPoint roles or excluded enemies.";
+                return false;
+            }
+
+            // Layout-Empty: a room without enemies may have no SpawnPoint at all.
+            if (spawnPoints == null || (spawnPoints.Length == 0 && !combatFree) ||
                 spawnPoints.Length != prefab.Controller.SpawnPoints.Count)
             {
                 error = $"Room template '{templateId}' SpawnPoint count does not match its Prefab.";
@@ -660,7 +678,7 @@ namespace TrickalFanGame.Room
             }
 
             // Layout-Roles: a room with its own roles may leave a role out; its Encounters are narrowed instead.
-            if (SupportsRoomType(RoomType.Normal) && !customSpawnPointRoles &&
+            if (SupportsRoomType(RoomType.Normal) && !customSpawnPointRoles && !combatFree &&
                 (declaredRoles & SpawnPointPlacementRole.AllCombat) != SpawnPointPlacementRole.AllCombat)
             {
                 error = $"Room template '{templateId}' needs melee-pressure, rear-firing, and charge-lane SpawnPoints.";

@@ -28,7 +28,7 @@ description: TrickalFanGame Unity 변경에 맞는 현재 Editor 검증기를 �
 
 | 변경 대상 | 단독 | 커밋 전 회귀 |
 |---|---|---|
-| `game/RoomLayouts/*.room.txt`, `RoomLayoutFormat`, `RoomLayoutImporter` | `RoomLayoutImporterVerification.Verify` (방 파일을 고쳐 다시 들여와야 하면 `ImportAndVerifyBatch`, 에셋 저장함) | `RoomLayoutImporterVerification.VerifyWithRegressionsBatch` |
+| `game/RoomLayouts/*.room.txt`, `RoomLayoutFormat`, `RoomLayoutImporter` | `RoomLayoutImporterVerification.Verify` (방 파일을 고쳐 다시 들여와야 하면 `ImportAndVerifyBatch`, 에셋 저장함. 빈 방 `waves: none`은 `RoomLayoutEmptyRoomVerification.Verify`) | `RoomLayoutImporterVerification.VerifyWithRegressionsBatch` |
 | `FairyVillageArtworkSetup`, 요정마을 방 그림 | `FairyVillageArtworkVerification.Verify` | 순수 회귀 묶음 없음. 나머지 배치는 Setup 재실행·렌더를 포함한다 |
 | `FairyKingdomArtworkSetup`, 요정왕국 에셋 연결 | `FairyKingdomArtworkVerification.Verify` | `FairyKingdomArtworkVerification.VerifyWithCombatRegressionsBatch` |
 | 지면 그림자 | `GroundShadowVerification.Verify` | — |

@@ -180,7 +180,7 @@ namespace TrickalFanGame.Editor
                         $"Seed {seed} changed its Encounter, spawns or variants on regeneration.");
                 }
 
-                foreach (GeneratedRoomNode room in graph.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate))
+                foreach (GeneratedRoomNode room in graph.Nodes.Where(node => node.IsCombatRoom))
                 {
                     int floor = room.FloorNumber;
                     for (int wave = 0; wave < room.ResolvedEncounterWaves.Count; wave++)
@@ -258,7 +258,7 @@ namespace TrickalFanGame.Editor
             const int floor = 2;
             Assert(assembler.TryLoadFloor(floor, assembler.Graph.Player, out error), error);
             Dictionary<string, GeneratedRoomNode> nodes = assembler.GeneratedGraph.Nodes
-                .Where(node => node.Role == GeneratedRoomRole.Intermediate && node.FloorNumber == floor)
+                .Where(node => node.IsCombatRoom && node.FloorNumber == floor)
                 .ToDictionary(node => node.RoomId, StringComparer.Ordinal);
             int bound = 0;
             foreach (RoomPrefab room in assembler.CurrentFloorRoot.GetComponentsInChildren<RoomPrefab>(true))
@@ -706,7 +706,7 @@ namespace TrickalFanGame.Editor
         }
 
         private static string Signature(GeneratedFloorGraph graph) =>
-            string.Join("|", graph.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate)
+            string.Join("|", graph.Nodes.Where(node => node.IsCombatRoom)
                 .Select(node => $"{node.RoomId}:{node.EncounterId}:" + string.Join("/",
                     node.ResolvedEncounterWaves.Select(wave =>
                         string.Join(",", wave.Select(spawn => $"{spawn.Role}@{spawn.SpawnPointIndex}:{spawn.Variant}"))))));

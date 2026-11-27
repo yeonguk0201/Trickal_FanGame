@@ -151,7 +151,7 @@ namespace TrickalFanGame.Editor
             for (int seed = 1; seed <= GeneratedSeedCount; seed++)
             {
                 Assert(generator.TryGenerateForSeed(seed, out GeneratedFloorGraph graph, out string error), error);
-                foreach (GeneratedRoomNode room in graph.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate))
+                foreach (GeneratedRoomNode room in graph.Nodes.Where(node => node.IsCombatRoom))
                 for (int wave = 0; wave < room.ResolvedEncounterWaves.Count; wave++)
                 {
                     ResolvedEncounterSpawn[] spawns = room.ResolvedEncounterWaves[wave];

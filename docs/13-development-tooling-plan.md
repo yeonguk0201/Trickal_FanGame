@@ -806,6 +806,21 @@ Claude는 녹음도 음원 생성 모델도 없지만 효과음은 파라미터�
   - 검증: `RoomLayoutWaveVerification.Verify`(변형·자리 파싱 왕복·거부, 자리 고정 배치, 변형 덮어쓰기, 생성 방의 챔피언
     지정) 통과, 브라우저 `test.cjs` 통과. Play 확인 대기.
 
+### 몬스터 없는 빈 방 (Layout-Empty, 2026-11-28)
+
+- 사용자 결정: 일반 전투 방 자리에 가끔 나오는 몬스터 없는 방. 클리어 보상 없음(시작 방처럼 처음부터 클리어).
+- 형식: 머리말 `waves: none`. 스폰을 찍지 않고 `wave1`~`wave6`·`roles`·`exclude`·`spawns`와 함께 쓸 수 없다. 31번 §2.6.
+- 런타임: `RoomTemplateDefinition.IsCombatFree`(SpawnPoint 0개 허용), `GeneratedRoomNode.IsCombatFree`·`IsCombatRoom`.
+  Encounter 배정은 `IsCombatRoom`만 대상으로 하고, 빈 방은 Encounter·난이도 없이 남는다(그래프 검증이 확인).
+  `RoomGraphAssembler`는 빈 방을 미리 클리어하고 기록된 상자 복원·Layout 상자 배치만 한다. 전투 방 판정을 쓰는 아이템
+  (`PlayerCombatRoomShield`·`PlayerPowerSlot`·`PlayerSingleUseEffects`·`PlayerSpellEffects`)도 `IsCombatRoom`을 쓴다.
+- 임포터: 빈 방은 Encounter 검사를 건너뛰고 SpawnPoint 없는 Prefab을 만든다(`RoomSpawnPointAuthoring.Sync`가 0개 허용).
+- 편집기: 방 속성 **몬스터 없는 빈 방**(켤 때 스폰·웨이브·자리 성격·빼기 삭제, 실행 취소 가능), 배치 검사, 내보내기·가져오기,
+  `build.py`·`apply_json.py` 왕복.
+- 검증기: `RoomLayoutEmptyRoomVerification.Verify`(메뉴 `Tools > Verify Room Layout Empty Rooms`, 방 레이아웃 회귀 묶음에 포함).
+  "중간 방 = 전투 방"을 전제로 하던 검증기 29개는 `IsCombatRoom` 기준으로 바꿨다.
+- 상태: Unity 배치 검증·브라우저 `test.cjs`·Play 확인 대기.
+
 ### 직접 찍는 스폰과 예전 규칙 정리 (Authored-Spawns, 2026-11-26)
 
 - 사용자 결정: 스폰 자동 생성(Density-0)은 적 수 실험용이었으므로 직접 찍은 스폰만 쓴다. 기존 방은 `spawns: auto`로 예전 방식 유지,
