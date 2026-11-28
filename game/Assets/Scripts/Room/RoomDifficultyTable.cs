@@ -540,10 +540,13 @@ namespace TrickalFanGame.Room
                 {
                     int ruleMinimum = int.MaxValue;
                     int ruleMaximum = 0;
-                    foreach (EncounterEnemyCandidate candidate in rule.Candidates)
+                    // Curve-2: a floor's sums include the next-floor previews its introduced enemies roll beside.
+                    IEnumerable<EncounterEnemyCandidate> rollable = floorNumber > 0
+                        ? EncounterEnemyFloorPool.Rollable(rule.Candidates, candidate => candidate.EnemyRole,
+                            floorNumber)
+                        : rule.Candidates;
+                    foreach (EncounterEnemyCandidate candidate in rollable)
                     {
-                        if (floorNumber > 0 && !EncounterEnemyFloorPool.IsAvailable(candidate.EnemyRole, floorNumber))
-                            continue;
                         if (!TryGetThreat(candidate.EnemyRole, out int score))
                         {
                             error = $"Encounter '{definition.EncounterId}' uses role '{candidate.EnemyRole}' " +

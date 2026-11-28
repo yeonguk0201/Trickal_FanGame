@@ -251,9 +251,10 @@ namespace TrickalFanGame.Editor
                     $"'{definition.EncounterId}' must keep its 10~16 range. {error}");
             }
 
-            Assert(EncounterEnemyFloorPool.EffectiveWeight(expected[5], 2) == 0 &&
+            Assert(EncounterEnemyFloorPool.EffectiveWeight(expected[5], 1) == 0 &&
+                   EncounterEnemyFloorPool.EffectiveWeight(expected[5], 2) == Week27Enemy13Setup.MeleeWeight &&
                    EncounterEnemyFloorPool.EffectiveWeight(expected[5], 3) == Week27Enemy13Setup.MeleeWeight * 3,
-                "The ambusher must weigh nothing on floor 2 and x1.5 on floor 3.");
+                "The ambusher must weigh nothing on floor 1, x0.5 on floor 2 (Curve-2) and x1.5 on floor 3.");
             Assert(found == Week19Spawn2Setup.Profiles.Length,
                 $"Every pressure Encounter must hold the ambusher ({found}).");
         }
@@ -281,7 +282,8 @@ namespace TrickalFanGame.Editor
                     ResolvedEncounterSpawn[] spawns = room.ResolvedEncounterWaves.SelectMany(wave => wave)
                         .Where(spawn => spawn.Role == EncounterEnemyRole.Ambusher).ToArray();
                     if (spawns.Length == 0) continue;
-                    Assert(pressure && room.FloorNumber == 3,
+                    // Curve-2: floor 2 rolls it as a x0.5 preview.
+                    Assert(pressure && room.FloorNumber >= 2,
                         $"Seed {seed} placed an ambusher in '{room.EncounterId}' on floor {room.FloorNumber}.");
                     Assert(spawns.All(spawn => room.Template.SupportsEnemyRole(spawn.SpawnPointIndex, spawn.Role) &&
                                                (room.Template.SpawnPointRoles[spawn.SpawnPointIndex] &
@@ -290,12 +292,13 @@ namespace TrickalFanGame.Editor
                     rooms++;
                     bodies += spawns.Length;
                     perFloor[room.FloorNumber] += spawns.Length;
-                    if (runtimeSeed == 0) runtimeSeed = seed;
+                    if (runtimeSeed == 0 && room.FloorNumber == 3) runtimeSeed = seed;
                 }
             }
 
-            Assert(rooms > 0 && perFloor[1] == 0 && perFloor[2] == 0 && perFloor[3] > 0,
-                $"{GeneratedSeedCount} seeds must place the ambusher on floor 3 only " +
+            Assert(rooms > 0 && perFloor[1] == 0 && perFloor[2] > 0 && perFloor[2] < perFloor[3],
+                $"{GeneratedSeedCount} seeds must place the ambusher on floor 3 and less often on floor 2 (Curve-2), " +
+                "never on floor 1 " +
                 $"({perFloor[1]}/{perFloor[2]}/{perFloor[3]}).");
             Assert(runtimeSeed > 0, "No floor-3 ambusher room was generated for runtime verification.");
             return $"{bodies} ambushers in {rooms} of {pressureFloorThree} floor-3 pressure rooms, floors " +

@@ -308,8 +308,10 @@ namespace TrickalFanGame.Editor
                 }
             }
 
-            Assert(rooms > 0 && perFloor[1] == 0 && perFloor[2] > 0 && perFloor[3] > 0,
-                $"{GeneratedSeedCount} seeds must place the self-destruct enemy on floors 2~3 only " +
+            // Curve-2: floor 1 rolls it as a x0.5 preview, less often than its floor-2 introduction.
+            Assert(rooms > 0 && perFloor[1] > 0 && perFloor[1] < perFloor[2] && perFloor[3] > 0,
+                $"{GeneratedSeedCount} seeds must place the self-destruct enemy on floors 2~3 and less often on " +
+                "floor 1 " +
                 $"({perFloor[1]}/{perFloor[2]}/{perFloor[3]}).");
             Assert(runtimeSeed > 0, "No floor-2 self-destruct room was generated for runtime verification.");
             return $"{bodies} self-destructs in {rooms} of {combatRooms} combat rooms, floors " +

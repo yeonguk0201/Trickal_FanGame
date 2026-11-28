@@ -278,10 +278,12 @@ namespace TrickalFanGame.Editor
                 }
             }
 
-            // Curve-1: it appears from its introduction floor on and never before.
+            // Curve-1/Curve-2: it appears from its introduction floor on, one floor earlier only as a x0.5 preview.
             int introduction = EncounterEnemyFloorPool.IntroductionFloor(EncounterEnemyRole.FourWayShooter);
-            Assert(rooms > 0 && Enumerable.Range(1, 3).All(floor => (perFloor[floor] > 0) == (floor >= introduction)),
-                $"{GeneratedSeedCount} seeds must place the lively fairy on floors {introduction}~3 only.");
+            Assert(rooms > 0 && Enumerable.Range(1, 3).All(floor => (perFloor[floor] > 0) ==
+                       (floor >= introduction - EncounterEnemyFloorPool.PreviewFloorGap)),
+                $"{GeneratedSeedCount} seeds must place the lively fairy on floors {introduction - EncounterEnemyFloorPool.PreviewFloorGap}~3 only " +
+                $"(floor {introduction - EncounterEnemyFloorPool.PreviewFloorGap} as a Curve-2 preview).");
             Assert(runtimeSeed > 0, $"No floor-{introduction} lively fairy room was generated for runtime verification.");
             return $"{fairies} fairies in {rooms} of {combatRooms} combat rooms, floors " +
                    $"{perFloor[1]}/{perFloor[2]}/{perFloor[3]}";

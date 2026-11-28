@@ -405,13 +405,13 @@ namespace TrickalFanGame.Room
                 for (int instanceIndex = 0; instanceIndex < rule.Count; instanceIndex++)
                 {
                     // Layout-Roles: an enemy the room excludes is never a candidate there.
-                    EncounterEnemyCandidate[] viable = rule.Candidates.Where(candidate =>
-                            EncounterEnemyFloorPool.IsAvailable(candidate.EnemyRole, floorNumber) &&
+                    // Curve-2: next-floor previews roll at x0.5 only beside an introduced enemy that can still be placed.
+                    EncounterEnemyCandidate[] viable = EncounterEnemyFloorPool.Rollable(rule.Candidates.Where(candidate =>
                             !(honoursExclusions && template.ExcludesEnemy(candidate.EnemyRole)) &&
                             candidates.Any(index =>
                                 !occupied.Contains(index) && template.SupportsEnemyRole(index, candidate.EnemyRole) &&
-                                IsSafe(template.SpawnPoints[index], activeDoors)))
-                        .ToArray();
+                                IsSafe(template.SpawnPoints[index], activeDoors))),
+                        candidate => candidate.EnemyRole, floorNumber);
                     if (viable.Length == 0)
                     {
                         string required = string.Join(", ", rule.Candidates.Select(candidate =>
