@@ -72,10 +72,11 @@ namespace TrickalFanGame.Editor
 
         public static readonly Vector2 SistKeeperPosition = new(-0.025f, -0.25f);
         public static readonly Vector2 GoldiKeeperPosition = new(-0.065f, -0.23f);
-        // Shop-Door-1 (2026-11-25): the village room's side floor starts at source x≈180 and its side door passes the
-        // player just behind the painted opening (≈118). The 시스트 floor starts at ≈222 (opening back ≈173) and the
-        // 골디 one at ≈210 (≈143), so their side walls and side door transitions move this far toward the room. Up
-        // and down already match.
+        // Shop-Door-1 (2026-11-25): the village room's side door passes the player just behind the painted opening
+        // (source x≈118); the 시스트 opening's back is at ≈173 and the 골디 one at ≈143, so their side door
+        // transitions move this far toward the room. 2026-11-30: the side walls no longer move in. Each map's side
+        // wall face ends at x≈216, where the village wall face ends at ≈228, so the village walls already stop the
+        // player on the floor's edge, as in a village room. Up and down already match.
         public const float SistSideInset = 0.45f;
         public const float GoldiSideInset = 0.3f;
 

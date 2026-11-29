@@ -61,8 +61,9 @@ namespace TrickalFanGame.Shop
             // frame and the wall beside it cover the player and pieces as the village door's foreground does.
             public PlacedSprite downDoorFront;
             public Vector2 keeperPosition;
-            // Shop-Door-1: this map paints its side walls and door openings further in than the village room, so the
-            // side walls, the side doors' transition and their arrival point move this far toward the room.
+            // Shop-Door-1: this map paints its side door openings further in than the village room, so the side
+            // doors' transition and their arrival point move this far toward the room. The side walls stay with the
+            // village room, whose floor edge matches this map's (2026-11-30).
             public float sideInset;
             public Piece[] pieces;
         }

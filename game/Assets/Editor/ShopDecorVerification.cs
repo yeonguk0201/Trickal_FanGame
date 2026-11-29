@@ -66,7 +66,7 @@ namespace TrickalFanGame.Editor
             Debug.Log("Shop decor verification passed.");
         }
 
-        // Shop-Door-1: each map's side walls and side transition move in by its own inset, the transition still
+        // Shop-Door-1: each map's side transition moves in by its own inset (the walls stay with the room), the transition still
         // outside the walkable floor, and fitting the room moves only the side doors' transition and arrival point.
         // Shop-Door-2: the open bottom door's front covers the door rect, from the theme's own art.
         private static void ValidateSideDoors(ShopDecorDefinition.Theme sist, ShopDecorDefinition.Theme goldi)

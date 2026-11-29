@@ -8,7 +8,8 @@ namespace TrickalFanGame.Shop
 {
     // Dresses a built shop room: the shop's own map replaces the village tiles, a door is drawn only on a side that is
     // connected right now, and the decorations stand on the floor as ordinary breakable obstacles. Walls, door
-    // colliders and door rules stay with the room.
+    // colliders and door rules stay with the room: the shop maps' floors start where the village floor does
+    // (2026-11-30), so only the side door transitions move in.
     [DisallowMultipleComponent]
     public sealed class ShopRoomDecor : MonoBehaviour
     {
@@ -36,8 +37,6 @@ namespace TrickalFanGame.Shop
         private RoomDoorSlot downSlot;
         private SpriteRenderer foregroundCenter;
         private SpriteRenderer downDoorFront;
-        // Per side door: the side wall strips beside the opening, and the strip across it while no door is open.
-        private readonly List<(RoomDoorSlot Slot, Collider2D Gap)> sideWallGaps = new();
         private readonly List<(DestructibleObstacle Piece, SpriteRenderer Visual, float Line)> sorted = new();
         private DestructibleObstacle stall;
         private float stallLine;
@@ -68,7 +67,6 @@ namespace TrickalFanGame.Shop
             decor.HideRoomArt(content);
             decor.BuildBackdrop(theme, room);
             FitSideDoors(room, theme.sideInset);
-            decor.BuildSideWalls(room, content, theme.sideInset);
             foreach (ShopDecorDefinition.Piece piece in theme.pieces)
                 decor.pieces.Add(BuildPiece(piece, rootObject.transform, state, contentSeed,
                     progress, content, room.Node, room.Controller));
@@ -171,42 +169,6 @@ namespace TrickalFanGame.Shop
                 ForegroundSortingOrder);
         }
 
-        // The village walls stop the player at the village floor's edge, which is inside this map's side walls. These
-        // strips move the side edges in by the map's inset; the strip across a side door opens while the door does.
-        private void BuildSideWalls(RoomPrefab room, Transform content, float inset)
-        {
-            if (inset <= 0f) return;
-            Rect floor = FairyVillageRoomGeometry.WalkableFloor(RoomLayout.RoomSize);
-            float gap = RoomLayout.DoorOpeningLength * 0.5f;
-            const float Overlap = 0.5f;
-            Transform wall = content.Find("Top Left Wall");
-            int layer = wall != null ? wall.gameObject.layer : LayerMask.NameToLayer("Environment");
-            foreach (RoomDoorDirection direction in new[] { RoomDoorDirection.Left, RoomDoorDirection.Right })
-            {
-                float sign = direction == RoomDoorDirection.Left ? -1f : 1f;
-                float outer = sign * (floor.xMax + Overlap), inner = sign * (floor.xMax - inset);
-                float xMin = Mathf.Min(outer, inner), xMax = Mathf.Max(outer, inner);
-                AddWall($"Shop Side Wall {direction} Upper", Rect.MinMaxRect(xMin, gap, xMax, floor.yMax + Overlap),
-                    layer);
-                AddWall($"Shop Side Wall {direction} Lower", Rect.MinMaxRect(xMin, floor.yMin - Overlap, xMax, -gap),
-                    layer);
-                Collider2D gapWall = AddWall($"Shop Side Wall {direction} Door", Rect.MinMaxRect(xMin, -gap, xMax, gap),
-                    layer);
-                sideWallGaps.Add((Array.Find(room.DoorSlots, slot => slot != null && slot.Direction == direction),
-                    gapWall));
-            }
-        }
-
-        private Collider2D AddWall(string objectName, Rect rect, int layer)
-        {
-            GameObject wall = new(objectName) { layer = layer };
-            wall.transform.SetParent(transform, false);
-            wall.transform.localPosition = rect.center;
-            BoxCollider2D collider = wall.AddComponent<BoxCollider2D>();
-            collider.size = rect.size;
-            return collider;
-        }
-
         // The side doors pass the player once it is just behind the shop map's painted opening, as in a village room,
         // and the arrival point keeps its distance from the transition. Positions are set, not offset, so building the
         // decor again on the same room changes nothing.
@@ -280,8 +242,6 @@ namespace TrickalFanGame.Shop
             bool downOpen = downSlot != null && downSlot.IsConnected;
             if (foregroundCenter != null) foregroundCenter.enabled = !downOpen;
             if (downDoorFront != null) downDoorFront.enabled = downOpen;
-            foreach ((RoomDoorSlot slot, Collider2D gap) in sideWallGaps)
-                if (gap != null) gap.enabled = slot == null || !slot.IsConnected;
         }
     }
 }
