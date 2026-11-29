@@ -149,6 +149,26 @@ namespace TrickalFanGame.Enemy
             useTriggers = false,
         };
 
+        // Fly-Slide (2026-11-30): the nearest thing a flying body cannot pass (wall, door, chest, tree) within distance
+        // along direction, as the surface normal it would press into. Pits and low obstacles are passed over.
+        public static bool TryFindFlightBlock(Vector2 from, Vector2 direction, float distance, float radius,
+            out Vector2 normal)
+        {
+            normal = Vector2.zero;
+            if (direction.sqrMagnitude <= 0.0001f || distance <= 0.0001f) return false;
+            Physics2D.CircleCast(from, Mathf.Max(0.01f, radius), direction.normalized, FlightFilter, FlightCastHits,
+                distance);
+            float nearest = float.PositiveInfinity;
+            foreach (RaycastHit2D hit in FlightCastHits)
+            {
+                if (RoomMovementClass.IsLowObstacle(hit.collider) || hit.distance >= nearest) continue;
+                nearest = hit.distance;
+                normal = hit.normal;
+            }
+
+            return !float.IsPositiveInfinity(nearest);
+        }
+
         private static bool IsFlightCastClear(Vector2 from, Vector2 to, float radius)
         {
             Vector2 offset = to - from;

@@ -162,9 +162,37 @@ namespace TrickalFanGame.Enemy
                 return;
             }
 
-            Vector2 velocity = DesiredVelocity(body.position, behavior.Target.position, currentTime);
+            Vector2 velocity = AvoidFlightBlocks(DesiredVelocity(body.position, behavior.Target.position, currentTime));
             // Shock and webs slow ordinary movement only (Passive-0 §4.8, Trap-0).
             body.linearVelocity = velocity * EnemyStatusEffects.MoveSpeedMultiplierOf(this);
+        }
+
+        // Fly-Slide (2026-11-30): its keep-distance, circling and wobble stay as they are; only the part of the move
+        // that would press into a wall or tree is dropped, so it glides along the edge instead of grinding into it.
+        // A second check covers a corner, where the glide meets another blocker.
+        private Vector2 AvoidFlightBlocks(Vector2 velocity)
+        {
+            EnemyObstacleNavigator.TerrainFootprint terrain = EnemyObstacleNavigator.ResolveFootprint(gameObject);
+            Vector2 from = terrain.Center(body.position);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                if (!EnemyObstacleNavigator.TryFindFlightBlock(from, velocity, FlightBlockProbe, terrain.Radius,
+                        out Vector2 normal)) break;
+                velocity = SlideAlong(velocity, normal);
+            }
+
+            return velocity;
+        }
+
+        public const float FlightBlockProbe = 0.3f;
+
+        // Drops only the part of velocity going into the surface; moving along or away from it is kept.
+        public static Vector2 SlideAlong(Vector2 velocity, Vector2 normal)
+        {
+            if (normal.sqrMagnitude <= 0.0001f) return velocity;
+            normal.Normalize();
+            float into = Vector2.Dot(velocity, normal);
+            return into < 0f ? velocity - normal * into : velocity;
         }
 
         // Pulls toward the preferred distance from the target, circles it slowly and wobbles like a bee. The three

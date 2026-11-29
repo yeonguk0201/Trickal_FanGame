@@ -335,6 +335,34 @@ namespace TrickalFanGame.Editor
                 $"Runtime seed {seed} did not bind its Jyubi nest rooms.");
         }
 
+        // Fly-Slide: a wall or tree in the way is found with the normal it faces; a low obstacle is flown over.
+        private static void ValidateFlightBlockProbe()
+        {
+            GameObject wall = new("Enemy-11 Flight Block Wall") { layer = LayerMask.NameToLayer("Environment") };
+            GameObject low = new("Enemy-11 Flight Block Low") { layer = LayerMask.NameToLayer("Environment") };
+            try
+            {
+                wall.transform.position = Origin + new Vector2(0.6f, 0f);
+                wall.AddComponent<BoxCollider2D>().size = new Vector2(0.4f, 2f);
+                low.transform.position = Origin + new Vector2(0f, 0.6f);
+                low.AddComponent<BoxCollider2D>().size = new Vector2(2f, 0.4f);
+                low.AddComponent<RoomStaticObstacle>();
+                Physics2D.SyncTransforms();
+                Assert(RoomMovementClass.IsLowObstacle(low.GetComponent<Collider2D>()),
+                    "The probe check needs a low obstacle that does not block flight.");
+                Assert(EnemyObstacleNavigator.TryFindFlightBlock(Origin, Vector2.right, 0.3f, 0.2f, out Vector2 normal) &&
+                       Vector2.Dot(normal, Vector2.left) > 0.9f,
+                    "A wall or tree right ahead must be found, facing back at the Jyubi king.");
+                Assert(!EnemyObstacleNavigator.TryFindFlightBlock(Origin, Vector2.up, 0.3f, 0.2f, out _),
+                    "A low obstacle must not count as a flight block.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(wall);
+                Object.DestroyImmediate(low);
+            }
+        }
+
         // Holds its distance band, keeps buzzing (the path changes over time) and never beats its speed.
         private static void ValidateMovement(GameObject prefab)
         {
@@ -345,6 +373,14 @@ namespace TrickalFanGame.Editor
                    Mathf.Approximately(JyubiKingController.DistancePull(6f, 4f, 1f), -1f) &&
                    Mathf.Approximately(JyubiKingController.DistancePull(5.5f, 4f, 1f), -0.5f),
                 "The Jyubi king must hold 3~5 from the player, backing off closer and closing in farther.");
+
+            // Fly-Slide: pressing into a tree keeps only the glide along it; moving along or away is untouched.
+            Vector2 slid = JyubiKingController.SlideAlong(new Vector2(1f, 1f), Vector2.left);
+            Assert((slid - Vector2.up).sqrMagnitude < 0.0001f &&
+                   JyubiKingController.SlideAlong(Vector2.left, Vector2.left) == Vector2.left &&
+                   JyubiKingController.SlideAlong(Vector2.up, Vector2.left) == Vector2.up,
+                "The Jyubi king must drop only the move that presses into a wall or tree.");
+            ValidateFlightBlockProbe();
 
             GameObject root = new("Enemy-11 Movement Verification");
             try
