@@ -131,9 +131,13 @@ namespace TrickalFanGame.Editor
                     Assert(solid.yMax >= FloorHalfHeight, $"The player can pass behind {piece.pieceId}.");
                 if (piece.center.y <= -ShopDecorSetup.WallRowY)
                     Assert(solid.yMin <= -FloorHalfHeight, $"The player can pass behind {piece.pieceId}.");
-                if (piece.center.x >= ShopDecorSetup.WallColumnX)
+                // A wall column piece stands SideWallGap off the side wall but still blocks the slot behind it.
+                float authoredX = piece.center.x + Mathf.Sign(piece.center.x) *
+                    (Mathf.Abs(piece.center.x) >= ShopDecorSetup.SideWallPieceX - ShopDecorSetup.SideWallGap
+                        ? ShopDecorSetup.SideWallGap : 0f);
+                if (authoredX >= ShopDecorSetup.WallColumnX)
                     Assert(solid.xMax >= FloorHalfWidth, $"The player can pass behind {piece.pieceId}.");
-                if (piece.center.x <= -ShopDecorSetup.WallColumnX)
+                if (authoredX <= -ShopDecorSetup.WallColumnX)
                     Assert(solid.xMin <= -FloorHalfWidth, $"The player can pass behind {piece.pieceId}.");
             }
         }

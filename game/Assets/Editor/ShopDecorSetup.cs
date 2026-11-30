@@ -55,6 +55,11 @@ namespace TrickalFanGame.Editor
         public const float WallRowY = 2.8f;
         public const float WallReachX = 6.6f;
         public const float WallReachY = 3.6f;
+        // 2026-11-30: the player now reaches the side walls, so the art of the pieces along them stands this far off
+        // the wall (centred at least SideWallPieceX out). Their solid area keeps its outer edge on the wall, so no slot
+        // opens behind them.
+        public const float SideWallPieceX = 4.9f;
+        public const float SideWallGap = 0.25f;
         private const int ForegroundDoorLeft = 700;
         private const int ForegroundDoorRight = 972;
 
@@ -254,7 +259,7 @@ namespace TrickalFanGame.Editor
                     hitArea = OpaqueArea(stages[0]),
                     solidArea = SolidArea(placement, attachToWalls),
                     dropTable = tables[placement.Art],
-                    center = new Vector2(placement.X, placement.Y),
+                    center = new Vector2(placement.X - SideWallShift(placement), placement.Y),
                     size = new Vector2(placement.Width, placement.Height),
                     flipX = placement.Flip,
                 };
@@ -285,7 +290,20 @@ namespace TrickalFanGame.Editor
 
         // The ground footprint. A piece in a wall row or column reaches that wall, and a column piece also covers its
         // art's height so the stack along the side wall leaves no slot for the player.
+        private static float SideWallShift(Placement placement) =>
+            Mathf.Abs(placement.X) >= SideWallPieceX ? Mathf.Sign(placement.X) * SideWallGap : 0f;
+
         private static Rect SolidArea(Placement placement, bool attachToWalls)
+        {
+            Rect area = AuthoredSolidArea(placement, attachToWalls);
+            // A piece moved off the side wall widens toward the room only; its wall side stays put.
+            float shift = SideWallShift(placement);
+            if (shift > 0f) area.xMin -= shift;
+            else if (shift < 0f) area.xMax -= shift;
+            return area;
+        }
+
+        private static Rect AuthoredSolidArea(Placement placement, bool attachToWalls)
         {
             float halfWidth = placement.Width * ShopDecorDefinition.FootprintWidth * 0.5f;
             float feet = placement.Y - placement.Height * 0.5f;
