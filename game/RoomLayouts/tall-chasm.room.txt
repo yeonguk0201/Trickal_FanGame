@@ -1,16 +1,19 @@
 id: tall-chasm
 profile: tall
+weight: 100
+difficulty: 1
 note: 네 구석과 가운데가 꺼진 구덩이 방
 spawns: auto
+roles: 6=rear+lane
 grid:
-ooo.......ooo
+oooQQ...QQooo
 ooo.......ooo
 .............
 .............
-..1.......4..
-.....ooo.....
+..1.R#csR.4..
+....sooos....
 ...3.ooo.....
-..5.......2..
+..5.R#s.R.2..
 .............
 ooo.......ooo
-ooo.......ooo
+oooQQ...QQooo

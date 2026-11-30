@@ -1,0 +1,14 @@
+id: basic-collectibles
+profile: basic
+weight: 10
+difficulty: 0
+note: waves: none
+waves: none
+grid:
+....o...o....
+ooo.o...o.ooo
+..ooooKoooo..
+.....KQK.....
+..ooooKoooo..
+ooo.o...o.ooo
+....o...o....

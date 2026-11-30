@@ -37,11 +37,15 @@ MonoBehaviour:
   - {x: 0, y: -1}
   - {x: 4, y: 0}
   - {x: -4, y: -3}
-  - {x: -2, y: 4.5}
-  - {x: 3, y: 4.5}
-  - {x: 0.5, y: 2.5}
-  - {x: -1.5, y: -3.5}
-  spawnPointRoles: 030000000300000006000000030000000300000003000000030000000300000003000000
+  - {x: -6, y: 5}
+  - {x: 6, y: 5}
+  - {x: -1, y: 1}
+  - {x: 0, y: 1}
+  - {x: 1, y: 1}
+  - {x: -6, y: -5}
+  - {x: 5, y: -5}
+  - {x: 6, y: -5}
+  spawnPointRoles: 03000000030000000600000003000000030000000700000007000000030000000300000008000000080000000300000008000000
   layoutDifficultyModifier: 1
   selectionWeight: 20
   authoredChests:
@@ -52,5 +56,8 @@ MonoBehaviour:
     kind: 1
     localPosition: {x: 5, y: 4}
   layoutWaves: []
-  customSpawnPointRoles: 0
+  customSpawnPointRoles: 1
   excludedEnemies: 
+  combatFree: 0
+  noClearChest: 0
+  retiredFromIntermediateRooms: 0

@@ -3,10 +3,9 @@ profile: small
 weight: 50
 difficulty: 1
 note: 위 모서리의 진흙케이크와 아래 오른쪽의 간식상자.
-spawns: auto
 grid:
-mmm....mmm
+mmm....Smm
 ..1....4..
 ...3..2...
 ..........
-.......S..
+mSm....mmm

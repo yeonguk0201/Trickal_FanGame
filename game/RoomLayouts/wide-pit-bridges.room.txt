@@ -1,13 +1,14 @@
 id: wide-pit-bridges
 profile: wide
 weight: 100
+difficulty: 1
 note: 구덩이 네 개 사이로 길이 난 방
-spawns: auto
+roles: 3=fly, 6=melee+rear+lane, 7=melee+rear+lane
 grid:
-.....................
 ..ooo...........ooo..
-..ooo.1.......5.ooo..
-.......#..3..#.......
-.......#.....#.......
+..ooo...........ooo..
+...o..1..ooo..5..o...
+.......#so3os#.......
+...o...#.ooo.#...o...
 ..ooo.4.......2.ooo..
 ..ooo...........ooo..

@@ -37,10 +37,10 @@ MonoBehaviour:
   - {x: 0, y: 0}
   - {x: -7, y: -2}
   - {x: 7, y: 1}
-  - {x: -3, y: 2.5}
-  - {x: 3, y: 2.5}
-  - {x: -3, y: -2.5}
-  - {x: 3, y: -2.5}
+  - {x: -4, y: 1}
+  - {x: 4, y: 1}
+  - {x: -4, y: -1}
+  - {x: 4, y: -1}
   spawnPointRoles: 030000000300000006000000030000000300000003000000030000000300000003000000
   layoutDifficultyModifier: 1
   selectionWeight: 30
@@ -48,3 +48,6 @@ MonoBehaviour:
   layoutWaves: []
   customSpawnPointRoles: 0
   excludedEnemies: 
+  combatFree: 0
+  noClearChest: 0
+  retiredFromIntermediateRooms: 0

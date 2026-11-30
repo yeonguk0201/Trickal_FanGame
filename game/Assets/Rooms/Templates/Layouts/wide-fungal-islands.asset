@@ -37,14 +37,17 @@ MonoBehaviour:
   - {x: -4, y: 0}
   - {x: -4, y: 2}
   - {x: 4, y: 0}
-  - {x: 9.5, y: 2.5}
-  - {x: -9.5, y: 2.5}
-  - {x: -9.5, y: -2.5}
-  - {x: 0, y: 0.5}
-  spawnPointRoles: 030000000300000006000000030000000300000003000000030000000300000003000000
+  - {x: -6, y: 3}
+  - {x: 6, y: 3}
+  - {x: 4, y: 2}
+  - {x: -5, y: -1}
+  spawnPointRoles: 030000000300000006000000030000000300000003000000030000000600000003000000
   layoutDifficultyModifier: 1
   selectionWeight: 100
   authoredChests: []
   layoutWaves: []
-  customSpawnPointRoles: 0
+  customSpawnPointRoles: 1
   excludedEnemies: 
+  combatFree: 0
+  noClearChest: 0
+  retiredFromIntermediateRooms: 0
