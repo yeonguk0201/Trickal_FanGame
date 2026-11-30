@@ -47,10 +47,23 @@ namespace TrickalFanGame.Editor
                     bool music = entry.Entry.usage != null && entry.Entry.usage.Contains("BGM", StringComparison.OrdinalIgnoreCase);
                     Assert(UsesSprite(icon, music ? MenuArtSetup.IconMusic : MenuArtSetup.IconStarburst),
                         "Wrong credit row icon for " + entry.Entry.title);
-                    // Every credit line must show in full, not only the CC BY ones Credits-0 checks.
-                    float titleWidth = entry.PrimaryText.GetPreferredValues(entry.PrimaryText.text).x;
-                    Assert(titleWidth <= entry.PrimaryText.rectTransform.sizeDelta.x,
-                        $"{entry.Entry.title}: title line is wider than its box ({titleWidth:0}).");
+                    // Every credit line must show in full, not only the CC BY ones Credits-0 checks. A long title
+                    // shrinks, then wraps to two lines, and must still fit its box above the licence line.
+                    TMP_Text title = entry.PrimaryText;
+                    RectTransform titleBox = title.rectTransform;
+                    bool wraps = title.textWrappingMode != TextWrappingModes.NoWrap;
+                    Vector2 titleSize = wraps
+                        ? title.GetPreferredValues(title.text, titleBox.sizeDelta.x, 0f)
+                        : title.GetPreferredValues(title.text);
+                    Assert(titleSize.x <= titleBox.sizeDelta.x + 0.5f && titleSize.y <= titleBox.sizeDelta.y + 0.5f &&
+                           title.fontSize >= FrontendCreditsEntryView.TwoLineSize,
+                        $"{entry.Entry.title}: title needs {titleSize.x:0}x{titleSize.y:0} at {title.fontSize:0}pt, " +
+                        $"more than its box ({titleBox.sizeDelta.x:0}x{titleBox.sizeDelta.y:0}).");
+                    RectTransform licenceBox = entry.LicenseText.rectTransform;
+                    float titleBottom = titleBox.anchoredPosition.y - titleBox.sizeDelta.y * 0.5f;
+                    Assert(titleBottom + titleBox.sizeDelta.y <= Menu5CreditsSetup.EntryHeight * 0.5f + 0.5f &&
+                           titleBottom >= licenceBox.anchoredPosition.y + licenceBox.sizeDelta.y * 0.5f,
+                        $"{entry.Entry.title}: title box must stay inside its row and above the licence line.");
                     Vector2 box = entry.LicenseText.rectTransform.sizeDelta;
                     float licenceHeight = entry.LicenseText.GetPreferredValues(entry.LicenseText.text, box.x, 0f).y;
                     Assert(licenceHeight <= box.y + 0.5f,
