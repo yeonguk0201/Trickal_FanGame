@@ -124,16 +124,24 @@ namespace TrickalFanGame.Editor
             entry.LicenseText.textWrappingMode = TextWrappingModes.Normal;
             entry.LicenseText.alignment = TextAlignmentOptions.TopLeft;
 
-            Image pill = Pill(rect, "UsagePill", MenuArtSetup.SliderTrack, Vector2.zero, new Vector2(250, 36), new Color(1f, 0.93f, 0.95f));
-            Anchor(pill.rectTransform, 1f, new Vector2(-22, 26), new Vector2(250, 36));
-            Anchor(entry.UsageText.rectTransform, 1f, new Vector2(-32, 26), new Vector2(230, 32));
-            StyleText(entry.UsageText, 18, Ink);
-            Undo.RecordObject(entry.UsageText, "Usage fit");
-            entry.UsageText.enableAutoSizing = true;
-            entry.UsageText.fontSizeMin = 16f;
-            entry.UsageText.fontSizeMax = 18f;
+            // Bind keeps this width and top edge and grows the pill (and, if needed, the row) downward for long usage text.
+            float pillWidth = FrontendCreditsEntryView.UsagePillWidth;
+            float pillHeight = FrontendCreditsEntryView.UsagePillMinimumHeight;
+            float pillInset = FrontendCreditsEntryView.UsagePillRightInset;
+            float padding = FrontendCreditsEntryView.UsagePillPadding;
+            float pillY = FrontendCreditsEntryView.UsagePillTop - pillHeight * 0.5f;
+            var pillSize = new Vector2(pillWidth, pillHeight);
+            Image pill = Pill(rect, "UsagePill", MenuArtSetup.SliderTrack, Vector2.zero, pillSize, new Color(1f, 0.93f, 0.95f));
+            Anchor(pill.rectTransform, 1f, new Vector2(-pillInset, pillY), pillSize);
+            Anchor(entry.UsageText.rectTransform, 1f, new Vector2(-pillInset - padding, pillY),
+                new Vector2(pillWidth - padding * 2f, FrontendCreditsEntryView.UsageTextHeight));
+            StyleText(entry.UsageText, FrontendCreditsEntryView.UsageSize, Ink);
+            Undo.RecordObject(entry.UsageText, "Usage wrap");
+            entry.UsageText.enableAutoSizing = false;
+            entry.UsageText.textWrappingMode = TextWrappingModes.Normal;
             DrawBehind(pill.transform, entry.UsageText.transform);
             Undo.RecordObject(entry, "Kind icon");
+            entry.ConfigureUsagePill(pill.rectTransform);
             entry.ConfigureKindIcon(icon, MenuArtSetup.Load(MenuArtSetup.IconStarburst), MenuArtSetup.Load(MenuArtSetup.IconMusic));
         }
     }
