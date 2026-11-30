@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using TrickalFanGame.Audio;
 using TrickalFanGame.Enemy;
 using TrickalFanGame.Player;
 using UnityEditor;
@@ -34,11 +35,49 @@ namespace TrickalFanGame.Editor
             Require(Mathf.Abs(defeat.VictoryDelay - expectedVictory) < 0.001f && defeat.VictoryDelay < defeat.Duration,
                 "에르핀 must jump after the crash frames and before the truck has gone.");
 
+            VerifySounds(defeat);
             VerifyView(prefab, defeat);
             VerifyErpinVictory();
             Debug.Log("Truck defeat verification passed: 황금 용사 stands, the truck drives in from the left, plays " +
-                      "8 crash frames in order, drives out and removes itself; 에르핀's six victory frames stand on " +
-                      "her idle ground line at her idle height.");
+                      "8 crash frames in order, drives out and removes itself after its five sounds; 에르핀's six " +
+                      "victory frames stand on her idle ground line at her idle height.");
+        }
+
+        // Defeat-6 sound: the four recordings, each once, each a real part of its clip, the crash on the crash.
+        private static void VerifySounds(CrayonHeroTruckDefeat defeat)
+        {
+            CombatSfxCue[] expected =
+            {
+                CombatSfxCue.TruckEngine, CombatSfxCue.TruckHorn, CombatSfxCue.TruckBrake, CombatSfxCue.TruckCrash,
+                CombatSfxCue.TruckEngineLeave,
+            };
+            CrayonHeroTruckDefeat.TruckSound[] sounds = defeat.Sounds ?? Array.Empty<CrayonHeroTruckDefeat.TruckSound>();
+            Require(sounds.Length == CrayonHeroTruckDefeatSetup.Sounds.Length,
+                "The Prefab's truck sounds differ from CrayonHeroTruckDefeatSetup.Sounds; run the setup again.");
+            foreach (CombatSfxCue cue in expected)
+                Require(sounds.Count(sound => sound.cue == cue) == 1, $"The truck must play {cue} exactly once.");
+            foreach (CrayonHeroTruckDefeat.TruckSound sound in sounds)
+            {
+                string path = CombatSfxSetup.PathFor(sound.cue);
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                Require(clip != null, $"{sound.cue} has no clip at {path}.");
+                Require(sound.clipStart >= 0f && sound.clipStart < clip.length - 0.05f,
+                    $"{sound.cue} starts {sound.clipStart}s into a {clip.length:0.###}s clip.");
+                float plays = sound.seconds > 0f ? sound.seconds : clip.length - sound.clipStart;
+                Require(sound.seconds >= 0f && sound.fadeOut >= 0f && sound.fadeIn >= 0f &&
+                        sound.fadeOut + sound.fadeIn <= plays + 0.001f,
+                    $"{sound.cue} fades in and out for longer than it plays.");
+                Require(defeat.SoundStart(sound) <= defeat.Duration + 1f,
+                    $"{sound.cue} starts more than a second after the truck has gone.");
+            }
+            CrayonHeroTruckDefeat.TruckSound crash = sounds.First(sound => sound.cue == CombatSfxCue.TruckCrash);
+            float crashAt = defeat.SoundStart(crash);
+            CrayonHeroTruckDefeat.TruckSound leave = sounds.First(sound => sound.cue == CombatSfxCue.TruckEngineLeave);
+            float leaveAt = defeat.SoundStart(leave);
+            Require(leaveAt >= defeat.ImpactStart && leaveAt < defeat.Duration,
+                "The leaving engine must start after the hit and before the truck has gone.");
+            Require(crashAt >= defeat.ImpactStart - 0.2f && crashAt <= defeat.ImpactStart + defeat.ImpactDuration,
+                "The crash must sound while the crash frames play.");
         }
 
         private static void CheckAspect(Sprite[] sprites, Rect[] rects, string kind)
@@ -102,7 +141,11 @@ namespace TrickalFanGame.Editor
                 To(defeat.Duration - 0.02f);
                 Require(view.Truck.bounds.min.x > leaving && view.Truck.bounds.min.x > view.Feet.x + 12f,
                     "The truck must leave the room to the right.");
-                To(defeat.Duration + 0.05f);
+                float lastSound = defeat.Sounds.Length > 0 ? defeat.Sounds.Max(defeat.SoundStart) : 0f;
+                To(Mathf.Max(defeat.Duration - 0.005f, lastSound + 0.005f));
+                Require(view != null && view.PlayedSoundCount == defeat.Sounds.Length,
+                    "Every truck sound must have started by the end of the scene.");
+                To(Mathf.Max(defeat.Duration, lastSound) + 0.05f);
                 Require(view == null, "The truck scene must remove itself at the end.");
             }
             finally { UnityEngine.Object.DestroyImmediate(room); }

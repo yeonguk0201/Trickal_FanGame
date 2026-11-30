@@ -37,6 +37,10 @@ Trickal Fan Game에 실제로 적용하기로 확정한 음원의 출처와 라�
 | `universfield-wine-cork-pop-352295.mp3` | Pixabay #352295 | universfield | Pixabay Content License | 불필요 |
 | `openmindaudio-cartoon-quirky-christmas-gift-unwrapping-620480.mp3` | Pixabay #620480 | openmindaudio | Pixabay Content License | 불필요 |
 | `openmindaudio-thriller-cinematic-background-high-tension-score-469144.mp3` | Pixabay #469144 | openmindaudio | Pixabay Content License | 불필요 |
+| `freesound_community-audi-v8-acceleration-sound-6067.mp3` → `SFX_Truck_Engine.mp3` | Pixabay #6067 | freesound_community | Pixabay Content License | 불필요 |
+| `freesound_community-horn-hooter-94444.mp3` → `SFX_Truck_Horn.mp3` | Pixabay #94444 | freesound_community | Pixabay Content License | 불필요 |
+| `olenchic--110063.mp3` → `SFX_Truck_Brake.mp3` | Pixabay #110063 | olenchic | Pixabay Content License | 불필요 |
+| `dragon-studio-car-crash-sound-effect-376874.mp3` → `SFX_Truck_Crash.mp3` | Pixabay #376874 | dragon-studio | Pixabay Content License | 불필요 |
 
 ### 크레딧 표기 의무 — 배포 전 필수
 

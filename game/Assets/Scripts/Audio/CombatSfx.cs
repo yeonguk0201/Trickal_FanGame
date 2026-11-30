@@ -60,6 +60,24 @@ namespace TrickalFanGame.Audio
             return handle;
         }
 
+        // Defeat-6 sound (2026-11-30): plays the part of a cue's clip that starts `clipStart` seconds in and lasts
+        // `seconds` (0 = to the end), its first `fadeInSeconds` rising from silence and its last `fadeSeconds` fading out.
+        public static int PlaySpan(CombatSfxCue cue, float clipStart, float seconds, float fadeSeconds,
+            float fadeInSeconds = 0f)
+        {
+            RequestCounts[(int)cue]++;
+            GameAudioController controller = GameAudioController.Instance;
+            if (controller == null) return 0;
+            int handle = controller.PlayCombatVoice(cue, startAt: Mathf.Max(0f, clipStart));
+            if (handle > 0 && fadeInSeconds > 0f) controller.FadeInCombatVoice(handle, fadeInSeconds);
+            if (handle > 0 && seconds > 0f)
+            {
+                float fade = Mathf.Clamp(fadeSeconds, 0f, seconds);
+                controller.StopCombatVoiceAfter(handle, seconds - fade, fade);
+            }
+            return handle;
+        }
+
         public static void StopVoice(int handle, float fadeSeconds = 0.08f)
         {
             if (handle <= 0) return;

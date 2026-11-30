@@ -2676,6 +2676,22 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
    추가한 뒤 다시 빌드한다. "새 후보 비교"에서 `후보`·`현재`를 번갈아 듣고, 고른 값은 `// 후보 …` 줄로 내보내진다.
    겹쳐 울리는 소리는 `CANDIDATE_SCENES`에 장면으로 적고 `editable=True`면 겹마다 시작 시점을 조절할 수 있다.
 
+## 황금 용사 트럭 쓰러짐 소리 타이밍 에디터
+
+트럭 연출(대기 → 달려옴 → 충돌 프레임 → 빠져나감)을 보면서 엔진·경적·브레이크·충돌·떠나는 엔진 소리의 시점과 쓸 구간을 맞추는
+오프라인 페이지다. 그림·음원을 모두 내장하므로 파일을 바로 열면 된다.
+
+1. 저장소 루트에서 `python tools/truck-defeat-editor/build.py`를 실행한다. 그림 자료
+   `output/crayon-hero-truck-defeat/assets.json`이 필요하다(`scripts/split-truck-defeat-and-erpin-victory.py`가 만든다).
+   기본값은 `CrayonHeroTruckDefeatSetup`(타이밍·`Sounds`)과 `CombatSfxSetup`(트럭 큐 볼륨)에서 읽으므로 값을 반영한 뒤 다시 빌드한다.
+2. `tmp/truck-defeat-editor.html`을 Edge 또는 Chrome으로 연다. 처음 열 때 이전 트럭 에디터에서 맞춘 그림 배치를 이어받는다.
+3. 소리 트랙에서 블록을 끌어 시점을(구간 경계에 붙음, Alt는 안 붙음), 왼쪽 끝으로 녹음 앞부분을, 오른쪽 끝으로 길이를
+   조절한다. 각 소리는 기준 시점(죽음·달려오기·충돌·빠져나가기) + 오프셋으로 저장되어, 트럭 타이밍을 바꿔도 충돌음은 충돌에 붙어 있다.
+4. `수정 요청문`으로 나온 `CrayonHeroTruckDefeatSetup.Sounds` 줄과 볼륨을 반영하고
+   `TrickalFanGame.Editor.CombatSfxVerification.SetupAndVerifyBatch`(볼륨) →
+   `TrickalFanGame.Editor.CrayonHeroTruckDefeatSetup.ApplyAndVerifyBatch`(시점)를 실행한다.
+5. Play 확인: Game Scene에서 `F1 > — Boss room — > Boss F3`로 크레용사 보스방에 가서 황금 용사(2페이즈)를 처치한다.
+
 
 ### NPC·아이템 UI 외형 보정
 

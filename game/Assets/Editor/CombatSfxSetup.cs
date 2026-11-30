@@ -149,6 +149,15 @@ namespace TrickalFanGame.Editor
             (CombatSfxCue.FireTrapLoop, "SFX_Trap_Fire_Loop.wav", 1f, 0.1f, 9f),
             (CombatSfxCue.PoisonGasLoop, "SFX_Poison_Gas_Loop.mp3", 1f, 0.1f, 6f),
             (CombatSfxCue.PoisonSwampLoop, "SFX_Poison_Swamp_Loop.mp3", 1f, 0.1f, 5f),
+            // Defeat-6 sound (2026-11-30): the truck run-over. Each plays once per boss death, only the span
+            // CrayonHeroTruckDefeatSetup.Sounds chose (the engine recording is a 13.7s acceleration of which a
+            // short cut is used), so the length caps are only sanity bounds.
+            (CombatSfxCue.TruckEngine, "SFX_Truck_Engine.mp3", 0.7f, 0.1f, 15f),
+            (CombatSfxCue.TruckHorn, "SFX_Truck_Horn.mp3", 0.6f, 0.1f, 2.5f),
+            (CombatSfxCue.TruckBrake, "SFX_Truck_Brake.mp3", 0.7f, 0.1f, 3f),
+            (CombatSfxCue.TruckCrash, "SFX_Truck_Crash.mp3", 0.85f, 0.1f, 3f),
+            // The engine again as the truck drives off; the same recording as TruckEngine.
+            (CombatSfxCue.TruckEngineLeave, "SFX_Truck_Engine.mp3", 0.7f, 0.1f, 15f),
         };
 
         public static string PathFor(CombatSfxCue cue)

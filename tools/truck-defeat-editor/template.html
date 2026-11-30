@@ -1,0 +1,1203 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>황금 용사 트럭 쓰러짐</title>
+<style>
+  :root {
+    --bg: #f4f1ea; --panel: #fffdf8; --ink: #2b2620; --muted: #6f665b; --line: #ddd4c4;
+    --accent: #c2410c; --sel: #2563eb; --track: #e9e2d4;
+    --ph-pre: #a8a29e; --ph-app: #60a5fa; --ph-imp: #f59e0b; --ph-exit: #34d399; --ph-erpin: #f472b6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1c1a17; --panel: #262320; --ink: #f1ece4; --muted: #b3a998; --line: #3d3833;
+      --accent: #fb923c; --sel: #60a5fa; --track: #34302b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1c1a17; --panel: #262320; --ink: #f1ece4; --muted: #b3a998; --line: #3d3833;
+    --accent: #fb923c; --sel: #60a5fa; --track: #34302b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 13px/1.45 "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
+  header { padding: 12px 16px 4px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  h1 { font-size: 17px; margin: 0; }
+  header p { margin: 0; color: var(--muted); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 12px; padding: 8px 16px 24px; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  button, select { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 7px; padding: 4px 9px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .stage-wrap { background: #111; border-radius: 10px; overflow: hidden; position: relative; touch-action: none; }
+  canvas#stage { display: block; width: 100%; height: auto; cursor: default; }
+  .transport { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+  .transport input[type=range] { flex: 1 1 260px; }
+  .time { font-variant-numeric: tabular-nums; min-width: 120px; color: var(--muted); }
+  .phases { position: relative; height: 18px; border-radius: 5px; overflow: hidden; background: var(--track); }
+  .phases div { position: absolute; top: 0; height: 100%; font-size: 11px; color: #111; padding-left: 4px;
+    white-space: nowrap; overflow: hidden; }
+  .phases .erpin { top: auto; bottom: 0; height: 5px; }
+  .phases .head { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+    margin-bottom: 10px; }
+  .panel h2 { font-size: 14px; margin: 0 0 6px; display: flex; justify-content: space-between; align-items: center; }
+  .panel h2 small { font-weight: 400; color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+  .field { display: flex; flex-direction: column; }
+  .field span { color: var(--muted); font-size: 12px; }
+  input[type=number] { width: 100%; font: inherit; padding: 2px 6px; border: 1px solid var(--line);
+    border-radius: 6px; background: transparent; color: inherit; }
+  .layers, .frames { list-style: none; margin: 0; padding: 0; }
+  .layers li, .frames li { display: flex; gap: 6px; align-items: center; padding: 3px 4px; border-radius: 6px;
+    cursor: pointer; }
+  .layers li.sel, .frames li.sel { background: color-mix(in srgb, var(--sel) 18%, transparent); }
+  .layers li .name, .frames li .name { flex: 1; }
+  .frames li img { width: 54px; height: 26px; object-fit: contain; background: #0002; border-radius: 4px; }
+  .frames li input[type=number] { width: 62px; }
+  .frames li button, .layers li button { padding: 0 6px; }
+  .frames li.off { opacity: .45; }
+  textarea { width: 100%; min-height: 90px; font: 11px/1.4 ui-monospace, Consolas, monospace;
+    border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; padding: 6px; }
+  .buttons { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .hint { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+  .status { color: var(--muted); font-size: 12px; min-height: 1.2em; }
+  .chk { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; }
+  canvas#track { display: block; width: 100%; height: auto; border-radius: 8px; background: var(--track);
+    touch-action: none; }
+  .sounds { list-style: none; margin: 0; padding: 0; }
+  .sounds li { border-top: 1px solid var(--line); padding: 6px 0; }
+  .sounds li:first-child { border-top: 0; }
+  .sounds .row { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+  .sounds .row .name { flex: 1; font-weight: 700; }
+  .sounds .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .sounds .info { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .sounds li.sel { background: color-mix(in srgb, var(--sel) 10%, transparent); border-radius: 6px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px 8px; }
+  .field select { width: 100%; padding: 2px 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>황금 용사 트럭 쓰러짐 · 소리 타이밍</h1>
+  <p>크레용 보스방 렌더(25×14.5 유닛, 48px/유닛) 위에서 연출과 트럭 소리(엔진·경적·브레이크·충돌·떠나는 엔진) 타이밍을 맞춥니다.
+    기본값은 지금 Unity에 들어간 값입니다.</p>
+</header>
+<main>
+  <section>
+    <div class="stage-wrap"><canvas id="stage" width="1640" height="840"></canvas></div>
+    <div class="transport">
+      <button id="play" title="Space">▶ 재생</button>
+      <button id="restart" title="Home">⏮</button>
+      <button id="stepBack" title=",">−1f</button>
+      <button id="stepFwd" title=".">+1f</button>
+      <input id="scrub" type="range" min="0" max="1000" step="1" value="0">
+      <span class="time" id="timeLabel">0.000 / 0.000s</span>
+    </div>
+    <canvas id="track" width="1640" height="160"></canvas>
+    <div class="transport">
+      <label class="chk">속도 <select id="speed"><option>0.1</option><option>0.25</option><option>0.5</option>
+        <option selected>1</option></select></label>
+      <label class="chk"><input type="checkbox" id="loop" checked> 반복</label>
+      <label class="chk"><input type="checkbox" id="soundOn" checked> 소리</label>
+      <label class="chk">전체 볼륨 <input type="range" id="masterVol" min="0" max="1.5" step="0.05" value="1" style="width:90px"></label>
+      <label class="chk"><input type="checkbox" id="onion"> 이전 프레임 겹쳐 보기</label>
+      <label class="chk"><input type="checkbox" id="clean"> 선택 표시 없이 보기</label>
+      <label class="chk">확대 <input type="range" id="zoom" min="0.6" max="3" step="0.05" value="1" style="width:110px"></label>
+      <button id="fit">화면 맞춤</button>
+    </div>
+    <p class="hint">빈 곳(방) 드래그 = 화면 이동 · 레이어 드래그 = 이동 · 모서리 손잡이 = 크기(반대 모서리 고정, 그림이므로 비율은 항상 유지) ·
+      방향키 0.05유닛, Shift+방향키 0.5유닛 · Space 재생 · , . 한 프레임 이동.<br>
+      충돌 프레임 하나를 고치려면 오른쪽 목록에서 프레임을 누르면 그 시점으로 이동하고 「충돌 프레임 보정」 레이어가 선택됩니다.<br>
+      <b>소리 트랙</b>: 블록 드래그 = 시작 시점 이동(구간 경계에 붙음, Alt = 안 붙음) · 블록 왼쪽 끝 = 음원 앞부분 자르기 ·
+      오른쪽 끝 = 길이 · 빈 곳 클릭 = 그 시점으로 이동. 흐린 파형은 잘려 나간 부분입니다. 느린 재생에서는 소리도 느려집니다.</p>
+  </section>
+  <aside>
+    <div class="panel">
+      <h2>레이어 <small>위가 앞</small></h2>
+      <ul class="layers" id="layers"></ul>
+    </div>
+    <div class="panel" id="propsPanel">
+      <h2>선택 속성 <small id="selName"></small></h2>
+      <div class="grid2" id="props"></div>
+      <div class="buttons"><button id="resetSel">선택 초기화</button></div>
+    </div>
+    <div class="panel">
+      <h2>타이밍 <small id="speedInfo"></small></h2>
+      <div class="grid2" id="timing"></div>
+    </div>
+    <div class="panel">
+      <h2>소리 <small>볼륨은 게임 효과음 볼륨 설정 100% 기준</small></h2>
+      <ul class="sounds" id="sounds"></ul>
+    </div>
+    <div class="panel">
+      <h2>충돌 프레임 순서 <small>체크 해제 = 사용 안 함</small></h2>
+      <ul class="frames" id="frames"></ul>
+    </div>
+    <div class="panel">
+      <h2>저장·공유 <small class="status" id="status"></small></h2>
+      <textarea id="json" spellcheck="false"></textarea>
+      <div class="buttons">
+        <button id="copyJson">JSON 복사</button>
+        <button id="loadJson">JSON 불러오기</button>
+        <button id="makeRequest">수정 요청문</button>
+        <button id="resetAll">전체 초기화</button>
+      </div>
+      <p class="hint">브라우저 저장소에 자동 저장됩니다. 복사가 막히면 칸 안의 글을 직접 선택해 복사하세요.</p>
+    </div>
+  </aside>
+</main>
+<script>
+const A = __ASSETS__;
+const U = __UNITY__;
+const STORE_KEY = 'trickal.crayonHeroTruckDefeat.v2';
+const OLD_STORE_KEY = 'trickal.crayonHeroTruckDefeat.v1';
+const VERSION = 2;
+const FRAME_NAMES = {
+  hero_0: '1-왼 (트럭 접촉)', hero_1: '1-오 (밀려남)', hero_2: '2-왼 (튕겨 날아감)', hero_3: '2-오 (연기)',
+  hero_4: '3-왼 (섬광·사라짐)', hero_5: '3-오 (빛 연기)', hero_6: '4-왼 (짙은 연기)', hero_7: '4-오 (흩어지는 연기)'
+};
+const FRAME_SOURCES = {
+  hero_0: '트럭에 부딪힌 황금 기사_sprite 2프레임1.png 왼쪽', hero_1: '…프레임1.png 오른쪽',
+  hero_2: '트럭과 천사 기사의 폭발 충돌 연속 장면2.png 왼쪽', hero_3: '…장면2.png 오른쪽',
+  hero_4: '트럭 충돌과 사라진 영웅3.png 왼쪽', hero_5: '…영웅3.png 오른쪽',
+  hero_6: '폭발 연기를 가르며 달리는 트럭의 잔상4.png 왼쪽', hero_7: '…잔상4.png 오른쪽'
+};
+const DEFAULT_ORDER = ['hero_0', 'hero_1', 'hero_2', 'hero_4', 'hero_5', 'hero_3', 'hero_6', 'hero_7'];
+// Unity's ImpactSeconds are in DEFAULT_ORDER (CrayonHeroTruckDefeatSetup "Play order").
+const DEFAULT_MS = Object.fromEntries(DEFAULT_ORDER.map((id, i) => [id, Math.round(U.impactSeconds[i] * 1000)]));
+const SOUND_LABELS = { TruckEngine: '엔진 (달려옴)', TruckHorn: '경적', TruckBrake: '브레이크', TruckCrash: '충돌',
+  TruckEngineLeave: '엔진 (빠져나감)' };
+const SOUND_COLORS = { TruckEngine: '#60a5fa', TruckHorn: '#eab308', TruckBrake: '#ec4899', TruckCrash: '#f97316',
+  TruckEngineLeave: '#22c55e' };
+const ANCHORS = [['Death', '죽은 순간'], ['Approach', '달려오기 시작'], ['Impact', '충돌 시작'], ['Exit', '빠져나가기 시작']];
+function defaultSounds() {
+  return U.sounds.map(x => ({ cue: x.cue, anchor: x.anchor, offset: x.offset, clipStart: x.clipStart,
+    seconds: x.seconds, fadeOut: x.fadeOut, fadeIn: x.fadeIn || 0, volume: U.volumes[x.cue] ?? 0.7, mute: false }));
+}
+
+function defaults() {
+  return {
+    version: VERSION,
+    dir: 1,
+    layers: {
+      room: { visible: true },
+      roomFront: { visible: true },
+      boss: { x: 2.0, y: -2.0, h: A.boss.heightUnits, visible: true },
+      erpin: { x: -5.0, y: 2.5, h: A.player.heightUnits, victoryMul: 1.0, flip: false, visible: true },
+      truck: { x: -4.6, y: -2.0, h: 4.6, visible: true }
+    },
+    order: ['truck', 'boss', 'erpin'],
+    // Unity's current values. impactTravel is boss heights there; erpinStart counts from the impact start here
+    // but from the end of the crash frames in Unity.
+    timing: {
+      preDelay: U.wait, approachDist: U.approachDistance, approachSec: U.approach,
+      impactTravel: +(U.impactTravel * A.boss.heightUnits).toFixed(4),
+      exitDist: U.exitDistance, exitSec: U.exit, exitAccel: U.exitAcceleration, wheelFps: U.wheelFps,
+      bossHideOffset: 0, shake: U.shakePeak, shakeSec: U.shakeSeconds,
+      erpinStart: +(U.impactSeconds.reduce((a, b) => a + b, 0) + U.victoryAfterImpact).toFixed(3),
+      erpinFrameMs: 110, erpinLoops: 2, erpinHoldLast: 1
+    },
+    frames: DEFAULT_ORDER.map(id => ({ id, on: true, ms: DEFAULT_MS[id], dx: 0, dy: 0, s: 1 })),
+    sounds: defaultSounds()
+  };
+}
+
+let state = defaults();
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+  if (saved && saved.version === VERSION) state = merge(defaults(), saved);
+  else {
+    // First open: keep the picture layout tuned in the earlier editor, but take every time from Unity.
+    const old = JSON.parse(localStorage.getItem(OLD_STORE_KEY) || 'null');
+    if (old && old.version === 1) {
+      if (old.dir) state.dir = old.dir;
+      state.layers = merge(state.layers, old.layers || {});
+      if (Array.isArray(old.order)) state.order = old.order;
+      if (Array.isArray(old.frames)) state.frames = state.frames.map(f => {
+        const o = old.frames.find(x => x.id === f.id);
+        return o ? { ...f, dx: o.dx, dy: o.dy, s: o.s } : f;
+      });
+    }
+  }
+  // A sound added in Unity after this page last saved joins with its Unity defaults.
+  for (const d of defaultSounds()) if (!state.sounds.some(x => x.cue === d.cue)) state.sounds.push(d);
+  for (const x of state.sounds) if (typeof x.fadeIn !== 'number') x.fadeIn = 0;
+} catch (e) { /* storage blocked: edit without saving */ }
+
+function merge(base, over) {
+  if (Array.isArray(base)) return Array.isArray(over) ? over : base;
+  if (base && typeof base === 'object') {
+    const out = { ...base };
+    for (const k of Object.keys(over || {})) out[k] = k in base ? merge(base[k], over[k]) : over[k];
+    return out;
+  }
+  return over === undefined ? base : over;
+}
+
+// ---------- images ----------
+const img = {};
+let pending = 0;
+function load(key, src) {
+  pending++;
+  const im = new Image();
+  im.onload = () => { if (--pending === 0) { buildUi(); draw(); } };
+  im.src = src;
+  img[key] = im;
+}
+load('room', A.roomImg); load('roomFront', A.roomFront); load('boss', A.boss.src); load('player', A.player.src);
+A.truck.forEach((t, i) => load('truck' + i, t.src));
+A.impact.forEach(f => load(f.id, f.src));
+A.erpin.frames.forEach((s, i) => load('erpin' + i, s));
+const impactById = Object.fromEntries(A.impact.map(f => [f.id, f]));
+
+// ---------- audio ----------
+const buffers = {}, peaks = {};
+let actx = null, masterGain = null, live = [];
+function audio() {
+  if (!actx) {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = actx.createGain();
+    masterGain.gain.value = parseFloat(document.getElementById('masterVol').value);
+    masterGain.connect(actx.destination);
+  }
+  return actx;
+}
+function dataUrlBytes(url) {
+  const bin = atob(url.slice(url.indexOf(',') + 1)), out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out.buffer;
+}
+// Largest absolute sample per bucket, both channels, for drawing.
+function makePeaks(buf, buckets = 3000) {
+  const n = buf.length, step = Math.max(1, Math.floor(n / buckets)), out = new Float32Array(Math.ceil(n / step));
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < n; i++) { const v = Math.abs(d[i]), k = (i / step) | 0; if (v > out[k]) out[k] = v; }
+  }
+  return { data: out, perSecond: buf.sampleRate / step };
+}
+for (const snd of A.sounds) {
+  pending++;
+  audio().decodeAudioData(dataUrlBytes(snd.src))
+    .then(buf => { buffers[snd.cue] = buf; peaks[snd.cue] = makePeaks(buf); })
+    .catch(() => status(snd.cue + ' 음원을 읽지 못했습니다'))
+    .finally(() => { if (--pending === 0) { buildUi(); draw(); } });
+}
+
+// Gain at x seconds into a sound's span: volume × fade-in rise × fade-out fall.
+function spanLevel(sd, sp, x) {
+  const fin = Math.min(Math.max(0, sd.fadeIn || 0), sp.len), fout = Math.min(Math.max(0, sd.fadeOut), sp.len);
+  const rise = fin > 0 ? Math.min(1, Math.max(0, x / fin)) : 1;
+  const fall = fout > 0 ? Math.min(1, Math.max(0, (sp.len - x) / fout)) : 1;
+  return sd.volume * rise * fall;
+}
+function stopSounds() {
+  for (const n of live) { try { n.stop(); } catch (e) { /* already ended */ } }
+  live = [];
+}
+// Plays sd's span from `into` seconds into it, at context time `when`, at playback `rate`.
+function playSpan(sd, sp, into, when, rate) {
+  const ctx = audio(), buf = buffers[sd.cue];
+  if (!buf || sp.len - into <= 0.001) return;
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = buf; src.playbackRate.value = rate;
+  src.connect(g); g.connect(masterGain);
+  const remain = sp.len - into;
+  // Same shape as the game: the fade-in and fade-out multiply, both linear.
+  const curve = new Float32Array(Math.max(2, Math.ceil(remain * 200)));
+  for (let k = 0; k < curve.length; k++) curve[k] = spanLevel(sd, sp, into + remain * k / (curve.length - 1));
+  g.gain.setValueCurveAtTime(curve, when, remain / rate);
+  src.start(when, sd.clipStart + into);
+  src.stop(when + remain / rate + 0.005);
+  live.push(src);
+}
+// Schedules every audible sound from the current time, as the playback runs.
+function scheduleSounds() {
+  stopSounds();
+  if (!playing || !document.getElementById('soundOn').checked) return;
+  const ctx = audio();
+  if (ctx.state === 'suspended') ctx.resume();
+  const rate = parseFloat(document.getElementById('speed').value), p = phases(), now = ctx.currentTime + 0.03;
+  for (const sd of state.sounds) {
+    if (sd.mute) continue;
+    const sp = soundSpan(sd, p);
+    if (sp.end <= time || sp.len <= 0) continue;
+    const into = Math.max(0, time - sp.start);
+    playSpan(sd, sp, into, now + Math.max(0, sp.start - time) / rate, rate);
+  }
+}
+function previewSound(sd) {
+  stopSounds();
+  const ctx = audio();
+  if (ctx.state === 'suspended') ctx.resume();
+  playSpan(sd, soundSpan(sd), 0, ctx.currentTime + 0.02, 1);
+}
+
+// ---------- timeline ----------
+function activeFrames() { return state.frames.filter(f => f.on); }
+function phases() {
+  const t = state.timing;
+  const pre = Math.max(0, t.preDelay), app = Math.max(0.01, t.approachSec);
+  const imp = activeFrames().reduce((s, f) => s + Math.max(1, f.ms), 0) / 1000;
+  const exit = Math.max(0.01, t.exitSec);
+  const impactStart = pre + app;
+  const erpinStart = impactStart + t.erpinStart;
+  const erpinEnd = erpinStart + A.erpin.frames.length * Math.max(1, t.erpinLoops) * t.erpinFrameMs / 1000;
+  const truckEnd = impactStart + imp + exit;
+  const p = { pre, app, imp, exit, impactStart, impactEnd: impactStart + imp, truckEnd, erpinStart, erpinEnd };
+  let soundEnd = 0;
+  for (const sd of state.sounds) soundEnd = Math.max(soundEnd, soundSpan(sd, p).end);
+  p.soundEnd = soundEnd;
+  p.total = Math.max(truckEnd, erpinEnd, soundEnd) + 0.6;
+  return p;
+}
+
+// ---------- sound timing (same rules as CrayonHeroTruckDefeat.SoundStart) ----------
+function anchorTime(anchor, p) {
+  return anchor === 'Approach' ? p.pre : anchor === 'Impact' ? p.impactStart : anchor === 'Exit' ? p.impactEnd : 0;
+}
+function clipLen(sd) { const b = buffers[sd.cue]; return b ? b.duration : 0; }
+function soundSpan(sd, p = phases()) {
+  const start = Math.max(0, anchorTime(sd.anchor, p) + sd.offset);
+  const avail = Math.max(0, clipLen(sd) - sd.clipStart);
+  const len = sd.seconds > 0 ? Math.min(sd.seconds, avail) : avail;
+  return { start, len, end: start + len };
+}
+
+let time = 0, playing = false, lastTick = 0;
+
+// Truck group pose at time t: forward travel u from the impact anchor, and which picture.
+function truckPose(t) {
+  const p = phases(), tm = state.timing;
+  if (t < p.pre) return null;
+  if (t < p.impactStart) {
+    const q = (t - p.pre) / p.app;
+    return { u: -tm.approachDist * (1 - q), pic: wheel(t) };
+  }
+  if (t < p.impactEnd) {
+    const q = (t - p.impactStart) / Math.max(0.001, p.imp);
+    let acc = p.impactStart, idx = 0;
+    const fr = activeFrames();
+    for (let i = 0; i < fr.length; i++) { acc += fr[i].ms / 1000; if (t < acc) { idx = i; break; } idx = i; }
+    return { u: tm.impactTravel * q, frame: fr[idx], frameIndex: idx };
+  }
+  if (t < p.truckEnd) {
+    const q = (t - p.impactEnd) / p.exit, a = Math.min(1, Math.max(0, tm.exitAccel));
+    return { u: tm.impactTravel + tm.exitDist * (q * (1 - a) + q * q * a), pic: wheel(t) };
+  }
+  return null;
+}
+function wheel(t) { return Math.floor(t * state.timing.wheelFps) % 2; }
+
+// ---------- geometry (Unity units, y up) ----------
+function truckK() { return state.layers.truck.h / A.truck[0].h; }
+// Local rect (forward x, y up, origin = truck_0 bottom centre) of a truck picture.
+function truckLocal(i) {
+  const k = truckK(), t = A.truck[i];
+  return { l: (-A.truck[0].w / 2 + (A.truck[0].tmplX - t.tmplX)) * k, b: 0, w: t.w * k, h: t.h * k };
+}
+function frameBase(f) {
+  const k = truckK(), m = impactById[f.id], q = 1 / m.scale;
+  const l = (-A.truck[0].w / 2 + A.truck[0].tmplX - m.tmplX * q) * k;
+  const top = (A.truck[0].h + m.tmplY * q) * k;
+  const bw = m.w * q * k, bh = m.h * q * k;
+  return { bx: l + bw / 2, by: top - bh, bw, bh };
+}
+function frameLocal(f) {
+  const b = frameBase(f), w = b.bw * f.s, h = b.bh * f.s;
+  return { l: b.bx + f.dx - w / 2, b: b.by + f.dy, w, h };
+}
+function toWorld(rect, u) {
+  const T = state.layers.truck, d = state.dir;
+  const l = d > 0 ? T.x + u + rect.l : T.x - u - rect.l - rect.w;
+  return { l, b: T.y + rect.b, w: rect.w, h: rect.h, flip: d < 0 };
+}
+function bossRect() {
+  const B = state.layers.boss, h = B.h, w = h * img.boss.naturalWidth / img.boss.naturalHeight;
+  return { l: B.x - w / 2, b: B.y, w, h, flip: state.dir < 0 };
+}
+function erpinPic(t) {
+  const p = phases(), tm = state.timing;
+  if (t < p.erpinStart) return { idle: true };
+  const n = A.erpin.frames.length;
+  let i = Math.floor((t - p.erpinStart) * 1000 / tm.erpinFrameMs);
+  if (i >= n * Math.max(1, tm.erpinLoops)) return tm.erpinHoldLast ? { i: n - 1 } : { idle: true };
+  return { i: i % n };
+}
+function erpinRect(t) {
+  const E = state.layers.erpin, pic = erpinPic(t);
+  if (pic.idle) {
+    const w = E.h * img.player.naturalWidth / img.player.naturalHeight;
+    return { l: E.x - w / 2, b: E.y, w, h: E.h, flip: E.flip, key: 'player' };
+  }
+  const vis = (A.erpin.visBottom - A.erpin.visTop) / A.erpin.h;
+  const h = E.h * E.victoryMul / vis, w = h * A.erpin.w / A.erpin.h;
+  const below = (A.erpin.h - A.erpin.visBottom) / A.erpin.h * h;
+  return { l: E.x - w / 2, b: E.y - below, w, h, flip: E.flip, key: 'erpin' + pic.i };
+}
+
+// ---------- view ----------
+const cv = document.getElementById('stage'), ctx = cv.getContext('2d');
+const view = { cx: 0, cy: 0, zoom: 1 };
+function ppu() { return cv.width / 41 * view.zoom; }
+function sx(x) { return cv.width / 2 + (x - view.cx) * ppu(); }
+function sy(y) { return cv.height / 2 - (y - view.cy) * ppu(); }
+function wx(px) { return (px - cv.width / 2) / ppu() + view.cx; }
+function wy(py) { return -(py - cv.height / 2) / ppu() + view.cy; }
+
+function drawRect(image, r, alpha = 1) {
+  if (!image || !image.complete) return;
+  const x = sx(r.l), y = sy(r.b + r.h), w = r.w * ppu(), h = r.h * ppu();
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  if (r.flip) { ctx.translate(x + w, y); ctx.scale(-1, 1); ctx.drawImage(image, 0, 0, w, h); }
+  else ctx.drawImage(image, x, y, w, h);
+  ctx.restore();
+}
+
+let selected = 'truck';
+let selFrame = null; // id of the impact frame under edit
+
+function shakeOffset(t) {
+  const p = phases(), tm = state.timing;
+  const e = t - p.impactStart;
+  if (e < 0 || e > tm.shakeSec || tm.shake <= 0) return [0, 0];
+  const a = tm.shake * (1 - e / tm.shakeSec);
+  return [Math.sin(e * 97.0) * a, Math.cos(e * 71.0) * a * 0.6];
+}
+
+function actorDraws(t) {
+  const L = state.layers, p = phases(), out = {};
+  if (L.boss.visible && t < p.impactStart + state.timing.bossHideOffset)
+    out.boss = () => drawRect(img.boss, bossRect());
+  if (L.erpin.visible) out.erpin = () => { const r = erpinRect(t); drawRect(img[r.key], r); };
+  if (L.truck.visible) out.truck = () => {
+    const pose = truckPose(t);
+    if (!pose) return;
+    if (pose.frame) {
+      if (document.getElementById('onion').checked) {
+        const fr = activeFrames(), prev = fr[pose.frameIndex - 1];
+        if (prev) drawRect(img[prev.id], toWorld(frameLocal(prev), pose.u), 0.35);
+        else drawRect(img.truck0, toWorld(truckLocal(0), pose.u), 0.35);
+      }
+      drawRect(img[pose.frame.id], toWorld(frameLocal(pose.frame), pose.u));
+    } else drawRect(img['truck' + pose.pic], toWorld(truckLocal(pose.pic), pose.u));
+  };
+  return out;
+}
+
+function draw() {
+  if (pending) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#15171c';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  const [ox, oy] = shakeOffset(time);
+  ctx.translate(ox * ppu(), -oy * ppu());
+  const R = A.room;
+  const roomRect = { l: -R.w / 2, b: -R.h / 2, w: R.w, h: R.h };
+  if (state.layers.room.visible) drawRect(img.room, roomRect);
+  ctx.strokeStyle = '#ffffff40'; ctx.lineWidth = 1;
+  ctx.strokeRect(sx(roomRect.l), sy(roomRect.b + roomRect.h), R.w * ppu(), R.h * ppu());
+  const draws = actorDraws(time);
+  for (const id of state.order) if (draws[id]) draws[id]();
+  if (state.layers.roomFront.visible) drawRect(img.roomFront, roomRect);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (!document.getElementById('clean').checked) drawSelection();
+  updateTransport();
+}
+
+function selBox() {
+  const t = time;
+  if (selected === 'boss') return bossRect();
+  if (selected === 'erpin') return erpinRect(t);
+  if (selected === 'truck') {
+    const pose = truckPose(t) || { u: 0 };
+    return toWorld(pose.frame ? frameLocal(pose.frame) : truckLocal(pose.pic || 0), pose.u);
+  }
+  if (selected === 'frame') {
+    const pose = truckPose(t);
+    if (!pose || !pose.frame) return null;
+    return toWorld(frameLocal(pose.frame), pose.u);
+  }
+  return null;
+}
+function drawSelection() {
+  const r = selBox();
+  if (!r) return;
+  const x = sx(r.l), y = sy(r.b + r.h), w = r.w * ppu(), h = r.h * ppu();
+  const col = getComputedStyle(document.documentElement).getPropertyValue('--sel').trim() || '#2563eb';
+  ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+  ctx.strokeRect(x, y, w, h); ctx.setLineDash([]);
+  ctx.fillStyle = '#fff';
+  for (const [hx, hy] of corners(r)) { ctx.fillRect(hx - 6, hy - 6, 12, 12); ctx.strokeRect(hx - 6, hy - 6, 12, 12); }
+  // anchor cross: where the stored position sits
+  const a = anchorOf(selected);
+  if (a) {
+    ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(sx(a[0]) - 8, sy(a[1])); ctx.lineTo(sx(a[0]) + 8, sy(a[1]));
+    ctx.moveTo(sx(a[0]), sy(a[1]) - 8); ctx.lineTo(sx(a[0]), sy(a[1]) + 8); ctx.stroke();
+  }
+}
+function corners(r) {
+  const x0 = sx(r.l), x1 = sx(r.l + r.w), y0 = sy(r.b + r.h), y1 = sy(r.b);
+  return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+}
+function anchorOf(id) {
+  const L = state.layers;
+  if (id === 'boss') return [L.boss.x, L.boss.y];
+  if (id === 'erpin') return [L.erpin.x, L.erpin.y];
+  if (id === 'truck') { const pose = truckPose(time) || { u: 0 }; return [L.truck.x + state.dir * pose.u, L.truck.y]; }
+  if (id === 'frame') {
+    const pose = truckPose(time); if (!pose || !pose.frame) return null;
+    const b = frameBase(pose.frame);
+    return [L.truck.x + state.dir * (pose.u + b.bx + pose.frame.dx), L.truck.y + b.by + pose.frame.dy];
+  }
+  return null;
+}
+
+// ---------- pointer editing ----------
+let drag = null;
+function canvasPoint(e) {
+  const b = cv.getBoundingClientRect();
+  return [(e.clientX - b.left) * cv.width / b.width, (e.clientY - b.top) * cv.height / b.height];
+}
+function hitLayer(px, py) {
+  const ids = [...state.order].reverse();
+  const keep = selected;
+  for (const id of [keep, ...ids]) {
+    if (!['boss', 'erpin', 'truck', 'frame'].includes(id)) continue;
+    if (id !== 'frame' && !state.layers[id].visible) continue;
+    if (id === 'boss' && time >= phases().impactStart + state.timing.bossHideOffset) continue;
+    const prev = selected; selected = id; const r = selBox(); selected = prev;
+    if (!r) continue;
+    const x = sx(r.l), y = sy(r.b + r.h), w = r.w * ppu(), h = r.h * ppu();
+    if (px >= x && px <= x + w && py >= y && py <= y + h) return id;
+  }
+  return null;
+}
+cv.addEventListener('pointerdown', e => {
+  const [px, py] = canvasPoint(e);
+  cv.setPointerCapture(e.pointerId);
+  const r = !document.getElementById('clean').checked && selBox();
+  if (r) {
+    const cs = corners(r);
+    for (let i = 0; i < 4; i++) if (Math.abs(px - cs[i][0]) < 10 && Math.abs(py - cs[i][1]) < 10) {
+      const o = cs[(i + 2) % 4];
+      drag = { mode: 'resize', o: [wx(o[0]), wy(o[1])], box: r, snap: snapshot() };
+      return;
+    }
+  }
+  let id = hitLayer(px, py);
+  // While an impact frame is on screen, a click on the truck edits that frame when 'frame' is selected.
+  if (id === 'truck' && selected === 'frame') id = 'frame';
+  if (id) {
+    select(id);
+    drag = { mode: 'move', start: [wx(px), wy(py)], snap: snapshot() };
+  } else drag = { mode: 'pan', start: [px, py], view: { ...view } };
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const [px, py] = canvasPoint(e);
+  if (drag.mode === 'pan') {
+    view.cx = drag.view.cx - (px - drag.start[0]) / ppu();
+    view.cy = drag.view.cy + (py - drag.start[1]) / ppu();
+    draw(); return;
+  }
+  restore(drag.snap);
+  if (drag.mode === 'move') moveSelected(wx(px) - drag.start[0], wy(py) - drag.start[1]);
+  else {
+    const b = drag.box, aspect = b.w / b.h, o = drag.o;
+    const dx = Math.abs(wx(px) - o[0]), dy = Math.abs(wy(py) - o[1]);
+    const nh = Math.max(0.05, Math.max(dy, dx / aspect));
+    scaleSelected(nh / b.h, o);
+  }
+  changed();
+});
+cv.addEventListener('pointerup', () => { drag = null; });
+
+function snapshot() { return JSON.stringify(state); }
+function restore(s) { state = JSON.parse(s); }
+function currentFrame() { return state.frames.find(f => f.id === selFrame); }
+
+function moveSelected(dx, dy) {
+  const L = state.layers;
+  if (selected === 'frame') {
+    const f = currentFrame(); if (!f) return;
+    f.dx += state.dir * dx; f.dy += dy;
+  } else if (L[selected] && 'x' in L[selected]) { L[selected].x += dx; L[selected].y += dy; }
+}
+function scaleSelected(r, o) {
+  const L = state.layers;
+  const about = (p) => [o[0] + (p[0] - o[0]) * r, o[1] + (p[1] - o[1]) * r];
+  if (selected === 'boss' || selected === 'erpin') {
+    const n = about([L[selected].x, L[selected].y]);
+    L[selected].x = n[0]; L[selected].y = n[1]; L[selected].h *= r;
+  } else if (selected === 'truck') {
+    const pose = truckPose(time) || { u: 0 };
+    const cur = [L.truck.x + state.dir * pose.u, L.truck.y];
+    const n = about(cur);
+    L.truck.h *= r;
+    // travel distances scale with the truck so the pose under the cursor stays put
+    L.truck.x = n[0] - state.dir * pose.u * 1; L.truck.y = n[1];
+  } else if (selected === 'frame') {
+    const f = currentFrame(); const a = anchorOf('frame'); if (!f || !a) return;
+    const n = about(a);
+    f.s *= r;
+    f.dx += state.dir * (n[0] - a[0]); f.dy += n[1] - a[1];
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+  const step = e.shiftKey ? 0.5 : 0.05;
+  const map = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+  if (map[e.key]) { e.preventDefault(); moveSelected(...map[e.key]); changed(); return; }
+  if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+  if (e.key === ',') stepTime(-1 / 60);
+  if (e.key === '.') stepTime(1 / 60);
+  if (e.key === 'Home') setTime(0);
+});
+
+
+// ---------- sound track ----------
+const tc = document.getElementById('track'), tctx = tc.getContext('2d');
+const TR = { gutter: 190, phaseH: 32, rowH: 40, pad: 8 };
+let selSound = 0, tdrag = null;
+function trackScale(p) { return (tc.width - TR.gutter - 8) / p.total; }
+function tx(t, p) { return TR.gutter + t * trackScale(p); }
+function rowTop(i) { return TR.phaseH + TR.pad + i * TR.rowH; }
+function css(name, fallback) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback; }
+function phaseMarks(p) {
+  return [[0, '죽음'], [p.pre, '달려옴'], [p.impactStart, '충돌'], [p.impactEnd, '빠져나감'], [p.truckEnd, '트럭 사라짐']];
+}
+function drawTrack(p = phases()) {
+  const H = rowTop(state.sounds.length) + 22;
+  if (tc.height !== H) tc.height = H;
+  const c = tctx, ink = css('--ink', '#222'), muted = css('--muted', '#777');
+  c.clearRect(0, 0, tc.width, tc.height);
+  c.font = '18px "Malgun Gothic", system-ui, sans-serif';
+  // phase strip
+  const seg = (a, b, col, label) => {
+    if (b <= a) return;
+    c.fillStyle = col; c.fillRect(tx(a, p), 2, tx(b, p) - tx(a, p), TR.phaseH - 4);
+    c.fillStyle = '#111'; c.save(); c.beginPath(); c.rect(tx(a, p), 0, tx(b, p) - tx(a, p), TR.phaseH); c.clip();
+    c.fillText(label, tx(a, p) + 5, 23); c.restore();
+  };
+  seg(0, p.pre, css('--ph-pre', '#aaa'), '대기'); seg(p.pre, p.impactStart, css('--ph-app', '#6af'), '달려옴');
+  seg(p.impactStart, p.impactEnd, css('--ph-imp', '#fa0'), '충돌'); seg(p.impactEnd, p.truckEnd, css('--ph-exit', '#3d9'), '빠져나감');
+  c.fillStyle = css('--ph-erpin', '#f7b'); c.fillRect(tx(p.erpinStart, p), TR.phaseH - 6, tx(p.erpinEnd, p) - tx(p.erpinStart, p), 4);
+  c.fillStyle = muted; c.fillText('구간 (분홍 = 에르핀)', 8, 23);
+  // half-second grid and phase guides
+  c.strokeStyle = muted; c.globalAlpha = 0.25; c.lineWidth = 1;
+  for (let t = 0; t <= p.total; t += 0.5) { const x = Math.round(tx(t, p)) + 0.5; c.beginPath(); c.moveTo(x, TR.phaseH); c.lineTo(x, tc.height - 20); c.stroke(); }
+  c.globalAlpha = 0.6; c.setLineDash([4, 4]);
+  for (const [t] of phaseMarks(p)) { const x = Math.round(tx(t, p)) + 0.5; c.beginPath(); c.moveTo(x, TR.phaseH); c.lineTo(x, tc.height - 20); c.stroke(); }
+  c.setLineDash([]); c.globalAlpha = 1;
+  c.fillStyle = muted;
+  for (let t = 0; t <= p.total; t += 0.5) c.fillText(t.toFixed(1), tx(t, p) + 2, tc.height - 3);
+  // rows
+  state.sounds.forEach((sd, i) => {
+    const top = rowTop(i), h = TR.rowH - 6, mid = top + h / 2, col = SOUND_COLORS[sd.cue] || '#888';
+    if (i === selSound) { c.fillStyle = css('--sel', '#2563eb'); c.globalAlpha = 0.12; c.fillRect(0, top - 2, tc.width, TR.rowH - 2); c.globalAlpha = 1; }
+    c.fillStyle = sd.mute ? muted : ink;
+    c.fillText((sd.mute ? '(끔) ' : '') + (SOUND_LABELS[sd.cue] || sd.cue), 8, mid + 5);
+    const sp = soundSpan(sd, p), pk = peaks[sd.cue];
+    if (!pk) return;
+    // the whole recording, faint, so trimming shows what is cut
+    const clipT0 = sp.start - sd.clipStart;
+    waveform(pk, clipT0, 0, clipLen(sd), top, h, col, 0.18, p);
+    // the part that plays
+    c.fillStyle = col; c.globalAlpha = sd.mute ? 0.12 : 0.22; c.fillRect(tx(sp.start, p), top, sp.len * trackScale(p), h); c.globalAlpha = 1;
+    waveform(pk, clipT0, sd.clipStart, sd.clipStart + sp.len, top, h, col, sd.mute ? 0.35 : 1, p);
+    c.strokeStyle = col; c.lineWidth = i === selSound ? 2 : 1;
+    c.strokeRect(tx(sp.start, p) + 0.5, top + 0.5, sp.len * trackScale(p), h);
+    // fade ramps
+    const fin = Math.min(sd.fadeIn || 0, sp.len);
+    if (fin > 0) {
+      c.strokeStyle = ink; c.globalAlpha = 0.7; c.lineWidth = 1.5; c.beginPath();
+      c.moveTo(tx(sp.start, p), top + h); c.lineTo(tx(sp.start + fin, p), top); c.stroke(); c.globalAlpha = 1;
+    }
+    const fade = Math.min(sd.fadeOut, sp.len);
+    if (fade > 0) {
+      c.strokeStyle = ink; c.globalAlpha = 0.7; c.lineWidth = 1.5; c.beginPath();
+      c.moveTo(tx(sp.end - fade, p), top); c.lineTo(tx(sp.end, p), top + h); c.stroke(); c.globalAlpha = 1;
+    }
+    // trim handles
+    c.fillStyle = col;
+    c.fillRect(tx(sp.start, p) - 1, top, 4, h); c.fillRect(tx(sp.end, p) - 3, top, 4, h);
+  });
+  // playhead
+  c.strokeStyle = '#ef4444'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(tx(time, p), 0); c.lineTo(tx(time, p), tc.height); c.stroke();
+}
+// Draws clip seconds a..b of a waveform, the clip's 0 placed at timeline time t0.
+function waveform(pk, t0, a, b, top, h, col, alpha, p) {
+  const c = tctx, mid = top + h / 2, sc = trackScale(p);
+  const x0 = Math.max(TR.gutter, tx(t0 + a, p)), x1 = Math.min(tc.width, tx(t0 + b, p));
+  c.fillStyle = col; c.globalAlpha = alpha;
+  for (let x = Math.floor(x0); x < x1; x++) {
+    const ca = (x - TR.gutter) / sc - t0, cb = (x + 1 - TR.gutter) / sc - t0;
+    let m = 0;
+    const k1 = Math.min(pk.data.length, Math.ceil(cb * pk.perSecond));
+    for (let k = Math.max(0, Math.floor(ca * pk.perSecond)); k < k1; k++) if (pk.data[k] > m) m = pk.data[k];
+    const y = Math.max(0.5, m * (h / 2 - 1));
+    c.fillRect(x, mid - y, 1, y * 2);
+  }
+  c.globalAlpha = 1;
+}
+function trackPoint(e) {
+  const b = tc.getBoundingClientRect();
+  return [(e.clientX - b.left) * tc.width / b.width, (e.clientY - b.top) * tc.height / b.height];
+}
+function trackHit(px, py, p) {
+  for (let i = 0; i < state.sounds.length; i++) {
+    const top = rowTop(i);
+    if (py < top - 2 || py > top + TR.rowH - 4) continue;
+    const sp = soundSpan(state.sounds[i], p), x0 = tx(sp.start, p), x1 = tx(sp.end, p);
+    if (Math.abs(px - x0) <= 7) return { i, mode: 'trimL' };
+    if (Math.abs(px - x1) <= 7) return { i, mode: 'trimR' };
+    if (px > x0 && px < x1) return { i, mode: 'move' };
+    return { i, mode: null };
+  }
+  return null;
+}
+tc.addEventListener('pointerdown', e => {
+  const [px, py] = trackPoint(e), p = phases(), hit = trackHit(px, py, p);
+  tc.setPointerCapture(e.pointerId);
+  if (hit && hit.mode) {
+    selSound = hit.i;
+    const sd = state.sounds[hit.i];
+    tdrag = { mode: hit.mode, i: hit.i, x: px, snap: { ...sd }, span: soundSpan(sd, p), p };
+    renderSounds(); drawTrack(p);
+    return;
+  }
+  if (hit) { selSound = hit.i; renderSounds(); }
+  if (px >= TR.gutter) {
+    playing = false; updatePlay();
+    setTime((px - TR.gutter) / trackScale(p));
+    tdrag = { mode: 'scrub', p };
+  }
+});
+tc.addEventListener('pointermove', e => {
+  const [px, py] = trackPoint(e);
+  if (!tdrag) {
+    const hit = trackHit(px, py, phases());
+    tc.style.cursor = hit && (hit.mode === 'trimL' || hit.mode === 'trimR') ? 'ew-resize' : hit && hit.mode ? 'grab' : 'default';
+    return;
+  }
+  const p = tdrag.p;
+  if (tdrag.mode === 'scrub') { setTime(Math.max(0, (px - TR.gutter) / trackScale(p))); return; }
+  const dt = (px - tdrag.x) / trackScale(p);
+  const sd = state.sounds[tdrag.i], o = tdrag.snap, len = clipLen(sd);
+  if (tdrag.mode === 'move') {
+    let start = tdrag.span.start + dt;
+    if (!e.altKey) for (const [t] of phaseMarks(p)) if (Math.abs(start - t) * trackScale(p) < 8) start = t;
+    sd.offset = round3(o.offset + (Math.max(0, start) - tdrag.span.start));
+  } else if (tdrag.mode === 'trimL') {
+    const d = Math.min(Math.max(dt, -o.clipStart), tdrag.span.len - 0.02);
+    sd.clipStart = round3(o.clipStart + d);
+    sd.offset = round3(o.offset + d);
+    sd.seconds = o.seconds > 0 ? round3(Math.max(0.02, o.seconds - d)) : 0;
+  } else if (tdrag.mode === 'trimR') {
+    const newLen = Math.min(Math.max(0.02, tdrag.span.len + dt), len - o.clipStart);
+    sd.seconds = newLen >= len - o.clipStart - 0.005 ? 0 : round3(newLen);
+  }
+  changed();
+});
+tc.addEventListener('pointerup', () => {
+  if (tdrag && tdrag.mode !== 'scrub' && playing) scheduleSounds();
+  tdrag = null;
+});
+function round3(v) { return Math.round(v * 1000) / 1000; }
+
+function renderSounds() {
+  const ul = document.getElementById('sounds'); ul.innerHTML = '';
+  const p = phases();
+  state.sounds.forEach((sd, i) => {
+    const li = document.createElement('li');
+    if (i === selSound) li.className = 'sel';
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = `<span class="dot" style="background:${SOUND_COLORS[sd.cue] || '#888'}"></span>` +
+      `<span class="name">${SOUND_LABELS[sd.cue] || sd.cue}</span>`;
+    const play = document.createElement('button'); play.textContent = '▶ 듣기'; play.title = '이 소리만 들어보기';
+    play.onclick = ev => { ev.stopPropagation(); previewSound(sd); };
+    const jump = document.createElement('button'); jump.textContent = '⇥'; jump.title = '이 소리 시작 시점으로 이동';
+    jump.onclick = ev => { ev.stopPropagation(); playing = false; updatePlay(); setTime(soundSpan(sd).start); };
+    const mute = document.createElement('label'); mute.className = 'chk';
+    mute.innerHTML = `<input type="checkbox" ${sd.mute ? 'checked' : ''}> 끄기`;
+    mute.querySelector('input').onchange = ev => { sd.mute = ev.target.checked; changed(); if (playing) scheduleSounds(); };
+    mute.onclick = ev => ev.stopPropagation();
+    row.append(play, jump, mute);
+    const grid = document.createElement('div'); grid.className = 'grid3';
+    const anchor = document.createElement('label'); anchor.className = 'field';
+    anchor.innerHTML = `<span>기준</span><select>${ANCHORS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
+    const sel = anchor.querySelector('select'); sel.value = sd.anchor;
+    // Changing the anchor keeps the sound where it is on the timeline.
+    sel.onchange = () => {
+      const q = phases(), at = soundSpan(sd, q).start;
+      sd.anchor = sel.value; sd.offset = round3(at - anchorTime(sd.anchor, q)); changed();
+    };
+    grid.append(anchor,
+      num('기준 뒤 (s)', () => sd.offset, v => sd.offset = v, 0.01, '음수면 기준보다 먼저'),
+      num('볼륨 (0~1)', () => sd.volume, v => sd.volume = Math.min(1, Math.max(0.01, v)), 0.01),
+      num('음원 시작 (s)', () => sd.clipStart, v => sd.clipStart = Math.min(Math.max(0, v), Math.max(0, clipLen(sd) - 0.05)), 0.01, '녹음의 몇 초부터 쓸지'),
+      num('길이 (s, 0=끝까지)', () => sd.seconds, v => sd.seconds = Math.max(0, v), 0.01),
+      num('끝 페이드 (s)', () => sd.fadeOut, v => sd.fadeOut = Math.max(0, v), 0.01),
+      num('시작 페이드인 (s)', () => sd.fadeIn || 0, v => sd.fadeIn = Math.max(0, v), 0.01));
+    const sp = soundSpan(sd, p);
+    const info = document.createElement('div'); info.className = 'info';
+    info.textContent = `죽고 ${sp.start.toFixed(3)}s ~ ${sp.end.toFixed(3)}s · 녹음 ${clipLen(sd).toFixed(2)}s 중 ` +
+      `${sd.clipStart.toFixed(2)}~${(sd.clipStart + sp.len).toFixed(2)}s 사용`;
+    li.append(row, grid, info);
+    li.onclick = () => { if (selSound !== i) { selSound = i; renderSounds(); drawTrack(); } };
+    ul.appendChild(li);
+  });
+}
+
+// ---------- UI ----------
+const LAYER_LABELS = { room: '보스방 바닥', roomFront: '보스방 앞쪽 벽', boss: '황금 용사 (서 있기)',
+  erpin: '에르핀 (대기 → 승리)', truck: '트럭 (충돌 시점 기준)', frame: '충돌 프레임 보정' };
+function buildUi() {
+  renderLayers(); renderProps(); renderTiming(); renderFrames(); renderSounds(); writeJson();
+  fit();
+  const m = /t=([\d.]+)/.exec(location.hash);
+  if (m) setTime(parseFloat(m[1]));
+  if (/selftest/.test(location.hash)) selfTest();
+  if (/onion/.test(location.hash)) { document.getElementById('onion').checked = true; draw(); }
+}
+function renderLayers() {
+  const ul = document.getElementById('layers'); ul.innerHTML = '';
+  const rows = ['roomFront', ...[...state.order].reverse(), 'frame', 'room'];
+  for (const id of rows) {
+    const li = document.createElement('li');
+    if (id === selected) li.className = 'sel';
+    const vis = state.layers[id];
+    li.innerHTML = `<span class="name">${LAYER_LABELS[id]}</span>`;
+    if (vis) {
+      const b = document.createElement('button'); b.textContent = vis.visible ? '보임' : '숨김';
+      b.onclick = ev => { ev.stopPropagation(); vis.visible = !vis.visible; changed(true); };
+      li.appendChild(b);
+    }
+    if (state.order.includes(id)) {
+      const up = document.createElement('button'); up.textContent = '▲'; up.title = '앞으로';
+      up.onclick = ev => { ev.stopPropagation(); reorder(id, 1); };
+      const dn = document.createElement('button'); dn.textContent = '▼'; dn.title = '뒤로';
+      dn.onclick = ev => { ev.stopPropagation(); reorder(id, -1); };
+      li.append(up, dn);
+    }
+    if (id !== 'room' && id !== 'roomFront') li.onclick = () => {
+      if (id === 'frame' && !selFrame) selFrame = activeFrames()[0]?.id;
+      if (id === 'frame') scrubToFrame(selFrame);
+      select(id);
+    };
+    ul.appendChild(li);
+  }
+}
+function reorder(id, d) {
+  const o = state.order, i = o.indexOf(id), j = i + d;
+  if (j < 0 || j >= o.length) return;
+  [o[i], o[j]] = [o[j], o[i]]; changed(true);
+}
+function select(id) {
+  selected = id;
+  if (id === 'frame') { const pose = truckPose(time); if (pose && pose.frame) selFrame = pose.frame.id; }
+  renderLayers(); renderProps(); renderFrames(); draw();
+}
+function num(label, get, set, step = 0.01, title = '') {
+  const d = document.createElement('label'); d.className = 'field'; d.title = title;
+  d.innerHTML = `<span>${label}</span>`;
+  const inp = document.createElement('input'); inp.type = 'number'; inp.step = step;
+  inp.value = +(+get()).toFixed(4);
+  inp.oninput = () => { const v = parseFloat(inp.value); if (!isNaN(v)) { set(v); changed(false, true); } };
+  d.appendChild(inp); return d;
+}
+function renderProps() {
+  const box = document.getElementById('props'); box.innerHTML = '';
+  document.getElementById('selName').textContent = LAYER_LABELS[selected] || '';
+  const L = state.layers;
+  if (selected === 'frame') {
+    const f = currentFrame();
+    if (!f) { box.textContent = '충돌 프레임 목록에서 프레임을 고르세요.'; return; }
+    document.getElementById('selName').textContent = FRAME_NAMES[f.id];
+    box.append(
+      num('앞쪽 이동 dx (유닛)', () => f.dx, v => f.dx = v, 0.01, '트럭 진행 방향 기준'),
+      num('위로 이동 dy (유닛)', () => f.dy, v => f.dy = v),
+      num('크기 배율', () => f.s, v => f.s = Math.max(0.05, v), 0.01),
+      num('표시 시간 (ms)', () => f.ms, v => f.ms = Math.max(1, Math.round(v)), 5));
+    return;
+  }
+  const l = L[selected];
+  if (!l) return;
+  box.append(num('x (유닛)', () => l.x, v => l.x = v), num('y 발밑 (유닛)', () => l.y, v => l.y = v),
+    num(selected === 'truck' ? '트럭 높이 (유닛)' : '키 (유닛)', () => l.h, v => l.h = Math.max(0.05, v)));
+  if (selected === 'erpin') {
+    box.append(num('승리 그림 배율', () => l.victoryMul, v => l.victoryMul = Math.max(0.05, v)));
+    const d = document.createElement('label'); d.className = 'chk';
+    d.innerHTML = `<input type="checkbox" ${l.flip ? 'checked' : ''}> 좌우 반전`;
+    d.querySelector('input').onchange = ev => { l.flip = ev.target.checked; changed(); };
+    box.appendChild(d);
+  }
+  if (selected === 'truck') {
+    const d = document.createElement('label'); d.className = 'field';
+    d.innerHTML = `<span>트럭 방향</span><select><option value="1">왼쪽에서 → 오른쪽</option>
+      <option value="-1">오른쪽에서 → 왼쪽</option></select>`;
+    const s = d.querySelector('select'); s.value = String(state.dir);
+    s.onchange = () => { state.dir = +s.value; changed(); };
+    box.appendChild(d);
+  }
+}
+const TIMING_FIELDS = [
+  ['preDelay', '죽은 뒤 트럭 등장까지 (s)', 0.05], ['approachSec', '달려오는 시간 (s)', 0.05],
+  ['approachDist', '달려오는 거리 (유닛)', 0.5], ['impactTravel', '충돌 중 밀고 가는 거리', 0.1],
+  ['exitSec', '빠져나가는 시간 (s)', 0.05], ['exitDist', '빠져나가는 거리 (유닛)', 0.5],
+  ['exitAccel', '빠져나갈 때 가속 (0~1)', 0.05], ['wheelFps', '바퀴 2프레임 속도 (fps)', 1],
+  ['bossHideOffset', '보스 숨김 시점 보정 (s)', 0.01], ['shake', '흔들림 세기 (유닛)', 0.05],
+  ['shakeSec', '흔들림 시간 (s)', 0.05], ['erpinStart', '에르핀 승리 시작 (충돌 후 s)', 0.05],
+  ['erpinFrameMs', '에르핀 프레임 (ms)', 5], ['erpinLoops', '에르핀 반복 횟수', 1],
+  ['erpinHoldLast', '끝나면 마지막 그림 유지 (1/0)', 1]
+];
+function renderTiming() {
+  const box = document.getElementById('timing'); box.innerHTML = '';
+  for (const [k, label, step] of TIMING_FIELDS)
+    box.appendChild(num(label, () => state.timing[k], v => state.timing[k] = v, step));
+}
+function renderFrames() {
+  const ul = document.getElementById('frames'); ul.innerHTML = '';
+  state.frames.forEach((f, i) => {
+    const li = document.createElement('li');
+    li.className = (f.on ? '' : 'off') + (selected === 'frame' && f.id === selFrame ? ' sel' : '');
+    const chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = f.on;
+    chk.onclick = ev => { ev.stopPropagation(); f.on = chk.checked; changed(true); };
+    const im = document.createElement('img'); im.src = impactById[f.id].src;
+    const name = document.createElement('span'); name.className = 'name'; name.textContent = FRAME_NAMES[f.id];
+    const ms = document.createElement('input'); ms.type = 'number'; ms.step = 5; ms.value = f.ms; ms.title = 'ms';
+    ms.onclick = ev => ev.stopPropagation();
+    ms.oninput = () => { const v = parseInt(ms.value); if (v > 0) { f.ms = v; changed(false, true); } };
+    const up = document.createElement('button'); up.textContent = '▲';
+    up.onclick = ev => { ev.stopPropagation(); if (i > 0) { [state.frames[i - 1], state.frames[i]] = [state.frames[i], state.frames[i - 1]]; changed(true); } };
+    const dn = document.createElement('button'); dn.textContent = '▼';
+    dn.onclick = ev => { ev.stopPropagation(); if (i < state.frames.length - 1) { [state.frames[i + 1], state.frames[i]] = [state.frames[i], state.frames[i + 1]]; changed(true); } };
+    li.append(chk, im, name, ms, up, dn);
+    li.onclick = () => { selFrame = f.id; scrubToFrame(f.id); select('frame'); };
+    ul.appendChild(li);
+  });
+}
+function scrubToFrame(id) {
+  const p = phases(); let acc = p.impactStart;
+  for (const f of activeFrames()) { if (f.id === id) { setTime(acc + f.ms / 2000); return; } acc += f.ms / 1000; }
+}
+
+let saveTimer = 0;
+function changed(rebuild = false, fromInput = false) {
+  if (rebuild) { renderLayers(); renderFrames(); }
+  if (!fromInput) { renderProps(); renderSounds(); }
+  writeJson(); draw();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); status('자동 저장됨'); }
+    catch (e) { status('저장소 사용 불가 — JSON을 복사해 두세요'); }
+  }, 250);
+}
+function status(s) { document.getElementById('status').textContent = s; }
+
+function exportData() {
+  const p = phases();
+  return {
+    version: VERSION,
+    kind: 'crayon-hero-truck-defeat',
+    coordinates: 'Unity world units; origin = boss room centre; +x right, +y up; positions are feet (bottom centre)',
+    room: { width: A.room.w, height: A.room.h, pixelsPerUnit: A.ppu },
+    truckDirection: state.dir > 0 ? 'left-to-right' : 'right-to-left',
+    layers: state.layers,
+    drawOrderBackToFront: state.order,
+    truckPictureNote: 'truck.h = height of truck_0 (추격하는 배달 트럭 스프라이트5.png 왼쪽); truck.x/y = its bottom centre at impact start',
+    impactFrameNote: 'Each frame is first aligned to the truck by template match (alignScale/alignX/alignY in source px), ' +
+      'then scaled by s about its bottom centre and moved by dx (forward) / dy (up) in units',
+    timing: state.timing,
+    impactFrames: state.frames.map(f => ({ ...f, source: FRAME_SOURCES[f.id],
+      alignScale: impactById[f.id].scale, alignX: impactById[f.id].tmplX, alignY: impactById[f.id].tmplY })),
+    soundNote: 'start = anchor time + offset (seconds after the boss death, never below 0); plays the clip from ' +
+      'clipStart for seconds (0 = to the end), rising over fadeIn and fading over fadeOut; volume = CombatSfxSetup cue volume',
+    sounds: state.sounds.map(sd => {
+      const sp = soundSpan(sd, p);
+      return { ...sd, file: (A.sounds.find(x => x.cue === sd.cue) || {}).file,
+        startAfterDeath: +sp.start.toFixed(3), playSeconds: +sp.len.toFixed(3) };
+    }),
+    derived: { impactStart: +p.impactStart.toFixed(3), impactEnd: +p.impactEnd.toFixed(3),
+      truckGone: +p.truckEnd.toFixed(3), erpinVictory: [+p.erpinStart.toFixed(3), +p.erpinEnd.toFixed(3)],
+      lastSoundEnd: +p.soundEnd.toFixed(3),
+      total: +p.total.toFixed(3) }
+  };
+}
+function writeJson() { document.getElementById('json').value = JSON.stringify(exportData(), null, 1); }
+function importData(d) {
+  if (!d || (d.version !== VERSION && d.version !== 1)) throw new Error('버전이 다릅니다');
+  const s = defaults();
+  s.dir = d.truckDirection === 'right-to-left' ? -1 : 1;
+  s.layers = merge(s.layers, d.layers || {});
+  if (Array.isArray(d.drawOrderBackToFront)) s.order = d.drawOrderBackToFront;
+  s.timing = merge(s.timing, d.timing || {});
+  if (Array.isArray(d.impactFrames))
+    s.frames = d.impactFrames.filter(f => impactById[f.id]).map(f => ({ id: f.id, on: !!f.on, ms: f.ms, dx: f.dx, dy: f.dy, s: f.s }));
+  if (Array.isArray(d.sounds))
+    s.sounds = s.sounds.map(sd => {
+      const o = d.sounds.find(x => x.cue === sd.cue);
+      return o ? { cue: sd.cue, anchor: o.anchor, offset: o.offset, clipStart: o.clipStart, seconds: o.seconds,
+        fadeOut: o.fadeOut, fadeIn: o.fadeIn || 0, volume: o.volume, mute: !!o.mute } : sd;
+    });
+  return s;
+}
+function requestText() {
+  const d = exportData(), L = state.layers, t = state.timing;
+  const fr = state.frames.filter(f => f.on).map(f => `${FRAME_NAMES[f.id]} ${f.ms}ms` +
+    (f.dx || f.dy || f.s !== 1 ? ` (dx ${f.dx.toFixed(2)}, dy ${f.dy.toFixed(2)}, 배율 ${f.s.toFixed(2)})` : ''));
+  return [
+    '황금 용사 트럭 쓰러짐 연출을 아래 값으로 Unity에 연결해 주세요.',
+    `- 트럭 방향: ${state.dir > 0 ? '왼쪽 맵 밖에서 오른쪽으로' : '오른쪽 맵 밖에서 왼쪽으로'}`,
+    `- 보스 키 ${L.boss.h.toFixed(2)}유닛 기준 트럭 높이 ${L.truck.h.toFixed(2)}유닛, 충돌 시 트럭 발밑은 보스 발밑에서 ` +
+      `(${(L.truck.x - L.boss.x).toFixed(2)}, ${(L.truck.y - L.boss.y).toFixed(2)})`,
+    `- 죽고 ${t.preDelay}s 뒤 등장, ${t.approachDist}유닛을 ${t.approachSec}s에 달려와 충돌, 충돌 중 ${t.impactTravel}유닛 전진`,
+    `- 충돌 프레임: ${fr.join(' → ')}`,
+    `- 이후 ${t.exitDist}유닛을 ${t.exitSec}s(가속 ${t.exitAccel})에 빠져나감, 바퀴 ${t.wheelFps}fps`,
+    `- 충돌 순간 흔들림 ${t.shake}유닛 ${t.shakeSec}s, 보스 숨김 보정 ${t.bossHideOffset}s`,
+    `- 에르핀 승리: 충돌 ${t.erpinStart}s 뒤, 프레임 ${t.erpinFrameMs}ms × ${t.erpinLoops}회, ` +
+      `${t.erpinHoldLast ? '마지막 그림 유지' : '대기 그림으로 복귀'}, 승리 그림 배율 ${L.erpin.victoryMul}`,
+    `- 전체 길이 ${d.derived.total}s`,
+    '- 소리 (시작 = 기준 + 오프셋, 녹음의 일부만 재생):',
+    ...state.sounds.map(sd => {
+      const sp = soundSpan(sd);
+      return `  - ${SOUND_LABELS[sd.cue]}${sd.mute ? ' (끔 — 넣지 않음)' : ''}: ${ANCHORS.find(a => a[0] === sd.anchor)[1]} ` +
+        `${sd.offset >= 0 ? '+' : ''}${sd.offset}s (죽고 ${sp.start.toFixed(3)}s), 녹음 ${sd.clipStart}s부터 ` +
+        `${sd.seconds > 0 ? sd.seconds + 's' : '끝까지'}, ${sd.fadeIn ? `시작 페이드인 ${sd.fadeIn}s, ` : ''}` +
+        `끝 페이드 ${sd.fadeOut}s, 볼륨 ${sd.volume}`;
+    }),
+    '', 'Unity (CrayonHeroTruckDefeatSetup.Sounds / CombatSfxSetup 볼륨):',
+    ...state.sounds.filter(sd => !sd.mute).map(sd =>
+      `new(CombatSfxCue.${sd.cue}, CrayonHeroTruckDefeat.SoundAnchor.${sd.anchor}, ${cs(sd.offset)}, ` +
+      `${cs(sd.clipStart)}, ${cs(sd.seconds)}, ${cs(sd.fadeOut)}${sd.fadeIn ? ', ' + cs(sd.fadeIn) : ''}),  // volume ${sd.volume}`),
+    '', 'JSON:', JSON.stringify(d)
+  ].join('\n');
+}
+
+function cs(v) { return (+(+v).toFixed(3)) + 'f'; }
+document.getElementById('copyJson').onclick = () => copy(document.getElementById('json').value, 'JSON');
+document.getElementById('makeRequest').onclick = () => {
+  const s = requestText(); document.getElementById('json').value = s; copy(s, '수정 요청문');
+};
+document.getElementById('loadJson').onclick = () => {
+  try {
+    let text = document.getElementById('json').value;
+    const at = text.indexOf('{'); text = text.slice(at);
+    state = importData(JSON.parse(text)); changed(true); status('불러옴');
+  } catch (e) { status('불러오기 실패: ' + e.message); }
+};
+document.getElementById('resetAll').onclick = () => {
+  if (!confirm('모든 값을 처음으로 되돌릴까요?')) return;
+  state = defaults(); changed(true);
+};
+document.getElementById('resetSel').onclick = () => {
+  const d = defaults();
+  if (selected === 'frame') { const f = currentFrame(); if (f) Object.assign(f, { dx: 0, dy: 0, s: 1, ms: DEFAULT_MS[f.id] }); }
+  else if (state.layers[selected]) state.layers[selected] = d.layers[selected];
+  changed(true);
+};
+function copy(text, what) {
+  const done = () => status(what + ' 복사됨');
+  const fallback = () => {
+    const ta = document.getElementById('json'); ta.value = text; ta.focus(); ta.select();
+    try { document.execCommand('copy') ? done() : status('직접 선택해 복사하세요'); } catch (e) { status('직접 선택해 복사하세요'); }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+  else fallback();
+}
+
+// Opened with #selftest: checks editing math and the JSON round trip, result in the page title.
+function selfTest() {
+  const errs = [], near = (a, b) => Math.abs(a - b) < 1e-6;
+  const saved = snapshot();
+  try {
+    for (const id of ['boss', 'erpin', 'truck', 'frame']) {
+      if (id === 'frame') { selFrame = activeFrames()[2].id; scrubToFrame(selFrame); }
+      else setTime(id === 'truck' ? phases().impactStart + 0.01 : 0.1);
+      selected = id;
+      const r = selBox(), o = [r.l, r.b];
+      scaleSelected(1.5, o);
+      const r2 = selBox();
+      if (!near(r2.l, r.l) || !near(r2.b, r.b) || !near(r2.h, r.h * 1.5)) errs.push(id + ' resize keeps opposite corner');
+      moveSelected(0.3, -0.2);
+      const r3 = selBox();
+      if (!near(r3.l, r2.l + 0.3) || !near(r3.b, r2.b - 0.2)) errs.push(id + ' move');
+    }
+    {
+      const sd = state.sounds[0], p = phases(), sp = soundSpan(sd, p);
+      if (!(sp.len > 0)) errs.push('sound span');
+      const was = { ...sd };
+      sd.clipStart += 0.1; sd.offset += 0.1; if (sd.seconds > 0) sd.seconds -= 0.1;
+      const sp2 = soundSpan(sd, p);
+      if (!near(sp2.end, sp.end) && sd.seconds > 0) errs.push('sound left trim keeps the end');
+      Object.assign(sd, was);
+      if (!near(soundSpan({ ...sd, anchor: 'Impact', offset: 0 }, p).start, p.impactStart)) errs.push('impact anchor');
+    }
+    state.dir = -1;
+    selected = 'frame'; scrubToFrame(selFrame);
+    { const r = selBox(); scaleSelected(0.8, [r.l + r.w, r.b + r.h]); const r2 = selBox();
+      if (!near(r2.l + r2.w, r.l + r.w) || !near(r2.b + r2.h, r.b + r.h)) errs.push('mirrored frame resize'); }
+    const before = JSON.stringify(exportData());
+    state = importData(JSON.parse(before));
+    if (JSON.stringify(exportData()) !== before) errs.push('json round trip');
+  } catch (e) { errs.push('exception ' + e.message); }
+  restore(saved); selected = 'truck'; draw();
+  document.title = errs.length ? 'SELFTEST FAIL: ' + errs.join('; ') : 'SELFTEST PASS';
+}
+
+// ---------- transport ----------
+const scrub = document.getElementById('scrub');
+function setTime(t) { time = Math.max(0, Math.min(phases().total, t)); draw(); if (playing) scheduleSounds(); }
+function stepTime(d) { playing = false; updatePlay(); setTime(time + d); }
+function togglePlay() {
+  playing = !playing; if (playing && time >= phases().total) time = 0;
+  lastTick = performance.now(); updatePlay(); if (playing) scheduleSounds(); requestAnimationFrame(tick);
+}
+function updatePlay() { document.getElementById('play').textContent = playing ? '⏸ 멈춤' : '▶ 재생'; if (!playing) stopSounds(); }
+function tick(now) {
+  if (!playing) return;
+  const dt = (now - lastTick) / 1000 * parseFloat(document.getElementById('speed').value);
+  lastTick = now;
+  time += dt;
+  const total = phases().total;
+  if (time >= total) {
+    if (document.getElementById('loop').checked) { time = 0; scheduleSounds(); }
+    else { time = total; playing = false; updatePlay(); }
+  }
+  draw();
+  if (playing) requestAnimationFrame(tick);
+}
+function updateTransport() {
+  const p = phases();
+  scrub.value = Math.round(time / p.total * 1000);
+  document.getElementById('timeLabel').textContent = `${time.toFixed(3)} / ${p.total.toFixed(3)}s`;
+  drawTrack(p);
+  const t = state.timing;
+  document.getElementById('speedInfo').textContent =
+    `진입 ${(t.approachDist / t.approachSec).toFixed(1)} · 충돌 ${(t.impactTravel / Math.max(0.001, p.imp)).toFixed(1)} · ` +
+    `이탈 시작 ${(t.exitDist * (1 - Math.min(1, t.exitAccel)) / t.exitSec).toFixed(1)} 유닛/s`;
+}
+scrub.oninput = () => { playing = false; updatePlay(); setTime(scrub.value / 1000 * phases().total); };
+document.getElementById('play').onclick = togglePlay;
+document.getElementById('restart').onclick = () => setTime(0);
+document.getElementById('stepBack').onclick = () => stepTime(-1 / 60);
+document.getElementById('stepFwd').onclick = () => stepTime(1 / 60);
+['onion', 'clean'].forEach(id => document.getElementById(id).onchange = draw);
+document.getElementById('speed').onchange = () => { if (playing) scheduleSounds(); };
+document.getElementById('soundOn').onchange = () => { if (playing) scheduleSounds(); else stopSounds(); };
+document.getElementById('masterVol').oninput = e => { if (masterGain) masterGain.gain.value = parseFloat(e.target.value); };
+document.getElementById('zoom').oninput = e => { view.zoom = parseFloat(e.target.value); draw(); };
+document.getElementById('fit').onclick = fit;
+function fit() { view.cx = 0; view.cy = 0; view.zoom = 1; document.getElementById('zoom').value = 1; draw(); }
+</script>
+</body>
+</html>

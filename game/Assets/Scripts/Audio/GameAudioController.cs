@@ -49,6 +49,9 @@ namespace TrickalFanGame.Audio
             public float StopFadeSeconds;
             // Sound pass 2026-11-22: a multiplier the caller changes while the voice plays (a loop heard by distance).
             public float Gain = 1f;
+            // Defeat-6 sound (2026-11-30): a voice that rises from silence over FadeInSeconds after FadeInStartedAt.
+            public float FadeInStartedAt = -1f;
+            public float FadeInSeconds;
         }
 
         // Sound pass 2026-11-21: cues asked for with a delay, the later layers of one moment.
@@ -391,6 +394,7 @@ namespace TrickalFanGame.Audio
             voice.Volume = entry.volume > 0f ? Mathf.Clamp01(entry.volume) : 1f;
             voice.FadeStartedAt = -1f;
             voice.StopAt = -1f;
+            voice.FadeInStartedAt = -1f;
             voice.Gain = Mathf.Clamp01(gain);
             voice.Source.Stop();
             voice.Source.loop = loop;
@@ -419,6 +423,20 @@ namespace TrickalFanGame.Audio
             {
                 if (voice.Handle != handle) continue;
                 voice.Gain = Mathf.Clamp01(gain);
+                return;
+            }
+        }
+
+        // Defeat-6 sound (2026-11-30): makes a voice that just started rise from silence over `seconds`.
+        public void FadeInCombatVoice(int handle, float seconds)
+        {
+            if (handle <= 0 || seconds <= 0f) return;
+            foreach (Voice voice in voices)
+            {
+                if (voice.Handle != handle || voice.Source == null || !voice.Source.isPlaying) continue;
+                voice.FadeInStartedAt = Time.unscaledTime;
+                voice.FadeInSeconds = seconds;
+                voice.Source.volume = 0f;
                 return;
             }
         }
@@ -510,6 +528,13 @@ namespace TrickalFanGame.Audio
                         voice.Source.Stop();
                         continue;
                     }
+                }
+
+                if (voice.FadeInStartedAt >= 0f)
+                {
+                    float rise = Mathf.Clamp01((now - voice.FadeInStartedAt) / Mathf.Max(0.001f, voice.FadeInSeconds));
+                    fade *= rise;
+                    if (rise >= 1f) voice.FadeInStartedAt = -1f;
                 }
 
                 voice.Source.volume = voice.Volume * SfxLevel * fade * voice.Gain;

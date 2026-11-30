@@ -923,6 +923,15 @@ Claude는 녹음도 음원 생성 모델도 없지만 효과음은 파라미터�
 - 리소스 해상도·임포트, 낙하 셀 순서·기준점·방향, 폭발 4단계·완전 소멸을 확인한다.
 - 실제 실행법: docs/05-development-setup.md. Play 미술 검수는 자동 검증과 별도이며 대기 상태다.
 
+### 황금 용사 트럭 소리 타이밍 에디터 (2026-11-30, Defeat-6 소리)
+
+- [x] `tools/truck-defeat-editor/build.py` + `template.html`: 이전 트럭 연출 에디터(`output/crayon-hero-truck-defeat`)에
+  소리 트랙(파형, 시점 이동·앞부분 자르기·길이·끝 페이드·볼륨·끄기·단독 듣기, 재생과 동기화)을 더해
+  `tmp/truck-defeat-editor.html`을 만든다. 기본값은 Unity Setup 코드에서 읽는다.
+- [x] 소리는 `CrayonHeroTruckDefeat.TruckSound`(기준 시점 + 오프셋, 녹음 구간, 페이드)로 Prefab에 들어가고
+  `CrayonHeroTruckDefeatView`가 시점에 `CombatSfx.PlaySpan`으로 재생한다. 볼륨은 `CombatSfxSetup` 큐 볼륨이다.
+- [x] 헤드리스 Edge에서 페이지 자체 검사(`#selftest`)와 4개 음원 디코딩·길이 확인. 실제 청취 판단은 사용자 확인 항목이다.
+
 ### 사운드 믹서 (2026-11-20, Sound-3)
 
 - [x] `tools/sound-mixer/build.py`: `CombatSfxSetup.Cues`(큐·파일·볼륨·재생 간격·길이 상한)와 BGM 경로를 읽어
