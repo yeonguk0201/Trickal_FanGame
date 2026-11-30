@@ -1008,6 +1008,9 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   회귀는 `VerifyWithRegressionsBatch`. 개발 패널: `— Seed —`의 `Find Nere chapel F1`·`Find Speaky chapel F1`, `— Chapel —`의
   `Go to chapel`, `Secret room -> Nere chapel`/`Speaky chapel`(보상 받기 전 비밀방을 바로 교단으로), `Talk to keeper`, `Attack keeper`,
   `Forgive chapel expulsion`(층을 다시 불러야 교단이 열린다). 수동 확인 순서는 32번 §3.4.
+  네르가 맞은 뒤 대화창 초상화(2026-12-01): 마지막 줄 앞까지는 `nere-dialogue-hurt`, 마지막 줄은 `nere-dialogue-angry`(`ChapelScript.NereExpulsionArtworkKey`).
+  `python -I docs/art-prompts/nere-dialogue/build_portraits.py <불편한 표정의 꼬마 수녀 캐릭터.png> <도끼 든 앙증맞은 수녀 캐릭터.png>
+  game/Assets/Resources/UserArtwork`가 기존 `nere-dialogue.png`와 같은 원형 테두리로 자른다. 개발 패널 `— Chapel —`의 `Attack keeper`로 확인한다.
 - 상점지기 NPC(2026-10-08): `Week20Special4Setup`(Shop-0 Setup이 호출)이 `ShopRoom.prefab`의 `Shopkeeper` 아래에
   `Body`(Environment 레이어, 반지름 0.5 원형 충돌체, 트리거 아님)를 두고 초상화를 플레이어 스프라이트 크기
   (`ShopKeeper.PortraitWorldSize` 1.254)에 맞춘다. 런타임에 그림이 바뀌어도 `ShopKeeper`가 같은 크기로 다시 맞춘다.

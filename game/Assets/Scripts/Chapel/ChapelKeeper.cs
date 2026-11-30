@@ -193,9 +193,10 @@ namespace TrickalFanGame.Chapel
             return shown;
         }
 
-        private DialogueLine Line(string text)
+        private DialogueLine Line(string text, string faceKey = null)
         {
-            Sprite face = UserArtwork.Load(ChapelScript.DialogueArtworkKey(Kind)) ??
+            Sprite face = (faceKey != null ? UserArtwork.Load(faceKey) : null) ??
+                          UserArtwork.Load(ChapelScript.DialogueArtworkKey(Kind)) ??
                           UserArtwork.Load(ChapelScript.ArtworkKey(Kind));
             return new DialogueLine(ChapelScript.KeeperName(Kind), face, text);
         }
@@ -231,7 +232,8 @@ namespace TrickalFanGame.Chapel
             owner.Dialogue?.Close(false);
             owner.SelectionSession?.TryCancel();
             List<DialogueLine> lines = new();
-            foreach (string text in ChapelScript.NereExpulsion) lines.Add(Line(text));
+            for (int i = 0; i < ChapelScript.NereExpulsion.Length; i++)
+                lines.Add(Line(ChapelScript.NereExpulsion[i], ChapelScript.NereExpulsionArtworkKey(i)));
             if (owner.Dialogue == null || !owner.Dialogue.TryShow(lines, () => QueueAfterDialogue(FinishExpulsion)))
                 FinishExpulsion();
             RefreshPrompt();

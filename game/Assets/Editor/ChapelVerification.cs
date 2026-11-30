@@ -420,6 +420,20 @@ namespace TrickalFanGame.Editor
             Assert(keeper.IsExpelling && dialogue.IsOpen && dialogue.LineCount == ChapelScript.NereExpulsion.Length &&
                    Mathf.Approximately(health.CurrentHealth, before),
                 "Attacking 네르 first shows her anger in the dialogue box.");
+            Sprite hurtFace = UserArtwork.Load(ChapelScript.NereHurtDialogueArtworkKey);
+            Sprite angryFace = UserArtwork.Load(ChapelScript.NereAngryDialogueArtworkKey);
+            Assert(hurtFace != null && angryFace != null && hurtFace != angryFace,
+                "네르's hurt and angry dialogue portraits must both load.");
+            for (int i = 0; i < ChapelScript.NereExpulsion.Length; i++)
+            {
+                Sprite expected = i == ChapelScript.NereExpulsion.Length - 1 ? angryFace : hurtFace;
+                Assert(dialogue.LineIndex == i && dialogue.Portrait.sprite == expected,
+                    $"Expulsion line {i} must show 네르's {(expected == angryFace ? "angry" : "hurt")} portrait.");
+                if (i == ChapelScript.NereExpulsion.Length - 1) break;
+                dialogue.Advance();
+                if (dialogue.LineIndex == i) dialogue.Advance();
+            }
+
             FinishDialogue(dialogue);
             typeof(RoomGraphController).GetField("nextTransitionTime", BindingFlags.Instance | BindingFlags.NonPublic)
                 ?.SetValue(assembler.Graph, 0f);

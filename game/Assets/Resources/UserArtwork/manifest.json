@@ -363,5 +363,15 @@
     "source": "네르 따라하는 스피키.png",
     "resource": "speaky-as-nere-dialogue",
     "connected": true
+  },
+  {
+    "source": "불편한 표정의 꼬마 수녀 캐릭터.png",
+    "resource": "nere-dialogue-hurt",
+    "connected": true
+  },
+  {
+    "source": "도끼 든 앙증맞은 수녀 캐릭터.png",
+    "resource": "nere-dialogue-angry",
+    "connected": true
   }
 ]

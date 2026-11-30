@@ -12,6 +12,9 @@ namespace TrickalFanGame.Chapel
         // Round portraits for the dialogue box, cut from the same artwork.
         public const string NereDialogueArtworkKey = "nere-dialogue";
         public const string SpeakyDialogueArtworkKey = "speaky-as-nere-dialogue";
+        // 네르's faces once she is hit (2026-12-01 사용자 원화): uneasy for the first lines, axe in hand for the last one.
+        public const string NereHurtDialogueArtworkKey = "nere-dialogue-hurt";
+        public const string NereAngryDialogueArtworkKey = "nere-dialogue-angry";
         public const string TalkPrompt = "[E]대화하기";
 
         // Lines for 네르 (2026-12-01 사용자 대사).
@@ -33,9 +36,13 @@ namespace TrickalFanGame.Chapel
         public static readonly string[] NereExpulsion =
         {
             "이게... 뭐하는 짓이죠?",
-            "감히 교단의 사제장에게 손을 대다니.",
-            "에잇! 썩 나가세요!",
+            "감히 교단의 사제장에게 손을 대다니...",
+            "도끼로 머리를 찍어드리겠습니다!!!",
         };
+
+        // The portrait for each NereExpulsion line: only the last one, her threat before the expulsion, is angry.
+        public static string NereExpulsionArtworkKey(int lineIndex) =>
+            lineIndex >= NereExpulsion.Length - 1 ? NereAngryDialogueArtworkKey : NereHurtDialogueArtworkKey;
 
         public static readonly string[] SpeakyIntro =
         {

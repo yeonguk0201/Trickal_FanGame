@@ -74,6 +74,7 @@ namespace TrickalFanGame.Editor
         {
             ChapelScript.NereArtworkKey, ChapelScript.SpeakyArtworkKey,
             ChapelScript.NereDialogueArtworkKey, ChapelScript.SpeakyDialogueArtworkKey,
+            ChapelScript.NereHurtDialogueArtworkKey, ChapelScript.NereAngryDialogueArtworkKey,
         };
 
         [MenuItem("Trickal Fan Game/Chapel/Setup Chapel-1 Chapel")]
