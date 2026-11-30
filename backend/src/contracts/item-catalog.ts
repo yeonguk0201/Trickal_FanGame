@@ -749,6 +749,8 @@ export const ITEM_CATALOG = [
         secondaryMagnitude: 0.1,
         integerAmount: 4,
         durationSeconds: 2.5,
+        radius: 1.5,
+        scaleMultiplier: 0.9,
       },
     ],
   },
