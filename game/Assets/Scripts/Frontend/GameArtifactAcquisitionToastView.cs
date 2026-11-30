@@ -16,6 +16,9 @@ namespace TrickalFanGame.Frontend
         private readonly Queue<ItemDefinition> pending = new();
         private bool subscribed;
         private float remainingSeconds;
+        private bool layoutCaptured;
+        private float baseTextHeight;
+        private float basePanelHeight;
 
         public PlayerInventory Inventory => inventory;
         public CanvasGroup ToastCanvasGroup => canvasGroup;
@@ -96,10 +99,31 @@ namespace TrickalFanGame.Frontend
             if (messageText != null)
             {
                 messageText.text = $"<b>{CurrentName}</b>\n<size=20><color=#C2D6EB>{CurrentDescription}</color></size>";
+                FitPanelToMessage();
             }
             remainingSeconds = displayDuration;
             IsShowing = true;
             if (canvasGroup != null) canvasGroup.alpha = 1f;
+        }
+
+        // Long descriptions wrap inside the text width; the panel grows vertically so text never leaves the box.
+        private void FitPanelToMessage()
+        {
+            RectTransform textRect = messageText.rectTransform;
+            RectTransform panel = transform as RectTransform;
+            if (!layoutCaptured)
+            {
+                baseTextHeight = textRect.sizeDelta.y;
+                basePanelHeight = panel != null ? panel.sizeDelta.y : baseTextHeight;
+                layoutCaptured = true;
+            }
+
+            messageText.textWrappingMode = TextWrappingModes.Normal;
+            float preferredHeight = messageText.GetPreferredValues(messageText.text, textRect.rect.width, 0f).y;
+            float textHeight = Mathf.Max(baseTextHeight, Mathf.Ceil(preferredHeight));
+            textRect.sizeDelta = new Vector2(textRect.sizeDelta.x, textHeight);
+            if (panel != null)
+                panel.sizeDelta = new Vector2(panel.sizeDelta.x, basePanelHeight + textHeight - baseTextHeight);
         }
 
         private void ClearNotifications()
