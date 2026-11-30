@@ -55,9 +55,10 @@ namespace TrickalFanGame.Editor
                     "Player basic projectile must remain clearly smaller than a character-sized collider.");
                 Assert(
                     ProjectileSizing.PlayerBasicScale > ProjectileSizing.BossScale &&
-                    ProjectileSizing.BossScale > ProjectileSizing.RangedEnemyScale &&
-                    ProjectileSizing.RangedEnemyScale > ProjectileSizing.PlayerSkillScale,
-                    "Projectile collision-scale hierarchy must remain player basic > boss > ranged enemy > player skill; artwork PPU is independent.");
+                    // Balance-1 (2026-11-25): ordinary enemy shots shrank below the player skill shot on purpose.
+                    ProjectileSizing.BossScale > ProjectileSizing.PlayerSkillScale &&
+                    ProjectileSizing.PlayerSkillScale > ProjectileSizing.RangedEnemyScale,
+                    "Projectile collision-scale hierarchy must remain player basic > boss > player skill > ranged enemy; artwork PPU is independent.");
             }
             finally
             {
