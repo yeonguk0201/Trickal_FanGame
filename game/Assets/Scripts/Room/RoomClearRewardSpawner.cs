@@ -130,6 +130,14 @@ namespace TrickalFanGame.Room
         private bool TrySpawnChest()
         {
             if (chestSite == null || runState == null || !runState.TryMarkClearRewardGranted()) return false;
+            // Clear-Chest: a room marked "clearChest: none" keeps only the guaranteed pickups, and the clear does not
+            // count toward the item pity (no chest was there to hold an item).
+            if (chestSite.Template != null && !chestSite.Template.GivesClearChest)
+            {
+                SpawnPityDrops(chestTable.Consumables);
+                return false;
+            }
+
             // Balance-1: after itemPityClears combat clears without a chest item, this clear places a chest that
             // holds an artifact or a spell, a normal one when the roll gave no chest.
             ChestRewardRates rates = chestTable.RatesFor(chestSite.RunFloorCount);

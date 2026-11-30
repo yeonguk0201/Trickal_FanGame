@@ -262,6 +262,8 @@ namespace TrickalFanGame.Editor
                 empty.TemplateId,
                 pillar.TemplateId,
             };
+            // Layout-Only: retired code-built rooms are no longer drawn for intermediate rooms.
+            required.RemoveWhere(id => RoomLayoutImporter.IsRetiredFromIntermediateRooms(generator, id));
             HashSet<string> seen = new(StringComparer.Ordinal);
             for (int seed = 1; seed <= SelectionSeedLimit && !required.IsSubsetOf(seen); seed++)
             {

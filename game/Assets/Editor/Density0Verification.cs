@@ -480,7 +480,10 @@ namespace TrickalFanGame.Editor
                         $"Seed {seed} changed its Encounter or spawn selection on regeneration.");
                 }
 
-                foreach (GeneratedRoomNode room in graph.Nodes.Where(node => node.IsCombatRoom))
+                // Layout-Fixed (2026-11-28): a room with only fixed waves fights what its author wrote, so the Encounter
+                // limits and floor range below do not hold it.
+                foreach (GeneratedRoomNode room in graph.Nodes.Where(node =>
+                             node.IsCombatRoom && !node.Template.HasOnlyFixedWaves))
                 {
                     string profileId = room.Template.Profile.ProfileId;
                     Assert(table.TryGetEncounterLimits(profileId, out int minimumRoom, out int maximumRoom,

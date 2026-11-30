@@ -2569,6 +2569,10 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
 
 (Layout-Empty) 방 속성의 **몬스터 없는 빈 방**을 켜면 `waves: none` 방이 된다(31번 §2.6). 켤 때 스폰·웨이브·자리 성격·몬스터 빼기를 지우고(실행 취소 가능), 이후 스폰을 찍으면 배치 검사가 알린다. Play에서는 `F1` → `— Layout —` → `Force <id>`로 들어가면 문이 잠기지 않고 처음부터 클리어된 상태다. 검증: `Tools > Verify Room Layout Empty Rooms`(임시 방 파일을 `game/RoomLayouts/`에 만들어 임포트한 뒤 지운다. Game Scene을 저장한다).
 
+(Clear-Chest) 방 속성의 **클리어 상자 없음**을 켜면 `clearChest: none` 전투 방이 된다(31번 §2.7). 표시가 없는 전투 방은 Import가 플레이어가 상자 자리 하나를 차지해도 클리어 상자 자리가 남는지 확인하고, 없으면 거부한다. 편집기 배치 검사도 같은 조건을 칸 단위로 미리 본다(Unity는 반 칸 지점도 보므로 조금 더 너그러울 수 있다). 검증: `Week 22 > Verify Chest-0 Chests`, `Week 25 > Verify Trap-1 Layouts`. Play 확인: `F1` → `— Layout —` → `Force tall-pendulum-steps`로 들어가 클리어하면 상자 없이 열쇠·폭탄 확정 보상만 나오고 콘솔에 에러가 없어야 한다.
+
+(Spawn-Colors, 2026-11-30) 스폰은 역할마다 색이 있다: 근접 빨강·원거리 파랑·돌진 주황·비행 보라. 역할이 여럿이면 대각선 띠로 나눠 칠한다. 격자 칸(위쪽 `근원` 같은 줄임 글자, 마우스를 올리면 전체 이름), 팔레트 스폰 버튼(그 번호의 지금 역할, 이 방에서 바꾼 번호는 `*`), 스폰 자리 성격의 번호, **게임 화면**의 색 고리와 꼬리표가 같은 색을 쓴다. 팔레트 아래 범례가 있다.
+
 (Layout-Roles) 오른쪽 **스폰 자리 성격**에서 번호마다 근접·원거리·돌진을 켜고 끄고, **자동 웨이브에서 뺄 몬스터**에서 몬스터를 고른다. 자리 성격·빼기가 있는 방은 맞는 Encounter만 자동으로 뽑고, Unity Validate가 층·문 조합마다 맞는 Encounter가 있는지 확인한다(31번 §2.4, `Tools > Verify Room Layout Roles`).
 
 (Layout-Preview) 격자 아래 **게임 화면**을 켜면 실제 게임 그림(방 배경·벽, 장애물·함정·상자, 이어진 구덩이)으로 보이고, 옆 목록에서 웨이브를 고르면 직접 지정한 몬스터가 게임 규칙대로 자리에 선다(엘리트는 1.5배, 챔피언은 속성 색 외곽선). 편집은 그대로 된다. 그림은 Unity `Trickal Fan Game > Tools > Export Room Editor Preview Art`가 Play Mode에서 렌더링해 `tools/room-layout-editor/preview-art/`에 저장한 것이므로, 장애물·적 그림이 바뀌면 이 메뉴를 다시 실행하고 `build.py`를 돌린다. 배치 실행: `Unity -batchmode -projectPath game -executeMethod TrickalFanGame.Editor.RoomEditorPreviewArtExport.ExportBatch -logFile <로그>` (`-quit`·`-nographics` 없이).

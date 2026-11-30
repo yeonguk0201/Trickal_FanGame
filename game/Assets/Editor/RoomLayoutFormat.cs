@@ -80,7 +80,7 @@ namespace TrickalFanGame.Editor
         public string SourcePrefabPath { get; }
         public int Columns { get; }
         public int Rows { get; }
-        // The Encounter-4 SpawnPoint count of the profile.
+        // The Encounter-4 SpawnPoint count of the profile. Layout-Fixed: no longer a minimum for a Layout's grid.
         public int SpawnPointCount { get; }
         // Where actors can stand; the wall boundaries are built on its edges.
         public Rect Floor { get; }
@@ -149,6 +149,9 @@ namespace TrickalFanGame.Editor
         // Layout-Empty (2026-11-28): "waves: none" makes a room without enemies. It marks no SpawnPoint and takes no
         // wave, roles, exclude or spawns line.
         public bool IsCombatFree { get; internal set; }
+        // Clear-Chest (2026-11-30): "clearChest: none" marks a combat room that gives no clear chest (its own chest
+        // takes the only floor, as in tall-pendulum-steps). Without it, a combat room must have a clear chest spot.
+        public bool HasNoClearChest { get; internal set; }
         // Spike-Timing: the spikes block rows, or empty when the file has none.
         public string[] SpikeRows { get; internal set; } = Array.Empty<string>();
 
@@ -225,6 +228,8 @@ namespace TrickalFanGame.Editor
         public const string AutoSpawnsValue = "auto";
         public const string WavesKey = "waves";
         public const string NoWavesValue = "none";
+        public const string ClearChestKey = "clearChest";
+        public const string NoClearChestValue = "none";
         public const int ExtraSpawnIndex = 99;
         public const int MaximumNumberedSpawnPoints = 9;
         public const int MaximumSpawnPoints = 16;
@@ -417,6 +422,8 @@ namespace TrickalFanGame.Editor
                 ["melee"] = SpawnPointPlacementRole.MeleePressure,
                 ["rear"] = SpawnPointPlacementRole.RearFiring,
                 ["lane"] = SpawnPointPlacementRole.ChargeLane,
+                // Layout-Fly: flying enemies only; it stands alone ('3=fly').
+                ["fly"] = SpawnPointPlacementRole.Flight,
             };
 
         public static bool TryParseSpawnRoles(string value, int spawnPointCount,
@@ -440,11 +447,17 @@ namespace TrickalFanGame.Editor
                     if (!SpawnRoleIds.TryGetValue(rawRole.Trim(), out SpawnPointPlacementRole added) ||
                         (role & added) != 0)
                     {
-                        error = $"'{entry}' uses an unknown or repeated role. Use melee, rear or lane.";
+                        error = $"'{entry}' uses an unknown or repeated role. Use melee, rear, lane or fly.";
                         return false;
                     }
 
                     role |= added;
+                }
+
+                if ((role & SpawnPointPlacementRole.Flight) != 0 && role != SpawnPointPlacementRole.Flight)
+                {
+                    error = $"'{entry}': 'fly' takes only flying enemies, so it cannot be combined with other roles.";
+                    return false;
                 }
 
                 if (!roles.TryAdd(number - 1, role))
@@ -591,11 +604,11 @@ namespace TrickalFanGame.Editor
             foreach (string key in header.Keys)
             {
                 if (key is "id" or "profile" or "weight" or "difficulty" or "floors" or "note" or "roles" or
-                    "exclude" or "spawns" or WavesKey) continue;
+                    "exclude" or "spawns" or WavesKey or ClearChestKey) continue;
                 if (Enumerable.Range(1, RoomTemplateDefinition.MaximumLayoutWaves).Any(number => key == WaveKey(number)))
                     continue;
                 error = $"Unknown header key '{key}'. Use id, profile, weight, difficulty, floors, note, roles, " +
-                        "exclude, spawns, waves or " +
+                        $"exclude, spawns, waves, {ClearChestKey} or " +
                         $"wave1~wave{RoomTemplateDefinition.MaximumLayoutWaves}.";
                 return false;
             }
@@ -723,6 +736,24 @@ namespace TrickalFanGame.Editor
                 }
 
                 document.IsCombatFree = true;
+            }
+
+            if (header.TryGetValue(ClearChestKey, out string clearChestText))
+            {
+                if (clearChestText != NoClearChestValue)
+                {
+                    error = $"{ClearChestKey}: '{clearChestText}' must be '{NoClearChestValue}' (or leave the line out).";
+                    return false;
+                }
+
+                if (document.IsCombatFree)
+                {
+                    error = $"'{WavesKey}: {NoWavesValue}' gives no clear chest anyway, so it cannot have " +
+                            $"'{ClearChestKey}'.";
+                    return false;
+                }
+
+                document.HasNoClearChest = true;
             }
 
             // Layout-Wave: wave1, wave2, ... with no gap; none keeps the old rule.
@@ -856,17 +887,18 @@ namespace TrickalFanGame.Editor
                 return false;
             }
 
-            // Authored-Spawns: 1~n once each without a gap (n at least the profile's count), extras 's' after them.
+            // Authored-Spawns: 1~n once each without a gap, extras 's' after them. Layout-Fixed (2026-11-28): a combat
+            // room needs only SpawnPoint 1; the profile count is a leftover of fixed per-size points, and a room with
+            // few points simply fights the Encounters (or its own waves) that fit them.
             spawnCounts.TryGetValue(ExtraSpawnIndex, out int extras);
             spawnCounts.Remove(ExtraSpawnIndex);
             int numbered = spawnCounts.Keys.DefaultIfEmpty(-1).Max() + 1;
-            int required = document.IsCombatFree ? 0 : profile.SpawnPointCount;
+            int required = document.IsCombatFree ? 0 : 1;
             for (int index = 0; index < Math.Max(numbered, required); index++)
             {
                 if (spawnCounts.TryGetValue(index, out int count) && count == 1) continue;
-                error = index < profile.SpawnPointCount
-                    ? $"Profile '{profile.ProfileId}' needs SpawnPoints 1~{profile.SpawnPointCount} at least, each " +
-                      $"once; '{index + 1}' appears {count} times."
+                error = numbered == 0
+                    ? $"A combat room needs SpawnPoint '1' (then '2', '3'… or '{ExtraSpawnSymbol}')."
                     : $"SpawnPoint '{index + 1}' appears {count} times; number SpawnPoints from 1 without a gap " +
                       $"(use '{ExtraSpawnSymbol}' for more).";
                 return false;

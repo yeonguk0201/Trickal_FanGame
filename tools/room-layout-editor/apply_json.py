@@ -11,7 +11,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = ROOT / 'game/RoomLayouts'
-ROLE_ORDER = ['melee', 'rear', 'lane']
+# Same order as ROLE_NAMES in editor.html; 'fly' (Layout-Fly) stands alone.
+ROLE_ORDER = ['melee', 'rear', 'lane', 'fly']
 SPIKE_DIGITS = '0123456789ab'
 
 
@@ -51,6 +52,9 @@ def serialize(room):
             for number in sorted(roles, key=int)))
     if room.get('exclude') and not empty:
         lines.append('exclude: ' + ', '.join(room['exclude']))
+    # Clear-Chest: a combat room that gives no clear chest.
+    if room.get('noClearChest') is True and not empty:
+        lines.append('clearChest: none')
     for index, wave in enumerate([] if empty else room.get('waves') or []):
         lines.append(f"wave{index + 1}: {wave_text(wave)}")
     lines.append('grid:')

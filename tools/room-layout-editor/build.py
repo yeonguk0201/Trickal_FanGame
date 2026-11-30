@@ -59,7 +59,8 @@ for path in sorted((ROOT / 'game/RoomLayouts').glob('*.room.txt')):
         roles[str(int(number))]=[name.strip() for name in names.split('+')]
     exclude=[part.strip() for part in fields.get('exclude','').split(',') if part.strip()]
     # Layout-Empty: waves: none is a room without enemies.
-    rooms.append(dict(autoSpawns='spawns' in fields,noEnemies=fields.get('waves')=='none',spikes=spikes,roles=roles,exclude=exclude,id=fields['id'],profile=fields['profile'],title=titles.get(fields['id'],fields['id']),note=fields.get('note',''),weight=int(fields.get('weight',100)),difficulty=int(fields.get('difficulty',1 if any(ch not in '.123456789scgd' for ch in ''.join(rows)) else 0)),floors=fields.get('floors',''),waves=waves,grid=rows,source='현재 프로젝트'))
+    # Clear-Chest: clearChest: none is a combat room without a clear chest.
+    rooms.append(dict(autoSpawns='spawns' in fields,noEnemies=fields.get('waves')=='none',noClearChest=fields.get('clearChest')=='none',spikes=spikes,roles=roles,exclude=exclude,id=fields['id'],profile=fields['profile'],title=titles.get(fields['id'],fields['id']),note=fields.get('note',''),weight=int(fields.get('weight',100)),difficulty=int(fields.get('difficulty',1 if any(ch not in '.123456789scgd' for ch in ''.join(rows)) else 0)),floors=fields.get('floors',''),waves=waves,grid=rows,source='현재 프로젝트'))
 payload=json.dumps({'rooms':rooms,'masks':masks},ensure_ascii=False).replace('<','\\u003c')
 template=(Path(__file__).parent/'editor.html').read_text(encoding='utf-8')
 out=ROOT/'tmp/room-layout-editor.html'

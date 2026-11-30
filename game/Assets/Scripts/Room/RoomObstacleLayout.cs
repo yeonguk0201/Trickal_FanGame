@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TrickalFanGame.Enemy;
 using TrickalFanGame.Player;
 using UnityEngine;
@@ -290,8 +291,28 @@ namespace TrickalFanGame.Room
                 }
             }
 
+            // Layout-Fly (2026-11-28): a flight point (쥬비 only) may stand on a pit island; its enemy must still fly
+            // to the doors, over pits but not past what stays solid.
+            ReachabilityGrid flightGrid = null;
+            bool[] flightReachable = null;
             for (int index = 0; index < spawnPoints.Count; index++)
             {
+                bool flight = spawnRoles != null && index < spawnRoles.Count &&
+                              spawnRoles[index] == SpawnPointPlacementRole.Flight;
+                if (flight)
+                {
+                    if (flightGrid == null)
+                    {
+                        flightGrid = new ReachabilityGrid(movementBounds,
+                            remaining.Where(footprint => !footprint.IsPit).ToList(), LaneRadius);
+                        flightReachable = flightGrid.FloodFrom(doors[0].SafeEntryPosition);
+                    }
+
+                    if (flightGrid.IsReachable(flightReachable, spawnPoints[index])) continue;
+                    error = $"Layout '{layoutId}' flight SpawnPoint {index + 1} is walled in even over the pits.";
+                    return false;
+                }
+
                 if (!grid.IsReachable(reachable, spawnPoints[index]))
                 {
                     error = $"Layout '{layoutId}' SpawnPoint {index + 1} is not reachable from the doors.";
@@ -331,12 +352,14 @@ namespace TrickalFanGame.Room
         }
 
         // Whether an actor-sized circle centered on a point can stand there and walk to it from origin, on the same
-        // grid TryValidate uses for doors and SpawnPoints.
+        // grid TryValidate uses for doors and SpawnPoints. walkRadius (ActorRadius by default) only sets the path
+        // flood; the point itself still needs ActorRadius of clearance. On the 0.25 flood grid a 0.5 radius never
+        // fits a one-cell gap, so callers that need the paths the player really walks pass LaneRadius.
         public static Func<Vector2, bool> CreateReachability(Rect movementBounds, Vector2 origin,
-            IReadOnlyList<RoomObstacleFootprint> footprints)
+            IReadOnlyList<RoomObstacleFootprint> footprints, float walkRadius = ActorRadius)
         {
             IReadOnlyList<RoomObstacleFootprint> solid = footprints ?? Array.Empty<RoomObstacleFootprint>();
-            ReachabilityGrid grid = new(movementBounds, solid, ActorRadius);
+            ReachabilityGrid grid = new(movementBounds, solid, walkRadius);
             bool[] reached = grid.FloodFrom(origin);
             Rect inner = Expand(movementBounds, -ActorRadius + Tolerance);
             return point =>

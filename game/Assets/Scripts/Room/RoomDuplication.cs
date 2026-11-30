@@ -132,10 +132,8 @@ namespace TrickalFanGame.Room
             Transform room = site.Room.transform;
             Vector2 preferred = room.InverseTransformPoint(original.transform.position);
             List<Vector2> occupied = RoomChestSpawner.OccupiedLocal(site);
-            if (!ChestPlacement.TryFindSafeLocalPosition(site.Template, site.Room.gameObject, preferred, occupied,
-                    site.AvoidLocal, ChestPlacement.MinimumChestSpacing, out Vector2 local, out _) &&
-                !ChestPlacement.TryFindSafeLocalPosition(site.Template, site.Room.gameObject, preferred, occupied,
-                    site.AvoidLocal, ChestPlacement.ChestWorldSize, out local, out error))
+            if (!ChestPlacement.TryFindCopyLocalPosition(site.Template, site.Room.gameObject, preferred, occupied,
+                    site.AvoidLocal, out Vector2 local, out error))
             {
                 return null;
             }

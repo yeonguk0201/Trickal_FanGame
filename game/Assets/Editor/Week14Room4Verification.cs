@@ -133,12 +133,14 @@ namespace TrickalFanGame.Editor
                 AssertNoLayoutOverlap(graph);
             }
 
+            // Layout-Only: a code-built room an intermediate room no longer draws is not required here.
             Assert(new[]
                 {
                     Week14Room3Setup.SmallTemplateId,
                     Week14Room1Setup.BasicTemplateId,
                     Week14Room3Setup.WideTemplateId,
-                }.All(selectedNormalTemplates.Contains),
+                }.Where(id => !RoomLayoutImporter.IsRetiredFromIntermediateRooms(generator, id))
+                .All(selectedNormalTemplates.Contains),
                 "Seeded normal rooms must retain coverage of Small, Basic, and Wide templates.");
         }
 

@@ -173,7 +173,8 @@ namespace TrickalFanGame.Editor
                         selected.Add(node.Template.TemplateId);
             }
 
-            foreach (string id in layoutIds)
+            // Layout-Only: retired code-built rooms are no longer drawn for intermediate rooms.
+            foreach (string id in layoutIds.Where(id => !RoomLayoutImporter.IsRetiredFromIntermediateRooms(generator, id)))
                 Assert(selected.Contains(id), $"Layout '{id}' was never selected across 512 generated seeds.");
         }
 

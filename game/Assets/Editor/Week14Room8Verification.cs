@@ -80,7 +80,8 @@ namespace TrickalFanGame.Editor
                            node.Template.SupportsFloor(node.FloorNumber),
                         $"Room {node.RoomId} received incompatible template '{node.TemplateId}'.");
                     templates.Add(node.TemplateId);
-                    if (!node.IsCombatRoom) continue;
+                    // Layout-Fixed: a room with only fixed waves rolls no Encounter.
+                    if (!node.IsCombatRoom || node.Template.HasOnlyFixedWaves) continue;
                     Assert(node.Encounter != null && node.Encounter.TryValidateFor(node.Template,
                                node.FloorNumber, node.DirectionalConnections, out error), error);
                     encounters.Add(node.EncounterId);
@@ -104,7 +105,9 @@ namespace TrickalFanGame.Editor
                 Week14Room6Setup.BossFloor1TemplateId, Week14Room6Setup.BossFloor2TemplateId,
                 Week14Room6Setup.BossFloor3TemplateId,
             };
-            Assert(requiredTemplates.All(templates.Contains),
+            // Layout-Only: retired code-built rooms are left out unless a start, reward or boss room still uses them.
+            Assert(requiredTemplates.Where(id => !RoomLayoutImporter.IsRetiredFromIntermediateRooms(generator, id))
+                    .All(templates.Contains),
                 "The Room-8 seed range did not exercise every authored Room Template.");
             string[] requiredPatterns = { "pressure", "crossfire", "swarm", "elite-pair" };
             Assert(requiredPatterns.All(pattern => encounters.Any(id => id.EndsWith($"-{pattern}-v1", StringComparison.Ordinal))),

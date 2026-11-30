@@ -40,7 +40,11 @@ namespace TrickalFanGame.Editor
                 error ?? "roles must parse per SpawnPoint.");
             Assert(RoomLayoutFormat.FormatSpawnRoles(roles) == "1=melee, 3=rear+lane, 5=rear",
                 $"roles must write back in a fixed order, got '{RoomLayoutFormat.FormatSpawnRoles(roles)}'.");
-            foreach (string broken in new[] { "", "7=melee", "0=rear", "1=", "1=fly", "1=melee+melee", "1=melee, 1=rear", "melee" })
+            // Layout-Fly: 'fly' is a role of its own and never combines with the combat roles.
+            Assert(RoomLayoutFormat.TryParseSpawnRoles("1=fly", 6, out roles, out error) &&
+                   roles.Count == 1 && roles[0] == SpawnPointPlacementRole.Flight,
+                error ?? "roles '1=fly' must parse as a flight point.");
+            foreach (string broken in new[] { "", "7=melee", "0=rear", "1=", "1=fly+melee", "1=melee+melee", "1=melee, 1=rear", "melee" })
                 Assert(!RoomLayoutFormat.TryParseSpawnRoles(broken, 6, out _, out _), $"roles '{broken}' must be rejected.");
             Assert(RoomLayoutFormat.TryParseExcluded("leaper, charging", out EncounterEnemyRole[] excluded, out error) &&
                    excluded.SequenceEqual(new[] { EncounterEnemyRole.Leaper, EncounterEnemyRole.Charging }),
@@ -51,12 +55,17 @@ namespace TrickalFanGame.Editor
 
         private static void VerifyTemplate(FloorGenerator generator)
         {
+            // Every authored Large room now names its own roles, so a copy is put back to the importer's plain roles.
             RoomTemplateDefinition source = generator.RoomTemplates.First(template =>
                 template != null && RoomLayoutImporter.IsImportedTemplate(template) &&
-                template.Profile.ProfileId == Week14Room6Setup.LargeProfileId && !template.RestrictsEncounters);
+                template.Profile.ProfileId == Week14Room6Setup.LargeProfileId);
             RoomTemplateDefinition template = UnityEngine.Object.Instantiate(source);
             try
             {
+                template.ConfigureEncounterRestrictions(null, null);
+                template.ConfigureLayoutWaves(Array.Empty<RoomLayoutWave>());
+                SetRoles(template, RoomLayoutImporter.BuildSpawnPointRoles(
+                    RoomLayoutFormat.FindProfile(template.Profile.ProfileId), template.SpawnPoints));
                 Assert(!template.RestrictsEncounters && template.TryValidate(out string error), "A plain room keeps the old rules.");
 
                 // Three charge lanes: a fixed wave of three chargers is placed, one per lane.
@@ -112,9 +121,11 @@ namespace TrickalFanGame.Editor
         {
             RoomTemplateDefinition template = generator.RoomTemplates.First(candidate =>
                 candidate != null && RoomLayoutImporter.IsImportedTemplate(candidate) &&
-                candidate.Profile.ProfileId == Week14Room6Setup.LargeProfileId && !candidate.RestrictsEncounters &&
-                !candidate.HasLayoutWaves);
+                candidate.Profile.ProfileId == Week14Room6Setup.LargeProfileId && !candidate.HasLayoutWaves);
             SpawnPointPlacementRole[] original = template.SpawnPointRoles.ToArray();
+            // The room may already narrow its Encounters; both are put back exactly.
+            bool originalCustomRoles = template.HasCustomSpawnPointRoles;
+            EncounterEnemyRole[] originalExcluded = template.ExcludedEnemies.ToArray();
             int authored = Density0Setup.AuthoredSpawnPointCount(template);
             try
             {
@@ -154,7 +165,7 @@ namespace TrickalFanGame.Editor
             }
             finally
             {
-                template.ConfigureEncounterRestrictions(null, null);
+                template.ConfigureEncounterRestrictions(originalCustomRoles ? original : null, originalExcluded);
                 SetRoles(template, original);
             }
         }

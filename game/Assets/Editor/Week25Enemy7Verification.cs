@@ -193,8 +193,13 @@ namespace TrickalFanGame.Editor
 
         private static void ValidatePlacementForEveryDoorSet(FloorGenerator generator)
         {
+            // Layout-Empty / Layout-Fixed: rooms without enemies or with only fixed waves roll no Encounter.
+            // Authored-Spawns: an imported room fights only the Encounters its own SpawnPoints fit, which
+            // RoomLayoutImporter checks per floor and door set, so only the code-built rooms must take every one.
             foreach (RoomTemplateDefinition template in generator.RoomTemplates.Where(template =>
-                         template != null && template.SupportsRoomType(RoomType.Normal)))
+                         template != null && template.SupportsRoomType(RoomType.Normal) &&
+                         !template.IsCombatFree && !template.HasOnlyFixedWaves &&
+                         !RoomLayoutImporter.IsImportedTemplate(template)))
             {
                 EncounterDefinition swarm = Find(generator, template.Profile.ProfileId);
                 for (int mask = 1; mask < 16; mask++)
@@ -234,6 +239,8 @@ namespace TrickalFanGame.Editor
                     bool isSwarm = IsJyubiSwarm(room.EncounterId);
                     // Enemy-11 checks its own nest, which mixes Jyubi with 대왕쥬비 and chasers.
                     if (Week27Enemy11Setup.IsNest(room.EncounterId)) continue;
+                    // Layout-Fixed: a room's own fixed waves name their enemies on purpose.
+                    if (room.Encounter == null) continue;
                     Assert(isSwarm ? spawns.All(spawn => spawn.Role == EncounterEnemyRole.Jyubi)
                             : spawns.All(spawn => spawn.Role != EncounterEnemyRole.Jyubi),
                         $"Seed {seed} room '{room.RoomId}' mixed Jyubi with other enemies in '{room.EncounterId}'.");

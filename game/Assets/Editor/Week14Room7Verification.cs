@@ -57,6 +57,20 @@ namespace TrickalFanGame.Editor
         private static void ValidateCatalogSelection(FloorGenerator generator)
         {
             // Encounter-4 replaced the Week 14 catalog, so the pillar room takes whichever current Encounter fits.
+            // Layout-Only: once the pillar room is retired, it must never be drawn for an intermediate room.
+            if (RoomLayoutImporter.IsRetiredFromIntermediateRooms(generator, Week14Room7Setup.TemplateId))
+            {
+                for (int seed = 1; seed <= 256; seed++)
+                {
+                    Assert(generator.TryGenerateForSeed(seed, out GeneratedFloorGraph retiredGraph, out string error),
+                        error);
+                    Assert(!RoomLayoutImporter.UsedAsIntermediateRoom(retiredGraph, Week14Room7Setup.TemplateId),
+                        $"Seed {seed} drew the retired pillar Layout for an intermediate room.");
+                }
+
+                return;
+            }
+
             bool sawPillar = false;
             bool sawEncounter = false;
             for (int seed = 1; seed <= 1024 && !sawEncounter; seed++)
@@ -130,7 +144,8 @@ namespace TrickalFanGame.Editor
                 RaycastHit2D movementHit = Physics2D.CircleCast(new Vector2(-6f, 0f), ActorRadius,
                     Vector2.right, 12f, environmentMask);
                 Assert(movementHit.collider == pillar,
-                    "A player-sized movement sweep must be blocked by the central pillar.");
+                    "A player-sized movement sweep must be blocked by the central pillar, hit " +
+                    $"'{(movementHit.collider != null ? movementHit.collider.name + " in " + movementHit.collider.transform.root.name : "nothing")}'.");
                 RaycastHit2D sightHit = Physics2D.Raycast(new Vector2(-6f, 0f), Vector2.right,
                     12f, environmentMask);
                 Assert(sightHit.collider == pillar,

@@ -102,7 +102,7 @@ namespace TrickalFanGame.Editor
             ValidateGeneration(generator);
             Debug.Log("Trap-1 verification passed: floor traps are rejected off the grid, on an obstacle, a pit, a " +
                       "chest or a SpawnPoint, in a door passage and when they cut the trap-free path " +
-                      $"between the doors; {SpikeFieldId} (floor and periodic spikes in both phases), {FireLaneId} " +
+                      $"between the doors; {SpikeFieldId} (floor and periodic spikes), {FireLaneId} " +
                       $"(fire and spiked rocks) and {WebGardenId} (webs, poison mushrooms and puddles) match their " +
                       "files with position-based trap IDs and Layout difficulty +1, pass the obstacle and trap " +
                       "placement rules as built Prefabs, keep chests off every trap cell, bind with unique IDs and " +
@@ -218,8 +218,8 @@ namespace TrickalFanGame.Editor
             if (kinds.Contains(RoomTrapKind.PeriodicSpikes))
             {
                 RoomTrap[] periodic = traps.Where(trap => trap.Kind == RoomTrapKind.PeriodicSpikes).ToArray();
-                Assert(periodic.Any(trap => trap.SecondPhase) && periodic.Any(trap => !trap.SecondPhase),
-                    $"{label} must use both periodic spike phases.");
+                // A room may use one phase only (basic-spike-field raises its centre all at once, user 2026-11-29).
+                Assert(periodic.Length > 0, $"{label} must hold periodic spikes.");
             }
 
             // The built Prefab against the rules, read back from its components instead of the text.
@@ -309,9 +309,13 @@ namespace TrickalFanGame.Editor
                 float time = Time.time;
                 foreach (RoomTrap trap in traps.Where(trap => trap.Kind == RoomTrapKind.PeriodicSpikes))
                 {
-                    Assert(trap.StateAt(time) ==
+                    // A delayed cell (Layout-Roles spike timing) runs the same cycle from its own delay.
+                    float start = time + trap.TimingDelay;
+                    Assert((trap.TimingDelay <= 0f || trap.SecondPhase ||
+                            trap.StateAt(time + trap.TimingDelay * 0.5f) == PeriodicSpikeState.Lowered) &&
+                           trap.StateAt(start) ==
                            (trap.SecondPhase ? PeriodicSpikeState.Raised : PeriodicSpikeState.Lowered) &&
-                           trap.StateAt(time + RoomTrap.PeriodicLoweredSeconds) ==
+                           trap.StateAt(start + RoomTrap.PeriodicLoweredSeconds) ==
                            (trap.SecondPhase ? PeriodicSpikeState.Lowered : PeriodicSpikeState.Raised),
                         $"Periodic spikes {trap.TrapId} must start {(trap.SecondPhase ? "raised" : "lowered")} and " +
                         "swap after half a cycle.");

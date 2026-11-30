@@ -37,8 +37,11 @@ namespace TrickalFanGame.Editor
             Assert(generator.EncounterContentVersion >= Week19Spawn1Setup.EncounterContentVersion,
                 "Run Spawn-1 setup before verification.");
 
+            // Layout-Roles / Layout-Empty: a room that authors its own SpawnPoint roles, or has no enemies, is
+            // checked by the importer verification instead.
             RoomTemplateDefinition[] normalTemplates = generator.RoomTemplates
-                .Where(template => template != null && template.SupportsRoomType(RoomType.Normal))
+                .Where(template => template != null && template.SupportsRoomType(RoomType.Normal) &&
+                                   !template.HasCustomSpawnPointRoles && !template.IsCombatFree)
                 .ToArray();
             Assert(normalTemplates.Length > 0, "Spawn-1 requires Normal room templates.");
             foreach (RoomTemplateDefinition template in normalTemplates)
@@ -139,8 +142,9 @@ namespace TrickalFanGame.Editor
                 Assert(first.Nodes.Select(node => node.EncounterId)
                         .SequenceEqual(repeat.Nodes.Select(node => node.EncounterId)),
                     $"Seed {seed} changed its Encounter assignment between identical generations.");
+                // Layout-Fixed: a room with only fixed waves rolls no Encounter.
                 foreach (GeneratedRoomNode node in first.Nodes.Where(node =>
-                             node.IsCombatRoom))
+                             node.IsCombatRoom && !node.Template.HasOnlyFixedWaves))
                 {
                     Assert(node.Encounter != null && node.Encounter.TryValidateFor(node.Template,
                                node.FloorNumber, node.DirectionalConnections, out error),

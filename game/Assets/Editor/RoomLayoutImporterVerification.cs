@@ -260,8 +260,12 @@ namespace TrickalFanGame.Editor
                 ("a missing row", Basic(id).Replace("\n.............\n", "\n"), file, "grid rows"),
                 ("a short row", Basic(id).Replace("......3......", "......3....."), file, "symbols"),
                 ("an unknown symbol", Basic(id, (0, 0, '?')), file, "unknown symbol"),
-                ("a missing SpawnPoint", Basic(id, (3, 6, '.')), file, "at least, each once"),
-                ("a repeated SpawnPoint", Basic(id, (0, 0, '3')), file, "at least, each once"),
+                // Layout-Fixed (2026-11-28): a combat room needs only SpawnPoint 1, numbered on without a gap.
+                ("a combat room without SpawnPoints",
+                    Basic(id, (2, 2, '.'), (2, 10, '.'), (3, 6, '.'), (5, 2, '.'), (5, 10, '.')), file,
+                    "needs SpawnPoint '1'"),
+                ("a missing SpawnPoint", Basic(id, (3, 6, '.')), file, "without a gap"),
+                ("a repeated SpawnPoint", Basic(id, (0, 0, '3')), file, "appears 2 times"),
                 // Authored-Spawns (2026-11-26): 6~9 are allowed after 5, but the numbers run from 1 without a gap.
                 ("a SpawnPoint number after a gap", Basic(id, (0, 0, '7')), file, "without a gap"),
             };
@@ -340,6 +344,16 @@ namespace TrickalFanGame.Editor
                        out RoomLayoutDocument fireCage, out error) &&
                    RoomLayoutImporter.TryValidateGeometry(fireCage, out error),
                 $"A SpawnPoint enclosed by destructible fire must be reachable and visible after destruction. {error}");
+            // Layout-Fly (2026-11-28): a flight point (쥬비 only) may stand on a pit island, since its enemy flies out.
+            Assert(RoomLayoutFormat.TryParse(
+                       Basic(id, (2, 6, 'o'), (4, 6, 'o'), (3, 5, 'o'), (3, 7, 'o'))
+                           .Replace("grid:", "roles: 3=fly\ngrid:"), file,
+                       out RoomLayoutDocument flightIsland, out error) &&
+                   RoomLayoutImporter.TryValidateGeometry(flightIsland, out error),
+                $"A flight SpawnPoint on a pit island must be accepted. {error}");
+            Assert(!RoomLayoutFormat.TryParse(Basic(id).Replace("grid:", "roles: 3=fly+melee\ngrid:"), file,
+                       out _, out error) && error.Contains("cannot be combined", StringComparison.Ordinal),
+                $"'fly' must stand alone. Got: {error}");
 
             // Trap-1: a floor trap may leave a one-cell lane (the feet circle is narrower than a body), traps count
             // as terrain for the default difficulty, and each symbol names its kind and phase.
@@ -398,6 +412,10 @@ namespace TrickalFanGame.Editor
             Assert(generator.RoomTemplates.Select(template => template.TemplateId).Distinct().Count() ==
                    generator.RoomTemplates.Count,
                 "The room catalog duplicates a template ID.");
+            // Layout-Only: a code-built template stays only for the start, reward and shop rooms.
+            Assert(generator.RoomTemplates.All(template =>
+                       template.IsRetiredFromIntermediateRooms != RoomLayoutImporter.IsImportedTemplate(template)),
+                "Every code-built template must be retired from intermediate rooms and no imported one. Import again.");
             // No obstacle or pit of any catalog room may stand on a wall boundary.
             foreach (RoomTemplateDefinition template in generator.RoomTemplates)
             {
@@ -440,14 +458,20 @@ namespace TrickalFanGame.Editor
                 Vector2[] spawnPoints = RoomLayoutImporter.ResolveSpawnPoints(document);
                 // Layout-Empty: a room without enemies keeps no SpawnPoint and rolls no Encounter.
                 Assert(template.IsCombatFree == document.IsCombatFree, $"{label} lost its 'waves: none' flag.");
+                // Authored-Spawns: without 'spawns: auto' a room keeps exactly its grid's SpawnPoints.
+                // Layout-Roles: a room's 'roles:' replace the default roles of those numbers.
                 Assert(template.SpawnPoints.Count == spawnPoints.Length &&
                        spawnPoints.Length == (document.IsCombatFree
                            ? 0
-                           : Density0Setup.SpawnPointTarget(document.Profile.ProfileId)) &&
+                           : document.AutoSpawns
+                               ? Mathf.Max(Density0Setup.SpawnPointTarget(document.Profile.ProfileId),
+                                   document.SpawnPoints.Length)
+                               : document.SpawnPoints.Length) &&
                        template.SpawnPoints.Take(document.SpawnPoints.Length).SequenceEqual(document.SpawnPoints) &&
                        template.SpawnPoints.SequenceEqual(spawnPoints) &&
-                       template.SpawnPointRoles.SequenceEqual(
-                           RoomLayoutImporter.BuildSpawnPointRoles(document.Profile, spawnPoints)),
+                       template.SpawnPointRoles.SequenceEqual(RoomLayoutImporter.ApplySpawnRoles(
+                           RoomLayoutImporter.BuildSpawnPointRoles(document.Profile, spawnPoints),
+                           document.SpawnRoles)),
                     $"{label} SpawnPoints or roles do not match its grid.");
 
                 RoomLayoutCell[] chestCells = document.CellsOf(RoomLayoutCellKind.Chest).ToArray();
@@ -683,8 +707,14 @@ namespace TrickalFanGame.Editor
 
                 foreach (GeneratedRoomNode node in graph.Nodes)
                 {
+                    // Layout-Only (2026-11-30): every intermediate room uses a room Layout file.
+                    Assert(node.Role != GeneratedRoomRole.Intermediate ||
+                           node.TemplateId != null && uses.ContainsKey(node.TemplateId),
+                        $"Seed {seed} intermediate room {node.RoomId} used code-built template '{node.TemplateId}'.");
                     if (node.TemplateId == null || !uses.ContainsKey(node.TemplateId)) continue;
-                    Assert(node.Role == GeneratedRoomRole.Intermediate && (node.Encounter != null) == !node.IsCombatFree,
+                    // Layout-Fixed: a room with only fixed waves fights them without an Encounter.
+                    Assert(node.Role == GeneratedRoomRole.Intermediate &&
+                           (node.Encounter != null) == (!node.IsCombatFree && !node.Template.HasOnlyFixedWaves),
                         $"Seed {seed} put imported room '{node.TemplateId}' into {node.Role} room {node.RoomId}.");
                     uses[node.TemplateId]++;
                 }

@@ -14,6 +14,9 @@ namespace TrickalFanGame.Room
         RearFiring = 1 << 1,
         ChargeLane = 1 << 2,
         AllCombat = MeleePressure | RearFiring | ChargeLane,
+        // Layout-Fly (2026-11-28): a point only flying enemies (쥬비, 대왕쥬비) take. It never combines with the
+        // combat roles, and it may sit where feet cannot reach (a pit island), since its enemy flies out.
+        Flight = 1 << 3,
     }
 
     [Serializable]
@@ -152,9 +155,17 @@ namespace TrickalFanGame.Room
         // Layout-Empty (2026-11-28): a room Layout with no enemies ("waves: none"). It takes an ordinary combat room's
         // place, rolls no Encounter, starts cleared like the start room (no clear reward) and needs no SpawnPoint.
         [SerializeField] private bool combatFree;
+        // Clear-Chest (2026-11-30): a combat room marked "clearChest: none" places no clear chest.
+        [SerializeField] private bool noClearChest;
+        // Layout-Only (2026-11-30): a code-built room kept for the start, reward and shop rooms (and the verifiers
+        // that build it) but no longer drawn for an intermediate room, which uses the room Layout files only.
+        [SerializeField] private bool retiredFromIntermediateRooms;
 
         public const int DefaultSelectionWeight = 100;
         public const int MaximumLayoutWaves = 6;
+        // The spacing a fixed Layout wave keeps from the player's entry and the door when no Encounter gives one.
+        public const float DefaultMinimumPlayerDistance = 1.5f;
+        public const float DefaultMinimumDoorDistance = 2f;
 
         public string TemplateId => templateId;
         public RoomProfile Profile => profile;
@@ -170,6 +181,9 @@ namespace TrickalFanGame.Room
         public IReadOnlyList<RoomTemplateChest> AuthoredChests => authoredChests ?? Array.Empty<RoomTemplateChest>();
         public IReadOnlyList<RoomLayoutWave> LayoutWaves => layoutWaves ?? Array.Empty<RoomLayoutWave>();
         public bool HasLayoutWaves => LayoutWaves.Count > 0;
+        // Layout-Fixed (2026-11-28): every wave is written out, so the room fights exactly those enemies and rolls no
+        // Encounter. Its floors are the author's call ('floors:'), not an Encounter score.
+        public bool HasOnlyFixedWaves => HasLayoutWaves && LayoutWaves.All(wave => !wave.IsAuto);
         public bool HasCustomSpawnPointRoles => customSpawnPointRoles;
         public IReadOnlyList<EncounterEnemyRole> ExcludedEnemies => excludedEnemies ?? Array.Empty<EncounterEnemyRole>();
         // Rooms that narrow their Encounters skip the ones that cannot be placed instead of failing generation.
@@ -180,6 +194,21 @@ namespace TrickalFanGame.Room
         public void ConfigureCombatFree(bool configuredCombatFree)
         {
             combatFree = configuredCombatFree;
+        }
+
+        public bool IsRetiredFromIntermediateRooms => retiredFromIntermediateRooms;
+
+        public void ConfigureRetiredFromIntermediateRooms(bool retired)
+        {
+            retiredFromIntermediateRooms = retired;
+        }
+
+        // A combat room places a clear chest unless its Layout says "clearChest: none"; a room without enemies never.
+        public bool GivesClearChest => !combatFree && !noClearChest;
+
+        public void ConfigureNoClearChest(bool configuredNoClearChest)
+        {
+            noClearChest = configuredNoClearChest;
         }
 
         public void ConfigureLayoutDifficultyModifier(int modifier)
@@ -250,8 +279,10 @@ namespace TrickalFanGame.Room
                     continue;
                 }
 
-                float playerDistance = encounter != null ? encounter.MinimumPlayerDistance : 1.5f;
-                float doorDistance = encounter != null ? encounter.MinimumDoorDistance : 2f;
+                float playerDistance = encounter != null
+                    ? encounter.MinimumPlayerDistance
+                    : DefaultMinimumPlayerDistance;
+                float doorDistance = encounter != null ? encounter.MinimumDoorDistance : DefaultMinimumDoorDistance;
                 if (!TryResolveLayoutWave(index, floorNumber, connections, selectionSeed, playerDistance, doorDistance,
                         out waves[index], out variants[index], out error))
                     return false;
@@ -296,10 +327,16 @@ namespace TrickalFanGame.Room
                 return false;
             }
 
+            // Layout-Fly: a flight point takes a flying enemy whatever its usual role, and nothing else.
+            if (spawnPointRoles[spawnPointIndex] == SpawnPointPlacementRole.Flight) return Flies(enemyRole);
             SpawnPointPlacementRole required = RequiredPlacementRole(enemyRole);
             return required == SpawnPointPlacementRole.None ||
                    (spawnPointRoles[spawnPointIndex] & required) == required;
         }
+
+        // The enemies whose body flies over pits (EnemyFlight on JyubiEnemy and JyubiKing).
+        public static bool Flies(EncounterEnemyRole enemyRole) =>
+            enemyRole is EncounterEnemyRole.Jyubi or EncounterEnemyRole.JyubiKing;
 
         private bool TryValidateLayoutWaves(out string error)
         {
@@ -623,6 +660,12 @@ namespace TrickalFanGame.Room
                 }
             }
 
+            if (combatFree && noClearChest)
+            {
+                error = $"Room template '{templateId}' has no enemies, so it cannot also mark no clear chest.";
+                return false;
+            }
+
             if (combatFree && (!SupportsRoomType(RoomType.Normal) || allowedRoomTypes.Length != 1 ||
                                 LayoutWaves.Count > 0 || customSpawnPointRoles || ExcludedEnemies.Count > 0))
             {
@@ -651,8 +694,9 @@ namespace TrickalFanGame.Room
             {
                 Vector2 point = spawnPoints[index];
                 SpawnPointPlacementRole placementRole = spawnPointRoles[index];
-                if (placementRole == SpawnPointPlacementRole.None ||
-                    (placementRole & ~SpawnPointPlacementRole.AllCombat) != 0)
+                if (placementRole != SpawnPointPlacementRole.Flight &&
+                    (placementRole == SpawnPointPlacementRole.None ||
+                     (placementRole & ~SpawnPointPlacementRole.AllCombat) != 0))
                 {
                     error = $"Room template '{templateId}' SpawnPoint {index + 1} has an invalid placement role.";
                     return false;

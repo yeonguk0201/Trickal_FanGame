@@ -676,17 +676,20 @@ namespace TrickalFanGame.Room
             RoomRunState state, out string error)
         {
             RoomController controller = instance.Controller;
-            if (node.Encounter != null)
+            // Layout-Fixed: a room whose waves are all written out fights them without an Encounter.
+            if (node.Encounter != null || node.ResolvedEncounterWaves.Count > 0)
             {
                 if (encounterEnemyRoster == null)
                 { error = $"Room {node.RoomId} requires an Encounter enemy roster."; return false; }
                 if (!encounterEnemyRoster.TryValidate(out error))
                 { error = $"Room {node.RoomId} requires a valid Encounter enemy roster. {error}"; return false; }
-                EncounterRuntimeWave[] waves = new EncounterRuntimeWave[node.Encounter.Waves.Count];
+                // Layout-Wave: the persisted waves are the ones the room fights, and a Layout may ask for more or
+                // fewer waves than its Encounter has, so their count comes from the persisted selection.
+                if (node.ResolvedEncounterWaves.Count == 0)
+                { error = $"Room {node.RoomId} is missing its persisted Encounter candidate selection."; return false; }
+                EncounterRuntimeWave[] waves = new EncounterRuntimeWave[node.ResolvedEncounterWaves.Count];
                 for (int waveIndex = 0; waveIndex < waves.Length; waveIndex++)
                 {
-                    if (node.ResolvedEncounterWaves.Count != waves.Length)
-                    { error = $"Room {node.RoomId} is missing its persisted Encounter candidate selection."; return false; }
                     ResolvedEncounterSpawn[] resolved = node.ResolvedEncounterWaves[waveIndex];
 
                     GameObject[] encounterPrefabs = new GameObject[resolved.Length];

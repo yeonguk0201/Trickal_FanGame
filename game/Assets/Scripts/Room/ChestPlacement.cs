@@ -8,7 +8,9 @@ namespace TrickalFanGame.Room
     // the player can stand on and walk to from the doors, clear of every obstacle (destructible ones count as intact),
     // of each required door passage including the safe entry point, of chests already placed, of floor trap cells
     // (Trap-1) and of the avoided point (the player when a room clears). The search only reads the Template and the
-    // room's authored obstacles and traps.
+    // room's authored obstacles and traps. Paths follow the player's feet, so one-cell gaps stay open, and a point
+    // with room for a full chest's contents is preferred over a nearer one without. A point the player walks to
+    // without breaking anything comes first; failing that, one reached by breaking hit-breakable obstacles.
     // A solid chest drops its contents outside its body: FindContentPositions picks free points on two rings around it.
     public static class ChestPlacement
     {
@@ -44,9 +46,29 @@ namespace TrickalFanGame.Room
         // minimumSpacing is the center distance kept from occupiedLocal. Jjangsem-1 copies fall back to
         // ChestWorldSize (bodies touching but not overlapping) when the room has no room left at the full spacing;
         // chests push freely, so the player can still separate them.
+        // A chest copy (Jjangsem-1 멜룬카드) next to its original: the full spacing first, then bodies touching, and
+        // only when the room has no floor left, on a floor trap (2026-11-30: tall-pendulum-steps keeps its diamond
+        // chest among periodic spikes, so its copy stands on one and is opened between the spikes).
+        public static bool TryFindCopyLocalPosition(RoomTemplateDefinition template, GameObject room,
+            Vector2 originalLocal, IReadOnlyList<Vector2> occupiedLocal, Vector2? avoidLocal, out Vector2 position,
+            out string error) =>
+            TryFindSafeLocalPosition(template, room, originalLocal, occupiedLocal, avoidLocal, MinimumChestSpacing,
+                out position, out error) ||
+            TryFindSafeLocalPosition(template, room, originalLocal, occupiedLocal, avoidLocal, ChestWorldSize,
+                out position, out error) ||
+            TryFindSafeLocalPosition(template, room, originalLocal, occupiedLocal, avoidLocal, ChestWorldSize, true,
+                out position, out error);
+
         public static bool TryFindSafeLocalPosition(RoomTemplateDefinition template, GameObject room,
             Vector2 preferredLocal, IReadOnlyList<Vector2> occupiedLocal, Vector2? avoidLocal, float minimumSpacing,
-            out Vector2 position, out string error)
+            out Vector2 position, out string error) =>
+            TryFindSafeLocalPosition(template, room, preferredLocal, occupiedLocal, avoidLocal, minimumSpacing, false,
+                out position, out error);
+
+        // allowOnFloorTraps lifts only the floor trap rule; walls, obstacles, pits and door passages still apply.
+        public static bool TryFindSafeLocalPosition(RoomTemplateDefinition template, GameObject room,
+            Vector2 preferredLocal, IReadOnlyList<Vector2> occupiedLocal, Vector2? avoidLocal, float minimumSpacing,
+            bool allowOnFloorTraps, out Vector2 position, out string error)
         {
             position = default;
             if (template == null || template.Profile == null)
@@ -64,10 +86,11 @@ namespace TrickalFanGame.Room
             if (!RoomObstacleLayout.TryCollectFootprints(room, out List<RoomObstacleFootprint> footprints, out error))
                 return false;
 
-            List<RoomObstacleFootprint> floorTraps = RoomObstacleLayout.CollectFloorTraps(room);
+            List<RoomObstacleFootprint> floorTraps = allowOnFloorTraps
+                ? new List<RoomObstacleFootprint>()
+                : RoomObstacleLayout.CollectFloorTraps(room);
             Rect bounds = template.Profile.MovementBounds;
-            Func<Vector2, bool> isReachable = RoomObstacleLayout.CreateReachability(bounds,
-                template.DoorSlots[0].SafeEntryPosition, footprints);
+            Vector2 origin = template.DoorSlots[0].SafeEntryPosition;
             List<Rect> doorPassages = new();
             foreach (RoomTemplateDoor door in template.DoorSlots)
             {
@@ -75,15 +98,59 @@ namespace TrickalFanGame.Room
                     RoomObstacleLayout.ActorRadius + ChestHalfSize));
             }
 
+            // A point reached with every obstacle standing comes first. Only when there is none, a point reached by
+            // breaking the obstacles player attacks break (fire, rocks; not a bomb-or-key vault); the chest itself
+            // still stands clear of them intact.
+            if (TrySearch(CreateReachability(bounds, origin, footprints), out position)) return true;
+            List<RoomObstacleFootprint> afterHits = WithoutHitBreakable(room, footprints);
+            if (afterHits.Count < footprints.Count)
+            {
+                Func<Vector2, bool> reachableAfterHits = CreateReachability(bounds, origin, afterHits);
+                if (TrySearch(point => reachableAfterHits(point) &&
+                                       IsClear(point, footprints, RoomObstacleLayout.ActorRadius), out position))
+                    return true;
+            }
+
+            error = $"Template '{template.TemplateId}' has no safe chest position left.";
+            return false;
+
+            bool TrySearch(Func<Vector2, bool> isReachable, out Vector2 result) =>
+                TrySearchGrid(bounds, footprints, floorTraps, doorPassages, isReachable, preferredLocal, occupiedLocal,
+                    avoidLocal, minimumSpacing, out result);
+        }
+
+        // The obstacles left once every one that player attacks break is gone (Obstacle-5 vaults stay).
+        private static List<RoomObstacleFootprint> WithoutHitBreakable(GameObject room,
+            IReadOnlyList<RoomObstacleFootprint> footprints)
+        {
+            HashSet<string> breakable = new(StringComparer.Ordinal);
+            foreach (DestructibleObstacle obstacle in room.GetComponentsInChildren<DestructibleObstacle>(true))
+                if (obstacle.BreakRule == ObstacleBreakRule.Hits) breakable.Add(obstacle.ObstacleId ?? string.Empty);
+            List<RoomObstacleFootprint> remaining = new();
+            foreach (RoomObstacleFootprint footprint in footprints)
+                if (!footprint.IsDestructible || !breakable.Contains(footprint.ObstacleId ?? string.Empty))
+                    remaining.Add(footprint);
+            return remaining;
+        }
+
+        private static bool TrySearchGrid(Rect bounds, IReadOnlyList<RoomObstacleFootprint> footprints,
+            IReadOnlyList<RoomObstacleFootprint> floorTraps, IReadOnlyList<Rect> doorPassages,
+            Func<Vector2, bool> isReachable, Vector2 preferredLocal, IReadOnlyList<Vector2> occupiedLocal,
+            Vector2? avoidLocal, float minimumSpacing, out Vector2 position)
+        {
+            position = default;
+            // A point with room for a full chest's contents around it wins over a nearer one without (a one-cell
+            // corridor is walkable but too narrow to spread the contents).
             float step = RoomObstacleLayout.GridStep;
-            bool found = false;
-            float bestDistance = float.MaxValue;
+            bool found = false, foundRoomy = false;
+            float bestDistance = float.MaxValue, bestRoomyDistance = float.MaxValue;
+            Vector2 roomy = default;
             for (float y = Mathf.Ceil(bounds.yMin / step) * step; y <= bounds.yMax; y += step)
             for (float x = Mathf.Ceil(bounds.xMin / step) * step; x <= bounds.xMax; x += step)
             {
                 Vector2 candidate = new(x, y);
                 float distance = (candidate - preferredLocal).sqrMagnitude;
-                if (distance >= bestDistance ||
+                if ((distance >= bestDistance && distance >= bestRoomyDistance) ||
                     !IsSafe(candidate, isReachable, doorPassages, occupiedLocal, minimumSpacing) ||
                     OverlapsFloorTrap(candidate, floorTraps) ||
                     (avoidLocal.HasValue &&
@@ -92,14 +159,32 @@ namespace TrickalFanGame.Room
                     continue;
                 }
 
-                position = candidate;
-                bestDistance = distance;
-                found = true;
+                if (distance < bestDistance)
+                {
+                    position = candidate;
+                    bestDistance = distance;
+                    found = true;
+                }
+
+                if (distance < bestRoomyDistance &&
+                    TryFindContentPositions(bounds, footprints, candidate, occupiedLocal, MaximumContentCount, out _))
+                {
+                    roomy = candidate;
+                    bestRoomyDistance = distance;
+                    foundRoomy = true;
+                }
             }
 
-            error = found ? null : $"Template '{template.TemplateId}' has no safe chest position left.";
+            if (foundRoomy) position = roomy;
             return found;
         }
+
+        // Whether a chest can stand on a point that the player walks to from origin. The path follows the player's
+        // feet (LaneRadius, like the Layout door check), so one-cell gaps between obstacles stay open; the chest point
+        // itself keeps ActorRadius of clearance.
+        public static Func<Vector2, bool> CreateReachability(Rect movementBounds, Vector2 origin,
+            IReadOnlyList<RoomObstacleFootprint> footprints) =>
+            RoomObstacleLayout.CreateReachability(movementBounds, origin, footprints, RoomObstacleLayout.LaneRadius);
 
         public static bool IsSafe(Vector2 candidate, Func<Vector2, bool> isReachable, IReadOnlyList<Rect> doorPassages,
             IReadOnlyList<Vector2> occupiedLocal) =>

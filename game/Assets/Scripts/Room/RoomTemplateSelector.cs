@@ -70,7 +70,10 @@ namespace TrickalFanGame.Room
                     RoomTemplateDefinition[] candidates = orderedTemplates
                         .Where(template => template.SupportsRoomType(node.RoomType) &&
                                            template.SupportsFloor(node.FloorNumber) &&
-                                           template.SupportsConnections(node.DirectionalConnections))
+                                           template.SupportsConnections(node.DirectionalConnections) &&
+                                           // Layout-Only: intermediate rooms draw from the room Layout files only.
+                                           !(node.Role == GeneratedRoomRole.Intermediate &&
+                                             template.IsRetiredFromIntermediateRooms))
                         .ToArray();
                     if (node.Role == GeneratedRoomRole.Start)
                     {

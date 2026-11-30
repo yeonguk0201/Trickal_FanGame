@@ -52,10 +52,12 @@ namespace TrickalFanGame.Editor
             gap[1] = "..........7..";
             Assert(!Parse(head, gap, name, out _, out error) && error.Contains("without a gap"),
                 "A numbering gap must be rejected.");
+            // Layout-Fixed (2026-11-28): the profile count is no longer a minimum; one SpawnPoint is enough.
             string[] few = (string[])empty.Clone();
-            few[3] = "..1.2.3.4....";
-            Assert(!Parse(head, few, name, out _, out error) && error.Contains($"1~{profileCount}"),
-                "The profile's numbered minimum stays.");
+            few[3] = "......1......";
+            Assert(Parse(head, few, name, out RoomLayoutDocument single, out error) &&
+                   single.SpawnPoints.Length == 1 && profileCount > 1,
+                $"A combat room with fewer points than the profile's old count must parse. {error}");
             string[] many = (string[])empty.Clone();
             many[3] = "..1.2.3.4.5..";
             many[1] = ".s.s.s.s.s.s.";

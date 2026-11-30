@@ -297,10 +297,12 @@ namespace TrickalFanGame.Editor
                                                                       spawn.Role == EncounterEnemyRole.Leaper),
                         $"Seed {seed} room '{room.RoomId}' resolved a wrong Jyubi nest.");
                     ResolvedEncounterSpawn king = kings[0];
+                    // Layout-Fly: a flight point takes the Jyubi king too, besides the rear points.
+                    SpawnPointPlacementRole kingPoint = room.Template.SpawnPointRoles[king.SpawnPointIndex];
                     Assert(room.Template.SupportsEnemyRole(king.SpawnPointIndex, king.Role) &&
-                           (room.Template.SpawnPointRoles[king.SpawnPointIndex] &
-                            SpawnPointPlacementRole.RearFiring) != 0,
-                        $"Seed {seed} room '{room.RoomId}' put the Jyubi king off a rear point.");
+                           ((kingPoint & SpawnPointPlacementRole.RearFiring) != 0 ||
+                            kingPoint == SpawnPointPlacementRole.Flight),
+                        $"Seed {seed} room '{room.RoomId}' put the Jyubi king off a rear or flight point.");
                     Assert(room.HasDifficulty && room.Difficulty.Score >= 14,
                         $"Seed {seed} room '{room.RoomId}' must score its Jyubi nest at 14 or more.");
                     nestRooms++;

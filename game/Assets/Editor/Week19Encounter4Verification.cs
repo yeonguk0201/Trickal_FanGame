@@ -103,11 +103,13 @@ namespace TrickalFanGame.Editor
             {
                 Assert(template.TryValidate(out string error), error);
                 Assert(template.TryValidateLayout(out error), error);
-                Assert(template.SpawnPoints.Count == expectedCounts[template.Profile.ProfileId] &&
-                       template.SpawnPointRoles.SequenceEqual(RoomLayoutImporter.BuildSpawnPointRoles(
-                           RoomLayoutFormat.FindProfile(template.Profile.ProfileId), template.SpawnPoints)),
-                    $"Imported template '{template.TemplateId}' must have " +
-                    $"{expectedCounts[template.Profile.ProfileId]} SpawnPoints with the importer's roles.");
+                // Authored-Spawns / Layout-Roles: a room keeps its file's SpawnPoints (or the size's target with
+                // 'spawns: auto') and its own roles, so the exact count and roles are matched against the file by
+                // RoomLayoutImporterVerification. Here every point still declares one role.
+                Assert(template.SpawnPointRoles.Count == template.SpawnPoints.Count &&
+                       template.SpawnPoints.Count <= Math.Max(expectedCounts[template.Profile.ProfileId],
+                           RoomLayoutFormat.MaximumSpawnPoints),
+                    $"Imported template '{template.TemplateId}' must declare one role per SpawnPoint.");
             }
 
             RoomTemplateDefinition[] normal = generator.RoomTemplates
@@ -232,8 +234,13 @@ namespace TrickalFanGame.Editor
         // The new Encounters must be placeable whatever doors a generated room opens.
         private static void ValidatePlacementForEveryDoorSet(FloorGenerator generator)
         {
+            // Layout-Roles / Layout-Fixed / Layout-Empty / Authored-Spawns: a room that restricts its Encounters,
+            // fights only fixed waves, has no enemies or is imported from a Layout file draws only the Encounters
+            // that fit it (RoomLayoutImporter checks those per floor and door set).
             foreach (RoomTemplateDefinition template in generator.RoomTemplates.Where(template =>
-                         template != null && template.SupportsRoomType(RoomType.Normal)))
+                         template != null && template.SupportsRoomType(RoomType.Normal) &&
+                         !template.RestrictsEncounters && !template.HasOnlyFixedWaves && !template.IsCombatFree &&
+                         !RoomLayoutImporter.IsImportedTemplate(template)))
             {
                 string profileId = template.Profile.ProfileId;
                 EncounterDefinition swarm = Find(generator, Week19Spawn2Setup.EncounterId(profileId, "swarm"));
@@ -273,7 +280,9 @@ namespace TrickalFanGame.Editor
                         $"Seed {seed} changed its Encounter or spawn selection on regeneration.");
                 }
 
-                foreach (GeneratedRoomNode room in graph.Nodes.Where(node => node.IsCombatRoom))
+                // Layout-Fixed (2026-11-28): a room with only fixed waves rolls no Encounter and keeps its own counts.
+                foreach (GeneratedRoomNode room in graph.Nodes.Where(node =>
+                             node.IsCombatRoom && !node.Template.HasOnlyFixedWaves))
                 {
                     int total = room.ResolvedEncounterWaves.Sum(wave => wave.Length);
                     string profileId = room.Template.Profile.ProfileId;
@@ -358,6 +367,8 @@ namespace TrickalFanGame.Editor
         private static string Pattern(string encounterId)
         {
             // "jyubi-swarm" (Enemy-7) ends with "swarm" too, so it is matched first. jyubi-nest is Enemy-11's.
+            // Layout-Fixed / Layout-Empty rooms have no Encounter.
+            if (encounterId == null) return null;
             foreach (string pattern in new[] { "elite-pair", "crossfire", "pressure", "jyubi-nest", "jyubi-swarm", "swarm" })
                 if (encounterId.EndsWith($"-{pattern}-v1", StringComparison.Ordinal)) return pattern;
             return encounterId;

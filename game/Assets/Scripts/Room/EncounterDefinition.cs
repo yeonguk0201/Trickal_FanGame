@@ -584,6 +584,9 @@ namespace TrickalFanGame.Room
         {
             if (node.Template == null)
             { error = $"Room {node.RoomId} requires a selected Room Template before Encounter selection."; return false; }
+            if (node.Template.HasOnlyFixedWaves)
+                return TryAssignFixedWaves(node, contentVersion, table, distance, distanceStep, distanceSpan,
+                    out error);
             List<EncounterDefinition> candidates = new();
             string firstRejection = null;
             foreach (EncounterDefinition definition in ordered)
@@ -643,10 +646,20 @@ namespace TrickalFanGame.Room
                     return true;
                 }
 
-                if (!table.TryScore(resolvedWaves, node.Template.LayoutDifficultyModifier, out int score, out error))
+                // Layout-Wave-Score (2026-11-30): a room Layout's own waves replace or extend the Encounter's, so each
+                // candidate is scored, kept in the floor range and matched to the target tier by the waves the room
+                // really fights. A candidate whose Layout waves cannot be placed is not used in this room.
+                ResolvedEncounterSpawn[][] fought = resolvedWaves;
+                RoomLayoutVariant[][] candidateVariants = null;
+                if (node.Template.HasLayoutWaves &&
+                    !node.Template.TryApplyLayoutWaves(candidate, resolvedWaves, node.FloorNumber,
+                        node.DirectionalConnections, seed, out fought, out candidateVariants, out _))
+                    continue;
+                if (!table.TryScore(fought, node.Template.LayoutDifficultyModifier, out int score, out error))
                 { error = $"Room {node.RoomId} could not score Encounter '{candidate.EncounterId}'. {error}"; return false; }
                 if (range.Contains(score))
-                    scored.Add(new ScoredEncounter(candidate, resolvedWaves, score, table.Classify(score, sizeId)));
+                    scored.Add(new ScoredEncounter(candidate, fought, candidateVariants, score,
+                        table.Classify(score, sizeId)));
             }
 
             if (scored.Count == 0)
@@ -663,29 +676,47 @@ namespace TrickalFanGame.Room
                 .Where(entry => Math.Abs((int)entry.Tier - (int)target) == closestGap).ToArray();
             ScoredEncounter selected = pool[(int)(unchecked((uint)seed) % (uint)pool.Length)];
             int availableTierMask = scored.Aggregate(0, (mask, entry) => mask | 1 << (int)entry.Tier);
-            // Layout-Wave: a room Layout's own waves replace or extend the chosen Encounter's, so the stored score
-            // and tier are those of the waves the room really fights.
-            int finalScore = selected.Score;
-            RoomDifficultyTier finalTier = selected.Tier;
-            ResolvedEncounterSpawn[][] finalWaves = selected.Waves;
-            RoomLayoutVariant[][] layoutVariants = null;
-            if (node.Template.HasLayoutWaves)
-            {
-                if (!node.Template.TryApplyLayoutWaves(selected.Definition, selected.Waves, node.FloorNumber,
-                        node.DirectionalConnections, seed, out finalWaves, out layoutVariants, out error))
-                { error = $"Room {node.RoomId} could not place its Layout waves. {error}"; return false; }
-                if (!table.TryScore(finalWaves, node.Template.LayoutDifficultyModifier, out finalScore, out error))
-                { error = $"Room {node.RoomId} could not score its Layout waves. {error}"; return false; }
-                finalTier = table.Classify(finalScore, sizeId);
-            }
 
-            // Variant-0: the stored score stays the Encounter's own score (selection and floor range); the elite's
+            // Variant-0: the stored score stays the waves' own score (selection and floor range); the elite's
             // extra threat is read separately with RoomDifficultyTable.TryScoreVariants. Variant-1 champions too.
             // Layout-Wave-2: a Layout entry's fixed variant replaces the roll on its enemies.
             node.AssignEncounter(selected.Definition, EnemyVariantRules.ApplyLayoutVariants(
-                    EnemyVariantRules.AssignVariants(finalWaves, node.FloorNumber, node.ContentSeed, contentVersion),
-                    layoutVariants, node.ContentSeed, contentVersion),
-                new GeneratedRoomDifficulty(distance, finalScore, finalTier, target, availableTierMask));
+                    EnemyVariantRules.AssignVariants(selected.Waves, node.FloorNumber, node.ContentSeed,
+                        contentVersion),
+                    selected.LayoutVariants, node.ContentSeed, contentVersion),
+                new GeneratedRoomDifficulty(distance, selected.Score, selected.Tier, target, availableTierMask));
+            error = null;
+            return true;
+        }
+
+        // Layout-Fixed (2026-11-28): a room whose waves are all written out fights exactly them, so no Encounter is
+        // rolled (its SpawnPoints need not fit any Encounter). The waves keep the default spacing; the score and tier
+        // are those of the waves and are stored as they are, since the author keeps the room on fitting floors.
+        private static bool TryAssignFixedWaves(GeneratedRoomNode node, int contentVersion, RoomDifficultyTable table,
+            int distance, int distanceStep, int distanceSpan, out string error)
+        {
+            int seed = FloorGenerator.DeriveSeed(node.ContentSeed, contentVersion, EncounterSalt);
+            if (!node.Template.TryApplyLayoutWaves(null, null, node.FloorNumber, node.DirectionalConnections, seed,
+                    out ResolvedEncounterSpawn[][] waves, out RoomLayoutVariant[][] layoutVariants, out error))
+            { error = $"Room {node.RoomId} could not place its Layout waves. {error}"; return false; }
+            ResolvedEncounterSpawn[][] assigned = EnemyVariantRules.ApplyLayoutVariants(
+                EnemyVariantRules.AssignVariants(waves, node.FloorNumber, node.ContentSeed, contentVersion),
+                layoutVariants, node.ContentSeed, contentVersion);
+            if (table == null)
+            {
+                node.AssignEncounter(null, assigned);
+                error = null;
+                return true;
+            }
+
+            string sizeId = node.Template.Profile.ProfileId;
+            if (!table.TryScore(waves, node.Template.LayoutDifficultyModifier, out int score, out error))
+            { error = $"Room {node.RoomId} could not score its Layout waves. {error}"; return false; }
+            RoomDifficultyTier tier = table.Classify(score, sizeId);
+            RoomDifficultyTier target = RollTargetTier(table, node.ContentSeed, contentVersion,
+                distanceStep, distanceSpan);
+            node.AssignEncounter(null, assigned,
+                new GeneratedRoomDifficulty(distance, score, tier, target, 1 << (int)tier));
             error = null;
             return true;
         }
@@ -713,17 +744,20 @@ namespace TrickalFanGame.Room
 
         private readonly struct ScoredEncounter
         {
-            public ScoredEncounter(EncounterDefinition definition, ResolvedEncounterSpawn[][] waves, int score,
-                RoomDifficultyTier tier)
+            public ScoredEncounter(EncounterDefinition definition, ResolvedEncounterSpawn[][] waves,
+                RoomLayoutVariant[][] layoutVariants, int score, RoomDifficultyTier tier)
             {
                 Definition = definition;
                 Waves = waves;
+                LayoutVariants = layoutVariants;
                 Score = score;
                 Tier = tier;
             }
 
             public EncounterDefinition Definition { get; }
+            // The waves the room fights: the Encounter's, with the room Layout's own waves applied.
             public ResolvedEncounterSpawn[][] Waves { get; }
+            public RoomLayoutVariant[][] LayoutVariants { get; }
             public int Score { get; }
             public RoomDifficultyTier Tier { get; }
         }

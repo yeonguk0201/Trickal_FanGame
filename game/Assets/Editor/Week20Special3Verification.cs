@@ -388,8 +388,15 @@ namespace TrickalFanGame.Editor
             try
             {
                 EnterRoomDirectly(assembler, sourceRoom, false);
+                // A powder keg or an enemy nest rolls its explosion or enemies before any drop, so the pit roll is
+                // checked on an obstacle whose break always comes to the drop table.
+                FieldInfo variantField = typeof(DestructibleObstacle).GetField("variant",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
                 DestructibleObstacle obstacle = sourceRoom.GetComponentsInChildren<DestructibleObstacle>()
-                    .First(candidate => !candidate.IsBroken && candidate.isActiveAndEnabled);
+                    .First(candidate => !candidate.IsBroken && candidate.isActiveAndEnabled &&
+                                        (variantField.GetValue(candidate) is not ObstacleVariantDefinition variant ||
+                                         (variant.ExplosionChance <= 0f || variant.ExplosionPrefab == null) &&
+                                         (variant.EnemyChance <= 0f || variant.EnemyPrefab == null)));
                 pitOnly.Configure(1f, new[] { new ResourceDropEntry("pit", pitPrefab.gameObject, 1) });
                 typeof(DestructibleObstacle).GetField("dropTable", BindingFlags.Instance | BindingFlags.NonPublic)
                     .SetValue(obstacle, pitOnly);

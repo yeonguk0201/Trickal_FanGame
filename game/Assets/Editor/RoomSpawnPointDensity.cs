@@ -17,7 +17,8 @@ namespace TrickalFanGame.Editor
     public static class RoomSpawnPointDensity
     {
         // Part of the Layout importer's content hash. Raise it when the same room would get different points.
-        public const int Revision = 3;
+        // 4: paths follow LaneRadius (2026-11-30), so points past a one-cell gap are reachable and seen.
+        public const int Revision = 4;
         public const float WallMargin = 0.75f;
         public const float FootprintClearance = RoomObstacleLayout.ActorRadius + 0.25f;
         // Floor traps block nothing, so a point only has to keep the body off them (the Layout rule).
@@ -43,11 +44,13 @@ namespace TrickalFanGame.Editor
 
             IReadOnlyList<RoomObstacleFootprint> solid = footprints ?? Array.Empty<RoomObstacleFootprint>();
             IReadOnlyList<RoomObstacleFootprint> traps = floorTraps ?? Array.Empty<RoomObstacleFootprint>();
-            Func<Vector2, bool> standable =
-                RoomObstacleLayout.CreateReachability(movementBounds, doors[0].SafeEntryPosition, solid);
+            // Enemies walk on their feet (LaneRadius, the Layout door check), so a one-cell gap leads on; a point
+            // itself still keeps ActorRadius of clearance.
+            Func<Vector2, bool> standable = RoomObstacleLayout.CreateReachability(movementBounds,
+                doors[0].SafeEntryPosition, solid, RoomObstacleLayout.LaneRadius);
             List<RoomObstacleFootprint> remaining = RoomObstacleLayout.AfterDestruction(solid);
-            Func<Vector2, bool> open =
-                RoomObstacleLayout.CreateReachability(movementBounds, doors[0].SafeEntryPosition, remaining);
+            Func<Vector2, bool> open = RoomObstacleLayout.CreateReachability(movementBounds,
+                doors[0].SafeEntryPosition, remaining, RoomObstacleLayout.LaneRadius);
 
             List<Vector2> samples = new();
             for (float x = encounterBounds.xMin + RoomObstacleLayout.SightSampleSpacing * 0.5f;

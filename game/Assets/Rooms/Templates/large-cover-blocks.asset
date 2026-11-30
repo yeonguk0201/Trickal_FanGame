@@ -50,3 +50,6 @@ MonoBehaviour:
   layoutWaves: []
   customSpawnPointRoles: 0
   excludedEnemies: 
+  combatFree: 0
+  noClearChest: 0
+  retiredFromIntermediateRooms: 1

@@ -100,7 +100,7 @@ const assert = require('node:assert/strict');
  // Layout-Preview: the game art draws under a transparent grid; a fixed wave stands its enemies with variant marks.
  assert(await page.evaluate(()=>!!ART&&Object.keys(ART.enemies).length===ENEMIES.length&&ENEMIES.every(([id])=>ART.enemies[id])));
  assert(await page.evaluate(()=>[...new Set(DATA.rooms.flatMap(r=>r.grid.join('').split('')))].every(ch=>ch==='.'||spawn(ch)||ART.symbols[ch])));
- const carpet=(await page.evaluate(()=>{const r=rooms.find(r=>r.profile==='large'&&r.autoSpawns&&[1,2,3,4,5,6].every(n=>spawnList(r).some(p=>p.n===n)));return serialize(r).replace(r.id,'large-preview-check')})).replace('grid:','wave1: auto'+String.fromCharCode(10)+'wave2: sniper*2!champion-shots@5/6, chaser!normal'+String.fromCharCode(10)+'grid:');
+ const carpet=(await page.evaluate(()=>{const r=rooms.find(r=>r.profile==='large'&&!r.noEnemies&&[1,2,3,4,5,6].every(n=>spawnList(r).some(p=>p.n===n)));return serialize(r).replace(r.id,'large-preview-check')})).replace('grid:','wave1: auto'+String.fromCharCode(10)+'wave2: sniper*2!champion-shots@5/6, chaser!normal'+String.fromCharCode(10)+'grid:');
  await page.click('#import');await page.fill('#textValue',carpet);await page.click('#applyText');
  await page.check('#gameView');assert(await page.locator('#board.game').count()===1);
  const art=await page.locator('#gameLayer img').count();assert(art>1,'room background and symbols');
@@ -126,7 +126,7 @@ const assert = require('node:assert/strict');
  await page.evaluate(()=>{room().waves=[{entries:[{roles:['charging'],count:3}]}];render()});await page.waitForTimeout(80);
  assert((await page.locator('#issues').innerText()).includes('돌진 자리는 2개'));
  await page.click('#resetRoles');assert.equal(await page.evaluate(()=>rolesText(room())),'');
- for(const broken of ['roles: 17=melee','roles: 1=fly','exclude: dragon']){await page.click('#import');await page.fill('#textValue',restricted.replace('large-preview-check','large-roles-bad').replace(/roles: .*/,broken.startsWith('roles')?broken:'roles: 1=melee').replace(/exclude: .*/,broken.startsWith('exclude')?broken:'exclude: leaper'));await page.click('#applyText');assert(await page.locator('#textDialog').isVisible(),broken);await page.locator('#textDialog [data-close]').click()}
+ for(const broken of ['roles: 17=melee','roles: 1=fly+melee','roles: 1=dragon','exclude: dragon']){await page.click('#import');await page.fill('#textValue',restricted.replace('large-preview-check','large-roles-bad').replace(/roles: .*/,broken.startsWith('roles')?broken:'roles: 1=melee').replace(/exclude: .*/,broken.startsWith('exclude')?broken:'exclude: leaper'));await page.click('#applyText');assert(await page.locator('#textDialog').isVisible(),broken);await page.locator('#textDialog [data-close]').click()}
  // Spike-Timing: the timing tool delays 주기 가시 cells (click, drag wave, right click reset), the spikes: block
  // round-trips, and the game view plays the 3 s cycle with its warning.
  const spikeText=await page.evaluate(()=>serialize(rooms.find(r=>r.id==='basic-four-beat-floor')).replace('basic-four-beat-floor','basic-spike-check'));
@@ -172,8 +172,35 @@ const assert = require('node:assert/strict');
  for(const bad of ['waves: auto','waves: none'+String.fromCharCode(10)+'roles: 1=melee']){await page.click('#import');await page.fill('#textValue',empty.text.replace('basic-broken-domino','basic-empty-bad').replace('waves: none',bad));await page.click('#applyText');assert(await page.locator('#textDialog').isVisible(),bad);await page.locator('#textDialog [data-close]').click()}
  await page.click('#undo');await page.click('#undo'); // The import, then the toggle.
  assert.equal(await page.evaluate(()=>{const r=rooms.find(r=>r.id==='basic-broken-domino');return !r.noEnemies&&spawnList(r).length>0}),true);
+ // Clear-Chest (2026-11-30): the no-clear-chest toggle exports "clearChest: none", round-trips, is undoable, and an
+ // empty room (or another value) refuses it.
+ await page.check('#noClearChestField');
+ const noChest=await page.evaluate(()=>({flag:room().noClearChest,text:serialize(room())}));
+ assert(noChest.flag&&noChest.text.includes('clearChest: none'+String.fromCharCode(10)),noChest.text);
+ await page.click('#import');await page.fill('#textValue',noChest.text.replace('basic-broken-domino','basic-no-chest-roundtrip'));await page.click('#applyText');
+ assert.equal(await page.evaluate(()=>room().id+':'+room().noClearChest),'basic-no-chest-roundtrip:true');
+ for(const bad of ['clearChest: yes','waves: none'+String.fromCharCode(10)+'clearChest: none']){const text=bad.startsWith('waves')?empty.text.replace('basic-broken-domino','basic-no-chest-bad').replace('waves: none',bad):noChest.text.replace('basic-broken-domino','basic-no-chest-bad').replace('clearChest: none',bad);await page.click('#import');await page.fill('#textValue',text);await page.click('#applyText');assert(await page.locator('#textDialog').isVisible(),bad);await page.locator('#textDialog [data-close]').click()}
+ await page.click('#undo');await page.click('#undo'); // The import, then the toggle.
+ assert.equal(await page.evaluate(()=>rooms.find(r=>r.id==='basic-broken-domino').noClearChest),false);
+ // Layout-Fixed / Layout-Fly (2026-11-28): one spawn is enough, the auto-wave warning only follows auto waves, the
+ // spawn count shows the size's recommendation, and a 'fly' point (쥬비 only) may sit on a pit island.
+ const fly=await page.evaluate(()=>{const keep=current;const x=clone(rooms.find(r=>r.profile==='tall'));x.id='tall-fly-check';x.autoSpawns=false;x.waves=[];x.roles={};x.exclude=[];x.spikes={};x.noEnemies=false;
+   x.grid=Array.from({length:11},()=>'.'.repeat(13));x.grid[2]='ooo..........';x.grid[1]='o1o..........';x.grid[0]='ooo..........';rooms.push(x);current=x.id;
+   const text=()=>checkRoom().map(i=>i.text).join('|');const res={};
+   res.one=!/스폰 \d: |스폰 1이 없/.test(text());res.unreachable=text().includes('스폰 1까지');res.autoWarn=text().includes('큰 Encounter');
+   x.waves=[{entries:[{roles:['jyubi'],count:1}]}];res.fixedWarn=text().includes('큰 Encounter');
+   x.roles={1:['fly']};res.flyOk=!text().includes('스폰 1');res.walker=checkWaves(x).filter(i=>!i.warning).length;
+   x.waves=[{entries:[{roles:['chaser'],count:1,points:[1]}]}];res.walkerPinned=checkWaves(x).some(i=>i.text.includes('자리가 0곳'));
+   x.waves=[{entries:[{roles:['jyubi'],count:1}]}];render();res.serial=serialize(x).includes('roles: 1=fly');current=keep;return res});
+ assert.deepEqual(fly,{one:true,unreachable:true,autoWarn:true,fixedWarn:false,flyOk:true,walker:0,walkerPinned:true,serial:true});
+ await page.fill('#search','tall-fly-check');await page.locator('.room').click();await page.fill('#search','');
+ assert.equal(await page.locator('#spawnCount').innerText(),'스폰 1개 · 권장 9 · 최대 16');
+ await page.click('#roles [data-point="1"][data-role="melee"]');assert.equal(await page.evaluate(()=>room().roles[1].join()),'melee');
+ await page.click('#roles [data-point="1"][data-role="fly"]');assert.equal(await page.evaluate(()=>room().roles[1].join()),'fly');
+ await page.click('#import');await page.fill('#textValue',await page.evaluate(()=>serialize(room()).replace('tall-fly-check','tall-fly-copy')));await page.click('#applyText');
+ assert.equal(await page.evaluate(()=>room().id+':'+room().roles[1].join()),'tall-fly-copy:fly');
  // Clean visual review of a built-in layout in the isolated test browser.
  await page.fill('#search','large-clockwork-carpet');await page.locator('.room').click();await page.fill('#search','');await page.selectOption('#zoom','32');await page.screenshot({path:path.resolve(__dirname,'../../tmp/room-layout-editor-preview.png'),fullPage:true});
- assert.deepEqual(errors,[]);console.log(`PASS: ${initial} rooms; 5 sizes, placement guards, drag/move/zoom, undo/redo, rectangle, reload, reset, JSON/text round-trip, download, malformed import, duplicate/delete, layout waves, wave variants and spawn pins, game art preview, spawn roles and exclusions, spike timing, authored spawns, empty rooms.`);
+ assert.deepEqual(errors,[]);console.log(`PASS: ${initial} rooms; 5 sizes, placement guards, drag/move/zoom, undo/redo, rectangle, reload, reset, JSON/text round-trip, download, malformed import, duplicate/delete, layout waves, wave variants and spawn pins, game art preview, spawn roles and exclusions, spike timing, authored spawns, empty rooms, one-spawn rooms and fly points.`);
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

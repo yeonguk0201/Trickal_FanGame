@@ -295,7 +295,10 @@ namespace TrickalFanGame.Editor
                     ResolvedEncounterSpawn[] spawns = room.ResolvedEncounterWaves.SelectMany(wave => wave)
                         .Where(spawn => spawn.Role == EncounterEnemyRole.SelfDestruct).ToArray();
                     if (spawns.Length == 0) continue;
-                    Assert(Week25Enemy9Setup.IsPressure(room.Encounter) || Week27Enemy10Setup.IsSwarm(room.Encounter),
+                    // Layout-Wave / Layout-Fixed: a room Layout's own waves may write the self-destruct enemy in
+                    // (with or without an Encounter); otherwise only its two Encounters bring it.
+                    Assert(room.Template.HasLayoutWaves || Week25Enemy9Setup.IsPressure(room.Encounter) ||
+                           Week27Enemy10Setup.IsSwarm(room.Encounter),
                         $"Seed {seed} placed a self-destruct enemy in '{room.EncounterId}'.");
                     Assert(spawns.All(spawn => room.Template.SupportsEnemyRole(spawn.SpawnPointIndex, spawn.Role) &&
                                                (room.Template.SpawnPointRoles[spawn.SpawnPointIndex] &

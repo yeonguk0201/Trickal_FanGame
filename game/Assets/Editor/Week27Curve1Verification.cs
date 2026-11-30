@@ -254,11 +254,12 @@ namespace TrickalFanGame.Editor
                     int floor = room.FloorNumber;
                     Assert(floor >= 1 && floor <= 3, $"Seed {seed} generated combat floor {floor}.");
                     rooms[floor]++;
-                    Assert(room.Encounter.MinimumFloor <= floor,
+                    // Layout-Fixed: a room with only fixed waves fights them without an Encounter.
+                    Assert(room.Encounter == null ? room.Template.HasOnlyFixedWaves : room.Encounter.MinimumFloor <= floor,
                         $"Seed {seed} placed '{room.EncounterId}' on floor {floor}.");
                     foreach (ResolvedEncounterSpawn spawn in room.ResolvedEncounterWaves.SelectMany(wave => wave))
                     {
-                        Assert(EncounterEnemyFloorPool.IsAvailable(spawn.Role, floor),
+                        Assert(EncounterEnemyFloorPool.WeightHalves(spawn.Role, floor) > 0,
                             $"Seed {seed} room '{room.RoomId}' placed {spawn.Role} on floor {floor}.");
                         counts[floor, (int)spawn.Role]++;
                     }

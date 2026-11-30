@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using TrickalFanGame.Room;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -61,9 +62,9 @@ namespace TrickalFanGame.Editor
             foreach (string line in new[] { "wave1: chaser\n", "roles: 1=melee\n", "exclude: leaper\n", "spawns: auto\n" })
                 Reject(Text(EmptyGrid, line), name, "cannot have", $"An empty room must reject '{line.Trim()}'.");
 
-            // A room with enemies still needs the profile's SpawnPoints.
+            // A room with enemies still needs a SpawnPoint (Layout-Fixed, 2026-11-28: '1' is enough).
             Assert(!RoomLayoutFormat.TryParse(Text(EmptyGrid, string.Empty, false), name, out _, out error) &&
-                   error.Contains("SpawnPoints 1~", StringComparison.Ordinal),
+                   error.Contains("needs SpawnPoint '1'", StringComparison.Ordinal),
                 $"A room with enemies and no SpawnPoint must still be rejected. {error}");
         }
 
@@ -117,6 +118,9 @@ namespace TrickalFanGame.Editor
             {
                 RoomTemplateSelector.DevelopmentForcedTemplateId = null;
                 if (File.Exists(filePath)) File.Delete(filePath);
+                // The runtime check built a floor into the open Game Scene, and the import below saves the active
+                // scene. Reopen it first so the built rooms and the fitted camera size never reach SampleScene.
+                EditorSceneManager.OpenScene(Week13FrontendSetup.GameScenePath, OpenSceneMode.Single);
                 RoomLayoutImporter.Report removed = RoomLayoutImporter.Run(RoomLayoutImporter.LayoutFolderPath, true);
                 Assert(removed.Rejected.Count == 0 && removed.Imported.All(room => room.Id != TemporaryId),
                     $"Removing the empty room file must unregister it.\n{removed.Format()}");
@@ -139,7 +143,7 @@ namespace TrickalFanGame.Editor
 
                 Assert(!node.IsCombatFree, $"Seed {seed} room {node.RoomId} is empty without the empty Layout.");
                 if (node.IsCombatRoom)
-                    Assert(node.Encounter != null && node.ResolvedEncounterWaves.Count > 0,
+                    Assert((node.Encounter != null || node.Template.HasOnlyFixedWaves) && node.ResolvedEncounterWaves.Count > 0,
                         $"Seed {seed} combat room {node.RoomId} lost its Encounter next to an empty room.");
             }
 

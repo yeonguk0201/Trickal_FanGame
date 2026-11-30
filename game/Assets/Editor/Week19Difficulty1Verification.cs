@@ -271,7 +271,9 @@ namespace TrickalFanGame.Editor
                         Assert(table.TryScore(room.ResolvedEncounterWaves, room.Template.LayoutDifficultyModifier,
                                    out int score, out error) && score == difficulty.Score,
                             $"Seed {seed} room '{room.RoomId}' score must equal resolved threat plus Layout modifier.");
-                        Assert(difficulty.Tier == table.Classify(score, profileId) && range.Contains(score),
+                        // Layout-Fixed: a room with only fixed waves keeps its author's floors, not the range.
+                        Assert(difficulty.Tier == table.Classify(score, profileId) &&
+                               (room.Template.HasOnlyFixedWaves || range.Contains(score)),
                             $"Seed {seed} room '{room.RoomId}' score {score} has a wrong tier or leaves floor range.");
                         Assert(difficulty.DistanceFromStart == distances[room.RoomId],
                             $"Seed {seed} room '{room.RoomId}' stored the wrong start distance.");

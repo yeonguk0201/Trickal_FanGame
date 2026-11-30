@@ -141,7 +141,13 @@ namespace TrickalFanGame.Editor
             ItemDefinition card = LoadCard();
             int seed = FindSeed(assembler.Generator);
             using TestRun run = new(assembler, seed);
-            GeneratedRoomNode node = CombatRooms(run.Floor).First();
+            // Seven chests and five consumables share one room, so the roomiest floor-1 combat room without authored
+            // chests is used; a cramped room Layout may rightly have no safe spot left for the last copy.
+            GeneratedRoomNode node = CombatRooms(run.Floor)
+                .Where(candidate => candidate.Template.AuthoredChests.Count == 0)
+                .OrderByDescending(candidate => candidate.Template.Profile.MovementBounds.width *
+                                                candidate.Template.Profile.MovementBounds.height)
+                .First();
             RoomPrefab room = run.Room(node.RoomId);
             run.MoveTo(room);
             RoomRunState state = run.Progress.GetRoomState(node.RoomId);
@@ -187,7 +193,10 @@ namespace TrickalFanGame.Editor
                    first.CopiedChests.Select(chest => chest.ChestId).SequenceEqual(new[]
                        { RoomDuplication.CopyChestId(1), RoomDuplication.CopyChestId(2), RoomDuplication.CopyChestId(3) }) &&
                    first.CopiedChests.All(chest => chest.IsClosed && state.GetChest(chest.ChestId) == chest.Record),
-                "Each unopened chest must get one closed copy of its kind with a new room chest ID.");
+                "Each unopened chest must get one closed copy of its kind with a new room chest ID. " +
+                $"Room '{node.TemplateId}', copied: " +
+                $"{string.Join(", ", first?.CopiedChests.Select(chest => $"{chest.Kind}:{chest.ChestId}") ?? Array.Empty<string>())}, " +
+                $"errors: {string.Join(" | ", first?.Errors ?? (IEnumerable<string>)Array.Empty<string>())}");
             Assert(state.Chests.Count == chestsBefore + 3 && opened.IsOpened && Chests(content).Length == 7,
                 "The opened chest must not be copied.");
             Assert(first.CopiedPickups.Count == originals.Count &&
@@ -296,7 +305,7 @@ namespace TrickalFanGame.Editor
 
             Assert(RoomObstacleLayout.TryCollectFootprints(room.gameObject, out List<RoomObstacleFootprint> footprints,
                 out string error), error);
-            Func<Vector2, bool> reachable = RoomObstacleLayout.CreateReachability(node.Template.Profile.MovementBounds,
+            Func<Vector2, bool> reachable = ChestPlacement.CreateReachability(node.Template.Profile.MovementBounds,
                 node.Template.DoorSlots[0].SafeEntryPosition, footprints);
             Assert(chests.All(chest => reachable(room.transform.InverseTransformPoint(chest.transform.position))),
                 "Every chest copy must stand where the player can reach it.");
@@ -472,7 +481,8 @@ namespace TrickalFanGame.Editor
             for (int seed = 1; seed <= MaximumSeedSearch; seed++)
             {
                 if (generator.TryGenerateForSeed(seed, out GeneratedFloorGraph graph, out _) &&
-                    graph.FindFloor(2) != null && CombatRooms(graph.FindFloor(1)).Any())
+                    graph.FindFloor(2) != null &&
+                    CombatRooms(graph.FindFloor(1)).Any(node => node.Template.AuthoredChests.Count == 0))
                     return seed;
             }
 
