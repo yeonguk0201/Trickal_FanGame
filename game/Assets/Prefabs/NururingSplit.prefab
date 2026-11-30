@@ -20,6 +20,8 @@ GameObject:
   - component: {fileID: 9085956317101166693}
   - component: {fileID: 8349995481635377058}
   - component: {fileID: 3436642826618149261}
+  - component: {fileID: 1170951452889668722}
+  - component: {fileID: 7205306956791303680}
   m_Layer: 6
   m_Name: NururingSplit
   m_TagString: Untagged
@@ -287,3 +289,37 @@ MonoBehaviour:
   offset: {x: 0, y: 0}
   profileId: NururingSplit
   useSharedProfile: 1
+--- !u!114 &1170951452889668722
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8581720129995658010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76ecfaf9875a4fc99047c89ccef88a42, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TrickalFanGame.Enemy.NururingMotion
+  movementAtlas: {fileID: 2800000, guid: ea58cd69e77c46798e6c4509d8096140, type: 3}
+  attackAtlas: {fileID: 2800000, guid: 35a6d819a750431793d815b8419e1dae, type: 3}
+--- !u!114 &7205306956791303680
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8581720129995658010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: adc1e3bb70d5e3d48a2fc6a6301b1110, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TrickalFanGame.Enemy.EnemyDefeatAnimation
+  frames:
+  - {fileID: 21300000, guid: dc102f167df64a068a68c14ec84721e2, type: 3}
+  - {fileID: 21300000, guid: 0e6205e2b89a49cd884340a402a5592d, type: 3}
+  - {fileID: 21300000, guid: 884fcce8fc914d12a823cbbac579f132, type: 3}
+  - {fileID: 21300000, guid: 7af07fd96cf24ffd8f96fe4aa473be14, type: 3}
+  sizeMultiplier: 1.3924772
+  knockScale: 0.2
+  sizeFromFittedArtwork: 1

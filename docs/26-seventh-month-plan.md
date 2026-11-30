@@ -704,6 +704,7 @@ Spells`, 개발 패널은 `F1` → `— Spell slot —`의 `Drop <이름>`이고
 [25번 이펙트 가이드](./25-combat-effects-guide.md)의 순서로 이어서 진행한다.
 
 - 신규 적(§4.1). 저혈당 요정-활발·누루링-요정전사와 이름·외형을 바꾸는 기존 적이다.
+- 누루링 모션(2026-11-30). 기존 원화의 바닥 기준점을 고정해 위쪽만 살짝 흔들리는 이동 8프레임과 몸을 낮췄다 앞으로 펴는 몸통박치기 8프레임을 제작했다. `python tools/artwork/build_nururing_motion.py`로 `Walking/Nururing_Wiggle.png`, `Attacking/Nururing_BodySlam.png`를 다시 만들 수 있다. 본체는 기존 돌진 단계에, 작은 누루링은 추적 이동과 접촉 피해 시점에 연결했다. `NururingMotionVerification.Verify` 배치로 두 프리팹의 프레임과 충돌체를 확인했다. 실제 Play 미술 검수는 Game Scene에서 `F1` → `Room` → `Spawn nururing (splits on death)`로 본체의 접근과 돌진을 본 뒤, 본체를 처치해 작은 누루링의 이동과 접촉 동작을 확인한다.
 - 산사모-순수(2026-10-19): 활발을 참고한 걷기 네 프레임과 독립 꽃 반동, 꽃 발사점 연결을 구현했다. 단독 검증 통과, Scene 미리보기·F1 소환 제공. 사용자 수동 확인(미리보기·Play)으로 수용(2026-10-19). [작업 기록](./art-prompts/sansamo-pure-motion.md).
 - 저혈당 요정-활발(2026-10-19): 걷기 네 프레임과 준비·발사·회복 포즈를 기존 4방향 공격 주기에 연결했다. Unity 단독 자동 검증 통과, F1 소환으로 확인 가능. 실제 Play 미술 검수는 미확인. [작업 기록](./art-prompts/lively-fairy-motion.md).
 - 쥬비. 지금은 추적형 적 스프라이트를 절반 크기로 쓴 플레이스홀더이고 그림자·날갯짓이 없다.

@@ -21,6 +21,8 @@ namespace TrickalFanGame.Enemy
         [SerializeField, Min(0.1f)] private float sizeMultiplier = 1f;
         // Share of the full knock distance. A boss bursts or slumps where it stood instead of flying away.
         [SerializeField, Range(0f, 1f)] private float knockScale = 1f;
+        // Movement sheets with padded cells can have a larger renderer rect than the fitted body.
+        [SerializeField] private bool sizeFromFittedArtwork;
 
         private Health health;
         private Vector2? lastHitFrom;
@@ -65,6 +67,8 @@ namespace TrickalFanGame.Enemy
         public EnemyDefeatView SpawnView(Vector2 direction)
         {
             if (frames == null || frames.Length == 0) return null;
+            if (sizeFromFittedArtwork && TryGetComponent(out FairyKingdomArtworkView artwork))
+                artwork.Refresh();
             SpriteRenderer body = FindBody(gameObject);
             return body != null ? EnemyDefeatView.Spawn(this, body, direction) : null;
         }

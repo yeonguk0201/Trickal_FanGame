@@ -25,11 +25,15 @@ namespace TrickalFanGame.Editor
         {
             public readonly string Prefab, Frames, Folder;
             public readonly float KnockScale;
+            public readonly bool SizeFromFittedArtwork;
             // The drawing the body shows when it dies, when it is not the Prefab's own (잠복형 is surfaced).
             public readonly string BodyPath;
             public Binding(string prefab, string frames, string folder = FrameRoot, float knockScale = 1f,
-                string bodyPath = null)
-            { Prefab = prefab; Frames = frames; Folder = folder; KnockScale = knockScale; BodyPath = bodyPath; }
+                string bodyPath = null, bool sizeFromFittedArtwork = false)
+            {
+                Prefab = prefab; Frames = frames; Folder = folder; KnockScale = knockScale; BodyPath = bodyPath;
+                SizeFromFittedArtwork = sizeFromFittedArtwork;
+            }
             public string FramePath(int index) => $"{Folder}/{Frames}_Death_{index}.png";
         }
 
@@ -47,6 +51,8 @@ namespace TrickalFanGame.Editor
             new("ChargingEnemy", "LowBloodSugarFairy"),
             new("LobbingFairy", "LowBloodSugarMadness"),
             new("LivelyLowBloodSugarFairy", "LivelyFairy"),
+            new(Week25Enemy9Setup.PrefabName, "Nururing", knockScale: 0.28f, sizeFromFittedArtwork: true),
+            new(Week25Enemy9Setup.SplitPrefabName, "Nururing", knockScale: 0.20f, sizeFromFittedArtwork: true),
             // 크레용사용's 졸개 (2026-11-11; 방패병 2026-11-19, it drops its shield while falling).
             new("CrayonMageMinion", "CrayonMage"),
             new("CrayonAxeMinion", "CrayonAxe"),
@@ -66,14 +72,25 @@ namespace TrickalFanGame.Editor
         };
 
         [MenuItem("Trickal Fan Game/Artwork/Apply Enemy Defeat Frames")]
-        public static void Apply()
+        public static void Apply() => Apply(Bindings);
+
+        internal static Binding[] NururingBindings() => Bindings.Where(binding =>
+            binding.Prefab == Week25Enemy9Setup.PrefabName || binding.Prefab == Week25Enemy9Setup.SplitPrefabName).ToArray();
+
+        public static void ApplyNururingAndVerifyBatch()
+        {
+            Apply(NururingBindings());
+            EnemyDefeatArtworkVerification.VerifyNururing();
+        }
+
+        private static void Apply(Binding[] bindings)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Exit Play Mode first.");
-            foreach (string path in Bindings.SelectMany(binding => Enumerable.Range(0, FrameCount)
+            foreach (string path in bindings.SelectMany(binding => Enumerable.Range(0, FrameCount)
                          .Select(binding.FramePath)).Distinct())
                 ImportFrame(path);
-            foreach (Binding binding in Bindings) RemoveAddedDefeatUnderBoundBase(binding.Prefab);
-            foreach (Binding binding in Bindings)
+            foreach (Binding binding in bindings) RemoveAddedDefeatUnderBoundBase(binding.Prefab);
+            foreach (Binding binding in bindings)
             {
                 Sprite[] sprites = Enumerable.Range(0, FrameCount)
                     .Select(i => AssetDatabase.LoadAssetAtPath<Sprite>(binding.FramePath(i))).ToArray();
@@ -90,12 +107,12 @@ namespace TrickalFanGame.Editor
                     SerializedProperty list = serialized.FindProperty("frames");
                     list.arraySize = sprites.Length;
                     for (int i = 0; i < sprites.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
-                    Sprite bodySprite = binding.BodyPath != null
-                        ? AssetDatabase.LoadAssetAtPath<Sprite>(binding.BodyPath) : BodySprite(root);
+                    Sprite bodySprite = BodySprite(root, binding);
                     if (bodySprite == null) throw new InvalidOperationException("No body drawing: " + binding.Prefab);
                     serialized.FindProperty("sizeMultiplier").floatValue =
                         VisibleShare(bodySprite) / VisibleShare(sprites[0]);
                     serialized.FindProperty("knockScale").floatValue = binding.KnockScale;
+                    serialized.FindProperty("sizeFromFittedArtwork").boolValue = binding.SizeFromFittedArtwork;
                     // Already set: do not re-save, which would only reserialize unrelated fields.
                     if (serialized.ApplyModifiedPropertiesWithoutUndo() || added)
                         PrefabUtility.SaveAsPrefabAsset(root, path);
@@ -103,7 +120,7 @@ namespace TrickalFanGame.Editor
                 finally { PrefabUtility.UnloadPrefabContents(root); }
             }
             AssetDatabase.SaveAssets();
-            Debug.Log($"Defeat setup complete: {Bindings.Length} enemy and boss Prefabs use the supplied four-frame defeat drawings.");
+            Debug.Log($"Defeat setup complete: {bindings.Length} enemy and boss Prefabs use the supplied four-frame defeat drawings.");
         }
 
         public static void ApplyAndVerifyBatch()
@@ -147,6 +164,13 @@ namespace TrickalFanGame.Editor
             SpriteRenderer own = enemy.GetComponent<SpriteRenderer>();
             if (own != null && own.sprite != null) return own.sprite;
             return enemy.GetComponentsInChildren<SpriteRenderer>().Select(r => r.sprite).FirstOrDefault(s => s != null);
+        }
+
+        internal static Sprite BodySprite(GameObject enemy, Binding binding)
+        {
+            if (binding.SizeFromFittedArtwork && enemy.TryGetComponent(out FairyKingdomArtworkView artwork))
+                return FairyKingdomArtwork.Fit(artwork.ArtworkId, artwork.LocalWidth);
+            return binding.BodyPath != null ? AssetDatabase.LoadAssetAtPath<Sprite>(binding.BodyPath) : BodySprite(enemy);
         }
 
         // Share of the sprite's height that has visible pixels, read from the source PNG.

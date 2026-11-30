@@ -12,9 +12,15 @@ namespace TrickalFanGame.Editor
     public static class EnemyDefeatArtworkVerification
     {
         [MenuItem("Trickal Fan Game/Artwork/Verify Enemy Defeat Frames")]
-        public static void Verify()
+        public static void Verify() => Verify(EnemyDefeatArtworkSetup.Bindings);
+
+        [MenuItem("Trickal Fan Game/Artwork/Verify Nururing Defeat")]
+        public static void VerifyNururing() => Verify(EnemyDefeatArtworkSetup.NururingBindings());
+
+        private static void Verify(EnemyDefeatArtworkSetup.Binding[] bindings)
         {
-            foreach (EnemyDefeatArtworkSetup.Binding binding in EnemyDefeatArtworkSetup.Bindings)
+            Require(bindings.Length > 0, "No defeat bindings to verify.");
+            foreach (EnemyDefeatArtworkSetup.Binding binding in bindings)
             {
                 string prefabName = binding.Prefab, frames = binding.Frames;
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/" + prefabName + ".prefab");
@@ -34,7 +40,7 @@ namespace TrickalFanGame.Editor
                     prefabName + " must use its configured knock share.");
                 CheckPicture(prefab, binding);
             }
-            Debug.Log($"Defeat verification passed: {EnemyDefeatArtworkSetup.Bindings.Length} enemy and boss Prefabs leave a " +
+            Debug.Log($"Defeat verification passed: {bindings.Length} Prefabs leave a " +
                 "collider-free defeat picture that starts at the body's feet and height, is knocked away from the hit " +
                 "and stops short of walls, mirrors when knocked left (an in-place fall keeps the body's facing and does not hop), " +
                 "plays four frames, fades out and removes itself.");
@@ -44,10 +50,13 @@ namespace TrickalFanGame.Editor
         {
             string name = binding.Prefab;
             bool inPlace = binding.KnockScale <= 0f;
-            Sprite bodyOverride = binding.BodyPath != null ? AssetDatabase.LoadAssetAtPath<Sprite>(binding.BodyPath) : null;
-            Require(binding.BodyPath == null || bodyOverride != null, name + ": missing body drawing " + binding.BodyPath);
+            Sprite bodyOverride = binding.BodyPath != null || binding.SizeFromFittedArtwork
+                ? EnemyDefeatArtworkSetup.BodySprite(prefab, binding) : null;
+            Require((binding.BodyPath == null && !binding.SizeFromFittedArtwork) || bodyOverride != null,
+                name + ": missing body drawing override.");
             GameObject room = new("Defeat verification room");
             GameObject wall = null;
+            Sprite motionFrame = null;
             try
             {
                 GameObject enemy = (GameObject)PrefabUtility.InstantiatePrefab(prefab, room.transform);
@@ -59,6 +68,14 @@ namespace TrickalFanGame.Editor
                 if (bodyOverride != null) body.sprite = bodyOverride;
                 if (inPlace) body.flipX = true;
                 Bounds bounds = body.bounds;
+                if (binding.SizeFromFittedArtwork)
+                {
+                    var motion = enemy.GetComponent<NururingMotion>();
+                    Require(motion != null, name + ": missing travel motion.");
+                    motion.RenderPose(MeleeEnemyAttackState.Idle, 0f, 0.25f, true);
+                    Require(body.sprite != null && body.sprite != bodyOverride, name + ": expected a padded motion frame.");
+                    motionFrame = body.sprite;
+                }
 
                 EnemyDefeatView left = defeat.SpawnView(Vector2.left);
                 Require(left != null && left.transform.parent == room.transform, name + ": the picture must stay in the room.");
@@ -144,6 +161,7 @@ namespace TrickalFanGame.Editor
             {
                 if (wall != null) Object.DestroyImmediate(wall);
                 Object.DestroyImmediate(room);
+                if (motionFrame != null) Object.DestroyImmediate(motionFrame);
             }
         }
 
