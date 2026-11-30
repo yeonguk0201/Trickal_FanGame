@@ -45,3 +45,4 @@ MonoBehaviour:
   combatFree: 0
   noClearChest: 0
   retiredFromIntermediateRooms: 1
+  exclusiveBossRoom: 1

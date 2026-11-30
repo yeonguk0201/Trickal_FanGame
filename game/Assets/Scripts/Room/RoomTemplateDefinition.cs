@@ -160,6 +160,9 @@ namespace TrickalFanGame.Room
         // Layout-Only (2026-11-30): a code-built room kept for the start, reward and shop rooms (and the verifiers
         // that build it) but no longer drawn for an intermediate room, which uses the room Layout files only.
         [SerializeField] private bool retiredFromIntermediateRooms;
+        // Boss-Room-0 (2026-11-30): a boss room of this template's floors always uses an exclusive boss template (no
+        // shared room such as basic-standard), and is placed before the floor's other rooms so it always fits.
+        [SerializeField] private bool exclusiveBossRoom;
 
         public const int DefaultSelectionWeight = 100;
         public const int MaximumLayoutWaves = 6;
@@ -197,6 +200,12 @@ namespace TrickalFanGame.Room
         }
 
         public bool IsRetiredFromIntermediateRooms => retiredFromIntermediateRooms;
+        public bool IsExclusiveBossRoom => exclusiveBossRoom;
+
+        public void ConfigureExclusiveBossRoom(bool exclusive)
+        {
+            exclusiveBossRoom = exclusive;
+        }
 
         public void ConfigureRetiredFromIntermediateRooms(bool retired)
         {
@@ -621,6 +630,12 @@ namespace TrickalFanGame.Room
             if (minimumFloor < 1 || maximumFloor < minimumFloor)
             {
                 error = $"Room template '{templateId}' has an invalid floor range.";
+                return false;
+            }
+
+            if (exclusiveBossRoom && (allowedRoomTypes.Length != 1 || allowedRoomTypes[0] != RoomType.Boss))
+            {
+                error = $"Room template '{templateId}' is an exclusive boss room but allows other RoomTypes.";
                 return false;
             }
 
