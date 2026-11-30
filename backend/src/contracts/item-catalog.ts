@@ -738,7 +738,7 @@ export const ITEM_CATALOG = [
     id: 'active-divine-punishment',
     name: '찐짜천벌',
     description:
-      '교주의 권능. 방 3개를 클리어하면 충전됩니다. 체력이 가장 높은 적 1명(보스 우선)에게 공격력 500% 번개를 떨어뜨리고 감전 4스택을 겁니다.',
+      '교주의 권능. 방 3개를 클리어하면 충전됩니다. 체력이 가장 높은 적 1명(보스 우선)에게 공격력 500% 번개를 떨어뜨리고 감전 4스택을 겁니다. 주변 적은 공격력 90% 피해와 감전 2스택을 받습니다.',
     rarity: 'RARE',
     isActive: true,
     maxStacks: 1,

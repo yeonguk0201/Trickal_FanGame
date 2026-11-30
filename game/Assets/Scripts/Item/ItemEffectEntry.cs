@@ -321,6 +321,12 @@ namespace TrickalFanGame.Item
                         return false;
                     }
 
+                    if ((radius > 0f) != (scaleMultiplier > 0f))
+                    {
+                        error = "PowerSmite splash needs both a radius and an attack ratio, or neither.";
+                        return false;
+                    }
+
                     break;
                 case ItemEffectType.PowerStunRoomEnemies:
                 case ItemEffectType.PowerRoomEnemyVulnerability:

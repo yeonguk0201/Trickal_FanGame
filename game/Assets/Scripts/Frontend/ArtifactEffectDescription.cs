@@ -177,7 +177,10 @@ namespace TrickalFanGame.Frontend
                     $"{Number(effect.IntervalSeconds)}초마다 HP {Hearts(effect.IntegerAmount)} 회복",
                 ItemEffectType.PowerSmite =>
                     $"체력이 가장 높은 적 1명(보스 우선)에게 공격력 {Percent(effect.Magnitude)} 번개와 감전 " +
-                    $"{effect.IntegerAmount}스택",
+                    $"{effect.IntegerAmount}스택" + (effect.Radius > 0f
+                        ? $", 주변 적에게 공격력 {Percent(effect.ScaleMultiplier)}와 감전 " +
+                          $"{PlayerPowerEffects.SmiteSplashShockStacks}스택"
+                        : ""),
                 ItemEffectType.PowerStunRoomEnemies =>
                     $"방의 모든 적 {Number(effect.DurationSeconds)}초 기절 (보스 포함)",
                 ItemEffectType.PowerRoomEnemyVulnerability =>

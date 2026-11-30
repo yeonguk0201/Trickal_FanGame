@@ -15,6 +15,14 @@ namespace TrickalFanGame.Item
     public sealed class PlayerPowerEffects : MonoBehaviour
     {
         private const float TickTolerance = 0.0001f;
+        // 팝핀 스타 falls on the room center for this long, then hits every enemy in the room.
+        public const float MeteorFallSeconds = .87f;
+        // 찐짜천벌 strikes after its warning; 명치 꽂기 punches every enemy in turn after a wind-up.
+        public const float SmiteStrikeSeconds = DivinePunishmentEffect.WarningSeconds;
+        public const float PunchWindupSeconds = .12f;
+        public const float PunchStaggerSeconds = .035f;
+        // 찐짜천벌's splash: enemies within the effect's radius of the target take this many shock stacks.
+        public const int SmiteSplashShockStacks = 2;
         // 애착 담요: a reduced hit still costs at least half a heart (1 HP unit).
         public const float BlanketDamageFloor = 1f;
 
@@ -27,10 +35,39 @@ namespace TrickalFanGame.Item
         private PlayerSP playerSP;
         private PlayerUltimate ultimate;
         private PlayerPowerSlot slot;
+        private PlayerPowerPresentation presentation;
 
         // 팝핀 스타: player damage bonus from the enemies the last blast hit.
         private float blastDamageBonus;
         private float blastRemainingSeconds;
+        private ItemEffectEntry pendingMeteor;
+        private float meteorElapsed;
+        private int meteorFloor, meteorRoom;
+        private RoomNode meteorRoomNode;
+
+        // 찐짜천벌 and 명치 꽂기 land a moment after the cast, so the hit matches the effect. Leaving the room
+        // first cancels them, like the meteor.
+        private sealed class PendingSmite
+        {
+            public ItemEffectEntry Effect;
+            public Health Target;
+            public float Due;
+            public DivinePunishmentEffect Visual;
+        }
+
+        private sealed class PendingStun
+        {
+            public Health Target;
+            public float Due;
+            public float Seconds;
+        }
+
+        private readonly List<PendingSmite> pendingSmites = new();
+        private readonly List<PendingStun> pendingStuns = new();
+        private readonly List<SolarPlexusEffect> punchVisuals = new();
+        private float strikeClock;
+        private int strikeFloor, strikeRoom;
+        private RoomNode strikeRoomNode;
 
         // 애착 담요
         private float blanketRemainingSeconds;
@@ -66,6 +103,7 @@ namespace TrickalFanGame.Item
         public float OverdriveRemainingSeconds => Mathf.Max(0f, overdriveRemainingSeconds);
         public int LastHitCount { get; private set; }
         public Health LastSmiteTarget { get; private set; }
+        public int LastSmiteSplashCount { get; private set; }
         public float FreeloaderShieldGranted => freeloaderGranted;
         public float FreeloaderShieldRemaining => freeloaderGranted > 0f && health != null
             ? Mathf.Clamp(health.CurrentShield - freeloaderBase, 0f, freeloaderGranted)
@@ -99,12 +137,16 @@ namespace TrickalFanGame.Item
 
         private void LateUpdate()
         {
-            if (Application.isPlaying) UpdateShieldBubble(Time.time);
+            if (!Application.isPlaying) return;
+            UpdateShieldBubble(Time.time);
+            presentation?.Update(OverdriveRemainingSeconds, BlanketRemainingSeconds);
         }
 
         private void OnDisable()
         {
             StopAll();
+            presentation?.Dispose();
+            presentation = null;
             if (bubble != null) bubble.Hide();
         }
 
@@ -143,7 +185,8 @@ namespace TrickalFanGame.Item
         // Advances every timed effect. Paused game time (time scale 0) never advances them.
         public void Advance(float deltaSeconds)
         {
-            if (blastRemainingSeconds <= 0f && !IsBlanketActive && !IsOverdriveActive) return;
+            if (pendingMeteor == null && !HasPendingStrikes && blastRemainingSeconds <= 0f && !IsBlanketActive &&
+                !IsOverdriveActive) return;
 
             EnsureReferences();
             RunProgress progress = slot != null ? slot.Progress : null;
@@ -152,6 +195,13 @@ namespace TrickalFanGame.Item
                 StopAll();
                 return;
             }
+
+            if (pendingMeteor != null && (meteorFloor != progress.CurrentFloor ||
+                meteorRoom != progress.CurrentRoom || meteorRoomNode != roomGraph?.CurrentNode))
+                CancelMeteor();
+            if (HasPendingStrikes && (strikeFloor != progress.CurrentFloor || strikeRoom != progress.CurrentRoom ||
+                strikeRoomNode != roomGraph?.CurrentNode))
+                CancelStrikes();
 
             if (deltaSeconds <= 0f || Time.timeScale <= 0f) return;
 
@@ -172,6 +222,55 @@ namespace TrickalFanGame.Item
                 overdriveRemainingSeconds -= deltaSeconds;
                 if (overdriveRemainingSeconds <= TickTolerance) EndOverdrive();
             }
+
+            if (pendingMeteor != null) AdvanceMeteor(deltaSeconds);
+            if (HasPendingStrikes) AdvanceStrikes(deltaSeconds);
+        }
+
+        private bool HasPendingStrikes => pendingSmites.Count > 0 || pendingStuns.Count > 0;
+
+        private void RememberStrikeRoom()
+        {
+            RunProgress progress = slot != null ? slot.Progress : null;
+            if (!HasPendingStrikes) strikeClock = 0f;
+            strikeFloor = progress != null ? progress.CurrentFloor : 0;
+            strikeRoom = progress != null ? progress.CurrentRoom : 0;
+            strikeRoomNode = roomGraph?.CurrentNode;
+        }
+
+        private void AdvanceStrikes(float deltaSeconds)
+        {
+            strikeClock += deltaSeconds + TickTolerance;
+            for (int i = 0; i < pendingSmites.Count; i++)
+            {
+                PendingSmite smite = pendingSmites[i];
+                if (smite.Due > strikeClock) continue;
+                pendingSmites.RemoveAt(i--);
+                StrikeSmite(smite);
+            }
+            for (int i = 0; i < pendingStuns.Count; i++)
+            {
+                PendingStun stun = pendingStuns[i];
+                if (stun.Due > strikeClock) continue;
+                pendingStuns.RemoveAt(i--);
+                if (stun.Target == null || stun.Target.IsDead) continue;
+                if (stun.Target.GetComponent<KnockbackReceiver>()?.ApplyStun(stun.Seconds) == true)
+                    PowerEffectShape.Play(PowerEffectShape.Effect.Stun, stun.Target, stun.Seconds);
+            }
+            punchVisuals.RemoveAll(visual => visual == null);
+            if (!HasPendingStrikes) punchVisuals.Clear();
+        }
+
+        private void CancelStrikes()
+        {
+            foreach (PendingSmite smite in pendingSmites)
+                if (smite.Visual != null) smite.Visual.Cancel();
+            foreach (SolarPlexusEffect visual in punchVisuals)
+                if (visual != null) visual.Cancel();
+            pendingSmites.Clear();
+            pendingStuns.Clear();
+            punchVisuals.Clear();
+            strikeRoomNode = null;
         }
 
         private bool CanApply(ItemEffectEntry effect, out string reason)
@@ -196,6 +295,9 @@ namespace TrickalFanGame.Item
 
             switch (effect.EffectType)
             {
+                case ItemEffectType.PowerRoomBlast when pendingMeteor != null:
+                    reason = "Poppin star is already falling.";
+                    return false;
                 // Effects aimed at enemies would waste the gauge in an empty room.
                 case ItemEffectType.PowerRoomBlast:
                 case ItemEffectType.PowerSmite:
@@ -243,7 +345,7 @@ namespace TrickalFanGame.Item
             switch (effect.EffectType)
             {
                 case ItemEffectType.PowerRoomBlast:
-                    ApplyBlast(effect);
+                    BeginMeteor(effect);
                     break;
                 case ItemEffectType.PowerProtectiveBlanket:
                     // Using it again while active restarts the window.
@@ -255,14 +357,18 @@ namespace TrickalFanGame.Item
                     blanketTotalTicks = Mathf.Max(1,
                         Mathf.FloorToInt(effect.DurationSeconds / effect.IntervalSeconds + TickTolerance));
                     health.SetPowerDamageReduction(effect.Magnitude, BlanketDamageFloor);
+                    if (Application.isPlaying)
+                    {
+                        presentation ??= new PlayerPowerPresentation(gameObject);
+                        presentation.BeginBlanket();
+                    }
                     Debug.Log($"[PlayerPowerEffects] Blanket for {blanketRemainingSeconds}s.", this);
                     break;
                 case ItemEffectType.PowerSmite:
                     ApplySmite(effect);
                     break;
                 case ItemEffectType.PowerStunRoomEnemies:
-                    foreach (Health enemy in CollectRoomEnemies())
-                        enemy.GetComponent<KnockbackReceiver>()?.ApplyStun(effect.DurationSeconds);
+                    BeginPunches(effect);
                     break;
                 case ItemEffectType.PowerRoomEnemyVulnerability:
                     foreach (Health enemy in CollectRoomEnemies())
@@ -276,6 +382,11 @@ namespace TrickalFanGame.Item
                     overdriveAttackSpeed = effect.Magnitude;
                     overdriveMoveSpeed = effect.SecondaryMagnitude;
                     overdriveCooldownReduction = effect.ScaleMultiplier;
+                    if (Application.isPlaying)
+                    {
+                        presentation ??= new PlayerPowerPresentation(gameObject);
+                        presentation.BeginOverdrive();
+                    }
                     ApplyStatBonuses();
                     Debug.Log($"[PlayerPowerEffects] Overdrive for {overdriveRemainingSeconds}s.", this);
                     break;
@@ -358,7 +469,77 @@ namespace TrickalFanGame.Item
                 bubble.RenderPop(now - freeloaderPoppedAt, now);
         }
 
-        // 팝핀 스타: the damage uses the attack before this blast's own bonus is applied.
+        private void BeginMeteor(ItemEffectEntry effect)
+        {
+            List<Health> enemies = CollectRoomEnemies();
+            if (enemies.Count == 0) return;
+
+            pendingMeteor = effect;
+            meteorElapsed = 0f;
+            RunProgress progress = slot.Progress;
+            meteorFloor = progress.CurrentFloor;
+            meteorRoom = progress.CurrentRoom;
+            meteorRoomNode = roomGraph?.CurrentNode;
+            LastHitCount = 0;
+
+            if (!Application.isPlaying) return;
+            Rect room = MeteorArea();
+            presentation ??= new PlayerPowerPresentation(gameObject);
+            presentation.BeginMeteor(new Vector3(room.center.x, room.center.y, transform.position.z), room);
+        }
+
+        // Where actors can stand in the current room; the camera view when no room profile is known.
+        private Rect MeteorArea()
+        {
+            RoomNode node = roomGraph != null ? roomGraph.CurrentNode : null;
+            if (node != null && node.Profile != null && node.Profile.MovementBounds.width > 0f &&
+                node.Profile.MovementBounds.height > 0f)
+            {
+                Rect local = node.Profile.MovementBounds;
+                Vector2 a = node.transform.TransformPoint(local.min), b = node.transform.TransformPoint(local.max);
+                return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+            }
+
+            Camera view = Camera.main;
+            if (view != null && view.orthographic)
+            {
+                float height = view.orthographicSize, width = height * view.aspect;
+                Vector3 center = view.transform.position;
+                return new Rect(center.x - width, center.y - height, width * 2f, height * 2f);
+            }
+            return new Rect(transform.position.x - 4f, transform.position.y - 3f, 8f, 6f);
+        }
+
+        private void CancelMeteor()
+        {
+            if (pendingMeteor != null) presentation?.CancelMeteor();
+            pendingMeteor = null;
+            meteorRoomNode = null;
+        }
+
+        private void AdvanceMeteor(float deltaSeconds)
+        {
+            meteorElapsed += deltaSeconds;
+            if (meteorElapsed < MeteorFallSeconds)
+            {
+                presentation?.RenderMeteorFall(meteorElapsed / MeteorFallSeconds);
+                return;
+            }
+
+            ItemEffectEntry effect = pendingMeteor;
+            pendingMeteor = null;
+            meteorRoomNode = null;
+            if (presentation != null)
+            {
+                var targets = new List<Vector3>();
+                foreach (Health enemy in CollectRoomEnemies())
+                    if (enemy != null && !enemy.IsDead) targets.Add(enemy.transform.position);
+                presentation.MeteorImpact(targets);
+            }
+            ApplyBlast(effect);
+        }
+
+        // The impact uses the attack value before this blast's own bonus is applied.
         private void ApplyBlast(ItemEffectEntry effect)
         {
             List<Health> enemies = CollectRoomEnemies();
@@ -373,6 +554,7 @@ namespace TrickalFanGame.Item
             }
 
             LastHitCount = hits;
+            if (hits == 0) return;
             float bonus = Mathf.Min(hits, effect.IntegerAmount) * effect.SecondaryMagnitude;
             // A second blast while one is running keeps the larger bonus and restarts the timer.
             blastDamageBonus = Mathf.Max(BlastDamageBonus, bonus);
@@ -385,6 +567,22 @@ namespace TrickalFanGame.Item
         // 찐짜천벌: a boss is chosen first; otherwise the enemy with the most current health.
         private void ApplySmite(ItemEffectEntry effect)
         {
+            Health target = SmiteTarget();
+            LastSmiteTarget = target;
+            if (target == null) return;
+            RememberStrikeRoom();
+            pendingSmites.Add(new PendingSmite
+            {
+                Effect = effect,
+                Target = target,
+                Due = strikeClock + SmiteStrikeSeconds,
+                Visual = Application.isPlaying ? DivinePunishmentEffect.Play(target, gameObject) : null,
+            });
+        }
+
+        // A boss first, otherwise the enemy with the most health.
+        private Health SmiteTarget()
+        {
             Health target = null;
             foreach (Health enemy in CollectRoomEnemies())
             {
@@ -395,16 +593,66 @@ namespace TrickalFanGame.Item
                 }
                 else if (enemy.CurrentHealth > target.CurrentHealth) target = enemy;
             }
+            return target;
+        }
 
+        private void StrikeSmite(PendingSmite smite)
+        {
+            // If the warned enemy died meanwhile, the bolt picks the next one by the same rule.
+            Health target = smite.Target;
+            if (target == null || target.IsDead || !CollectRoomEnemies().Contains(target)) target = SmiteTarget();
+            if (smite.Visual != null) smite.Visual.Strike(target);
             LastSmiteTarget = target;
             if (target == null) return;
 
+            ItemEffectEntry effect = smite.Effect;
             // Shock first, so items that reward hits on shocked enemies count the lightning.
             ShockSettings shock = new(1f, effect.SecondaryMagnitude, effect.DurationSeconds, effect.IntegerAmount);
             for (int stack = 0; stack < effect.IntegerAmount; stack++) EnemyStatusEffects.TryApplyShock(target, shock, 0f);
-            target.TakeDamage(new DamageContext(gameObject, DamageSourceType.PlayerPower,
-                stats.AttackDamage * effect.Magnitude));
-            Debug.Log($"[PlayerPowerEffects] Divine punishment struck {target.name}.", this);
+            float attack = stats.AttackDamage;
+            Vector2 impact = target.transform.position;
+            target.TakeDamage(new DamageContext(gameObject, DamageSourceType.PlayerPower, attack * effect.Magnitude));
+
+            // Splash: nearby enemies take a smaller share and lighter shock, so a crowd still favours 팝핀 스타.
+            int splashed = 0;
+            if (effect.Radius > 0f && effect.ScaleMultiplier > 0f)
+            {
+                ShockSettings light = new(1f, effect.SecondaryMagnitude, effect.DurationSeconds, effect.IntegerAmount);
+                foreach (Health enemy in CollectRoomEnemies())
+                {
+                    if (enemy == null || enemy == target || enemy.IsDead) continue;
+                    if (((Vector2)enemy.transform.position - impact).sqrMagnitude > effect.Radius * effect.Radius) continue;
+                    for (int stack = 0; stack < SmiteSplashShockStacks; stack++)
+                        EnemyStatusEffects.TryApplyShock(enemy, light, 0f);
+                    if (smite.Visual != null) smite.Visual.Splash(enemy);
+                    enemy.TakeDamage(new DamageContext(gameObject, DamageSourceType.PlayerPower,
+                        attack * effect.ScaleMultiplier));
+                    splashed++;
+                }
+            }
+            LastSmiteSplashCount = splashed;
+            Debug.Log($"[PlayerPowerEffects] Divine punishment struck {target.name} and {splashed} nearby.", this);
+        }
+
+        // Closest enemies are punched first; each stun lands with its own punch.
+        private void BeginPunches(ItemEffectEntry effect)
+        {
+            List<Health> enemies = CollectRoomEnemies();
+            enemies.Sort((a, b) => (a.transform.position - transform.position).sqrMagnitude
+                .CompareTo((b.transform.position - transform.position).sqrMagnitude));
+            RememberStrikeRoom();
+            var hits = new List<(Health, float)>(enemies.Count);
+            for (int i = 0; i < enemies.Count; i++)
+            {
+                float delay = PunchWindupSeconds + i * PunchStaggerSeconds;
+                pendingStuns.Add(new PendingStun { Target = enemies[i], Due = strikeClock + delay, Seconds = effect.DurationSeconds });
+                hits.Add((enemies[i], delay));
+            }
+            if (Application.isPlaying && hits.Count > 0)
+            {
+                SolarPlexusEffect visual = SolarPlexusEffect.Play(gameObject, hits);
+                if (visual != null) punchVisuals.Add(visual);
+            }
         }
 
         private void AdvanceBlanket(float deltaSeconds)
@@ -415,7 +663,8 @@ namespace TrickalFanGame.Item
             while (blanketDeliveredTicks < dueTicks)
             {
                 blanketDeliveredTicks++;
-                health.Heal(blanketHealAmount);
+                if (health.Heal(blanketHealAmount) > 0f)
+                    PowerEffectShape.Play(PowerEffectShape.Effect.Heal, health, .64f);
             }
 
             blanketRemainingSeconds -= deltaSeconds;
@@ -465,6 +714,8 @@ namespace TrickalFanGame.Item
 
         private void StopAll()
         {
+            CancelMeteor();
+            CancelStrikes();
             EndBlast();
             EndBlanket();
             EndOverdrive();

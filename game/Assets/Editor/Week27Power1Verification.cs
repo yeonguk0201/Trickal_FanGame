@@ -251,6 +251,26 @@ namespace TrickalFanGame.Editor
 
         private static void ValidatePoppinStar()
         {
+            Sprite[] meteor = CombatEffectArtwork.Frames("poppin-star-meteor", 1, 1, new Vector2(.327f, .322f));
+            Assert(meteor.Length == 1 && meteor[0].rect.size == new Vector2(512f, 512f),
+                "팝핀 스타 needs its 512px painted meteor.");
+            Sprite[] eruption = CombatEffectArtwork.Frames("poppin-star-eruption", 3, 1, new Vector2(.5f, .194f));
+            Assert(eruption.Length == 3 && eruption.All(frame => frame.rect.size == new Vector2(512f, 512f)),
+                "팝핀 스타 needs three 512px eruption poses.");
+            Assert(Mathf.Approximately(PlayerPowerEffects.MeteorFallSeconds, .87f),
+                "팝핀 스타 falls for 0.87 seconds before it lands.");
+            Shader shapes = Resources.Load<Shader>("CombatEffects/PowerEffectShapes");
+            Shader additive = Resources.Load<Shader>("CombatEffects/PowerEffectAdditive");
+            Shader smoke = Resources.Load<Shader>("CombatEffects/PowerEffectSmoke");
+            Shader silhouette = Resources.Load<Shader>("CombatEffects/PowerEffectSilhouette");
+            Shader lightning = Resources.Load<Shader>("CombatEffects/ClearWeatherLightning");
+            Assert(shapes != null && !ShaderUtil.ShaderHasError(shapes) &&
+                additive != null && !ShaderUtil.ShaderHasError(additive) &&
+                smoke != null && !ShaderUtil.ShaderHasError(smoke) &&
+                silhouette != null && !ShaderUtil.ShaderHasError(silhouette) &&
+                lightning != null && !ShaderUtil.ShaderHasError(lightning),
+                "Power impact shapes, glows, smoke, silhouettes and lightning need valid 2D shaders.");
+
             TestRig rig = TestRig.Create("Star");
             try
             {
@@ -260,6 +280,18 @@ namespace TrickalFanGame.Editor
                 rig.Effects.ConfigureEnemySourceForVerification(() => minions.Append(boss));
                 float attack = rig.Stats.AttackDamage;
                 rig.Use(Week27Power1Setup.PoppinStarId);
+                rig.Effects.Advance(PlayerPowerEffects.MeteorFallSeconds - .01f);
+                Assert(boss.CurrentHealth == 1000f && minions.All(minion => minion.CurrentHealth == 1000f) &&
+                       rig.Effects.LastHitCount == 0 && rig.Effects.BlastDamageBonus == 0f,
+                    "팝핀 스타 cannot deal damage or grant a bonus before the meteor lands.");
+                rig.Slot.AddCharge(10);
+                Assert(rig.Slot.TryUse() == PowerSlotUseResult.ConditionNotMet && rig.Slot.IsFullyCharged,
+                    "A second meteor cannot consume the restored gauge during the same fall.");
+                Time.timeScale = 0f;
+                rig.Effects.Advance(1f);
+                Time.timeScale = 1f;
+                Assert(boss.CurrentHealth == 1000f, "A paused fall cannot finish the meteor.");
+                rig.Effects.Advance(.02f);
                 Assert(Mathf.Approximately(boss.CurrentHealth, 1000f - attack) &&
                        minions.All(minion => Mathf.Approximately(minion.CurrentHealth, 1000f - attack * 2f)),
                     "팝핀 스타 deals 100% attack to a boss and 200% to other enemies.");
@@ -271,6 +303,14 @@ namespace TrickalFanGame.Editor
                 rig.Effects.Advance(0.2f);
                 Assert(rig.Effects.BlastDamageBonus == 0f && Mathf.Approximately(rig.Stats.AttackDamage, attack),
                     "The damage bonus ends after six seconds.");
+
+                float bossHealth = boss.CurrentHealth;
+                Assert(rig.Slot.TryUse() == PowerSlotUseResult.Used, "The next meteor can fall after impact.");
+                rig.Progress.RecordRoomEntry(1, 2);
+                rig.Effects.Advance(PlayerPowerEffects.MeteorFallSeconds);
+                Assert(boss.CurrentHealth == bossHealth && rig.Effects.LastHitCount == 0 &&
+                       rig.Effects.BlastDamageBonus == 0f,
+                    "Leaving the room before landing cancels the old room's meteor.");
             }
             finally
             {
@@ -316,20 +356,43 @@ namespace TrickalFanGame.Editor
             {
                 Health tough = CreateEnemy(rig.Root, "Tough", 900f, false);
                 Health weak = CreateEnemy(rig.Root, "Weak", 300f, false);
-                rig.Effects.ConfigureEnemySourceForVerification(() => new[] { weak, tough });
+                Health near = CreateEnemy(rig.Root, "Near", 500f, false);
+                weak.transform.position = new Vector3(10f, 0f, 0f);
+                near.transform.position = new Vector3(1.2f, 0f, 0f);
+                rig.Effects.ConfigureEnemySourceForVerification(() => new[] { weak, tough, near });
                 float attack = rig.Stats.AttackDamage;
                 rig.Use(Week27Power1Setup.DivinePunishmentId);
+                Assert(rig.Effects.LastSmiteTarget == tough && Mathf.Approximately(tough.CurrentHealth, 900f),
+                    "찐짜천벌 warns first and cannot hit before its strike.");
+                rig.Effects.Advance(PlayerPowerEffects.SmiteStrikeSeconds + .01f);
                 Assert(rig.Effects.LastSmiteTarget == tough && Mathf.Approximately(tough.CurrentHealth, 900f - attack * 5f) &&
                        Mathf.Approximately(weak.CurrentHealth, 300f),
                     "찐짜천벌 strikes the enemy with the most health for 500% attack.");
                 EnemyStatusEffects status = tough.GetComponent<EnemyStatusEffects>();
                 Assert(status != null && status.ShockStacks == 4, "찐짜천벌 adds four shock stacks.");
+                EnemyStatusEffects nearStatus = near.GetComponent<EnemyStatusEffects>();
+                Assert(Mathf.Approximately(near.CurrentHealth, 500f - attack * 0.9f) && nearStatus != null &&
+                       nearStatus.ShockStacks == PlayerPowerEffects.SmiteSplashShockStacks &&
+                       rig.Effects.LastSmiteSplashCount == 1,
+                    "찐짜천벌 splashes 90% attack and two shock stacks on enemies within 1.5 of the target.");
 
                 Health boss = CreateEnemy(rig.Root, "Boss", 100f, true);
+                near.transform.position = new Vector3(10f, 0f, 0f);
                 rig.Effects.ConfigureEnemySourceForVerification(() => new[] { weak, tough, boss });
                 rig.Slot.AddCharge(10);
                 Assert(rig.Slot.TryUse() == PowerSlotUseResult.Used && rig.Effects.LastSmiteTarget == boss,
                     "찐짜천벌 strikes a boss first.");
+                rig.Effects.Advance(PlayerPowerEffects.SmiteStrikeSeconds + .01f);
+                Assert(boss.CurrentHealth < 100f, "The boss takes the strike once the warning ends.");
+
+                float toughHealth = tough.CurrentHealth;
+                rig.Effects.ConfigureEnemySourceForVerification(() => new[] { weak, tough });
+                rig.Slot.AddCharge(10);
+                Assert(rig.Slot.TryUse() == PowerSlotUseResult.Used, "찐짜천벌 can be used again.");
+                rig.Progress.RecordRoomEntry(1, 2);
+                rig.Effects.Advance(PlayerPowerEffects.SmiteStrikeSeconds + .01f);
+                Assert(Mathf.Approximately(tough.CurrentHealth, toughHealth),
+                    "Leaving the room during the warning cancels 찐짜천벌.");
             }
             finally
             {
@@ -346,6 +409,9 @@ namespace TrickalFanGame.Editor
                 Health minion = CreateEnemy(rig.Root, "Minion", 1000f, false);
                 rig.Effects.ConfigureEnemySourceForVerification(() => new[] { boss, minion });
                 rig.Use(Week27Power1Setup.SolarPlexusStrikeId);
+                Assert(!boss.GetComponent<KnockbackReceiver>().IsStunned && !minion.GetComponent<KnockbackReceiver>().IsStunned,
+                    "명치 꽂기 stuns each enemy only when its punch lands.");
+                rig.Effects.Advance(PlayerPowerEffects.PunchWindupSeconds + PlayerPowerEffects.PunchStaggerSeconds + .01f);
                 Assert(boss.GetComponent<KnockbackReceiver>().IsStunned && minion.GetComponent<KnockbackReceiver>().IsStunned,
                     "명치 꽂기 stuns every enemy, bosses included.");
                 Assert(Mathf.Approximately(minion.IncomingDamageBonus, 0.5f) &&

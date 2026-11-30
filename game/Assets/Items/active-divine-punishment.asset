@@ -25,10 +25,10 @@ MonoBehaviour:
     integerAmount: 4
     minimumDistance: 0
     maximumDistance: 0
-    radius: 0
+    radius: 1.5
     intervalSeconds: 0
     spreadAngleDegrees: 0
-    scaleMultiplier: 0
+    scaleMultiplier: 0.9
     durationSeconds: 2.5
   effectType: 67
   effectValue: 5
