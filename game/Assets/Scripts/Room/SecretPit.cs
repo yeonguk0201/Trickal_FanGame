@@ -1,3 +1,4 @@
+using System;
 using TrickalFanGame.Player;
 using UnityEngine;
 
@@ -9,6 +10,8 @@ namespace TrickalFanGame.Room
         public SecretRoomLink(RoomGraphController graph) => Graph = graph;
         public RoomGraphController Graph { get; }
         public RoomNode Target { get; set; }
+        // Chapel-1: true while the secret room is a chapel the player was thrown out of; pits then lead nowhere.
+        public Func<bool> IsClosed { get; set; }
     }
 
     // Special-3: left where a broken obstacle rolled the secret-passage drop. Stepping in drops the player into the
@@ -56,6 +59,7 @@ namespace TrickalFanGame.Room
         {
             RoomNode target = link?.Target;
             if (player == null || target == null || link.Graph == null || sourceNode == null ||
+                link.IsClosed?.Invoke() == true ||
                 (sourceRoom != null && sourceRoom.IsProgressionStopped) ||
                 (player.StandingPosition - (Vector2)transform.position).sqrMagnitude >
                 EnterRadius * EnterRadius)

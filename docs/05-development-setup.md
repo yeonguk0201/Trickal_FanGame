@@ -999,6 +999,15 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   방을 나갔다 돌아와도 판매·무료 상태가 유지되고, 같은 Run의 일반 상점은 시스트 화면 그대로여야 한다. 미니맵에서 발견한
   골디 상점이 `G`로 보여야 한다. 시스트와 골디가 플레이어와 같은 크기로 보이고, 걸어서 통과할 수 없으며, 몸에 붙어 선
   상태에서 `[E] 상점 열기`가 보여야 한다.
+- Chapel-1 교단(2026-11-30, [32-chapel-plan.md](./32-chapel-plan.md)): 원화는 `python -I docs/art-prompts/chapel-room-v1/build_unity_art.py`가
+  Downloads의 `교단.png`·`네르.png`·`네르 따라하는 스피키.png`에서 만든다. 메뉴 `Trickal Fan Game > Chapel > Setup Chapel-1 Chapel`이
+  `Assets/Art/Chapel`·키퍼 그림 가져오기 설정, `Assets/Prefabs/ChapelRoom.prefab`(네르·말풍선·`[E]대화하기`·몸·Enemy 레이어 피격 판정),
+  `Assets/Chapel/chapel-definition.asset`, Game HUD의 `ReferenceFrame/Dialogue`(대화창)를 만들고 `RoomGraphAssembler`에 연결한다(멱등).
+  자동 검증 메뉴는 `Trickal Fan Game > Chapel > Verify Chapel-1 Chapel`, 배치는 Unity `-batchmode -quit -projectPath <game 경로>
+  -executeMethod TrickalFanGame.Editor.ChapelVerification.SetupAndVerifyBatch -logFile <로그 경로>`(Setup이 Game Scene을 저장한다),
+  회귀는 `VerifyWithRegressionsBatch`. 개발 패널: `— Seed —`의 `Find Nere chapel F1`·`Find Speaky chapel F1`, `— Chapel —`의
+  `Go to chapel`, `Secret room -> Nere chapel`/`Speaky chapel`(보상 받기 전 비밀방을 바로 교단으로), `Talk to keeper`, `Attack keeper`,
+  `Forgive chapel expulsion`(층을 다시 불러야 교단이 열린다). 수동 확인 순서는 32번 §3.4.
 - 상점지기 NPC(2026-10-08): `Week20Special4Setup`(Shop-0 Setup이 호출)이 `ShopRoom.prefab`의 `Shopkeeper` 아래에
   `Body`(Environment 레이어, 반지름 0.5 원형 충돌체, 트리거 아님)를 두고 초상화를 플레이어 스프라이트 크기
   (`ShopKeeper.PortraitWorldSize` 1.254)에 맞춘다. 런타임에 그림이 바뀌어도 `ShopKeeper`가 같은 크기로 다시 맞춘다.
@@ -2421,6 +2430,11 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
 
 ### 보스 소환·점프 모션 검증 (2026-10-21)
 
+- 교단 NPC 2종(2026-12-01, Chapel-1): 미리보기 154번 네르(`npc-nere`), 155번 스피키 네르 흉내(`npc-speaky-as-nere`). 키퍼 그림자는 대화 범위가 아니라
+  초상화 기준이다. `GroundShadowPreviewExporter.VerifyShadowsAndExportBatch` 종료 코드 0, 155종 렌더(`output/ground-shadow-chapel.log`).
+  바로 열기: `output/ground-shadow-review`에서 `python -m http.server 8765 --bind 127.0.0.1` → `http://127.0.0.1:8765/index.html?asset=npc-nere`.
+  사용자 확정값(2026-12-01): 네르 1.03 / 0.34 / (0, -0.06) / 0.57, 스피키 1.01 / 0.36 / (0, -0.05) / 0.57을 `GroundShadowProfiles.json`에 반영,
+  재렌더 종료 코드 0과 두 항목 5필드 일치 확인(`output/ground-shadow-chapel-reviewed.log`).
 - Edit Mode 메뉴: `Trickal Fan Game > Artwork > Verify Boss Summon And Jump Animations`.
 - 배치: `-batchmode -nographics -quit -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.BossSummonJumpAnimationVerification.Verify -logFile <로그 경로>`. 구성 재실행 없이 저장된 Prefab의 일반·황금 소환 4포즈, 새마음금고 공격 점프 8포즈, 실제 패턴 이벤트와 취소 복원을 검사한다.
 - 실제 화면: `Trickal Fan Game > Debug > Open Boss Test Room`에서 Play 후 보스를 선택한다. 크레용사용 일반·황금 소환의 지시·회수와 좌우 방향, 새마음금고 점프 준비·정점·착지·복귀의 발 기준선을 확인한다. 일반 이동의 4포즈는 기존 설정을 사용한다.

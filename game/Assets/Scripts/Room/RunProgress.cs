@@ -372,6 +372,30 @@ namespace TrickalFanGame.Room
 
         public void NotifyMapChanged() => MapChanged?.Invoke();
 
+        // Chapel-1 (2026-11-30 사용자 결정): attacking 네르 throws the player out of the 교단 for the rest of the Run.
+        // That chapel's passages stay sealed, and every later chapel of this Run is an ordinary secret room.
+        public string ChapelExpulsionRoomId { get; private set; }
+        public bool IsExpelledFromChapel => !string.IsNullOrEmpty(ChapelExpulsionRoomId);
+        public event Action ChapelExpulsionChanged;
+
+        public bool TryExpelFromChapel(string chapelRoomId)
+        {
+            if (IsExpelledFromChapel || string.IsNullOrWhiteSpace(chapelRoomId)) return false;
+            ChapelExpulsionRoomId = chapelRoomId;
+            ChapelExpulsionChanged?.Invoke();
+            MapChanged?.Invoke();
+            return true;
+        }
+
+        // Development panel only.
+        public void ClearChapelExpulsionForDevelopment()
+        {
+            if (!IsExpelledFromChapel) return;
+            ChapelExpulsionRoomId = null;
+            ChapelExpulsionChanged?.Invoke();
+            MapChanged?.Invoke();
+        }
+
         // Returns the index of this draw and counts it.
         public int RecordTarotDraw() => TarotDrawCount++;
 
@@ -486,6 +510,7 @@ namespace TrickalFanGame.Room
             clearedRoomIds.Clear();
             revealedMapFloors.Clear();
             TarotDrawCount = 0;
+            ChapelExpulsionRoomId = null;
             rewardSelections.Clear();
             shopStocks.Clear();
             resources.Clear();

@@ -209,6 +209,24 @@ namespace TrickalFanGame.Editor
                             ShopDecorSetup.DefinitionPath + " / " + art);
                     }
                 }
+                // Chapel-1 (2026-12-01): the 교단 keepers, appended so earlier numbers stay stable.
+                GameObject chapel = Prefab("ChapelRoom");
+                TrickalFanGame.Chapel.ChapelKeeper chapelKeeper =
+                    chapel.GetComponentInChildren<TrickalFanGame.Chapel.ChapelKeeper>(true);
+                if (chapelKeeper == null) throw new InvalidOperationException("Missing chapel keeper.");
+                foreach (ChapelKeeperKind kind in new[] { ChapelKeeperKind.Nere, ChapelKeeperKind.Speaky })
+                {
+                    GameObject owner = Object.Instantiate(chapelKeeper.gameObject);
+                    var preview = owner.GetComponent<TrickalFanGame.Chapel.ChapelKeeper>();
+                    preview.ShowForPreview(kind);
+                    foreach (Renderer extra in owner.GetComponentsInChildren<Renderer>(true))
+                        if (extra != preview.Portrait) extra.enabled = false;
+                    Capture(owner, GroundShadowProfiles.ResolveId(owner, null),
+                        TrickalFanGame.Chapel.ChapelScript.KeeperName(kind) +
+                        (kind == ChapelKeeperKind.Speaky ? " (네르 흉내)" : string.Empty),
+                        "교단 NPC", "ChapelRoom / Chapel Keeper");
+                }
+                Object.DestroyImmediate(chapel);
                 File.WriteAllText(Path.Combine(folder, "manifest.json"), JsonUtility.ToJson(manifest, true),
                     new System.Text.UTF8Encoding(false));
                 Debug.Log($"Ground shadow review exported: {manifest.entries.Count} actual gameplay appearances, " +

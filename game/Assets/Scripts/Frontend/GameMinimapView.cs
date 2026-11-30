@@ -283,7 +283,7 @@ namespace TrickalFanGame.Frontend
             RectTransform rect = marker.GetComponent<RectTransform>();
             rect.anchoredPosition = position;
             rect.localScale = Vector3.one * visualScale;
-            marker.Bind(node, state, isCurrent);
+            marker.Bind(node, state, isCurrent, ChapelRooms.Status(node, runProgress));
             visibleMarkers.Add(marker);
         }
 

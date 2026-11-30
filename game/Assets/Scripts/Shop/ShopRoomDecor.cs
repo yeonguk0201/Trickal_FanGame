@@ -64,7 +64,7 @@ namespace TrickalFanGame.Shop
             GameObject rootObject = new(RootName);
             rootObject.transform.SetParent(shop.transform, false);
             ShopRoomDecor decor = rootObject.AddComponent<ShopRoomDecor>();
-            decor.HideRoomArt(content);
+            HideVillageArt(content);
             decor.BuildBackdrop(theme, room);
             FitSideDoors(room, theme.sideInset);
             foreach (ShopDecorDefinition.Piece piece in theme.pieces)
@@ -135,7 +135,8 @@ namespace TrickalFanGame.Shop
             return obstacle;
         }
 
-        private void HideRoomArt(Transform content)
+        // Chapel-1 also dresses a 16x9 secret room this way.
+        public static void HideVillageArt(Transform content)
         {
             foreach (SpriteRenderer renderer in content.GetComponentsInChildren<SpriteRenderer>(true))
             {

@@ -39,17 +39,18 @@ namespace TrickalFanGame.Editor
 
         // The room art's registration: 1572 source pixels are the 16-unit room, and the door axes cross at this pixel.
         public const float SourcePixelsPerUnit = 1572f / 16f;
-        private const float SourceCenterX = 836f;
-        private const float SourceCenterY = 470.5f;
+        public const float SourceCenterX = 836f;
+        public const float SourceCenterY = 470.5f;
 
-        private static readonly (RoomDoorDirection Direction, string Name, RectInt Rect)[] Doors =
+        // Chapel-1 cuts the 교단 map with the same rects (docs/art-prompts/chapel-room-v1).
+        public static readonly (RoomDoorDirection Direction, string Name, RectInt Rect)[] Doors =
         {
             (RoomDoorDirection.Up, "up", new RectInt(700, 0, 272, 190)),
             (RoomDoorDirection.Down, "down", new RectInt(700, 722, 272, 219)),
             (RoomDoorDirection.Left, "left", new RectInt(55, 330, 201, 265)),
             (RoomDoorDirection.Right, "right", new RectInt(1416, 330, 201, 265)),
         };
-        private const int ForegroundTop = 760;
+        public const int ForegroundTop = 760;
         // Pieces centered this far out were placed against a wall; their solid area runs slightly into it.
         public const float WallColumnX = 5.9f;
         public const float WallRowY = 2.8f;
@@ -60,8 +61,8 @@ namespace TrickalFanGame.Editor
         // opens behind them.
         public const float SideWallPieceX = 4.9f;
         public const float SideWallGap = 0.25f;
-        private const int ForegroundDoorLeft = 700;
-        private const int ForegroundDoorRight = 972;
+        public const int ForegroundDoorLeft = 700;
+        public const int ForegroundDoorRight = 972;
 
         private readonly struct Placement
         {
@@ -148,9 +149,12 @@ namespace TrickalFanGame.Editor
             Debug.Log("Shop decor setup finished.");
         }
 
-        private static void ImportArt()
+        private static void ImportArt() => ImportRoomArt(ArtFolder);
+
+        // Room maps, door overlays and foreground strips use the room art's registration; other art 100 pixels per unit.
+        public static void ImportRoomArt(string folder)
         {
-            foreach (string path in Directory.GetFiles(ArtFolder, "*.png").Select(p => p.Replace('\\', '/')))
+            foreach (string path in Directory.GetFiles(folder, "*.png").Select(p => p.Replace('\\', '/')))
             {
                 TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
                 if (importer == null) throw new InvalidOperationException("Missing texture importer: " + path);
@@ -355,9 +359,13 @@ namespace TrickalFanGame.Editor
             }
         }
 
-        private static ShopDecorDefinition.PlacedSprite Placed(string spriteName, RectInt sourceRect) => new()
+        private static ShopDecorDefinition.PlacedSprite Placed(string spriteName, RectInt sourceRect) =>
+            Place(LoadSprite(spriteName), sourceRect);
+
+        // Where a piece cut from the room art at sourceRect sits in the room.
+        public static ShopDecorDefinition.PlacedSprite Place(Sprite sprite, RectInt sourceRect) => new()
         {
-            sprite = LoadSprite(spriteName),
+            sprite = sprite,
             position = new Vector2((sourceRect.x + sourceRect.width * 0.5f - SourceCenterX) / SourcePixelsPerUnit,
                 (SourceCenterY - sourceRect.y - sourceRect.height * 0.5f) / SourcePixelsPerUnit),
         };

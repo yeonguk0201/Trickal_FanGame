@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 700525d22c54c234c8bf2a5c23dab711, type: 3}
+  m_Name: chapel-definition
+  m_EditorClassIdentifier: Assembly-CSharp::TrickalFanGame.Chapel.ChapelDefinition
+  roomPrefab: {fileID: 2253484774652259690, guid: 001d04a0577f5584097403dc449257eb, type: 3}
+  map: {fileID: 21300000, guid: 3dfb48dbeaf3c684ca4a41f766692a1b, type: 3}
+  doors:
+  - direction: 2
+    art:
+      sprite: {fileID: 21300000, guid: 8046bbe4983d4884ca6bb7390f3de06e, type: 3}
+      position: {x: 0, y: 3.6946564}
+  - direction: 3
+    art:
+      sprite: {fileID: 21300000, guid: a6bad2939761d0346a42bcf48d5bf643, type: 3}
+      position: {x: 0, y: -3.562341}
+  - direction: 0
+    art:
+      sprite: {fileID: 21300000, guid: 802c5d26c374e2e46ae710cd0b75a3bd, type: 3}
+      position: {x: -6.7531805, y: 0.08142494}
+  - direction: 1
+    art:
+      sprite: {fileID: 21300000, guid: 5190a007eb471c84cb670c4e307d2fe8, type: 3}
+      position: {x: 6.768448, y: 0.08142494}
+  closedDoors:
+  - direction: 2
+    art:
+      sprite: {fileID: 21300000, guid: 747bc551c517ee84a9bb441001846f63, type: 3}
+      position: {x: 0, y: 3.6946564}
+  - direction: 3
+    art:
+      sprite: {fileID: 21300000, guid: c026b9c3ddb777349ad2c4e8cc01367e, type: 3}
+      position: {x: 0, y: -3.562341}
+  - direction: 0
+    art:
+      sprite: {fileID: 21300000, guid: a5444865463953c468d632b1ab39a927, type: 3}
+      position: {x: -6.7531805, y: 0.08142494}
+  - direction: 1
+    art:
+      sprite: {fileID: 21300000, guid: a9739f135520edf4bae3babf30dffcb3, type: 3}
+      position: {x: 6.768448, y: 0.08142494}
+  foregroundLeft:
+    sprite: {fileID: 21300000, guid: a868c7a77c9b3d7459a92026bcfbf06f, type: 3}
+    position: {x: -4.9974556, y: -3.7659032}
+  foregroundCenter:
+    sprite: {fileID: 21300000, guid: 17731ac6dbca46b43b2556cb2405492d, type: 3}
+    position: {x: 0, y: -3.7659032}
+  foregroundRight:
+    sprite: {fileID: 21300000, guid: c6e437ab129b78f409c7ec3ad41ffc7d, type: 3}
+    position: {x: 4.9923663, y: -3.7659032}
+  downDoorFront:
+    sprite: {fileID: 21300000, guid: 959f08d002eebe44db85f58f3c9acffd, type: 3}
+    position: {x: 0, y: -3.7659032}
+  keeperPosition: {x: 0, y: 0.55}
+  sideInset: 0.7

@@ -14,26 +14,32 @@ namespace TrickalFanGame.Room
         private RoomRunState secretState;
         private string neighborRoomId;
         private Action applyOpen;
+        // Chapel-1: a chapel the player was thrown out of keeps every passage sealed, even one opened before.
+        private Func<bool> isClosed;
         private SpriteRenderer highlightedRenderer;
         private Color originalColor;
 
         public RoomRunState SecretState => secretState;
         public string NeighborRoomId => neighborRoomId;
-        public bool IsOpen => secretState != null && secretState.IsSecretPassageOpen(neighborRoomId);
+        public bool IsClosed => isClosed?.Invoke() == true;
+        public bool IsOpen => !IsClosed && secretState != null && secretState.IsSecretPassageOpen(neighborRoomId);
 
-        public void Bind(RoomRunState configuredSecretState, string configuredNeighborRoomId, Action configuredApplyOpen)
+        public void Bind(RoomRunState configuredSecretState, string configuredNeighborRoomId, Action configuredApplyOpen,
+            Func<bool> configuredIsClosed = null)
         {
             Unsubscribe();
             secretState = configuredSecretState;
             neighborRoomId = configuredNeighborRoomId;
             applyOpen = configuredApplyOpen;
+            isClosed = configuredIsClosed;
             if (secretState != null) secretState.Changed += Refresh;
         }
 
         public bool TryOpenByBomb()
         {
             // State.Changed rebinds this slot and the matching slot in the secret room.
-            return secretState != null && isActiveAndEnabled && secretState.TryOpenSecretPassage(neighborRoomId);
+            return secretState != null && isActiveAndEnabled && !IsClosed &&
+                   secretState.TryOpenSecretPassage(neighborRoomId);
         }
 
         public static int OpenByBombInCircle(Vector2 center, float radius)

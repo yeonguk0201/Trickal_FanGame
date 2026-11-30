@@ -863,6 +863,24 @@
       "offsetX": 0.0,
       "offsetY": 0.0,
       "opacity": 0.42
+    },
+    {
+      "number": 154,
+      "id": "npc-nere",
+      "widthMultiplier": 1.03,
+      "thickness": 0.34,
+      "offsetX": 0.0,
+      "offsetY": -0.06,
+      "opacity": 0.57
+    },
+    {
+      "number": 155,
+      "id": "npc-speaky-as-nere",
+      "widthMultiplier": 1.01,
+      "thickness": 0.36,
+      "offsetX": 0.0,
+      "offsetY": -0.05,
+      "opacity": 0.57
     }
   ]
 }

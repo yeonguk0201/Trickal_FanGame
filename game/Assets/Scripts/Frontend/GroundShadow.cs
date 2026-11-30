@@ -85,7 +85,8 @@ namespace TrickalFanGame.Frontend
                 GetComponent<TrickalFanGame.Item.SingleUseItemPickup>() != null;
             decor = GetComponent<TrickalFanGame.Shop.ShopDecorPiece>();
             // Shop decor: the drawn art, not the solid area that wall pieces stretch into the wall.
-            useSpriteFootprint = pickup || decor != null || GetComponent<TrickalFanGame.Shop.ShopKeeper>() != null;
+            useSpriteFootprint = pickup || decor != null || GetComponent<TrickalFanGame.Shop.ShopKeeper>() != null ||
+                GetComponent<TrickalFanGame.Chapel.ChapelKeeper>() != null;
             PlayerFeet feet = GetComponentInChildren<PlayerFeet>(true);
             footprint = feet != null ? feet.Collider : GetComponent<Collider2D>();
         }
@@ -96,6 +97,9 @@ namespace TrickalFanGame.Frontend
             if (artwork != null && artwork.Visual != null) return artwork.Visual;
             var keeper = GetComponent<TrickalFanGame.Shop.ShopKeeper>();
             if (keeper != null && keeper.Portrait != null) return keeper.Portrait;
+            // Chapel-1: the 교단 keeper, not her talking range or hurtbox.
+            var chapelKeeper = GetComponent<TrickalFanGame.Chapel.ChapelKeeper>();
+            if (chapelKeeper != null && chapelKeeper.Portrait != null) return chapelKeeper.Portrait;
             SpriteRenderer body = GetComponent<SpriteRenderer>();
             if (body != null) return body;
             foreach (SpriteRenderer candidate in GetComponentsInChildren<SpriteRenderer>(true))

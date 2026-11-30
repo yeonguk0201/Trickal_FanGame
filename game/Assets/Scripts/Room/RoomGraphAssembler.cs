@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using TrickalFanGame.Chapel;
 using TrickalFanGame.Combat;
 using TrickalFanGame.Enemy;
+using TrickalFanGame.Frontend;
 using TrickalFanGame.Item;
 using TrickalFanGame.Player;
 using TrickalFanGame.Resource;
@@ -31,8 +33,14 @@ namespace TrickalFanGame.Room
         [SerializeField] private ShopSession shopSession;
         // Power-2: the 교주의 권능 a start-floor treasure room, a secret room or a shop can offer (ActivePowerOffers).
         [SerializeField] private ItemDefinition[] powerRewardPool = Array.Empty<ItemDefinition>();
+        // Chapel-1: the 교단 a secret room can become, and the dialogue box its keeper talks through.
+        [SerializeField] private ChapelDefinition chapelDefinition;
+        [SerializeField] private GameDialogueView dialogueView;
 
         private GeneratedFloorGraph generatedGraph;
+        // Chapel-1: re-applies each hidden passage of the built floor, so an expulsion seals them at once.
+        private readonly List<Action> secretPassageRefreshers = new();
+        private RunProgress subscribedChapelProgress;
         private GameObject currentFloorRoot;
 
         private bool hasAppliedRuntimeGraph;
@@ -63,6 +71,8 @@ namespace TrickalFanGame.Room
         public ShopCatalog ShopCatalog => shopCatalog;
         public ShopSession ShopSession => shopSession;
         public IReadOnlyList<ItemDefinition> PowerRewardPool => powerRewardPool;
+        public ChapelDefinition ChapelDefinition => chapelDefinition;
+        public GameDialogueView DialogueView => dialogueView;
 
         public void Configure(
             FloorGenerator configuredGenerator,
@@ -128,6 +138,12 @@ namespace TrickalFanGame.Room
         public void ConfigureShopSession(ShopSession configuredSession)
         {
             shopSession = configuredSession;
+        }
+
+        public void ConfigureChapel(ChapelDefinition configuredDefinition, GameDialogueView configuredDialogue)
+        {
+            chapelDefinition = configuredDefinition;
+            dialogueView = configuredDialogue;
         }
 
         public void ConfigurePowerRewards(ItemDefinition[] configuredPool)
@@ -279,6 +295,10 @@ namespace TrickalFanGame.Room
                 return false;
             }
 
+            // A conversation belongs to a keeper of the floor being replaced.
+            if (dialogueView != null) dialogueView.Close(false);
+            SubscribeChapelExpulsion();
+            secretPassageRefreshers.Clear();
             GameObject nextRoot = new($"Generated Floor {floorNumber:00}");
             nextRoot.transform.SetParent(transform, false);
             Dictionary<string, RoomPrefab> instances = new(StringComparer.Ordinal);
@@ -288,6 +308,12 @@ namespace TrickalFanGame.Room
             foreach (GeneratedRoomNode generatedNode in floor.Nodes)
                 if (generatedNode.Role == GeneratedRoomRole.Secret) secretRoom = generatedNode;
             SecretRoomLink secretLink = secretRoom != null ? new SecretRoomLink(graph) : null;
+            if (secretLink != null)
+            {
+                RunProgress progress = runProgress;
+                GeneratedRoomNode linkedSecret = secretRoom;
+                secretLink.IsClosed = () => ChapelRooms.Status(linkedSecret, progress) == ChapelRoomStatus.Closed;
+            }
             foreach (GeneratedRoomNode generatedNode in floor.Nodes)
             {
                 RoomPrefab sourcePrefab = ResolveRoomPrefab(generatedNode, out error);
@@ -337,6 +363,15 @@ namespace TrickalFanGame.Room
                     DestroyFloor(nextRoot);
                     return false;
                 }
+                // Chapel-1: an open 교단 replaces the treasure-style reward; the one the player was thrown out of has
+                // none either.
+                ChapelRoomStatus chapel = ChapelRooms.Status(generatedNode, runProgress);
+                if (chapel == ChapelRoomStatus.Open && chapelDefinition != null &&
+                    !TryBuildChapel(instance, generatedNode, out error))
+                {
+                    DestroyFloor(nextRoot);
+                    return false;
+                }
                 if (generatedNode.Role == GeneratedRoomRole.Boss)
                     ConfigureBossDrop(
                         instance,
@@ -349,6 +384,7 @@ namespace TrickalFanGame.Room
                 {
                     // Shop-1: a secret room holding the 골디 shop has no treasure-style reward.
                     instance.RewardRoom.gameObject.SetActive(!generatedNode.IsGoldiShop &&
+                        (chapel == ChapelRoomStatus.None || chapelDefinition == null) &&
                         generatedNode.Role is GeneratedRoomRole.Treasure or GeneratedRoomRole.Secret);
                     instance.RewardRoom.Configure(generatedNode.FloorNumber, generatedNode.RoomNumber,
                         runProgress, instance.RewardRoom.GetComponent<ItemDropSource>(), instance.Controller,
@@ -428,13 +464,19 @@ namespace TrickalFanGame.Room
             RoomGraphController graphController = graph;
             RoomNode source = instance.Node;
             RoomController sourceRoom = instance.Controller;
+            GeneratedRoomNode secretNode = fromSecret ? generatedNode : destinationGenerated;
+            RunProgress progress = runProgress;
+            // Chapel-1: the chapel the player was thrown out of stays sealed, even where a passage was open.
+            bool IsClosed() => ChapelRooms.Status(secretNode, progress) == ChapelRoomStatus.Closed;
             void Bind(bool isSealed) => slot.Bind(graphController, source, destination, entry, sourceRoom,
                 requiresKey, keyLockState, isSealed, true);
+            void Apply() => Bind(IsClosed() || secretState?.IsSecretPassageOpen(neighborId) != true);
 
-            Bind(secretState?.IsSecretPassageOpen(neighborId) != true);
+            Apply();
             SecretPassageWall wall = slot.Seal.GetComponent<SecretPassageWall>();
             if (wall == null) wall = slot.Seal.AddComponent<SecretPassageWall>();
-            wall.Bind(secretState, neighborId, () => Bind(false));
+            wall.Bind(secretState, neighborId, Apply, IsClosed);
+            secretPassageRefreshers.Add(Apply);
         }
 
         // Spell-6 (골디의 초대장): reports whether the current floor's secret room can hold the 골디 shop. It already does,
@@ -451,6 +493,12 @@ namespace TrickalFanGame.Room
             {
                 error = null;
                 return true;
+            }
+
+            if (ChapelRooms.Status(secretRoom, runProgress) != ChapelRoomStatus.None)
+            {
+                error = "The secret room is the chapel.";
+                return false;
             }
 
             if (runProgress?.GetRoomState(secretRoom.RoomId)?.HasClaimedArtifact == true)
@@ -488,6 +536,128 @@ namespace TrickalFanGame.Room
             if (instance.RewardRoom != null) instance.RewardRoom.gameObject.SetActive(false);
             runProgress?.NotifyMapChanged();
             Debug.Log($"[RoomGraphAssembler] {secretRoom.RoomId} became the 골디 shop.", this);
+            return true;
+        }
+
+        // Chapel-1: dresses the secret room as the 교단 and places its keeper. Nothing of it is stored: the gift and
+        // the expulsion live in the room state and RunProgress, so a rebuilt floor shows the same chapel.
+        private bool TryBuildChapel(RoomPrefab instance, GeneratedRoomNode node, out string error)
+        {
+            if (chapelDefinition == null || !chapelDefinition.TryValidate(out error))
+            {
+                error = $"Chapel room {node.RoomId} requires a valid ChapelDefinition.";
+                return false;
+            }
+
+            Transform content = instance.Node.ContentRoot.transform;
+            ChapelRoom chapel = Instantiate(chapelDefinition.RoomPrefab, content);
+            chapel.name = $"Chapel - {node.RoomId}";
+            chapel.transform.localPosition = Vector3.zero;
+            chapel.Configure(node, instance, chapelDefinition, runProgress, dialogueView, rewardSelectionSession,
+                selectionRewardPool, graph != null ? graph.Player : null, TryExpelFromChapel);
+            error = null;
+            return true;
+        }
+
+        // Chapel-1: moves the player out of the chapel through a passage the player knows (any passage otherwise),
+        // then records the expulsion, which seals the chapel for the rest of the Run. Nothing is recorded when the
+        // move fails, so the player is never shut inside.
+        public bool TryExpelFromChapel(string chapelRoomId)
+        {
+            GeneratedRoomNode chapel = FindGeneratedNode(chapelRoomId);
+            RoomPrefab chapelRoom = FindRoomInstance(chapelRoomId);
+            if (chapel == null || chapelRoom == null || graph == null || graph.Player == null) return false;
+
+            RoomRunState state = runProgress?.GetRoomState(chapelRoomId);
+            GeneratedRoomConnection exit = default;
+            bool found = false;
+            foreach (GeneratedRoomConnection connection in chapel.DirectionalConnections)
+            {
+                bool known = state?.IsSecretPassageOpen(connection.DestinationRoomId) == true;
+                if (found && !known) continue;
+                exit = connection;
+                found = true;
+                if (known) break;
+            }
+
+            RoomPrefab neighbor = found ? FindRoomInstance(exit.DestinationRoomId) : null;
+            RoomDoorSlot arrival = neighbor != null
+                ? neighbor.FindSlot(GeneratedFloorGraph.Opposite(exit.Direction))
+                : null;
+            if (arrival == null || arrival.EntryPoint == null ||
+                !graph.TryTeleport(chapelRoom.Node, neighbor.Node, arrival.EntryPoint.position, graph.Player))
+                return false;
+            runProgress?.TryExpelFromChapel(chapelRoomId);
+            return true;
+        }
+
+        private void SubscribeChapelExpulsion()
+        {
+            if (subscribedChapelProgress == runProgress) return;
+            if (subscribedChapelProgress != null)
+                subscribedChapelProgress.ChapelExpulsionChanged -= RefreshSecretPassages;
+            subscribedChapelProgress = runProgress;
+            if (subscribedChapelProgress != null)
+                subscribedChapelProgress.ChapelExpulsionChanged += RefreshSecretPassages;
+        }
+
+        private void OnDestroy()
+        {
+            if (subscribedChapelProgress != null)
+                subscribedChapelProgress.ChapelExpulsionChanged -= RefreshSecretPassages;
+            subscribedChapelProgress = null;
+        }
+
+        private void RefreshSecretPassages()
+        {
+            foreach (Action refresh in secretPassageRefreshers) refresh();
+        }
+
+        // Development panel: turns the floor's secret room into the 교단 while its treasure-style reward is untaken.
+        public bool TryConvertSecretRoomToChapel(GeneratedRoomNode secretRoom, ChapelKeeperKind keeper,
+            out string error)
+        {
+            if (secretRoom == null || secretRoom.Role != GeneratedRoomRole.Secret)
+            {
+                error = "This floor has no secret room.";
+                return false;
+            }
+
+            if (secretRoom.IsChapel || secretRoom.IsGoldiShop)
+            {
+                error = secretRoom.IsChapel ? "The secret room is already the chapel." : "The secret room is the Goldi shop.";
+                return false;
+            }
+
+            if (runProgress?.IsExpelledFromChapel == true)
+            {
+                error = "The player was thrown out of the chapel in this Run.";
+                return false;
+            }
+
+            if (chapelDefinition == null)
+            {
+                error = "No ChapelDefinition is connected.";
+                return false;
+            }
+
+            if (runProgress?.GetRoomState(secretRoom.RoomId)?.HasClaimedArtifact == true)
+            {
+                error = "The secret room's reward was already taken.";
+                return false;
+            }
+
+            RoomPrefab instance = FindRoomInstance(secretRoom.RoomId);
+            if (instance == null)
+            {
+                error = $"The secret room {secretRoom.RoomId} is not on the floor being shown.";
+                return false;
+            }
+
+            secretRoom.AssignChapel(keeper);
+            if (!TryBuildChapel(instance, secretRoom, out error)) return false;
+            if (instance.RewardRoom != null) instance.RewardRoom.gameObject.SetActive(false);
+            runProgress?.NotifyMapChanged();
             return true;
         }
 

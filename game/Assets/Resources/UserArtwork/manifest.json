@@ -343,5 +343,25 @@
     "source": "광택 나는 레드 핸들의 케틀벨 30.png",
     "resource": "artifact-30kg-kettlebell",
     "connected": true
+  },
+  {
+    "source": "네르.png",
+    "resource": "nere",
+    "connected": true
+  },
+  {
+    "source": "네르 따라하는 스피키.png",
+    "resource": "speaky-as-nere",
+    "connected": true
+  },
+  {
+    "source": "네르.png",
+    "resource": "nere-dialogue",
+    "connected": true
+  },
+  {
+    "source": "네르 따라하는 스피키.png",
+    "resource": "speaky-as-nere-dialogue",
+    "connected": true
   }
 ]

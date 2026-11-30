@@ -88,6 +88,9 @@ namespace TrickalFanGame.Frontend
             var keeper = owner.GetComponent<ShopKeeper>();
             if (keeper != null && keeper.Portrait != null)
                 return keeper.Portrait.sprite == UserArtwork.Load(ShopKeeper.GoldiArtworkKey) ? "npc-goldi" : "npc-sist";
+            var chapelKeeper = owner.GetComponent<TrickalFanGame.Chapel.ChapelKeeper>();
+            if (chapelKeeper != null)
+                return chapelKeeper.Kind == TrickalFanGame.Room.ChapelKeeperKind.Speaky ? "npc-speaky-as-nere" : "npc-nere";
             return explicitId;
         }
 
