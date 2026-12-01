@@ -205,15 +205,8 @@ namespace TrickalFanGame.Enemy
             float distance = PlanLeap(direction, wanted);
             if (ShouldFollowPath(distance, wanted))
             {
-                Vector2 path = navigator.GetMoveDirection(transform.position, behavior.Target.position, terrain, now);
-                if (path.sqrMagnitude > 0.0001f)
-                {
-                    direction = path;
-                    distance = PlanLeap(direction, wanted);
-                }
-
                 // Still boxed in: rest and try again instead of jumping into the wall.
-                if (ShouldFollowPath(distance, wanted))
+                if (!TryPlanPathLeap(now, wanted, out direction, out distance))
                 {
                     leapOverObstacles.Clear();
                     Rest(now);
@@ -225,6 +218,63 @@ namespace TrickalFanGame.Enemy
             artwork.HoldFacing(direction);
             artwork.HoldPose(artwork.GetFrame(0));
             Enter(EnemyLeapState.Crouching, now, crouchDuration);
+        }
+
+        // Leaper-Path-2 (2026-12-02): the walking path is planned with a body slightly thinner than the feet, so its
+        // direction grazes the corner it goes around and a full-size leap along it stopped at once, every time, and the
+        // leaper rested in place against the tree. The leap now aims at the farthest path waypoint it can reach at
+        // full size; failing that, it turns off the path toward whichever leap gains the most ground.
+        public const float WaypointReachTolerance = 0.1f;
+        private static readonly float[] DetourAngles = { 0f, 30f, -30f, 60f, -60f, 90f, -90f };
+
+        private bool TryPlanPathLeap(float now, float wanted, out Vector2 direction, out float distance)
+        {
+            direction = Vector2.zero;
+            distance = 0f;
+            Vector2 heading = navigator.GetMoveDirection(transform.position, behavior.Target.position, terrain, now);
+            // At the goal, or holding at the point nearest an unreachable one.
+            if (heading.sqrMagnitude <= 0.0001f) return false;
+
+            Vector2 feet = terrain.Center(transform.position);
+            IReadOnlyList<Vector2> path = navigator.Path;
+            for (int index = path.Count - 1; index >= navigator.PathIndex; index--)
+            {
+                Vector2 toWaypoint = path[index] - feet;
+                float reach = toWaypoint.magnitude;
+                if (reach <= 0.0001f) continue;
+                Vector2 candidate = toWaypoint / reach;
+                float planned = PlanLeap(candidate, wanted);
+                if (ShouldFollowPath(planned, wanted) ||
+                    planned < Mathf.Min(reach, wanted) - WaypointReachTolerance) continue;
+                direction = candidate;
+                distance = planned;
+                return true;
+            }
+
+            float bestScore = 0f;
+            foreach (float angle in DetourAngles)
+            {
+                Vector2 candidate = Rotate(heading, angle);
+                float planned = PlanLeap(candidate, wanted);
+                if (ShouldFollowPath(planned, wanted)) continue;
+                // Ground gained along the path, with a sideways step still worth something over resting.
+                float score = planned * (1f + Mathf.Cos(angle * Mathf.Deg2Rad));
+                if (score <= bestScore) continue;
+                bestScore = score;
+                direction = candidate;
+            }
+
+            if (bestScore <= 0f) return false;
+            // Plan the chosen leap again so the low obstacles it passes over are the ones remembered.
+            distance = PlanLeap(direction, wanted);
+            return true;
+        }
+
+        private static Vector2 Rotate(Vector2 vector, float degrees)
+        {
+            float radians = degrees * Mathf.Deg2Rad;
+            float sin = Mathf.Sin(radians), cos = Mathf.Cos(radians);
+            return new Vector2(vector.x * cos - vector.y * sin, vector.x * sin + vector.y * cos);
         }
 
         // Whether moving from point along direction goes into a collider the point is touching or inside.

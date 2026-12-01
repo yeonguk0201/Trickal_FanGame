@@ -36,7 +36,11 @@ namespace TrickalFanGame.Enemy
 
         public const float CellSize = 0.5f;
         public const float RepathInterval = 0.25f;
-        public const float SearchMargin = 5f;
+        // Path-Range (2026-12-02): wide enough that the window covers the whole room (13x7 floor) from any two points
+        // inside it, so a long pit or a row of traps is gone around instead of read as unreachable. Cells are tested
+        // only when the search reaches them, and room walls keep the search inside the room, so the wider window
+        // costs about one room's worth of cells.
+        public const float SearchMargin = 14f;
         public const float ProjectileClearanceRadius = 0.1f;
         private const int MaximumCellsPerAxis = 96;
         // Casts slightly thinner than the body so sliding along an obstacle does not read as blocked.
@@ -61,6 +65,8 @@ namespace TrickalFanGame.Enemy
         private Vector2 nearestPointGoal;
 
         public IReadOnlyList<Vector2> Path => path;
+        // The waypoint being followed; earlier ones are already passed.
+        public int PathIndex => pathIndex;
         public bool IsFollowingPath => pathIndex < path.Count;
         // False while the last plan could only get near the goal.
         public bool IsGoalReachable => plannedGoalReachable;
@@ -73,6 +79,14 @@ namespace TrickalFanGame.Enemy
         public static int FlightObstacleMask => RoomMovementClass.EnvironmentMask;
 
         private static readonly List<Collider2D> FlightOverlapHits = new();
+
+        // Reused search buffers (main thread only). CellUnknown cells have not been tested yet.
+        private const sbyte CellUnknown = 0, CellOpen = 1, CellBlocked = 2;
+        private static sbyte[] cellState = new sbyte[0];
+        private static float[] cellCost = new float[0];
+        private static int[] cellParent = new int[0];
+        private static bool[] cellClosed = new bool[0];
+        private static readonly MinHeap OpenSet = new(1024);
         private static readonly List<RaycastHit2D> FlightCastHits = new();
 
         public static float ResolveBodyRadius(GameObject owner)
@@ -244,17 +258,25 @@ namespace TrickalFanGame.Enemy
                 nextRepathTime = currentTime + RepathInterval;
                 plannedGoal = goal;
                 pathIndex = 0;
-                if (hasNearestPoint && (goal - nearestPointGoal).sqrMagnitude <= CellSize * CellSize &&
-                    FindPathOrNearest(from, nearestPoint, bodyRadius, path, flies))
+                // Path-Range (2026-12-02): the goal itself is planned on every repath, so a route that opens while
+                // the player stands still (a trap or obstacle destroyed) is taken within one repath.
+                plannedGoalReachable = FindPathOrNearest(from, goal, bodyRadius, path, flies);
+                if (plannedGoalReachable)
+                {
+                    hasNearestPoint = false;
+                }
+                else if (hasNearestPoint && (goal - nearestPointGoal).sqrMagnitude <= CellSize * CellSize &&
+                         FindPathOrNearest(from, nearestPoint, bodyRadius, path, flies))
                 {
                     // Two sides of a pit can be almost equally near, so choosing again on every repath would flip
-                    // between them. The chosen point stays until the player moves on.
-                    plannedGoalReachable = false;
+                    // between them. While the goal stays unreachable, the chosen point stays until the player
+                    // moves on.
                 }
                 else
                 {
-                    plannedGoalReachable = FindPathOrNearest(from, goal, bodyRadius, path, flies);
-                    hasNearestPoint = !plannedGoalReachable;
+                    // The kept point is gone (or there was none): plan toward the goal again for the new nearest.
+                    if (hasNearestPoint) FindPathOrNearest(from, goal, bodyRadius, path, flies);
+                    hasNearestPoint = true;
                     nearestPoint = path.Count > 0 ? path[path.Count - 1] : from;
                     nearestPointGoal = goal;
                 }
@@ -308,34 +330,44 @@ namespace TrickalFanGame.Enemy
             Vector2Int start = ToCell(from, origin, width, height);
             Vector2Int target = ToCell(goal, origin, width, height);
             int cellCount = width * height;
-            bool[] blocked = new bool[cellCount];
-            float clearance = bodyRadius * CastRadiusScale;
-            int mask = ObstacleMask;
-            for (int y = 0; y < height; y++)
-            for (int x = 0; x < width; x++)
-            {
-                Vector2 center = CellCenter(x, y, origin);
-                blocked[y * width + x] = flies
-                    ? IsFlightBlocked(center, clearance)
-                    : Physics2D.OverlapCircle(center, clearance, mask) != null;
-            }
-
-            // The enemy may stand beside an obstacle and the player may hug one; both end cells stay usable.
-            blocked[start.y * width + start.x] = false;
-            blocked[target.y * width + target.x] = false;
-
-            float[] cost = new float[cellCount];
-            int[] parent = new int[cellCount];
-            bool[] closed = new bool[cellCount];
+            EnsureBuffers(cellCount);
+            sbyte[] state = cellState;
+            float[] cost = cellCost;
+            int[] parent = cellParent;
+            bool[] closed = cellClosed;
             for (int i = 0; i < cellCount; i++)
             {
+                state[i] = CellUnknown;
                 cost[i] = float.PositiveInfinity;
                 parent[i] = -1;
+                closed[i] = false;
+            }
+
+            float clearance = bodyRadius * CastRadiusScale;
+            int mask = ObstacleMask;
+
+            // Cells are tested on first reach, so the wide window only pays for the area the search walks.
+            bool IsBlocked(int index)
+            {
+                if (state[index] == CellUnknown)
+                {
+                    Vector2 center = CellCenter(index % width, index / width, origin);
+                    bool hit = flies
+                        ? IsFlightBlocked(center, clearance)
+                        : Physics2D.OverlapCircle(center, clearance, mask) != null;
+                    state[index] = hit ? CellBlocked : CellOpen;
+                }
+
+                return state[index] == CellBlocked;
             }
 
             int startIndex = start.y * width + start.x;
             int targetIndex = target.y * width + target.x;
-            MinHeap open = new(cellCount);
+            // The enemy may stand beside an obstacle and the player may hug one; both end cells stay usable.
+            state[startIndex] = CellOpen;
+            state[targetIndex] = CellOpen;
+            MinHeap open = OpenSet;
+            open.Clear();
             cost[startIndex] = 0f;
             open.Push(startIndex, Heuristic(start, target));
             while (open.Count > 0)
@@ -352,10 +384,10 @@ namespace TrickalFanGame.Enemy
                     int ny = cy + offset.y;
                     if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
                     int next = ny * width + nx;
-                    if (blocked[next] || closed[next]) continue;
+                    if (closed[next] || IsBlocked(next)) continue;
                     bool diagonal = offset.x != 0 && offset.y != 0;
                     // No corner cutting: a diagonal step needs both orthogonal neighbours open.
-                    if (diagonal && (blocked[cy * width + nx] || blocked[ny * width + cx])) continue;
+                    if (diagonal && (IsBlocked(cy * width + nx) || IsBlocked(ny * width + cx))) continue;
                     float nextCost = cost[current] + (diagonal ? 1.41421356f : 1f);
                     if (nextCost >= cost[next]) continue;
                     cost[next] = nextCost;
@@ -398,6 +430,15 @@ namespace TrickalFanGame.Enemy
             return reachable;
         }
 
+        private static void EnsureBuffers(int cellCount)
+        {
+            if (cellState.Length >= cellCount) return;
+            cellState = new sbyte[cellCount];
+            cellCost = new float[cellCount];
+            cellParent = new int[cellCount];
+            cellClosed = new bool[cellCount];
+        }
+
         // Hitbox-2: room layout cells are 1x1 with centers on the world 0.5 lattice (room spacing and the walkable
         // floor are whole or half units), so a one-cell lane between obstacles, or an obstacle and a wall, has its
         // middle on that lattice too. Grid origins sit a quarter cell off it, which puts every cell center on it, so
@@ -432,6 +473,7 @@ namespace TrickalFanGame.Enemy
 
             public MinHeap(int capacity) => items = new List<(int, float)>(Mathf.Min(capacity, 1024));
             public int Count => items.Count;
+            public void Clear() => items.Clear();
 
             public void Push(int index, float priority)
             {
