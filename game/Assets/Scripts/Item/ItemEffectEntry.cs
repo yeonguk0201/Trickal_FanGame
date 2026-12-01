@@ -409,6 +409,16 @@ namespace TrickalFanGame.Item
                     }
 
                     break;
+                case ItemEffectType.MariDynamite:
+                    if (radius <= 0f || integerAmount < 0 || secondaryMagnitude < 0f ||
+                        (integerAmount > 0 && secondaryMagnitude <= 0f))
+                    {
+                        error = "MariDynamite requires a positive radius, a non-negative spark count and a positive " +
+                                "spark damage when sparks are thrown.";
+                        return false;
+                    }
+
+                    break;
                 case ItemEffectType.CurrentRoomBasicAttackHoming:
                     if (radius <= 0f)
                     {

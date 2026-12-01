@@ -72,6 +72,7 @@ namespace TrickalFanGame.Editor
                 ["artifact-levi-dagger"] = Build, // 레비의 단도: 치명상 1회 무효
                 ["artifact-rim-scythe"] = Build, // 림의 낫: 처형
                 ["artifact-shasha-jar"] = Build, // 샤샤의 항아리: 물줄기
+                ["artifact-mari-dynamite"] = Build, // 마리의 다이너마이트: 폭탄 강화·불꽃 파편 (Dynamite-0)
                 ["artifact-shushushushuk-glove"] = Build, // 슈슈슈슉 글러브: 처치 광란
                 ["item-11"] = Build, // 다야의 다이아몬드 커터: 분열
                 ["item-14"] = Build, // 광기의 가면: 공격 오라

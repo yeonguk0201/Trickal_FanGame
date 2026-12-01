@@ -1008,6 +1008,16 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   회귀는 `VerifyWithRegressionsBatch`. 개발 패널: `— Seed —`의 `Find Nere chapel F1`·`Find Speaky chapel F1`, `— Chapel —`의
   `Go to chapel`, `Secret room -> Nere chapel`/`Speaky chapel`(보상 받기 전 비밀방을 바로 교단으로), `Talk to keeper`, `Attack keeper`,
   `Forgive chapel expulsion`(층을 다시 불러야 교단이 열린다). 수동 확인 순서는 32번 §3.4.
+- Dynamite-0 마리의 다이너마이트(2026-12-01): 원화 `Assets/Resources/UserArtwork/artifact-mari-dynamite.png`(Downloads의
+  `마리의 다이너마이트.png`). 메뉴 `Trickal Fan Game > Dynamite-0 > Setup Mari Dynamite`가 `Assets/Items/artifact-mari-dynamite.asset`
+  (희귀·1스택·보물방 풀)을 만들고 Game Scene 선택 보상 풀과 TMP 글리프에 넣는다(멱등, Game Scene 저장). 자동 검증 메뉴는
+  `Trickal Fan Game > Dynamite-0 > Verify Mari Dynamite`, 배치는 `-executeMethod TrickalFanGame.Editor.Dynamite0MariDynamiteVerification.SetupAndVerifyBatch`,
+  회귀는 `VerifyWithRegressionsBatch`. 수동 확인: Game Scene Play → `F1` `— Resources —`의 `+10 Bomb` → `— Artifact —`의
+  `Drop 마리의 다이너마이트` → 줍는다. HUD 폭탄 칸과 바닥 폭탄 드랍이 다이너마이트 그림으로 바뀌고 개수는 그대로여야 한다.
+  `F`로 설치하면 다이너마이트 그림과 반경 2.75m의 빨간 점선 원이 함께 점점 빠르게 깜박이다 0.75초 뒤 폭탄보다 넓게 터진다
+  (일반 폭탄·폭발 장애물도 반경 2m 점선 원이 깜박인다, Dynamite-1). 불꽃 3개가 꼬리를 그리며 바깥쪽으로 날아가 떨어지고,
+  떨어질 자리에 반경 1m 빨간 점선 원이 먼저 보인 뒤 본 폭발 약 0.7초 후부터 하나씩(0.12초 간격) 작게 터져야 한다(각 10 피해).
+  불꽃 방향은 폭발마다 137.5°씩 돌아간다. 패널 `— Artifact —` 위쪽 상태 줄에 `Dynamite: damage 60  radius 2.75m  sparks 3 x 10`이 보인다.
   네르가 맞은 뒤 대화창 초상화(2026-12-01): 마지막 줄 앞까지는 `nere-dialogue-hurt`, 마지막 줄은 `nere-dialogue-angry`(`ChapelScript.NereExpulsionArtworkKey`).
   `python -I docs/art-prompts/nere-dialogue/build_portraits.py <불편한 표정의 꼬마 수녀 캐릭터.png> <도끼 든 앙증맞은 수녀 캐릭터.png>
   game/Assets/Resources/UserArtwork`가 기존 `nere-dialogue.png`와 같은 원형 테두리로 자른다. 개발 패널 `— Chapel —`의 `Attack keeper`로 확인한다.

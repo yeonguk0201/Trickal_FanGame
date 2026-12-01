@@ -513,6 +513,11 @@ namespace TrickalFanGame.Run
                                 $"{Mathf.Max(0f, aura.NextTickTime - Time.time):F1}s  field " +
                                 (aura.Field != null && aura.Field.Field.enabled ? "on" : "off"));
             if (explosion != null) GUILayout.Label($"Muffin hits {explosion.HitProgress}  explosions {explosion.TriggerCount}");
+            // Dynamite-0: bombs come from "+10 Bomb" in the Resources section.
+            PlayerDynamite dynamite = player.GetComponent<PlayerDynamite>();
+            if (dynamite != null && dynamite.IsConfigured)
+                GUILayout.Label($"Dynamite: damage {dynamite.EnemyDamage:0.##}  radius {dynamite.ExplosionRadius:0.##}m  " +
+                                $"sparks {dynamite.SparkCount} x {dynamite.SparkDamage:0.##}");
             if (castHeal != null)
                 GUILayout.Label($"Flag casts {castHeal.CastProgress}/{castHeal.RequiredCastCount}");
 

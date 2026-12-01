@@ -1151,6 +1151,24 @@ export const ITEM_CATALOG = [
     ],
   },
   {
+    id: 'artifact-mari-dynamite',
+    name: '마리의 다이너마이트',
+    description:
+      '들고 있는 폭탄과 이후 얻는 폭탄이 모두 마리의 다이너마이트로 바뀝니다. 다이너마이트는 반경 2.75m에 60 피해를 주고(폭탄은 반경 2m에 30), 터질 때 불꽃 3개가 튀어 떨어진 자리에서 각각 반경 1m에 10 피해를 줍니다. 퓨즈와 자해 피해는 폭탄과 같습니다.',
+    rarity: 'RARE',
+    isActive: true,
+    maxStacks: 1,
+    effects: [
+      {
+        type: 'MariDynamite',
+        magnitude: 60,
+        secondaryMagnitude: 10,
+        integerAmount: 3,
+        radius: 2.75,
+      },
+    ],
+  },
+  {
     id: 'item-06',
     name: '다중 투사체',
     description:

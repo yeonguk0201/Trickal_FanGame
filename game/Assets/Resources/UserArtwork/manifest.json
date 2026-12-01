@@ -373,5 +373,10 @@
     "source": "도끼 든 앙증맞은 수녀 캐릭터.png",
     "resource": "nere-dialogue-angry",
     "connected": true
+  },
+  {
+    "source": "마리의 다이너마이트.png",
+    "resource": "artifact-mari-dynamite",
+    "connected": true
   }
 ]
