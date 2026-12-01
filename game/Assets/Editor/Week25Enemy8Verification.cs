@@ -257,7 +257,7 @@ namespace TrickalFanGame.Editor
                         $"Seed {seed} changed its Encounter or spawn selection on regeneration.");
                 }
 
-                foreach (GeneratedRoomNode room in graph.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate))
+                foreach (GeneratedRoomNode room in graph.Nodes.Where(node => node.IsCombatRoom))
                 {
                     combatRooms++;
                     ResolvedEncounterSpawn[] spawns = room.ResolvedEncounterWaves.SelectMany(wave => wave)
@@ -278,10 +278,12 @@ namespace TrickalFanGame.Editor
                 }
             }
 
-            // Curve-1: it appears from its introduction floor on and never before.
+            // Curve-1/Curve-2: it appears from its introduction floor on, one floor earlier only as a x0.5 preview.
             int introduction = EncounterEnemyFloorPool.IntroductionFloor(EncounterEnemyRole.FourWayShooter);
-            Assert(rooms > 0 && Enumerable.Range(1, 3).All(floor => (perFloor[floor] > 0) == (floor >= introduction)),
-                $"{GeneratedSeedCount} seeds must place the lively fairy on floors {introduction}~3 only.");
+            Assert(rooms > 0 && Enumerable.Range(1, 3).All(floor => (perFloor[floor] > 0) ==
+                       (floor >= introduction - EncounterEnemyFloorPool.PreviewFloorGap)),
+                $"{GeneratedSeedCount} seeds must place the lively fairy on floors {introduction - EncounterEnemyFloorPool.PreviewFloorGap}~3 only " +
+                $"(floor {introduction - EncounterEnemyFloorPool.PreviewFloorGap} as a Curve-2 preview).");
             Assert(runtimeSeed > 0, $"No floor-{introduction} lively fairy room was generated for runtime verification.");
             return $"{fairies} fairies in {rooms} of {combatRooms} combat rooms, floors " +
                    $"{perFloor[1]}/{perFloor[2]}/{perFloor[3]}";
@@ -294,7 +296,7 @@ namespace TrickalFanGame.Editor
             if (floor > 1)
                 Assert(assembler.TryLoadFloor(floor, assembler.Graph.Player, out error), error);
             Dictionary<string, int> expected = assembler.GeneratedGraph.Nodes
-                .Where(node => node.Role == GeneratedRoomRole.Intermediate && node.FloorNumber == floor)
+                .Where(node => node.IsCombatRoom && node.FloorNumber == floor)
                 .ToDictionary(node => node.RoomId, node => node.ResolvedEncounterWaves.SelectMany(wave => wave)
                     .Count(spawn => spawn.Role == EncounterEnemyRole.FourWayShooter), StringComparer.Ordinal);
             int bound = 0;
@@ -524,7 +526,7 @@ namespace TrickalFanGame.Editor
             rule.Candidates.Where(candidate => candidate.EnemyRole == role).Sum(candidate => candidate.Weight);
 
         private static string Signature(GeneratedFloorGraph graph) =>
-            string.Join("|", graph.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate)
+            string.Join("|", graph.Nodes.Where(node => node.IsCombatRoom)
                 .Select(node => $"{node.RoomId}:{node.EncounterId}:" + string.Join("/",
                     node.ResolvedEncounterWaves.Select(wave =>
                         string.Join(",", wave.Select(spawn => $"{spawn.Role}@{spawn.SpawnPointIndex}"))))));

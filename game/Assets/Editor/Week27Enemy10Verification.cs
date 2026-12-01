@@ -289,13 +289,16 @@ namespace TrickalFanGame.Editor
                         $"Seed {seed} changed its Encounter or spawn selection on regeneration.");
                 }
 
-                foreach (GeneratedRoomNode room in graph.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate))
+                foreach (GeneratedRoomNode room in graph.Nodes.Where(node => node.IsCombatRoom))
                 {
                     combatRooms++;
                     ResolvedEncounterSpawn[] spawns = room.ResolvedEncounterWaves.SelectMany(wave => wave)
                         .Where(spawn => spawn.Role == EncounterEnemyRole.SelfDestruct).ToArray();
                     if (spawns.Length == 0) continue;
-                    Assert(Week25Enemy9Setup.IsPressure(room.Encounter) || Week27Enemy10Setup.IsSwarm(room.Encounter),
+                    // Layout-Wave / Layout-Fixed: a room Layout's own waves may write the self-destruct enemy in
+                    // (with or without an Encounter); otherwise only its two Encounters bring it.
+                    Assert(room.Template.HasLayoutWaves || Week25Enemy9Setup.IsPressure(room.Encounter) ||
+                           Week27Enemy10Setup.IsSwarm(room.Encounter),
                         $"Seed {seed} placed a self-destruct enemy in '{room.EncounterId}'.");
                     Assert(spawns.All(spawn => room.Template.SupportsEnemyRole(spawn.SpawnPointIndex, spawn.Role) &&
                                                (room.Template.SpawnPointRoles[spawn.SpawnPointIndex] &
@@ -308,8 +311,10 @@ namespace TrickalFanGame.Editor
                 }
             }
 
-            Assert(rooms > 0 && perFloor[1] == 0 && perFloor[2] > 0 && perFloor[3] > 0,
-                $"{GeneratedSeedCount} seeds must place the self-destruct enemy on floors 2~3 only " +
+            // Curve-2: floor 1 rolls it as a x0.5 preview, less often than its floor-2 introduction.
+            Assert(rooms > 0 && perFloor[1] > 0 && perFloor[1] < perFloor[2] && perFloor[3] > 0,
+                $"{GeneratedSeedCount} seeds must place the self-destruct enemy on floors 2~3 and less often on " +
+                "floor 1 " +
                 $"({perFloor[1]}/{perFloor[2]}/{perFloor[3]}).");
             Assert(runtimeSeed > 0, "No floor-2 self-destruct room was generated for runtime verification.");
             return $"{bodies} self-destructs in {rooms} of {combatRooms} combat rooms, floors " +
@@ -322,7 +327,7 @@ namespace TrickalFanGame.Editor
             const int floor = 2;
             Assert(assembler.TryLoadFloor(floor, assembler.Graph.Player, out error), error);
             Dictionary<string, int> expected = assembler.GeneratedGraph.Nodes
-                .Where(node => node.Role == GeneratedRoomRole.Intermediate && node.FloorNumber == floor)
+                .Where(node => node.IsCombatRoom && node.FloorNumber == floor)
                 .ToDictionary(node => node.RoomId, node => node.ResolvedEncounterWaves.SelectMany(wave => wave)
                     .Count(spawn => spawn.Role == EncounterEnemyRole.SelfDestruct), StringComparer.Ordinal);
             int bound = 0;
@@ -653,7 +658,7 @@ namespace TrickalFanGame.Editor
             rule.Candidates.Where(candidate => candidate.EnemyRole == role).Sum(candidate => candidate.Weight);
 
         private static string Signature(GeneratedFloorGraph graph) =>
-            string.Join("|", graph.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate)
+            string.Join("|", graph.Nodes.Where(node => node.IsCombatRoom)
                 .Select(node => $"{node.RoomId}:{node.EncounterId}:" + string.Join("/",
                     node.ResolvedEncounterWaves.Select(wave =>
                         string.Join(",", wave.Select(spawn => $"{spawn.Role}@{spawn.SpawnPointIndex}"))))));

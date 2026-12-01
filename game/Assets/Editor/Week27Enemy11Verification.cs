@@ -272,7 +272,7 @@ namespace TrickalFanGame.Editor
                         $"Seed {seed} changed its Encounter or spawn selection on regeneration.");
                 }
 
-                foreach (GeneratedRoomNode room in graph.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate))
+                foreach (GeneratedRoomNode room in graph.Nodes.Where(node => node.IsCombatRoom))
                 {
                     combatRooms++;
                     if (room.FloorNumber == 3) floorThreeRooms++;
@@ -297,10 +297,12 @@ namespace TrickalFanGame.Editor
                                                                       spawn.Role == EncounterEnemyRole.Leaper),
                         $"Seed {seed} room '{room.RoomId}' resolved a wrong Jyubi nest.");
                     ResolvedEncounterSpawn king = kings[0];
+                    // Layout-Fly: a flight point takes the Jyubi king too, besides the rear points.
+                    SpawnPointPlacementRole kingPoint = room.Template.SpawnPointRoles[king.SpawnPointIndex];
                     Assert(room.Template.SupportsEnemyRole(king.SpawnPointIndex, king.Role) &&
-                           (room.Template.SpawnPointRoles[king.SpawnPointIndex] &
-                            SpawnPointPlacementRole.RearFiring) != 0,
-                        $"Seed {seed} room '{room.RoomId}' put the Jyubi king off a rear point.");
+                           ((kingPoint & SpawnPointPlacementRole.RearFiring) != 0 ||
+                            kingPoint == SpawnPointPlacementRole.Flight),
+                        $"Seed {seed} room '{room.RoomId}' put the Jyubi king off a rear or flight point.");
                     Assert(room.HasDifficulty && room.Difficulty.Score >= 14,
                         $"Seed {seed} room '{room.RoomId}' must score its Jyubi nest at 14 or more.");
                     nestRooms++;
@@ -318,7 +320,7 @@ namespace TrickalFanGame.Editor
             const int floor = 3;
             Assert(assembler.TryLoadFloor(floor, assembler.Graph.Player, out error), error);
             Dictionary<string, int> expected = assembler.GeneratedGraph.Nodes
-                .Where(node => node.Role == GeneratedRoomRole.Intermediate && node.FloorNumber == floor)
+                .Where(node => node.IsCombatRoom && node.FloorNumber == floor)
                 .ToDictionary(node => node.RoomId, node => node.ResolvedEncounterWaves.SelectMany(wave => wave)
                     .Count(spawn => spawn.Role == EncounterEnemyRole.JyubiKing), StringComparer.Ordinal);
             int bound = 0;
@@ -335,6 +337,34 @@ namespace TrickalFanGame.Editor
                 $"Runtime seed {seed} did not bind its Jyubi nest rooms.");
         }
 
+        // Fly-Slide: a wall or tree in the way is found with the normal it faces; a low obstacle is flown over.
+        private static void ValidateFlightBlockProbe()
+        {
+            GameObject wall = new("Enemy-11 Flight Block Wall") { layer = LayerMask.NameToLayer("Environment") };
+            GameObject low = new("Enemy-11 Flight Block Low") { layer = LayerMask.NameToLayer("Environment") };
+            try
+            {
+                wall.transform.position = Origin + new Vector2(0.6f, 0f);
+                wall.AddComponent<BoxCollider2D>().size = new Vector2(0.4f, 2f);
+                low.transform.position = Origin + new Vector2(0f, 0.6f);
+                low.AddComponent<BoxCollider2D>().size = new Vector2(2f, 0.4f);
+                low.AddComponent<RoomStaticObstacle>();
+                Physics2D.SyncTransforms();
+                Assert(RoomMovementClass.IsLowObstacle(low.GetComponent<Collider2D>()),
+                    "The probe check needs a low obstacle that does not block flight.");
+                Assert(EnemyObstacleNavigator.TryFindFlightBlock(Origin, Vector2.right, 0.3f, 0.2f, out Vector2 normal) &&
+                       Vector2.Dot(normal, Vector2.left) > 0.9f,
+                    "A wall or tree right ahead must be found, facing back at the Jyubi king.");
+                Assert(!EnemyObstacleNavigator.TryFindFlightBlock(Origin, Vector2.up, 0.3f, 0.2f, out _),
+                    "A low obstacle must not count as a flight block.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(wall);
+                Object.DestroyImmediate(low);
+            }
+        }
+
         // Holds its distance band, keeps buzzing (the path changes over time) and never beats its speed.
         private static void ValidateMovement(GameObject prefab)
         {
@@ -345,6 +375,14 @@ namespace TrickalFanGame.Editor
                    Mathf.Approximately(JyubiKingController.DistancePull(6f, 4f, 1f), -1f) &&
                    Mathf.Approximately(JyubiKingController.DistancePull(5.5f, 4f, 1f), -0.5f),
                 "The Jyubi king must hold 3~5 from the player, backing off closer and closing in farther.");
+
+            // Fly-Slide: pressing into a tree keeps only the glide along it; moving along or away is untouched.
+            Vector2 slid = JyubiKingController.SlideAlong(new Vector2(1f, 1f), Vector2.left);
+            Assert((slid - Vector2.up).sqrMagnitude < 0.0001f &&
+                   JyubiKingController.SlideAlong(Vector2.left, Vector2.left) == Vector2.left &&
+                   JyubiKingController.SlideAlong(Vector2.up, Vector2.left) == Vector2.up,
+                "The Jyubi king must drop only the move that presses into a wall or tree.");
+            ValidateFlightBlockProbe();
 
             GameObject root = new("Enemy-11 Movement Verification");
             try
@@ -594,7 +632,7 @@ namespace TrickalFanGame.Editor
             rule.Candidates.Where(candidate => candidate.EnemyRole == role).Sum(candidate => candidate.Weight);
 
         private static string Signature(GeneratedFloorGraph graph) =>
-            string.Join("|", graph.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate)
+            string.Join("|", graph.Nodes.Where(node => node.IsCombatRoom)
                 .Select(node => $"{node.RoomId}:{node.EncounterId}:" + string.Join("/",
                     node.ResolvedEncounterWaves.Select(wave =>
                         string.Join(",", wave.Select(spawn => $"{spawn.Role}@{spawn.SpawnPointIndex}"))))));

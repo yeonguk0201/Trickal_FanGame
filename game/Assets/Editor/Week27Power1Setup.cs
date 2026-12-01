@@ -74,7 +74,8 @@ namespace TrickalFanGame.Editor
             new PowerSpec(DivinePunishmentId, "찐짜천벌", 3,
                 // Shock slow and duration follow 앗땃따건 (24번 §4.8).
                 new ItemEffectEntry(ItemEffectType.PowerSmite, configuredMagnitude: 5f,
-                    configuredSecondaryMagnitude: 0.1f, configuredIntegerAmount: 4, configuredDurationSeconds: 2.5f)),
+                    configuredSecondaryMagnitude: 0.1f, configuredIntegerAmount: 4, configuredDurationSeconds: 2.5f,
+                    configuredRadius: 1.5f, configuredScaleMultiplier: 0.9f)),
             new PowerSpec(SolarPlexusStrikeId, "명치 꽂기", 4,
                 new ItemEffectEntry(ItemEffectType.PowerStunRoomEnemies, configuredDurationSeconds: 3f),
                 new ItemEffectEntry(ItemEffectType.PowerRoomEnemyVulnerability, configuredMagnitude: 0.5f,

@@ -83,6 +83,17 @@ namespace TrickalFanGame.Player
             }
         }
 
+        // Entry-Hold (user decision, 2026-11-26): after walking through a door the player stands still this long, so a
+        // held key does not carry them straight onto what is in front of the door. Only movement stops.
+        private float movementHoldUntil;
+        public bool IsMovementHeld => Time.time < movementHoldUntil;
+
+        public void HoldMovement(float seconds)
+        {
+            movementHoldUntil = Mathf.Max(movementHoldUntil, Time.time + Mathf.Max(0f, seconds));
+            movement = Vector2.zero;
+        }
+
         private void Update()
         {
             IsAimingAttack = false;
@@ -118,7 +129,7 @@ namespace TrickalFanGame.Player
                 return;
             }
 
-            movement = ReadMovement();
+            movement = IsMovementHeld ? Vector2.zero : ReadMovement();
             PlayerProjectileAttack projectileAttack = GetComponent<PlayerProjectileAttack>();
             PlayerAttack meleeAttack = GetComponent<PlayerAttack>();
             bool hasAttack = (projectileAttack != null && projectileAttack.isActiveAndEnabled) ||

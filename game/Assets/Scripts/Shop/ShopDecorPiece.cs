@@ -12,6 +12,23 @@ namespace TrickalFanGame.Shop
         private SpriteRenderer visual;
         private Sprite[] stages;
 
+        // One ground shadow per kind of art ("shop-decor-sist-stall"), so every placement of it shares the reviewed
+        // shadow whatever its position or wall-stretched collider.
+        public const string ShadowProfilePrefix = "shop-decor-";
+        private const string FirstStageSuffix = "-1";
+
+        public string ArtId { get; private set; }
+        public string ShadowProfileId => string.IsNullOrEmpty(ArtId) ? null : ShadowProfilePrefix + ArtId;
+        public bool IsFlipped => visual != null && visual.flipX;
+
+        public static string ArtIdOf(Sprite firstStage)
+        {
+            if (firstStage == null) return null;
+            string name = firstStage.name;
+            return name.EndsWith(FirstStageSuffix, System.StringComparison.Ordinal)
+                ? name.Substring(0, name.Length - FirstStageSuffix.Length) : name;
+        }
+
         public void Configure(DestructibleObstacle configuredObstacle, SpriteRenderer configuredVisual,
             Sprite[] configuredStages)
         {
@@ -19,6 +36,7 @@ namespace TrickalFanGame.Shop
             obstacle = configuredObstacle;
             visual = configuredVisual;
             stages = configuredStages;
+            ArtId = stages != null && stages.Length > 0 ? ArtIdOf(stages[0]) : null;
             obstacle.Hit += OnHit;
             Refresh();
         }

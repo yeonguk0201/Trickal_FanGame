@@ -328,6 +328,7 @@ Slot-0, Spell-0~4, Chest-2, Flight-0, Jjangsem-0·1이 구현할 때 따르는 �
 | Passive-3·4 | 효과 62·63은 뒤에 추가, 각각 `artifact-kanta-top`·`artifact-shasha-jar`만 사용, 둘 다 선택 보상 풀 소속, Backend 카탈로그·seed 동시 반영 |
 | Pool-1 | 순수 스탯 6종(`item-01`·`item-12`·`item-04`·`artifact-pork-cutlet-hairpin`·`artifact-sylla-wind-arrow`·`artifact-kanna-cannon`)은 스택 제한 없음(Unity·Backend `maxStacks` 0). 무한 누적 스탯의 전체 상한·하한은 `PlayerStats`(Unity 전용, 계약 변경 없음) |
 | Pool-2 | 순수 스탯 아티팩트 18종(§2.3, 설계는 [29번](./29-pure-stat-artifacts.md)), 효과 87~89는 뒤에 추가(`ShieldGainBonus`·`UltimateDamagePercent`·`BasicAttackDamagePenaltyPercent`), 나머지는 기존 6·7·8·9·11·19·20·46·57, 보스·상점 풀(Pool-0 분류표)·스택 제한 없음(`maxStacks` 0, Pool-1 목록), Backend 카탈로그·테스트·seed 동시 반영(Backend `maxStacks` 0 = 제한 없음) |
+| Dynamite-0 | 효과 90(`MariDynamite`)은 뒤에 추가, `artifact-mari-dynamite`만 사용. 희귀·1스택·보물방 풀(Pool-0 분류표 Build), 선택 보상 풀 소속, 상점 돈 아이템 아님. Backend 카탈로그·테스트·seed 동시 반영. DTO 형태 변경 없음 |
 | Power-0 | §9 문서화만. 코드·에셋·Prisma·DTO·Backend 카탈로그 변경 없음 |
 | Power-1 | `ItemKind.Active = 5`·`active-` 접두사 검증 추가, §9.2 ID 6종 에셋과 Backend 카탈로그·테스트·seed 동시 반영, 효과는 65부터 뒤에 추가, 인스턴스 1회 기록, 새 인스턴스 빈 게이지·배출 시 게이지 유지(§9.4), 기존 풀 6곳에 `Active` 없음(검증기가 확인) |
 | Power-2 | 1층 보장 칸·비밀방·상점 확률 칸은 권능 전용 목록(6종)에서 추첨, 공용 풀에 `Active`를 넣지 않음, seed 재현과 재방문 시 같은 후보 |

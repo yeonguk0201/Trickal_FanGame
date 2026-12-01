@@ -1,3 +1,4 @@
+using TrickalFanGame.Audio;
 using TrickalFanGame.Combat;
 using TrickalFanGame.Frontend;
 using UnityEngine;
@@ -21,6 +22,10 @@ namespace TrickalFanGame.Enemy
         private float[] impactSeconds;
         private float wait, approach, approachDistance, impactTravel, exit, exitDistance, acceleration, wheelFps;
         private float shakePeak, shakeSeconds, impactDuration;
+        // Defeat-6 sound: each sound with its start in seconds after the death, and whether it has played.
+        private CrayonHeroTruckDefeat.TruckSound[] sounds = System.Array.Empty<CrayonHeroTruckDefeat.TruckSound>();
+        private float[] soundStarts = System.Array.Empty<float>();
+        private bool[] soundPlayed = System.Array.Empty<bool>();
 
         private SpriteRenderer standing, truck, shadow;
         private Vector3 feet;
@@ -35,7 +40,27 @@ namespace TrickalFanGame.Enemy
         public SpriteRenderer Truck => truck;
         public Vector3 Feet => feet;
         public float BossHeight => bossHeight;
-        public float Lifetime => wait + approach + impactDuration + exit;
+        public float TruckLifetime => wait + approach + impactDuration + exit;
+        // The scene stays (with the truck gone) until its last sound has started.
+        public float Lifetime
+        {
+            get
+            {
+                float end = TruckLifetime;
+                foreach (float start in soundStarts) end = Mathf.Max(end, start + 0.01f);
+                return end;
+            }
+        }
+        public int PlayedSoundCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (bool played in soundPlayed) if (played) count++;
+                return count;
+            }
+        }
+        public bool HasPlayedSound(int index) => index >= 0 && index < soundPlayed.Length && soundPlayed[index];
 
         public static CrayonHeroTruckDefeatView Spawn(CrayonHeroTruckDefeat owner, SpriteRenderer body)
         {
@@ -67,6 +92,11 @@ namespace TrickalFanGame.Enemy
             view.shakeSeconds = owner.ShakeSeconds;
             view.impactDuration = owner.ImpactDuration;
             view.anchor = view.feet + (Vector3)(owner.AnchorFromFeet * view.bossHeight);
+            view.sounds = owner.Sounds != null ? (CrayonHeroTruckDefeat.TruckSound[])owner.Sounds.Clone()
+                : System.Array.Empty<CrayonHeroTruckDefeat.TruckSound>();
+            view.soundStarts = new float[view.sounds.Length];
+            view.soundPlayed = new bool[view.sounds.Length];
+            for (int i = 0; i < view.sounds.Length; i++) view.soundStarts[i] = owner.SoundStart(view.sounds[i]);
 
             // The boss stays standing, as it last looked, until the truck reaches it.
             view.standing = view.CreateRenderer(StandingObjectName, body);
@@ -123,6 +153,7 @@ namespace TrickalFanGame.Enemy
         public void Advance(float deltaTime)
         {
             age += Mathf.Max(0f, deltaTime);
+            PlayDueSounds();
             float impactStart = wait + approach;
             bool standingVisible = age < impactStart;
             standing.enabled = standingVisible;
@@ -157,18 +188,37 @@ namespace TrickalFanGame.Enemy
                 ImpactFrame = index;
                 Place(index, impactTravel * Mathf.Clamp01(elapsed / impactDuration), true);
             }
-            else if (age < Lifetime)
+            else if (age < TruckLifetime)
             {
                 CurrentStage = Stage.Leaving;
                 ImpactFrame = -1;
                 float q = (age - impactStart - impactDuration) / exit;
                 Place(Wheel(), impactTravel + exitDistance * (q * (1f - acceleration) + q * q * acceleration), false);
             }
+            else if (age < Lifetime)
+            {
+                // The truck has gone; a sound timed after it is still to start.
+                CurrentStage = Stage.Leaving;
+                truck.enabled = false;
+            }
             else
             {
                 CurrentStage = Stage.Done;
                 if (Application.isPlaying) Destroy(gameObject);
                 else DestroyImmediate(gameObject);
+            }
+        }
+
+        // Starts every sound whose time has come, once. Sounds are presentation only and are not stopped if the
+        // scene is cleared early: a crash already heard should finish.
+        private void PlayDueSounds()
+        {
+            for (int i = 0; i < sounds.Length; i++)
+            {
+                if (soundPlayed[i] || age < soundStarts[i]) continue;
+                soundPlayed[i] = true;
+                CrayonHeroTruckDefeat.TruckSound sound = sounds[i];
+                CombatSfx.PlaySpan(sound.cue, sound.clipStart, sound.seconds, sound.fadeOut, sound.fadeIn);
             }
         }
 

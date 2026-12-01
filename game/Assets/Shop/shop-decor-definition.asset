@@ -102,12 +102,12 @@ MonoBehaviour:
         height: 0.99689436
       solidArea:
         serializedVersion: 2
-        x: 5.0698
+        x: 4.8198
         y: 2.385
-        width: 1.4904003
+        width: 1.7404003
         height: 0.5775001
       dropTable: {fileID: 11400000, guid: 9870c406b1de9514abe17268df9858d6, type: 2}
-      center: {x: 5.815, y: 3.21}
+      center: {x: 5.565, y: 3.21}
       size: {x: 1.863, y: 1.65}
       flipX: 0
     - pieceId: shop-decor-sist-04
@@ -125,10 +125,10 @@ MonoBehaviour:
         serializedVersion: 2
         x: -6.5702
         y: 2.315
-        width: 1.4904003
+        width: 1.7404003
         height: 0.5775001
       dropTable: {fileID: 11400000, guid: 9870c406b1de9514abe17268df9858d6, type: 2}
-      center: {x: -5.825, y: 3.14}
+      center: {x: -5.575, y: 3.14}
       size: {x: 1.863, y: 1.65}
       flipX: 1
     - pieceId: shop-decor-sist-05
@@ -251,10 +251,10 @@ MonoBehaviour:
         serializedVersion: 2
         x: -6.5902
         y: 1.5550001
-        width: 1.4904003
+        width: 1.7404003
         height: 0.5775001
       dropTable: {fileID: 11400000, guid: 9870c406b1de9514abe17268df9858d6, type: 2}
-      center: {x: -5.845, y: 2.38}
+      center: {x: -5.595, y: 2.38}
       size: {x: 1.863, y: 1.65}
       flipX: 1
     - pieceId: shop-decor-sist-11
@@ -270,12 +270,12 @@ MonoBehaviour:
         height: 0.99689436
       solidArea:
         serializedVersion: 2
-        x: 5.0898
+        x: 4.8398
         y: 1.595
-        width: 1.4904003
+        width: 1.7404003
         height: 0.5775001
       dropTable: {fileID: 11400000, guid: 9870c406b1de9514abe17268df9858d6, type: 2}
-      center: {x: 5.835, y: 2.42}
+      center: {x: 5.585, y: 2.42}
       size: {x: 1.863, y: 1.65}
       flipX: 0
     - pieceId: shop-decor-sist-12
@@ -291,12 +291,12 @@ MonoBehaviour:
         height: 0.99837923
       solidArea:
         serializedVersion: 2
-        x: 4.6854
+        x: 4.4354
         y: -3.6104999
-        width: 0.9392004
+        width: 1.1892004
         height: 0.3713498
       dropTable: {fileID: 11400000, guid: 6beadb57ddafd5c47a118d460dec542f, type: 2}
-      center: {x: 5.155, y: -3.08}
+      center: {x: 4.905, y: -3.08}
       size: {x: 1.174, y: 1.061}
       flipX: 0
     - pieceId: shop-decor-sist-13
@@ -312,12 +312,12 @@ MonoBehaviour:
         height: 0.99837923
       solidArea:
         serializedVersion: 2
-        x: 5.7054
+        x: 5.4554
         y: -2.8005
-        width: 0.9392004
+        width: 1.1892004
         height: 0.3713498
       dropTable: {fileID: 11400000, guid: 6beadb57ddafd5c47a118d460dec542f, type: 2}
-      center: {x: 6.175, y: -2.27}
+      center: {x: 5.925, y: -2.27}
       size: {x: 1.174, y: 1.061}
       flipX: 0
     - pieceId: shop-decor-sist-14
@@ -333,12 +333,12 @@ MonoBehaviour:
         height: 0.99837923
       solidArea:
         serializedVersion: 2
-        x: 5.7054
+        x: 5.4554
         y: -3.6304998
-        width: 0.9392004
+        width: 1.1892004
         height: 0.3713498
       dropTable: {fileID: 11400000, guid: 6beadb57ddafd5c47a118d460dec542f, type: 2}
-      center: {x: 6.175, y: -3.1}
+      center: {x: 5.925, y: -3.1}
       size: {x: 1.174, y: 1.061}
       flipX: 0
     - pieceId: shop-decor-sist-15
@@ -356,10 +356,10 @@ MonoBehaviour:
         serializedVersion: 2
         x: -6.7246003
         y: -3.7005
-        width: 0.9392004
+        width: 1.1892004
         height: 0.3713498
       dropTable: {fileID: 11400000, guid: 6beadb57ddafd5c47a118d460dec542f, type: 2}
-      center: {x: -6.255, y: -3.17}
+      center: {x: -6.005, y: -3.17}
       size: {x: 1.174, y: 1.061}
       flipX: 1
     - pieceId: shop-decor-sist-16
@@ -377,10 +377,10 @@ MonoBehaviour:
         serializedVersion: 2
         x: -5.8046002
         y: -3.7405
-        width: 0.9392004
+        width: 1.1892004
         height: 0.3713498
       dropTable: {fileID: 11400000, guid: 6beadb57ddafd5c47a118d460dec542f, type: 2}
-      center: {x: -5.335, y: -3.21}
+      center: {x: -5.085, y: -3.21}
       size: {x: 1.174, y: 1.061}
       flipX: 1
     - pieceId: shop-decor-sist-17
@@ -398,10 +398,10 @@ MonoBehaviour:
         serializedVersion: 2
         x: -6.7246003
         y: -2.8005
-        width: 0.9392004
+        width: 1.1892004
         height: 0.3713498
       dropTable: {fileID: 11400000, guid: 6beadb57ddafd5c47a118d460dec542f, type: 2}
-      center: {x: -6.255, y: -2.27}
+      center: {x: -6.005, y: -2.27}
       size: {x: 1.174, y: 1.061}
       flipX: 1
     - pieceId: shop-decor-sist-18
@@ -558,10 +558,10 @@ MonoBehaviour:
         serializedVersion: 2
         x: -5.4098
         y: 2.49
-        width: 0.82960033
+        width: 1.0796003
         height: 1.1099999
       dropTable: {fileID: 11400000, guid: d8393f214b5e204419e4b55aa7f7b66f, type: 2}
-      center: {x: -4.995, y: 2.94}
+      center: {x: -4.745, y: 2.94}
       size: {x: 1.037, y: 0.9}
       flipX: 0
     - pieceId: shop-decor-goldi-05
@@ -579,10 +579,10 @@ MonoBehaviour:
         serializedVersion: 2
         x: -6.6
         y: 2.5175
-        width: 0.92420006
+        width: 1.1742
         height: 1.0825
       dropTable: {fileID: 11400000, guid: d8393f214b5e204419e4b55aa7f7b66f, type: 2}
-      center: {x: -6.065, y: 2.94}
+      center: {x: -5.815, y: 2.94}
       size: {x: 0.973, y: 0.845}
       flipX: 0
     - pieceId: shop-decor-goldi-06
@@ -600,10 +600,10 @@ MonoBehaviour:
         serializedVersion: 2
         x: -6.6498003
         y: -3.6
-        width: 0.82960033
+        width: 1.0796003
         height: 1.1599998
       dropTable: {fileID: 11400000, guid: d8393f214b5e204419e4b55aa7f7b66f, type: 2}
-      center: {x: -6.235, y: -2.89}
+      center: {x: -5.985, y: -2.89}
       size: {x: 1.037, y: 0.9}
       flipX: 0
     - pieceId: shop-decor-goldi-07
@@ -621,10 +621,10 @@ MonoBehaviour:
         serializedVersion: 2
         x: -5.6798
         y: -3.6
-        width: 0.82960033
+        width: 1.0796003
         height: 0.605
       dropTable: {fileID: 11400000, guid: d8393f214b5e204419e4b55aa7f7b66f, type: 2}
-      center: {x: -5.265, y: -2.86}
+      center: {x: -5.015, y: -2.86}
       size: {x: 1.037, y: 0.9}
       flipX: 0
     - pieceId: shop-decor-goldi-08
@@ -642,10 +642,10 @@ MonoBehaviour:
         serializedVersion: 2
         x: -6.6
         y: 1.52
-        width: 1.0297999
+        width: 1.2797999
         height: 0.9000001
       dropTable: {fileID: 11400000, guid: d8393f214b5e204419e4b55aa7f7b66f, type: 2}
-      center: {x: -5.985, y: 1.97}
+      center: {x: -5.735, y: 1.97}
       size: {x: 1.037, y: 0.9}
       flipX: 0
     - pieceId: shop-decor-goldi-09
@@ -663,10 +663,10 @@ MonoBehaviour:
         serializedVersion: 2
         x: -6.6
         y: -2.41
-        width: 0.8298001
+        width: 1.0798001
         height: 0.9000001
       dropTable: {fileID: 11400000, guid: d8393f214b5e204419e4b55aa7f7b66f, type: 2}
-      center: {x: -6.185, y: -1.96}
+      center: {x: -5.935, y: -1.96}
       size: {x: 1.037, y: 0.9}
       flipX: 0
     - pieceId: shop-decor-goldi-10
@@ -703,12 +703,12 @@ MonoBehaviour:
         height: 0.9890311
       solidArea:
         serializedVersion: 2
-        x: 5.7409997
+        x: 5.4909997
         y: -3.6
-        width: 0.8590002
+        width: 1.1090002
         height: 1.0839999
       dropTable: {fileID: 11400000, guid: 1e95f193f3bb3c04eae9e7c2f3d8fd55, type: 2}
-      center: {x: 6.153, y: -2.963}
+      center: {x: 5.903, y: -2.963}
       size: {x: 1.03, y: 0.894}
       flipX: 0
     - pieceId: shop-decor-goldi-12
@@ -724,12 +724,12 @@ MonoBehaviour:
         height: 0.9890311
       solidArea:
         serializedVersion: 2
-        x: 4.7818003
+        x: 4.5318003
         y: -3.6
-        width: 0.8263998
+        width: 1.0763998
         height: 0.49544978
       dropTable: {fileID: 11400000, guid: 1e95f193f3bb3c04eae9e7c2f3d8fd55, type: 2}
-      center: {x: 5.195, y: -2.97}
+      center: {x: 4.945, y: -2.97}
       size: {x: 1.033, y: 0.897}
       flipX: 0
     - pieceId: shop-decor-goldi-13
@@ -745,12 +745,12 @@ MonoBehaviour:
         height: 0.9890311
       solidArea:
         serializedVersion: 2
-        x: 5.6518
+        x: 5.4018
         y: -2.3785
-        width: 0.94819975
+        width: 1.1981997
         height: 0.8970001
       dropTable: {fileID: 11400000, guid: 1e95f193f3bb3c04eae9e7c2f3d8fd55, type: 2}
-      center: {x: 6.065, y: -1.93}
+      center: {x: 5.815, y: -1.93}
       size: {x: 1.033, y: 0.897}
       flipX: 0
     - pieceId: shop-decor-goldi-14
@@ -766,12 +766,12 @@ MonoBehaviour:
         height: 0.9890311
       solidArea:
         serializedVersion: 2
-        x: 5.7718
+        x: 5.5218
         y: 1.5715
-        width: 0.82819986
+        width: 1.0781999
         height: 0.89699996
       dropTable: {fileID: 11400000, guid: 1e95f193f3bb3c04eae9e7c2f3d8fd55, type: 2}
-      center: {x: 6.185, y: 2.02}
+      center: {x: 5.935, y: 2.02}
       size: {x: 1.033, y: 0.897}
       flipX: 0
     - pieceId: shop-decor-goldi-15
@@ -787,12 +787,12 @@ MonoBehaviour:
         height: 0.9890311
       solidArea:
         serializedVersion: 2
-        x: 4.8518
+        x: 4.6018
         y: 2.5415
-        width: 0.8263998
+        width: 1.0763998
         height: 1.0584998
       dropTable: {fileID: 11400000, guid: 1e95f193f3bb3c04eae9e7c2f3d8fd55, type: 2}
-      center: {x: 5.265, y: 2.99}
+      center: {x: 5.015, y: 2.99}
       size: {x: 1.033, y: 0.897}
       flipX: 0
     - pieceId: shop-decor-goldi-16
@@ -808,12 +808,12 @@ MonoBehaviour:
         height: 0.9890311
       solidArea:
         serializedVersion: 2
-        x: 5.8118
+        x: 5.5618
         y: 2.5615
-        width: 0.8263998
+        width: 1.0763998
         height: 1.0384998
       dropTable: {fileID: 11400000, guid: 1e95f193f3bb3c04eae9e7c2f3d8fd55, type: 2}
-      center: {x: 6.225, y: 3.01}
+      center: {x: 5.975, y: 3.01}
       size: {x: 1.033, y: 0.897}
       flipX: 0
     - pieceId: shop-decor-goldi-17

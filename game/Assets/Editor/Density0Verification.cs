@@ -404,7 +404,12 @@ namespace TrickalFanGame.Editor
                 string profileId = template.Profile.ProfileId;
                 int target = Density0Setup.SpawnPointTarget(profileId);
                 Assert(template.TryValidate(out string error) && template.TryValidateLayout(out error), error);
-                Assert(template.SpawnPoints.Count == target,
+                // Authored-Spawns (2026-11-26): a room Layout keeps exactly the SpawnPoints its file marks; only the
+                // hand-built templates are still filled up to the size's target.
+                bool authoredOnly = RoomLayoutImporter.IsImportedTemplate(template) &&
+                                    documents.TryGetValue(template.TemplateId, out RoomLayoutDocument layout) &&
+                                    !layout.AutoSpawns;
+                Assert(authoredOnly || template.SpawnPoints.Count == target,
                     $"Template '{template.TemplateId}' must have {target} SpawnPoints, not {template.SpawnPoints.Count}.");
 
                 int authored;
@@ -415,8 +420,9 @@ namespace TrickalFanGame.Editor
                         $"Imported template '{template.TemplateId}' has no Layout file.");
                     authored = document.SpawnPoints.Length;
                     expected = RoomLayoutImporter.ResolveSpawnPoints(document);
-                    Assert(template.SpawnPointRoles.SequenceEqual(RoomLayoutImporter.BuildSpawnPointRoles(
-                            RoomLayoutFormat.FindProfile(profileId), template.SpawnPoints)),
+                    Assert(template.SpawnPointRoles.SequenceEqual(RoomLayoutImporter.ApplySpawnRoles(
+                            RoomLayoutImporter.BuildSpawnPointRoles(RoomLayoutFormat.FindProfile(profileId),
+                                template.SpawnPoints), document.SpawnRoles)),
                         $"Imported template '{template.TemplateId}' must use the importer's SpawnPoint roles.");
                 }
                 else
@@ -474,7 +480,10 @@ namespace TrickalFanGame.Editor
                         $"Seed {seed} changed its Encounter or spawn selection on regeneration.");
                 }
 
-                foreach (GeneratedRoomNode room in graph.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate))
+                // Layout-Fixed (2026-11-28): a room with only fixed waves fights what its author wrote, so the Encounter
+                // limits and floor range below do not hold it.
+                foreach (GeneratedRoomNode room in graph.Nodes.Where(node =>
+                             node.IsCombatRoom && !node.Template.HasOnlyFixedWaves))
                 {
                     string profileId = room.Template.Profile.ProfileId;
                     Assert(table.TryGetEncounterLimits(profileId, out int minimumRoom, out int maximumRoom,
@@ -531,7 +540,7 @@ namespace TrickalFanGame.Editor
             int seed = seeds[Week14Room6Setup.LargeProfileId];
             Assert(assembler.TryApplyGeneratedGraphForVerification(seed, out string error), error);
             Dictionary<string, GeneratedRoomNode> generated = assembler.GeneratedGraph.Nodes
-                .Where(node => node.Role == GeneratedRoomRole.Intermediate)
+                .Where(node => node.IsCombatRoom)
                 .ToDictionary(node => node.RoomId, StringComparer.Ordinal);
             int checkedLarge = 0;
             foreach (RoomPrefab room in assembler.CurrentFloorRoot.GetComponentsInChildren<RoomPrefab>(true))
@@ -571,7 +580,7 @@ namespace TrickalFanGame.Editor
             new(candidates, count, null, "all");
 
         private static string Signature(GeneratedFloorGraph graph) =>
-            string.Join("|", graph.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate)
+            string.Join("|", graph.Nodes.Where(node => node.IsCombatRoom)
                 .Select(node => $"{node.RoomId}:{node.EncounterId}:" + string.Join("/",
                     node.ResolvedEncounterWaves.Select(wave =>
                         string.Join(",", wave.Select(spawn => $"{spawn.Role}@{spawn.SpawnPointIndex}"))))));

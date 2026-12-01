@@ -275,7 +275,16 @@ namespace TrickalFanGame.Room
             if (encounterWaves.Length > 0)
             {
                 int nextWaveIndex = runState != null ? runState.CompletedWaveCount : 0;
-                if (nextWaveIndex < encounterWaves.Length) StartWave(nextWaveIndex);
+                // Entry-Hold: the wave met on walking in waits EnemyBehaviorContext.EntryActionDelaySeconds.
+                enteringWave = true;
+                try
+                {
+                    if (nextWaveIndex < encounterWaves.Length) StartWave(nextWaveIndex);
+                }
+                finally
+                {
+                    enteringWave = false;
+                }
             }
             else
             {
@@ -440,6 +449,8 @@ namespace TrickalFanGame.Room
             if (!bossWave && AliveEnemyCount > aliveBefore) CombatSfx.Play(CombatSfxCue.EnemyAppear);
         }
 
+        private bool enteringWave;
+
         private void SpawnEnemy(GameObject configuredPrefab, Transform spawnPoint,
             EnemyVariantKind variant = EnemyVariantKind.None, int slot = -1)
         {
@@ -480,6 +491,8 @@ namespace TrickalFanGame.Room
             behavior?.BeginCombat(playerHealth != null ? playerHealth.transform : null);
             // Edit-mode verification has no advancing clock, so a grace started there would never end.
             if (Application.isPlaying) behavior?.BeginSpawnGrace(Time.time);
+            if (Application.isPlaying && enteringWave && enemyHealth.GetComponent<BossController>() == null)
+                behavior?.BeginEntryHold(Time.time);
         }
 
         private void OnEnemyDied(Health enemyHealth)

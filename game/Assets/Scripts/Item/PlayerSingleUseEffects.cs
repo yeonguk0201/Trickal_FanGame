@@ -1082,7 +1082,7 @@ namespace TrickalFanGame.Item
                 return false;
             }
 
-            if (source == start || node.Role is not (GeneratedRoomRole.Intermediate or GeneratedRoomRole.Boss))
+            if (source == start || !(node.IsCombatRoom || node.Role == GeneratedRoomRole.Boss))
             {
                 reason = "It can only be used in a combat room.";
                 return false;
@@ -1353,7 +1353,7 @@ namespace TrickalFanGame.Item
                 return false;
             }
 
-            if (node.Role is not (GeneratedRoomRole.Intermediate or GeneratedRoomRole.Boss))
+            if (!(node.IsCombatRoom || node.Role == GeneratedRoomRole.Boss))
             {
                 reason = "It can only be used in a combat room.";
                 return false;

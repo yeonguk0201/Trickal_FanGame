@@ -37,6 +37,10 @@ Trickal Fan Game에 실제로 적용하기로 확정한 음원의 출처와 라�
 | `universfield-wine-cork-pop-352295.mp3` | Pixabay #352295 | universfield | Pixabay Content License | 불필요 |
 | `openmindaudio-cartoon-quirky-christmas-gift-unwrapping-620480.mp3` | Pixabay #620480 | openmindaudio | Pixabay Content License | 불필요 |
 | `openmindaudio-thriller-cinematic-background-high-tension-score-469144.mp3` | Pixabay #469144 | openmindaudio | Pixabay Content License | 불필요 |
+| `freesound_community-audi-v8-acceleration-sound-6067.mp3` → `SFX_Truck_Engine.mp3` | Pixabay #6067 | freesound_community | Pixabay Content License | 불필요 |
+| `freesound_community-horn-hooter-94444.mp3` → `SFX_Truck_Horn.mp3` | Pixabay #94444 | freesound_community | Pixabay Content License | 불필요 |
+| `olenchic--110063.mp3` → `SFX_Truck_Brake.mp3` | Pixabay #110063 | olenchic | Pixabay Content License | 불필요 |
+| `dragon-studio-car-crash-sound-effect-376874.mp3` → `SFX_Truck_Crash.mp3` | Pixabay #376874 | dragon-studio | Pixabay Content License | 불필요 |
 
 ### 크레딧 표기 의무 — 배포 전 필수
 
@@ -254,3 +258,16 @@ Pop-Up by IENBA -- https://freesound.org/s/545477/ -- License: Attribution 4.0
     `SFX_Obstacle_Break.wav`로 쓴다.
   - 보스 투사체 발사에 일반 적 공격음 `EnemyAttack`을 쓴다: 부스러기 보스 크림 발사, 새마음금고 접근 루비 부채꼴(한 번에 1회).
     점프 착지 루비 고리는 착지음만으로 충분해 넣지 않았다.
+- 팝핀스타는 원본 MP3를 유지하고 `PoppinStarTiming.asset`에 시작 위치·재생 구간과 페이드를 저장한다. 기본값은 낙하 시작에
+  원본 3.00초부터 0.87초간(페이드 인 0.015초, 아웃 0.16초), 착탄에 원본 0.128초부터 1.25초간(페이드 인 0.005초, 아웃 0.45초)이다.
+- 시스트 날개를 얻은 에르핀의 고학년 돌진 바람은 DRAGON-STUDIO의 `Heavy Blizzard Wind Gust` 원본 1.50초부터 10.25초를 쓴다.
+  시작에 0.035초 페이드 인을 넣었고, 돌진이 끝나면 남은 바람을 0.25초에 걸쳐 줄인다. 충돌에는 기존 `SkillUpperImpact`를 쓴다.
+- 보호막 하트가 피해를 흡수할 때 `ShieldAbsorb`(`SFX_Shield_Absorb.mp3`, VoiceBosch, Pixabay #257226, 원본 그대로)를
+  0.60으로 재생한다. 날먹보호막도 같은 피해 흡수음을 쓰고, 남은 피해가 체력에 들어가면 피격음도 울린다.
+- 가시함정은 올라올 때만 0.30으로 재생한다. 거리 반복음의 가까운 볼륨은 불함정 0.51, 독가스 0.49, 독늪 0.72다.
+- 샤샤의 항아리 물줄기 `ShashaWaterLoop`(`SFX_Shasha_Water_Loop.wav`, 0.50): 물줄기 방향키를 누르는 동안(발사 사이 포함)
+  반복하고 누를 때 0.05초 페이드 인, 놓으면 0.2초에 걸쳐 줄인다. 일시정지 중에는 음소거한다(`PlayerCombatAudio`).
+  8초 루프는 tosha73 `Water flows from the tap 2.wav`(freesound #540783, CC BY 4.0) 1.0~9.0초와 RealSquink
+  `Pool Return Jet Bubbling 1`(freesound #851180, CC0) 0.5~8.5초를 각각 뒤 1초를 앞에 등파워 크로스페이드해 이은 뒤,
+  평균 음량(RMS)을 같게 맞춰 섞고 최대값 0.7로 정규화했다. Pool Return Jet은 18.75초부터 버블이 섞여 그 앞만 쓴다.
+  원본은 `tmp/sound-candidates/`에 있다.

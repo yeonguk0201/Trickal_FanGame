@@ -65,13 +65,15 @@ namespace TrickalFanGame.Room
             foreach (GeneratedFloor floor in graph.Floors.OrderBy(candidate => candidate.FloorNumber))
             {
                 List<GeneratedRoomNode> assigned = new();
-                foreach (GeneratedRoomNode node in floor.Nodes.OrderBy(candidate => candidate.RoomNumber))
+                // Boss-Room-0: a boss room with an exclusive template is placed first, so nothing already placed
+                // can push it off its (large) template; the other rooms then keep their room-number order.
+                foreach (GeneratedRoomNode node in floor.Nodes
+                             .OrderBy(candidate => HasExclusiveBossTemplate(candidate, orderedTemplates) ? 0 : 1)
+                             .ThenBy(candidate => candidate.RoomNumber))
                 {
-                    RoomTemplateDefinition[] candidates = orderedTemplates
-                        .Where(template => template.SupportsRoomType(node.RoomType) &&
-                                           template.SupportsFloor(node.FloorNumber) &&
-                                           template.SupportsConnections(node.DirectionalConnections))
-                        .ToArray();
+                    RoomTemplateDefinition[] candidates = Candidates(node, orderedTemplates);
+                    if (candidates.Any(template => template.IsExclusiveBossRoom))
+                        candidates = candidates.Where(template => template.IsExclusiveBossRoom).ToArray();
                     if (node.Role == GeneratedRoomRole.Start)
                     {
                         candidates = candidates
@@ -123,6 +125,21 @@ namespace TrickalFanGame.Room
             error = null;
             return true;
         }
+
+        private static RoomTemplateDefinition[] Candidates(GeneratedRoomNode node,
+            IEnumerable<RoomTemplateDefinition> templates) =>
+            templates
+                .Where(template => template.SupportsRoomType(node.RoomType) &&
+                                   template.SupportsFloor(node.FloorNumber) &&
+                                   template.SupportsConnections(node.DirectionalConnections) &&
+                                   // Layout-Only: intermediate rooms draw from the room Layout files only.
+                                   !(node.Role == GeneratedRoomRole.Intermediate &&
+                                     template.IsRetiredFromIntermediateRooms))
+                .ToArray();
+
+        private static bool HasExclusiveBossTemplate(GeneratedRoomNode node,
+            IEnumerable<RoomTemplateDefinition> templates) =>
+            node.RoomType == RoomType.Boss && Candidates(node, templates).Any(template => template.IsExclusiveBossRoom);
 
         public static bool LayoutsOverlap(
             RoomGridPosition firstPosition,

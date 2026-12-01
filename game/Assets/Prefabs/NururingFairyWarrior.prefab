@@ -104,6 +104,8 @@ GameObject:
   - component: {fileID: 6297727463624019140}
   - component: {fileID: 6521024844425748681}
   - component: {fileID: 4958278166211622778}
+  - component: {fileID: 4892537164210031472}
+  - component: {fileID: 6153402072723139590}
   m_Layer: 6
   m_Name: NururingFairyWarrior
   m_TagString: Untagged
@@ -425,3 +427,37 @@ MonoBehaviour:
   offset: {x: 0, y: 0}
   profileId: NururingFairyWarrior
   useSharedProfile: 1
+--- !u!114 &4892537164210031472
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4445362165333477038}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76ecfaf9875a4fc99047c89ccef88a42, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TrickalFanGame.Enemy.NururingMotion
+  movementAtlas: {fileID: 2800000, guid: ea58cd69e77c46798e6c4509d8096140, type: 3}
+  attackAtlas: {fileID: 2800000, guid: 35a6d819a750431793d815b8419e1dae, type: 3}
+--- !u!114 &6153402072723139590
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4445362165333477038}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: adc1e3bb70d5e3d48a2fc6a6301b1110, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TrickalFanGame.Enemy.EnemyDefeatAnimation
+  frames:
+  - {fileID: 21300000, guid: dc102f167df64a068a68c14ec84721e2, type: 3}
+  - {fileID: 21300000, guid: 0e6205e2b89a49cd884340a402a5592d, type: 3}
+  - {fileID: 21300000, guid: 884fcce8fc914d12a823cbbac579f132, type: 3}
+  - {fileID: 21300000, guid: 7af07fd96cf24ffd8f96fe4aa473be14, type: 3}
+  sizeMultiplier: 1.3924772
+  knockScale: 0.28
+  sizeFromFittedArtwork: 1

@@ -26,6 +26,8 @@ namespace TrickalFanGame.Room
         public IReadOnlyCollection<string> OpenedSecretPassages => openedSecretPassages;
         private readonly HashSet<string> openedSecretPassages = new(StringComparer.Ordinal);
         public bool IsSecretDiscovered => HasVisited || openedSecretPassages.Count > 0;
+        // Chapel-1: the 교단 keeper already gave this Run's gift (네르's 3택1 taken, or 스피키's gift or prank).
+        public bool HasReceivedChapelGift { get; private set; }
         // Chest-0: chests placed in this room during the Run, by room-local chest ID.
         public IReadOnlyCollection<ChestRunState> Chests => chests.Values;
         private readonly Dictionary<string, ChestRunState> chests = new(StringComparer.Ordinal);
@@ -148,6 +150,15 @@ namespace TrickalFanGame.Room
             if (IsCleared) return;
             IsCleared = true;
             Changed?.Invoke();
+        }
+
+        public bool TryMarkChapelGiftReceived()
+        {
+            if (HasReceivedChapelGift) return false;
+            HasVisited = true;
+            HasReceivedChapelGift = true;
+            Changed?.Invoke();
+            return true;
         }
 
         public void MarkArtifactClaimed()

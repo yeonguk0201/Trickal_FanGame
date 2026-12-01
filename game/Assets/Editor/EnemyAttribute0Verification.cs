@@ -128,6 +128,37 @@ namespace TrickalFanGame.Editor
             Assert((straight - Vector2.right).sqrMagnitude < 0.0001f, "A middle roll must leap at the player.");
             Assert(Mathf.Abs(Vector2.Angle(Vector2.right, EnemyLeapController.ChooseDirection(Vector2.right, 1f)) -
                              EnemyLeapController.MaximumTurnDegrees) < 0.01f, "The leap's veer must be limited.");
+
+            // Leaper-Hop: a low obstacle at 1 with clear floor past 2 is leapt over to the full 3; a wall at 2.5 still
+            // caps it; with nowhere to land beyond, it stops in front of the obstacle; nothing low in the way is as before.
+            Assert(Mathf.Approximately(EnemyLeapController.ResolveLeapDistance(3f, 3f, 1f, d => d > 2f), 3f),
+                "활발 must leap over a low obstacle when there is floor beyond it.");
+            Assert(EnemyLeapController.ResolveLeapDistance(3f, 2.5f, 1f, d => d > 2f) <= 2.5f,
+                "A wall or high obstacle must still stop the leap.");
+            Assert(Mathf.Approximately(EnemyLeapController.ResolveLeapDistance(3f, 3f, 1f, d => false), 1f),
+                "With no landing spot beyond, the leap must stop in front of the low obstacle.");
+            Assert(Mathf.Approximately(EnemyLeapController.ResolveLeapDistance(3f, 2f, 3f, d => false), 2f),
+                "Without a low obstacle the leap keeps its old wall stop.");
+            // Leaper-Path: a straight leap a wall or tree cuts short goes along the walking path instead; a clear one
+            // keeps going straight, and a short leap at a close player is still taken.
+            Assert(EnemyLeapController.ShouldFollowPath(0.1f, 3.2f) && !EnemyLeapController.ShouldFollowPath(2f, 3.2f) &&
+                   !EnemyLeapController.ShouldFollowPath(0.4f, 0.6f),
+                "활발 must go around a wall or tree instead of leaping into it.");
+            GameObject wall = new("Leaper-Path Wall");
+            try
+            {
+                wall.transform.position = new Vector3(-7700f, 7700f);
+                wall.AddComponent<BoxCollider2D>().size = Vector2.one;
+                Physics2D.SyncTransforms();
+                Collider2D wallCollider = wall.GetComponent<Collider2D>();
+                // Just outside the right face, as feet touching it would be.
+                Vector2 beside = new(-7700f + 0.6f, 7700f);
+                Assert(EnemyLeapController.PushesInto(wallCollider, beside, Vector2.left) &&
+                       !EnemyLeapController.PushesInto(wallCollider, beside, Vector2.right) &&
+                       !EnemyLeapController.PushesInto(wallCollider, beside, Vector2.up),
+                    "Feet touching a wall must leap away or along it, only not into it.");
+            }
+            finally { Object.DestroyImmediate(wall); }
         }
 
         private static void VerifyLeapAir()

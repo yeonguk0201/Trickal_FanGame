@@ -999,6 +999,41 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   방을 나갔다 돌아와도 판매·무료 상태가 유지되고, 같은 Run의 일반 상점은 시스트 화면 그대로여야 한다. 미니맵에서 발견한
   골디 상점이 `G`로 보여야 한다. 시스트와 골디가 플레이어와 같은 크기로 보이고, 걸어서 통과할 수 없으며, 몸에 붙어 선
   상태에서 `[E] 상점 열기`가 보여야 한다.
+- Chapel-1 교단(2026-11-30, [32-chapel-plan.md](./32-chapel-plan.md)): 원화는 `python -I docs/art-prompts/chapel-room-v1/build_unity_art.py`가
+  Downloads의 `교단.png`·`네르.png`·`네르 따라하는 스피키.png`에서 만든다. 메뉴 `Trickal Fan Game > Chapel > Setup Chapel-1 Chapel`이
+  `Assets/Art/Chapel`·키퍼 그림 가져오기 설정, `Assets/Prefabs/ChapelRoom.prefab`(네르·말풍선·`[E]대화하기`·몸·Enemy 레이어 피격 판정),
+  `Assets/Chapel/chapel-definition.asset`, Game HUD의 `ReferenceFrame/Dialogue`(대화창)를 만들고 `RoomGraphAssembler`에 연결한다(멱등).
+  자동 검증 메뉴는 `Trickal Fan Game > Chapel > Verify Chapel-1 Chapel`, 배치는 Unity `-batchmode -quit -projectPath <game 경로>
+  -executeMethod TrickalFanGame.Editor.ChapelVerification.SetupAndVerifyBatch -logFile <로그 경로>`(Setup이 Game Scene을 저장한다),
+  회귀는 `VerifyWithRegressionsBatch`. 개발 패널: `— Seed —`의 `Find Nere chapel F1`·`Find Speaky chapel F1`, `— Chapel —`의
+  `Go to chapel`, `Secret room -> Nere chapel`/`Speaky chapel`(보상 받기 전 비밀방을 바로 교단으로), `Talk to keeper`, `Attack keeper`,
+  `Forgive chapel expulsion`(층을 다시 불러야 교단이 열린다). 수동 확인 순서는 32번 §3.4.
+- Dynamite-0 마리의 다이너마이트(2026-12-01): 원화 `Assets/Resources/UserArtwork/artifact-mari-dynamite.png`(Downloads의
+  `마리의 다이너마이트.png`). 메뉴 `Trickal Fan Game > Dynamite-0 > Setup Mari Dynamite`가 `Assets/Items/artifact-mari-dynamite.asset`
+  (희귀·1스택·보물방 풀)을 만들고 Game Scene 선택 보상 풀과 TMP 글리프에 넣는다(멱등, Game Scene 저장). 자동 검증 메뉴는
+  `Trickal Fan Game > Dynamite-0 > Verify Mari Dynamite`, 배치는 `-executeMethod TrickalFanGame.Editor.Dynamite0MariDynamiteVerification.SetupAndVerifyBatch`,
+  회귀는 `VerifyWithRegressionsBatch`. 수동 확인: Game Scene Play → `F1` `— Resources —`의 `+10 Bomb` → `— Artifact —`의
+  `Drop 마리의 다이너마이트` → 줍는다. HUD 폭탄 칸과 바닥 폭탄 드랍이 다이너마이트 그림으로 바뀌고 개수는 그대로여야 한다.
+  `F`로 설치하면 다이너마이트 그림과 반경 2.75m의 빨간 점선 원이 함께 점점 빠르게 깜박이다 0.75초 뒤 폭탄보다 넓게 터진다
+  (일반 폭탄·폭발 장애물도 반경 2m 점선 원이 깜박인다, Dynamite-1). 불꽃 3개가 꼬리를 그리며 바깥쪽으로 날아가 떨어지고,
+  떨어질 자리에 반경 1m 빨간 점선 원이 먼저 보인 뒤 본 폭발 약 0.7초 후부터 하나씩(0.12초 간격) 작게 터져야 한다(각 10 피해).
+  불꽃 방향은 폭발마다 137.5°씩 돌아간다. 패널 `— Artifact —` 위쪽 상태 줄에 `Dynamite: damage 60  radius 2.75m  sparks 3 x 10`이 보인다.
+  네르가 맞은 뒤 대화창 초상화(2026-12-01): 마지막 줄 앞까지는 `nere-dialogue-hurt`, 마지막 줄은 `nere-dialogue-angry`(`ChapelScript.NereExpulsionArtworkKey`).
+  `python -I docs/art-prompts/nere-dialogue/build_portraits.py <불편한 표정의 꼬마 수녀 캐릭터.png> <도끼 든 앙증맞은 수녀 캐릭터.png>
+  game/Assets/Resources/UserArtwork`가 기존 `nere-dialogue.png`와 같은 원형 테두리로 자른다. 개발 패널 `— Chapel —`의 `Attack keeper`로 확인한다.
+- Debuff-0 적 디버프 아이콘(2026-12-01): 일반 적 체력바 오른쪽에 걸린 디버프 아이콘을 `DebuffKind` 순서(중독·화상·감전)로
+  보여주고, 2스택부터 아이콘 옆에 `×2`처럼 표시한다(화상은 중첩이 없어 숫자 없음). 보스는 보스 HUD의 이름 글자 끝 바로 오른쪽에
+  조금 더 크게(26px) 표시한다(`GameBossHudView` 아래 `Boss Name/Debuff Icons`). 아이콘은 투명한 128px PNG로
+  `Assets/Resources/StatusIcons/<id>.png`에 저장한다. 새 원화는 `python -I docs/art-prompts/status-icons/build_icons.py
+  --poison <독.png> --burn <화상.png> --shock <감전.png>`로 변환할 수 있다. 메뉴 `Trickal Fan Game > Debuff-0 > Setup Enemy Debuff Icons`가 아이콘
+  임포트 설정과 Game Scene의 HUD-6 체력바 템플릿·HUD-5 보스 이름 아래 `Debuff Icons` 줄을 구성한다(멱등, Game Scene 저장).
+  아이콘 그림만 바꿀 때는 같은 이름의 png를 덮어쓰면 된다(Setup 재실행 불필요). 자동 검증 메뉴는
+  `Trickal Fan Game > Debuff-0 > Verify Enemy Debuff Icons`, 배치는
+  `-executeMethod TrickalFanGame.Editor.Debuff0EnemyDebuffIconsVerification.SetupAndVerifyBatch`, 회귀는 `VerifyWithRegressionsBatch`.
+  새 디버프는 `EnemyStatusEffects`의 `DebuffKind`·`DebuffStacks`·`DebuffId`에 추가하고 같은 id의 아이콘을 넣으면 HUD에 표시된다.
+  수동 확인: Game Scene Play → `F1` `— Artifact —`에서 `Drop 비비의 수은`·`Drop 활활 불타활`·`Drop 앗땃따건`을 주워
+  적을 때린다. 체력바 오른쪽에 연두색 해골·주황색 불꽃·하늘색 번개가 붙고, 중독·감전이 2스택 이상이면 검은 테두리가 있는 흰색 `×N`이 보여야 한다. 같은 상태로
+  `— Boss room —`에서 보스방으로 가 보스를 때리면 보스 HUD 이름 바로 오른쪽에 같은 아이콘이 보여야 한다.
 - 상점지기 NPC(2026-10-08): `Week20Special4Setup`(Shop-0 Setup이 호출)이 `ShopRoom.prefab`의 `Shopkeeper` 아래에
   `Body`(Environment 레이어, 반지름 0.5 원형 충돌체, 트리거 아님)를 두고 초상화를 플레이어 스프라이트 크기
   (`ShopKeeper.PortraitWorldSize` 1.254)에 맞춘다. 런타임에 그림이 바뀌어도 `ShopKeeper`가 같은 크기로 다시 맞춘다.
@@ -1117,7 +1152,7 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.Week25Trap0Verification.Verify -logFile <로그 경로>`다
   (Setup 2회 GUID 확인까지는 `SetupAndVerifyBatch`). Prefab 7개의 구성과 원화 연결, 플레이어 피해 반 칸·발 중심~발바닥 세로선이 그림 타원에 걸칠 때만 판정(위로 0.3 더 넓음, 칸 안이라도 그림 밖이면 미판정)·
   피격 무적 공유·같은 함정 1초 간격, 적 고정 피해 5와 중심의 그림 타원 판정·처치 미귀속·방의 생존 수 감소, 비행 플레이어·비행 적의
-  바닥형 무시, 주기 가시의 2초/2초(예고 없음)·A/B 반 주기·재진입 시 초기화, 거미줄 감속 40%(피해 없음)와 폭탄 제거,
+  바닥형 무시, 주기 가시의 1.5초/1.5초(올라오기 0.4초 전 예고, 2026-11-26 변경)·A/B 반 주기·재진입 시 초기화, 거미줄 감속 40%(피해 없음)와 폭탄 제거,
   불 3타·물줄기 1타·비행 차단, 가시 돌 4타·비행 통과, 독버섯 2타·드롭 없음과 독가스(반경 1.5·3초·발 중심 기준 플레이어 1회·적 1초마다
   중독 최대 3스택·중독 처치의 플레이어 귀속), 재구성 시 꺼진 불·부서진 가시 돌·독버섯·제거된 거미줄 보존을 검사한다.
   관련 회귀는 `VerifyWithRegressionsBatch`(Obstacle-1, Obstacle-7, Enemy-6, Special-2, Passive-4, 상태 이상 이펙트, 요정왕국
@@ -1921,6 +1956,12 @@ Q 고학년 돌격에서 한 손으로 지팡이를 든 준비·달리기 그림
 벽 충돌은 기존 전투 규칙을 따르며 충돌 넘어짐 포즈를 재생하지 않는다. 고학년이 걷기·저학년
 그림보다 우선한다. 본체/Collider·넉백·피해·무적·속도·회복 시간은 변경하지 않는다.
 
+시스트의 가짜 날개를 얻으면 `Assets/Resources/Characters/Erpin_HighGrade_Wings`의 사용자 원화를 사용한다.
+돌진은 비행 4장을 초당 10장으로 반복하고, 적에게 부딪히면 반동·구르기·누움·일어나기 4장을 기존 회복 시간에 맞춰 재생한 뒤 다시 떠 있는 그림으로 돌아온다.
+Play 확인은 `F1` → `— Chest —` → `Golden exclusive` → `Drop 시스트의 가짜 날개`로 날개를 주운 뒤,
+`Q`로 돌진해 좌우 전환, 적과의 충돌 및 회복, `Q` 재입력 취소를 확인한다.
+2026-12-01 사용자 Play에서 날개 적용을 확인했다.
+
 - 적용: `Trickal Fan Game > Artwork > Setup Erpin High Grade Artwork` (Resources 가져오기, Scene 재구성 없음)
 - 검증: `Trickal Fan Game > Artwork > Verify Erpin High Grade Artwork`
 - 배치: `-executeMethod TrickalFanGame.Editor.ErpinHighGradeArtworkSetup.SetupAndVerifyBatch`
@@ -2417,9 +2458,15 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
 
 - 함정 후속 사용자 검수: 82~88번의 너비·두께·X/Y 위치·진하기를 전달값으로 확정해 `GroundShadowProfiles.json`에 반영했다. 기존 다른 프로필은 유지했다. `GroundShadowPreviewExporter.VerifyShadowsAndExportBatch` 성공 종료 코드 0 (`output/ground-shadow-traps-reviewed.log`), 주기 가시 기준점·충돌 보존과 88종 재렌더를 확인했고 함정 7종의 실제 출력 35필드 일치를 비교했다. 페이지 기본값과 `traps-overview.png`도 갱신했다. 실제 Play 미술 검수는 사용자가 수동 확인을 마쳤다(2026-10-20).
 - 적 7종 추가(2026-11-04): 미리보기 116~122번(불효자손, 곡사형, 자폭형, 잠복형 나온 모습·흙더미, 누루링-요정전사, 누루링 분열체)을 끝에 붙였다. 페이지는 파일로 직접 열면 크롬이 그림 픽셀 읽기를 막으므로 `output/ground-shadow-review`에서 `python -m http.server 8765 --bind 127.0.0.1`로 띄워 `http://127.0.0.1:8765/index.html`로 연다. 적 프리팹 연결은 `TrickalFanGame.Editor.GroundShadowProfileSetup.ApplyAndVerifyBatch`(`-batchmode -quit`, 그래픽 필요)가 연결 두 번, 연결·프로필 검증, 공용 그림자 검증, 미리보기 렌더까지 한다. 원본 프리팹을 연결하면 그 변형이 따로 붙인 그림자는 지우고 물려받은 그림자에 프로필 이름만 덮어쓴다.
+- 상점 장애물 9종(2026-11-26): 미리보기 145~153번(시스트 가판대·간판·상자 더미·물약 상자, 골디 가판대·보물 더미·받침대·통·금화 상자). 같은 그림의 모든 배치가 `shop-decor-<그림>` 프로필 하나를 쓰고, 벽까지 늘린 충돌 범위가 아니라 그림 기준으로 그림자를 놓으며 좌우 반전 배치는 위치 X도 반전한다. 사용자 확정값 9종과 잠복형 나온 모습(137번 `AmbushFairy`: 2.11 / 0.22 / (0, -0.32) / 0.65)을 `GroundShadowProfiles.json`에 반영했다. `GroundShadowPreviewExporter.VerifyShadowsAndExportBatch` 종료 코드 0, 153종 렌더와 10종 × 5필드 일치 확인 (`output/ground-shadow-shop-decor-reviewed.log`). 실제 상점 방 Play 미술 검수는 남아 있다.
 
 ### 보스 소환·점프 모션 검증 (2026-10-21)
 
+- 교단 NPC 2종(2026-12-01, Chapel-1): 미리보기 154번 네르(`npc-nere`), 155번 스피키 네르 흉내(`npc-speaky-as-nere`). 키퍼 그림자는 대화 범위가 아니라
+  초상화 기준이다. `GroundShadowPreviewExporter.VerifyShadowsAndExportBatch` 종료 코드 0, 155종 렌더(`output/ground-shadow-chapel.log`).
+  바로 열기: `output/ground-shadow-review`에서 `python -m http.server 8765 --bind 127.0.0.1` → `http://127.0.0.1:8765/index.html?asset=npc-nere`.
+  사용자 확정값(2026-12-01): 네르 1.03 / 0.34 / (0, -0.06) / 0.57, 스피키 1.01 / 0.36 / (0, -0.05) / 0.57을 `GroundShadowProfiles.json`에 반영,
+  재렌더 종료 코드 0과 두 항목 5필드 일치 확인(`output/ground-shadow-chapel-reviewed.log`).
 - Edit Mode 메뉴: `Trickal Fan Game > Artwork > Verify Boss Summon And Jump Animations`.
 - 배치: `-batchmode -nographics -quit -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.BossSummonJumpAnimationVerification.Verify -logFile <로그 경로>`. 구성 재실행 없이 저장된 Prefab의 일반·황금 소환 4포즈, 새마음금고 공격 점프 8포즈, 실제 패턴 이벤트와 취소 복원을 검사한다.
 - 실제 화면: `Trickal Fan Game > Debug > Open Boss Test Room`에서 Play 후 보스를 선택한다. 크레용사용 일반·황금 소환의 지시·회수와 좌우 방향, 새마음금고 점프 준비·정점·착지·복귀의 발 기준선을 확인한다. 일반 이동의 4포즈는 기존 설정을 사용한다.
@@ -2560,6 +2607,22 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
 
 편집기 검사는 31번 문서의 문 금지 칸·스폰·인접 배치·상자 간격과 칸 단위 연결성 사전 검사다. 연결성은 파괴형 제거 후를 기준으로 하며, 문 사이 회피 대상은 상시 바닥 가시(`^`)뿐이다. 주기 가시·장판·거미줄·진흙케이크는 통과를 허용한다. 스폰 접근에는 바닥 함정을 장벽으로 세지 않는다. Unity의 파괴 후 시야, 전체 Encounter 및 실제 충돌 반지름 검증 통과를 보장하지 않는다. 불완전한 작업도 초안으로 내보낼 수 있다. 기존 방 ID는 안정 키이므로 이름만 바꾸고 싶으면 표시 이름을 수정한다.
 
+(Entry-Hold) 바닥 함정은 문 앞 통로(`X` 칸)만 피하면 된다. 게임에서 문을 지나면 플레이어 이동이 0.2초 멈추고(값: Game Scene `RoomGraphController`의 `Entry Movement Hold`), 첫 웨이브 적은 0.8초 기다린다(`EnemyBehaviorContext.EntryActionDelaySeconds`). 검증: `Tools > Verify Entry Hold`. 문으로 들어와 서는 자리는 모든 방에서 바닥 끝 0.65칸 안쪽이다(`RoomLayout.EntryDepthFromFloor`). 값을 바꾸면 `Tools > Setup Entry Depth`(기존 프리팹·템플릿 이동) → `Validate/Import Room Layouts`(강제 다시 가져오기) → `Density-0` Setup 순으로 돌리고 `Tools > Verify Entry Depth`로 확인한다.
+
+(Spike-Timing) 툴바 **가시 타이밍**: 주기 가시(a·b) 칸을 클릭하면 옆 목록의 간격(기본 0.5초)만큼 늦어지고, 여러 칸을 드래그하면 지나간 순서대로 간격씩 늦어진다(물결). 우클릭은 0초. 칸 오른쪽 아래에 `+0.5`처럼 표시되고, 게임 화면의 **▶ 가시 재생**·시간 막대로 올라오는 순서를 본다. 예고 그림은 `game/Assets/Resources/EnvironmentHazards/spikes-warning.png`(+ 같은 이름 `.json`, 1프레임)을 넣으면 쓰이고, 없으면 내려간 가시를 붉게 칠한다. 그림을 넣은 뒤 `Export Room Editor Preview Art`와 `build.py`를 다시 돌린다.
+
+(Authored-Spawns) 스폰은 팔레트의 `1`~`9`와 **추가 스폰 `s`**(10·11…번, 최대 16개)로 찍는다. 방 속성의 **스폰 자동 채움(예전 방식)**을 끄면 찍은 스폰만 쓰고, 크기별 자동 웨이브 최대 인원(small 4·basic 5·wide/tall 6·large 8)보다 적으면 경고가 뜬다. 편집기의 **전체 JSON 저장** 파일은 `python tools/room-layout-editor/apply_json.py <json>`(`--dry-run` 가능)으로 `game/RoomLayouts/*.room.txt`에 쓰고 Unity `Validate`/`Import Room Layouts`를 돌린다. 검증: `Tools > Verify Room Layout Authored Spawns`.
+
+(Layout-Empty) 방 속성의 **몬스터 없는 빈 방**을 켜면 `waves: none` 방이 된다(31번 §2.6). 켤 때 스폰·웨이브·자리 성격·몬스터 빼기를 지우고(실행 취소 가능), 이후 스폰을 찍으면 배치 검사가 알린다. Play에서는 `F1` → `— Layout —` → `Force <id>`로 들어가면 문이 잠기지 않고 처음부터 클리어된 상태다. 검증: `Tools > Verify Room Layout Empty Rooms`(임시 방 파일을 `game/RoomLayouts/`에 만들어 임포트한 뒤 지운다. Game Scene을 저장한다).
+
+(Clear-Chest) 방 속성의 **클리어 상자 없음**을 켜면 `clearChest: none` 전투 방이 된다(31번 §2.7). 표시가 없는 전투 방은 Import가 플레이어가 상자 자리 하나를 차지해도 클리어 상자 자리가 남는지 확인하고, 없으면 거부한다. 편집기 배치 검사도 같은 조건을 칸 단위로 미리 본다(Unity는 반 칸 지점도 보므로 조금 더 너그러울 수 있다). 검증: `Week 22 > Verify Chest-0 Chests`, `Week 25 > Verify Trap-1 Layouts`. Play 확인: `F1` → `— Layout —` → `Force tall-pendulum-steps`로 들어가 클리어하면 상자 없이 열쇠·폭탄 확정 보상만 나오고 콘솔에 에러가 없어야 한다.
+
+(Spawn-Colors, 2026-11-30) 스폰은 역할마다 색이 있다: 근접 빨강·원거리 파랑·돌진 주황·비행 보라. 역할이 여럿이면 대각선 띠로 나눠 칠한다. 격자 칸(위쪽 `근원` 같은 줄임 글자, 마우스를 올리면 전체 이름), 팔레트 스폰 버튼(그 번호의 지금 역할, 이 방에서 바꾼 번호는 `*`), 스폰 자리 성격의 번호, **게임 화면**의 색 고리와 꼬리표가 같은 색을 쓴다. 팔레트 아래 범례가 있다.
+
+(Layout-Roles) 오른쪽 **스폰 자리 성격**에서 번호마다 근접·원거리·돌진을 켜고 끄고, **자동 웨이브에서 뺄 몬스터**에서 몬스터를 고른다. 자리 성격·빼기가 있는 방은 맞는 Encounter만 자동으로 뽑고, Unity Validate가 층·문 조합마다 맞는 Encounter가 있는지 확인한다(31번 §2.4, `Tools > Verify Room Layout Roles`).
+
+(Layout-Preview) 격자 아래 **게임 화면**을 켜면 실제 게임 그림(방 배경·벽, 장애물·함정·상자, 이어진 구덩이)으로 보이고, 옆 목록에서 웨이브를 고르면 직접 지정한 몬스터가 게임 규칙대로 자리에 선다(엘리트는 1.5배, 챔피언은 속성 색 외곽선). 편집은 그대로 된다. 그림은 Unity `Trickal Fan Game > Tools > Export Room Editor Preview Art`가 Play Mode에서 렌더링해 `tools/room-layout-editor/preview-art/`에 저장한 것이므로, 장애물·적 그림이 바뀌면 이 메뉴를 다시 실행하고 `build.py`를 돌린다. 배치 실행: `Unity -batchmode -projectPath game -executeMethod TrickalFanGame.Editor.RoomEditorPreviewArtExport.ExportBatch -logFile <로그>` (`-quit`·`-nographics` 없이).
+
 소스: `tools/room-layout-editor/editor.html` / 생성기: `build.py` / 브라우저 검증: `test.cjs`.
 검증 실행: `node tools/room-layout-editor/test.cjs <playwright 모듈 경로>` (설치된 Edge 사용, 임시 프로필, headless). 제한된 환경에서 Edge IPC가 차단되면 권한이 허용된 실행을 사용한다.
 
@@ -2658,6 +2721,31 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
 5. 새 음원을 들어 볼 때는 파일을 `tmp/sound-candidates/`에 넣고 `tools/sound-mixer/build.py`의 `CANDIDATES`에 한 줄을
    추가한 뒤 다시 빌드한다. "새 후보 비교"에서 `후보`·`현재`를 번갈아 듣고, 고른 값은 `// 후보 …` 줄로 내보내진다.
    겹쳐 울리는 소리는 `CANDIDATE_SCENES`에 장면으로 적고 `editable=True`면 겹마다 시작 시점을 조절할 수 있다.
+
+## 황금 용사 트럭 쓰러짐 소리 타이밍 에디터
+
+트럭 연출(대기 → 달려옴 → 충돌 프레임 → 빠져나감)을 보면서 엔진·경적·브레이크·충돌·떠나는 엔진 소리의 시점과 쓸 구간을 맞추는
+오프라인 페이지다. 그림·음원을 모두 내장하므로 파일을 바로 열면 된다.
+
+1. 저장소 루트에서 `python tools/truck-defeat-editor/build.py`를 실행한다. 그림 자료
+   `output/crayon-hero-truck-defeat/assets.json`이 필요하다(`scripts/split-truck-defeat-and-erpin-victory.py`가 만든다).
+   기본값은 `CrayonHeroTruckDefeatSetup`(타이밍·`Sounds`)과 `CombatSfxSetup`(트럭 큐 볼륨)에서 읽으므로 값을 반영한 뒤 다시 빌드한다.
+2. `tmp/truck-defeat-editor.html`을 Edge 또는 Chrome으로 연다. 처음 열 때 이전 트럭 에디터에서 맞춘 그림 배치를 이어받는다.
+3. 소리 트랙에서 블록을 끌어 시점을(구간 경계에 붙음, Alt는 안 붙음), 왼쪽 끝으로 녹음 앞부분을, 오른쪽 끝으로 길이를
+   조절한다. 각 소리는 기준 시점(죽음·달려오기·충돌·빠져나가기) + 오프셋으로 저장되어, 트럭 타이밍을 바꿔도 충돌음은 충돌에 붙어 있다.
+4. `수정 요청문`으로 나온 `CrayonHeroTruckDefeatSetup.Sounds` 줄과 볼륨을 반영하고
+   `TrickalFanGame.Editor.CombatSfxVerification.SetupAndVerifyBatch`(볼륨) →
+   `TrickalFanGame.Editor.CrayonHeroTruckDefeatSetup.ApplyAndVerifyBatch`(시점)를 실행한다.
+5. Play 확인: Game Scene에서 `F1 > — Boss room — > Boss F3`로 크레용사 보스방에 가서 황금 용사(2페이즈)를 처치한다.
+
+## 권능 타이밍 에디터
+
+1. Unity Edit Mode에서 `Trickal Fan Game > Audio > Power Timing Editor`를 열고 상단에서 권능을 선택한다. 선택한 권능의 런타임 이펙트가 미리보기 방에 표시된다.
+2. `재생`으로 효과음과 함께 확인한다. 타임라인 맨 위를 누르거나 1프레임 버튼으로 이동한다. 주황색 표시와 기준점 버튼은 선택한 권능의 발동·첫 타격·낙뢰·착탄 시점에 대응한다.
+3. 파형을 좌우로 끌어 시작점을 옮긴다. 팝핀스타 낙하음은 시전 상대, 폭발음은 착탄 상대다. 착탄까지 걸리는 시간을 바꿔도 폭발음의 상대 오프셋은 유지된다.
+   숫자 필드로 원본에서 시작할 위치, 길이, 페이드 인·아웃, 볼륨을 조절한다. 드래그 중 `Alt`를 누르면 기준점 자동 맞추기가 해제된다.
+4. `게임에 저장`을 누르면 `Assets/Resources/PoppinStarTiming.asset`과 `Assets/Resources/PowerSoundTiming.asset`에 변경값을 반영한다. 다음 시전부터 저장값을 사용한다.
+5. Play 확인은 적이 있는 방에서 `F1 > — Power (R) — > Drop`으로 확인할 권능을 얻고, `Fill gauge` 후 `R`로 시전한다.
 
 
 ### NPC·아이템 UI 외형 보정

@@ -216,5 +216,9 @@ namespace TrickalFanGame.Item
         // Pool-2 (블랑셰의 유리 파랑새): basic attack damage -Magnitude. The total penalty stops at
         // PlayerStats.MaximumBasicAttackDamagePenalty.
         BasicAttackDamagePenaltyPercent = 89,
+        // Dynamite-0 (마리의 다이너마이트): every bomb the player holds, picks up or places becomes the dynamite. A placed
+        // one deals Magnitude enemy damage in Radius (the fuse and self damage stay the bomb's), then throws
+        // IntegerAmount sparks that each explode for SecondaryMagnitude enemy damage (PlayerDynamite).
+        MariDynamite = 90,
     }
 }

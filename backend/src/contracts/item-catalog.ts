@@ -738,7 +738,7 @@ export const ITEM_CATALOG = [
     id: 'active-divine-punishment',
     name: '찐짜천벌',
     description:
-      '교주의 권능. 방 3개를 클리어하면 충전됩니다. 체력이 가장 높은 적 1명(보스 우선)에게 공격력 500% 번개를 떨어뜨리고 감전 4스택을 겁니다.',
+      '교주의 권능. 방 3개를 클리어하면 충전됩니다. 체력이 가장 높은 적 1명(보스 우선)에게 공격력 500% 번개를 떨어뜨리고 감전 4스택을 겁니다. 주변 적은 공격력 90% 피해와 감전 2스택을 받습니다.',
     rarity: 'RARE',
     isActive: true,
     maxStacks: 1,
@@ -749,6 +749,8 @@ export const ITEM_CATALOG = [
         secondaryMagnitude: 0.1,
         integerAmount: 4,
         durationSeconds: 2.5,
+        radius: 1.5,
+        scaleMultiplier: 0.9,
       },
     ],
   },
@@ -1146,6 +1148,24 @@ export const ITEM_CATALOG = [
     effects: [
       { type: 'UltimateDamagePercent', magnitude: 1 },
       { type: 'BasicAttackDamagePenaltyPercent', magnitude: 0.3 },
+    ],
+  },
+  {
+    id: 'artifact-mari-dynamite',
+    name: '마리의 다이너마이트',
+    description:
+      '들고 있는 폭탄과 이후 얻는 폭탄이 모두 마리의 다이너마이트로 바뀝니다. 다이너마이트는 반경 2.75m에 60 피해를 주고(폭탄은 반경 2m에 30), 터질 때 불꽃 3개가 튀어 떨어진 자리에서 각각 반경 1m에 10 피해를 줍니다. 퓨즈와 자해 피해는 폭탄과 같습니다.',
+    rarity: 'RARE',
+    isActive: true,
+    maxStacks: 1,
+    effects: [
+      {
+        type: 'MariDynamite',
+        magnitude: 60,
+        secondaryMagnitude: 10,
+        integerAmount: 3,
+        radius: 2.75,
+      },
     ],
   },
   {

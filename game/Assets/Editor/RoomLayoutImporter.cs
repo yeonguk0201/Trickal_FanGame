@@ -22,7 +22,7 @@ namespace TrickalFanGame.Editor
     public static class RoomLayoutImporter
     {
         // Layout-1 added thirty rooms (six per profile), so the same seed now draws different templates.
-        public const int RoomContentVersion = 17;
+        public const int RoomContentVersion = 18;
         // Folder beside Assets, so the text files need no .meta.
         public const string LayoutFolderName = "RoomLayouts";
         public const string TemplateFolder = Week14Room1Setup.TemplateFolder + "/Layouts";
@@ -37,7 +37,11 @@ namespace TrickalFanGame.Editor
         // Part of each room's content hash. Raise it when the importer builds a different Prefab from the same text.
         // 4: Density-0 appends generated SpawnPoints (RoomSpawnPointDensity), which the hash also covers through
         // the profile's SpawnPoint target.
-        public const int BuildRevision = 4;
+        // 5: Entry-Depth (2026-11-26) moves every arrival point to 0.65 inside the floor, which moves the generated
+        // SpawnPoints of some rooms.
+        // 6: Authored-Spawns (2026-11-26) drops the generated SpawnPoints, treats trees as breakable and checks sight
+        // only from SpawnPoints that take rear firing.
+        public const int BuildRevision = 6;
 
         private const string StagingId = "staging";
         private const SpawnPointPlacementRole MeleeRear =
@@ -58,6 +62,7 @@ namespace TrickalFanGame.Editor
             public int Chests;
             public float Density;
             public bool Rebuilt;
+            public bool CombatFree;
         }
 
         public sealed class Report
@@ -81,6 +86,7 @@ namespace TrickalFanGame.Editor
                                     $"rock {room.Rocks} fixed {room.FixedObstacles} tree {room.Trees} " +
                                     $"pit {room.PitCells} chest {room.Chests} trap {room.ObstacleTraps}+" +
                                     $"{room.FloorTraps} floor  density {room.Density:P0}" +
+                                    (room.CombatFree ? "  (no enemies)" : string.Empty) +
                                     (room.Rebuilt ? "  (rebuilt)" : string.Empty));
                 }
 
@@ -99,6 +105,16 @@ namespace TrickalFanGame.Editor
         public static bool IsImportedTemplate(RoomTemplateDefinition template) =>
             template != null && AssetDatabase.GetAssetPath(template).StartsWith(TemplateFolder + "/",
                 StringComparison.Ordinal);
+
+        // Layout-Only (2026-11-30): a code-built template an intermediate room no longer draws. Selection coverage
+        // checks written before the room Layout files leave these out of what the seeds must reach.
+        public static bool IsRetiredFromIntermediateRooms(FloorGenerator generator, string templateId) =>
+            generator.RoomTemplates.Any(template =>
+                template != null && template.TemplateId == templateId && template.IsRetiredFromIntermediateRooms);
+
+        // A retired template must never come back as an intermediate room.
+        public static bool UsedAsIntermediateRoom(GeneratedFloorGraph graph, string templateId) =>
+            graph.Nodes.Any(node => node.Role == GeneratedRoomRole.Intermediate && node.TemplateId == templateId);
 
         [MenuItem("Trickal Fan Game/Tools/Validate Room Layouts")]
         public static void Validate() => Finish(Run(LayoutFolderPath, false));
@@ -271,8 +287,10 @@ namespace TrickalFanGame.Editor
             }
 
             List<RoomLayoutCell> chests = document.CellsOf(RoomLayoutCellKind.Chest).ToList();
+            SpawnPointPlacementRole[] roles = ApplySpawnRoles(BuildSpawnPointRoles(profile, spawnPoints),
+                document.SpawnRoles);
             if (!RoomObstacleLayout.TryValidate(document.Id, movementBounds, encounterBounds, doors, spawnPoints,
-                    withChests, out error))
+                    withChests, roles, out error))
             {
                 return false;
             }
@@ -285,7 +303,7 @@ namespace TrickalFanGame.Editor
             }
 
             if (chests.Count == 0) return true;
-            Func<Vector2, bool> isReachable = RoomObstacleLayout.CreateReachability(movementBounds,
+            Func<Vector2, bool> isReachable = ChestPlacement.CreateReachability(movementBounds,
                 doors[0].SafeEntryPosition, RoomObstacleLayout.AfterDestruction(terrain));
             List<Rect> doorPassages = doors.Select(door => RoomObstacleLayout.Expand(
                 RoomTemplateGeometry.RequiredDoorPassageBounds(door),
@@ -316,8 +334,9 @@ namespace TrickalFanGame.Editor
             terrain = new List<RoomObstacleFootprint>();
             foreach (RoomLayoutCell cell in document.Obstacles)
             {
-                terrain.Add(new RoomObstacleFootprint(ObstacleId(cell), profile.CellRect(cell.Column, cell.Row),
-                    cell.Symbol.Kind != RoomLayoutCellKind.Tree));
+                // Authored-Spawns (2026-11-26): trees break like rocks (Obstacle-7), so routes and sight treat them as
+                // breakable too; before, the importer alone still counted them as permanent walls.
+                terrain.Add(new RoomObstacleFootprint(ObstacleId(cell), profile.CellRect(cell.Column, cell.Row), true));
             }
 
             foreach (RoomLayoutPit pit in document.Pits())
@@ -342,6 +361,9 @@ namespace TrickalFanGame.Editor
             RoomLayoutProfile profile = document.Profile;
             BuildFootprints(document, out _, out List<RoomObstacleFootprint> withChests,
                 out List<RoomObstacleFootprint> floorTraps);
+            // Authored-Spawns (2026-11-26): a room Layout has exactly the SpawnPoints its file marks, unless it keeps
+            // the old fill ("spawns: auto").
+            if (!document.AutoSpawns) return document.SpawnPoints;
             return RoomSpawnPointDensity.Extend(document.Id, profile.Floor,
                 Week14Room3Setup.EncounterBounds(profile.RoomSize),
                 Week14Room3Setup.BuildDoorContracts(profile.RoomSize), document.SpawnPoints, withChests, floorTraps,
@@ -360,6 +382,23 @@ namespace TrickalFanGame.Editor
             }
 
             if (!template.TryValidate(out error) || !template.TryValidateLayout(out error)) return false;
+            // Layout-Empty: a room without enemies rolls no Encounter, so there is nothing to place.
+            if (template.IsCombatFree)
+            {
+                error = null;
+                return true;
+            }
+
+            if (template.GivesClearChest && !TryValidateClearChestSpot(template, out error)) return false;
+
+            // Layout-Fixed: a room whose waves are all written out rolls no Encounter, so only its own waves must fit.
+            if (template.HasOnlyFixedWaves)
+                return TryValidateFixedWaves(template, generator, out error);
+
+            // Authored-Spawns: a room Layout fights the Encounters that fit its own SpawnPoints (a room with few
+            // points simply never rolls the big ones), so it needs one fitting Encounter per floor and door set.
+            if (template.RestrictsEncounters || IsImportedTemplate(template))
+                return TryValidateNarrowed(template, generator, out error);
             RoomDoorDirection[] directions = (RoomDoorDirection[])Enum.GetValues(typeof(RoomDoorDirection));
             bool anyEncounter = false;
             foreach (EncounterDefinition encounter in generator.EncounterDefinitions)
@@ -405,6 +444,126 @@ namespace TrickalFanGame.Editor
             return true;
         }
 
+        // Layout-Roles: a room with its own SpawnPoint roles or excluded enemies fights only the Encounters that still
+        // fit, so on every floor the difficulty table covers and with every door set at least one Encounter must
+        // place every wave (with seed 0, as generation pre-checks) and score inside the floor's range.
+        private static bool TryValidateNarrowed(RoomTemplateDefinition template, FloorGenerator generator,
+            out string error)
+        {
+            RoomDoorDirection[] directions = (RoomDoorDirection[])Enum.GetValues(typeof(RoomDoorDirection));
+            RoomDifficultyTable table = generator.DifficultyTable;
+            string sizeId = template.Profile.ProfileId;
+            int lastFloor = Math.Min(template.MaximumFloor, generator.EncounterDefinitions
+                .Where(encounter => encounter != null).Max(encounter => encounter.MaximumFloor));
+            bool anyFloor = false;
+            for (int floor = template.MinimumFloor; floor <= lastFloor; floor++)
+            {
+                FloorDifficultyRange range = default;
+                if (table != null && !table.TryGetFloorRange(floor, sizeId, out range)) continue;
+                if (!generator.EncounterDefinitions.Any(encounter => encounter != null &&
+                                                                   encounter.Supports(template.Profile, floor)))
+                    continue;
+                anyFloor = true;
+                for (int mask = 1; mask < 1 << directions.Length; mask++)
+                {
+                    GeneratedRoomConnection[] connections = directions
+                        .Where((_, index) => (mask & (1 << index)) != 0)
+                        .Select(direction => new GeneratedRoomConnection(direction, "layout-import")).ToArray();
+                    string doors = string.Join("+", connections.Select(connection => connection.Direction));
+                    EncounterDefinition fitting = null;
+                    string firstRejection = null;
+                    foreach (EncounterDefinition encounter in generator.EncounterDefinitions)
+                    {
+                        if (encounter == null || !encounter.Supports(template.Profile, floor)) continue;
+                        if (!encounter.TryValidateFor(template, floor, connections, out string rejection))
+                        {
+                            firstRejection ??= $"{encounter.EncounterId}: {rejection}";
+                            continue;
+                        }
+
+                        if (table != null)
+                        {
+                            ResolvedEncounterSpawn[][] waves = new ResolvedEncounterSpawn[encounter.Waves.Count][];
+                            for (int index = 0; index < waves.Length; index++)
+                                encounter.TryResolveWave(template, floor, connections, index, out waves[index], out _);
+                            // Layout-Wave-Score: generation scores the waves the room really fights, its own waves
+                            // applied, so a room whose 'auto' waves push every Encounter past the range is caught here.
+                            ResolvedEncounterSpawn[][] fought = waves;
+                            if (template.HasLayoutWaves &&
+                                !template.TryApplyLayoutWaves(encounter, waves, floor, connections, 0, out fought,
+                                    out _))
+                            {
+                                firstRejection ??= $"{encounter.EncounterId}: the room's waves cannot be placed";
+                                continue;
+                            }
+
+                            if (!table.TryScore(fought, template.LayoutDifficultyModifier, out int score, out _) ||
+                                !range.Contains(score))
+                            {
+                                firstRejection ??= $"{encounter.EncounterId}: score outside floor {floor} range";
+                                continue;
+                            }
+                        }
+
+                        fitting = encounter;
+                        break;
+                    }
+
+                    if (fitting == null)
+                    {
+                        error = $"No Encounter fits this room's SpawnPoint roles and excluded enemies on floor {floor} " +
+                                $"with doors {doors}. Give a SpawnPoint back a role or exclude fewer enemies. " +
+                                $"First rejection: {firstRejection}";
+                        return false;
+                    }
+
+                    if (!TryValidateLayoutWaves(template, fitting, floor, connections, out error))
+                    {
+                        error = $"The room's fixed waves cannot be placed with doors {doors} on floor {floor}. " + error;
+                        return false;
+                    }
+                }
+            }
+
+            error = anyFloor ? null : $"No Encounter supports profile '{sizeId}' on the room's floors.";
+            return anyFloor;
+        }
+
+        // Layout-Fixed (2026-11-28): with every wave written out, each wave must be placed with every door set on
+        // every floor the room allows (up to the last floor any Encounter covers, as for the other rooms). The waves'
+        // score is not held to the floor range: the author picks the floors with 'floors:'.
+        private static bool TryValidateFixedWaves(RoomTemplateDefinition template, FloorGenerator generator,
+            out string error)
+        {
+            RoomDoorDirection[] directions = (RoomDoorDirection[])Enum.GetValues(typeof(RoomDoorDirection));
+            int lastFloor = Math.Min(template.MaximumFloor, generator.EncounterDefinitions
+                .Where(encounter => encounter != null).Max(encounter => encounter.MaximumFloor));
+            if (template.MinimumFloor > lastFloor)
+            {
+                error = $"The room's floors start at {template.MinimumFloor}, after the last floor {lastFloor}.";
+                return false;
+            }
+
+            for (int floor = template.MinimumFloor; floor <= lastFloor; floor++)
+            {
+                for (int mask = 1; mask < 1 << directions.Length; mask++)
+                {
+                    GeneratedRoomConnection[] connections = directions
+                        .Where((_, index) => (mask & (1 << index)) != 0)
+                        .Select(direction => new GeneratedRoomConnection(direction, "layout-import")).ToArray();
+                    if (TryValidateLayoutWaves(template, null, floor, connections, out error)) continue;
+                    error = $"The room's fixed waves cannot be placed with doors " +
+                            $"{string.Join("+", connections.Select(connection => connection.Direction))} on floor " +
+                            $"{floor}. {error}";
+                    return false;
+                }
+            }
+
+            error = null;
+            return true;
+        }
+
+        // encounter may be null (a room with only fixed waves): the waves then keep the default spacing.
         public static bool TryValidateLayoutWaves(RoomTemplateDefinition template, EncounterDefinition encounter,
             int floor, IReadOnlyList<GeneratedRoomConnection> connections, out string error)
         {
@@ -425,8 +584,13 @@ namespace TrickalFanGame.Editor
                     return false;
                 }
 
-                if (!template.TryResolveLayoutWave(index, floor, connections, 0, encounter.MinimumPlayerDistance,
-                        encounter.MinimumDoorDistance, out _, out _, out error))
+                if (!template.TryResolveLayoutWave(index, floor, connections, 0,
+                        encounter != null
+                            ? encounter.MinimumPlayerDistance
+                            : RoomTemplateDefinition.DefaultMinimumPlayerDistance,
+                        encounter != null
+                            ? encounter.MinimumDoorDistance
+                            : RoomTemplateDefinition.DefaultMinimumDoorDistance, out _, out _, out error))
                 {
                     error = $"wave{index + 1}: {error}";
                     return false;
@@ -462,12 +626,18 @@ namespace TrickalFanGame.Editor
             template.Configure(document.Id, profileAsset, prefab, new[] { RoomType.Normal },
                 Week14Room3Setup.BuildDoorContracts(profile.RoomSize), spawnPoints, document.MinimumFloor,
                 document.MaximumFloor, BuildSpawnPointRoles(profile, spawnPoints));
+            template.ConfigureCombatFree(document.IsCombatFree);
+            template.ConfigureNoClearChest(document.HasNoClearChest);
             template.ConfigureLayoutDifficultyModifier(document.Difficulty);
             template.ConfigureSelectionWeight(document.Weight);
             template.ConfigureAuthoredChests(document.CellsOf(RoomLayoutCellKind.Chest)
                 .Select(cell => new RoomTemplateChest(cell.Id(ChestIdPrefix), cell.Symbol.ChestKind, cell.Center))
                 .ToArray());
             template.ConfigureLayoutWaves(document.Waves);
+            template.ConfigureEncounterRestrictions(document.SpawnRoles.Count > 0
+                    ? ApplySpawnRoles(BuildSpawnPointRoles(profile, spawnPoints), document.SpawnRoles)
+                    : null,
+                document.ExcludedEnemies);
             EditorUtility.SetDirty(template);
             AssetDatabase.SaveAssetIfDirty(template);
             return template;
@@ -476,16 +646,28 @@ namespace TrickalFanGame.Editor
         // SpawnPoints 1~3 keep the roles every authored template uses (1 and 2 melee pressure, 3 the charge lane,
         // all rear firing); the Encounter-4 points after them take melee and rear firing. A Small room has one
         // extra point, which takes every role.
+        // Layout-Roles: the file's roles replace those of the listed SpawnPoints; generated points keep theirs.
+        public static SpawnPointPlacementRole[] ApplySpawnRoles(SpawnPointPlacementRole[] defaults,
+            IReadOnlyDictionary<int, SpawnPointPlacementRole> overrides)
+        {
+            SpawnPointPlacementRole[] roles = (SpawnPointPlacementRole[])defaults.Clone();
+            foreach (KeyValuePair<int, SpawnPointPlacementRole> entry in overrides)
+                if (entry.Key < roles.Length) roles[entry.Key] = entry.Value;
+            return roles;
+        }
+
         public static SpawnPointPlacementRole[] BuildSpawnPointRoles(RoomLayoutProfile profile,
             IReadOnlyList<Vector2> spawnPoints)
         {
+            // Authored-Spawns: a Small room's point 4 takes every role whatever follows it.
             SpawnPointPlacementRole[] roles = RoomTemplateDefinition
                 .BuildDefaultSpawnPointRoles(spawnPoints.Take(Week19Encounter4Setup.BaseSpawnPointCount).ToArray())
-                .Concat(Enumerable.Repeat(
-                    spawnPoints.Count == Week19Encounter4Setup.BaseSpawnPointCount + 1
+                .Concat(Enumerable.Range(Week19Encounter4Setup.BaseSpawnPointCount,
+                        Math.Max(0, spawnPoints.Count - Week19Encounter4Setup.BaseSpawnPointCount))
+                    .Select(index => profile.ProfileId == Week14Room3Setup.SmallProfileId &&
+                                     index == Week19Encounter4Setup.BaseSpawnPointCount
                         ? SpawnPointPlacementRole.AllCombat
-                        : MeleeRear,
-                    spawnPoints.Count - Week19Encounter4Setup.BaseSpawnPointCount))
+                        : MeleeRear))
                 .ToArray();
             return roles;
         }
@@ -537,6 +719,9 @@ namespace TrickalFanGame.Editor
                     instance.transform.localScale = Vector3.one;
                     RoomTrap trap = instance.GetComponent<RoomTrap>();
                     trap.ConfigurePlacement(id, cell.Symbol.SecondPhase);
+                    // Spike-Timing: the file's delay for this 주기 가시 cell (0 without a spikes block).
+                    if (cell.Symbol.TrapKind == RoomTrapKind.PeriodicSpikes)
+                        trap.ConfigureTiming(document.SpikeStep(cell.Column, cell.Row));
                     if (!trap.TryValidate(out string error)) throw new InvalidOperationException(error);
                 }
 
@@ -653,6 +838,17 @@ namespace TrickalFanGame.Editor
                 .Select(group => group.Last())
                 .OrderBy(template => template.TemplateId, StringComparer.Ordinal)
                 .ToArray();
+            // Layout-Only (2026-11-30): intermediate rooms use the room Layout files only. The code-built templates
+            // stay for the start, reward and shop rooms and for the verifiers that build them.
+            foreach (RoomTemplateDefinition template in catalog)
+            {
+                bool retired = !IsImportedTemplate(template);
+                if (template.IsRetiredFromIntermediateRooms == retired) continue;
+                Undo.RecordObject(template, "Retire code-built room template");
+                template.ConfigureRetiredFromIntermediateRooms(retired);
+                EditorUtility.SetDirty(template);
+            }
+
             Undo.RecordObject(generator, "Configure room Layout catalog");
             generator.ConfigureTemplates(Math.Max(RoomContentVersion, generator.RoomContentVersion), catalog);
             EditorUtility.SetDirty(generator);
@@ -698,6 +894,7 @@ namespace TrickalFanGame.Editor
                 Density = (rocks + fixedObstacles + trees + obstacleTraps + pitCells) /
                           (float)(document.Profile.Columns * document.Profile.Rows),
                 Rebuilt = rebuilt,
+                CombatFree = document.IsCombatFree,
             };
         }
 
@@ -721,6 +918,28 @@ namespace TrickalFanGame.Editor
                     break;
                 }
             }
+        }
+
+        // Clear-Chest (2026-11-30): a combat room places its clear chest beside the Layout's own chests, wherever the
+        // player stands when the last enemy falls. So a spot must remain with the player on the first one; a room
+        // without one marks "clearChest: none" instead of failing at play time.
+        public static bool TryValidateClearChestSpot(RoomTemplateDefinition template, out string error)
+        {
+            GameObject room = template.RoomPrefabAsset;
+            List<Vector2> authored = template.AuthoredChests.Select(chest => chest.LocalPosition).ToList();
+            if (!ChestPlacement.TryFindSafeLocalPosition(template, room, Vector2.zero, authored, out Vector2 first,
+                    out error) ||
+                !ChestPlacement.TryFindSafeLocalPosition(template, room, Vector2.zero, authored, first, out _,
+                    out error))
+            {
+                error = $"Room '{template.TemplateId}' has no clear chest spot left once the player stands on one " +
+                        "(reachable from the doors, off floor traps and door passages). Open some floor or add " +
+                        $"'{RoomLayoutFormat.ClearChestKey}: {RoomLayoutFormat.NoClearChestValue}'. {error}";
+                return false;
+            }
+
+            error = null;
+            return true;
         }
 
         public static string ContentHash(RoomLayoutDocument document)

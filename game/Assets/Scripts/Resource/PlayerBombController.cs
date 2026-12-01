@@ -61,6 +61,12 @@ namespace TrickalFanGame.Resource
 
             pendingBomb = Instantiate(bombPrefab, position, Quaternion.identity);
             pendingBomb.name = "Placed Bomb";
+            // Dynamite-0: holding 마리의 다이너마이트 turns every placed bomb into the dynamite.
+            if (TryGetComponent(out PlayerDynamite dynamite) && dynamite.IsConfigured)
+            {
+                dynamite.ApplyTo(pendingBomb);
+                pendingBomb.name = "Placed Dynamite";
+            }
             pendingBomb.Configure(gameObject, health, currentTime);
             pendingBomb.Exploded += OnBombExploded;
             return true;

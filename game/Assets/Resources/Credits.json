@@ -41,7 +41,7 @@
           "licenseName": "Attribution 4.0",
           "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
           "modified": true,
-          "usage": "플레이어 발소리 (음량 증폭)",
+          "usage": "플레이어 발소리",
           "attributionRequired": true
         },
         {
@@ -52,6 +52,16 @@
           "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
           "modified": false,
           "usage": "크레용사 기모아 내려치기",
+          "attributionRequired": true
+        },
+        {
+          "title": "Water flows from the tap 2.wav",
+          "author": "tosha73",
+          "source": "https://freesound.org/s/540783/",
+          "licenseName": "Attribution 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "modified": true,
+          "usage": "샤샤의 항아리 물줄기",
           "attributionRequired": true
         }
       ]
@@ -127,7 +137,7 @@
           "licenseName": "CC0 1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
           "modified": true,
-          "usage": "잠긴 문 열림, 순간이동 스펠",
+          "usage": "문 열림·순간이동 스펠",
           "attributionRequired": false
         },
         {
@@ -157,7 +167,7 @@
           "licenseName": "CC0 1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
           "modified": false,
-          "usage": "적 등장 (웨이브·소환), 상점·보상 선택 포커스 이동",
+          "usage": "적 등장·선택 이동",
           "attributionRequired": false
         },
         {
@@ -171,13 +181,23 @@
           "attributionRequired": false
         },
         {
-          "title": "150 Combat Sound Effects (HeavyShot 01, Healing Spell Impact 4·14·15, Earth Spell Impact 2)",
+          "title": "150 Combat Sound Effects",
           "author": "untamedpixels 정리 · 원작 CoMiGo, lentikula",
           "source": "https://opengameart.org/content/150-combat-sound-effects",
           "licenseName": "CC0 1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
           "modified": false,
-          "usage": "저학년 유도탄 발사, 스펠·짱셈 스펠·교주의 권능 사용, 새마음금고 황금 기둥",
+          "usage": "에르핀 저학년·스펠·보스 공격",
+          "attributionRequired": false
+        },
+        {
+          "title": "Pool Return Jet Bubbling 1",
+          "author": "RealSquink",
+          "source": "https://freesound.org/s/851180/",
+          "licenseName": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "modified": true,
+          "usage": "샤샤의 항아리 물줄기",
           "attributionRequired": false
         }
       ]
@@ -293,7 +313,7 @@
           "licenseName": "Pixabay Content License",
           "licenseUrl": "https://pixabay.com/service/license-summary/",
           "modified": false,
-          "usage": "크레용사 칼 휘두르기·돌진, 기모아 내려치기",
+          "usage": "크레용사 칼 공격",
           "attributionRequired": false
         },
         {
@@ -513,7 +533,7 @@
           "licenseName": "Pixabay Content License",
           "licenseUrl": "https://pixabay.com/service/license-summary/",
           "modified": true,
-          "usage": "잠복형 땅속 이동 (6초 반복 구간으로 잘라 이음매 크로스페이드)",
+          "usage": "잠복형 땅속 이동",
           "attributionRequired": false
         },
         {
@@ -523,7 +543,7 @@
           "licenseName": "Pixabay Content License",
           "licenseUrl": "https://pixabay.com/service/license-summary/",
           "modified": false,
-          "usage": "누누링 분열, 부스러기 보스 쫄따구 소환",
+          "usage": "누누링 분열·보스 소환",
           "attributionRequired": false
         },
         {
@@ -543,7 +563,7 @@
           "licenseName": "Pixabay Content License",
           "licenseUrl": "https://pixabay.com/service/license-summary/",
           "modified": true,
-          "usage": "장애물 부서짐 (앞 0.49초 무음 제거)",
+          "usage": "장애물 부서짐",
           "attributionRequired": false
         },
         {
@@ -573,7 +593,7 @@
           "licenseName": "Pixabay Content License",
           "licenseUrl": "https://pixabay.com/service/license-summary/",
           "modified": true,
-          "usage": "불함정 (8초·6초 반복 구간으로 잘라 이음매 크로스페이드)",
+          "usage": "불함정",
           "attributionRequired": false
         },
         {
@@ -605,6 +625,86 @@
           "modified": false,
           "usage": "크레용사 검 차징",
           "attributionRequired": false
+        },
+        {
+          "title": "Fast Cinematic Whoosh - Modern Action Transition",
+          "author": "Chrysalyn",
+          "source": "https://pixabay.com/sound-effects/film-special-effects-fast-cinematic-whoosh-modern-action-transition-529467/",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "급발진 발동",
+          "attributionRequired": false
+        },
+        {
+          "title": "Heavy Impact (LOUD)",
+          "author": "DRAGON-STUDIO",
+          "source": "https://pixabay.com/sound-effects/film-special-effects-heavy-impact-loud-515259/",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "명치 꽂기 첫 타격",
+          "attributionRequired": false
+        },
+        {
+          "title": "Whoosh Bright Panning 6",
+          "author": "SoundReality",
+          "source": "https://pixabay.com/sound-effects/film-special-effects-whoosh-bright-panning-6-620360/",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": true,
+          "usage": "팝핀스타 낙하",
+          "attributionRequired": false
+        },
+        {
+          "title": "Explosion FX",
+          "author": "SoundReality",
+          "source": "https://pixabay.com/sound-effects/film-special-effects-explosion-fx-343683/",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": true,
+          "usage": "팝핀스타 착탄",
+          "attributionRequired": false
+        },
+        {
+          "title": "Thunder clap",
+          "author": "u_q2hb2391vb",
+          "source": "https://pixabay.com/sound-effects/film-special-effects-thunder-clap-521194/",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "찐짜천벌 번개",
+          "attributionRequired": false
+        },
+        {
+          "title": "Fantasy Healing Spell Cast #1",
+          "author": "Vadim_Makes_Sound",
+          "source": "https://pixabay.com/sound-effects/film-special-effects-fantasy-healing-spell-cast-1-547831/",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "애착 담요 발동",
+          "attributionRequired": false
+        },
+        {
+          "title": "Sword Block - The Ballad of Blades",
+          "author": "VoiceBosch",
+          "source": "https://pixabay.com/sound-effects/film-special-effects-sword-block-the-ballad-of-blades-257226/",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "보호막 하트 피해 흡수",
+          "attributionRequired": false
+        },
+        {
+          "title": "Heavy Blizzard Wind Gust",
+          "author": "DRAGON-STUDIO",
+          "source": "https://pixabay.com/sound-effects/horror-heavy-blizzard-wind-gust-515271/",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": true,
+          "usage": "에르핀 시스트 날개 고학년 돌진",
+          "attributionRequired": false
         }
       ]
     },
@@ -635,34 +735,34 @@
       ]
     },
     {
-      "heading": "효과음 - 効果音ラボ",
-      "note": "표기 의무는 없다(効果音ラボ 이용 약관). 음원 파일 자체의 재배포는 금지된다.",
+      "heading": "효과음 - 효과음 라보 (Sound Effect Lab)",
+      "note": "표기 의무는 없다(효과음 라보 이용 약관). 음원 파일 자체의 재배포는 금지된다.",
       "entries": [
         {
-          "title": "剣を抜く",
-          "author": "効果音ラボ",
+          "title": "검 뽑기",
+          "author": "효과음 라보 (Sound Effect Lab)",
           "source": "https://soundeffect-lab.info/sound/battle/",
-          "licenseName": "効果音ラボ 利用規約",
+          "licenseName": "효과음 라보 이용 약관",
           "licenseUrl": "https://soundeffect-lab.info/agreement/",
           "modified": false,
           "usage": "크레용사 쫄병 소환",
           "attributionRequired": false
         },
         {
-          "title": "剣で打ち合う3",
-          "author": "効果音ラボ",
+          "title": "검 맞부딪힘 3",
+          "author": "효과음 라보 (Sound Effect Lab)",
           "source": "https://soundeffect-lab.info/sound/battle/",
-          "licenseName": "効果音ラボ 利用規約",
+          "licenseName": "효과음 라보 이용 약관",
           "licenseUrl": "https://soundeffect-lab.info/agreement/",
           "modified": false,
           "usage": "크레용사 기모아 내려치기",
           "attributionRequired": false
         },
         {
-          "title": "オーラ1",
-          "author": "効果音ラボ",
+          "title": "오라 1",
+          "author": "효과음 라보 (Sound Effect Lab)",
           "source": "https://soundeffect-lab.info/sound/battle/",
-          "licenseName": "効果音ラボ 利用規約",
+          "licenseName": "효과음 라보 이용 약관",
           "licenseUrl": "https://soundeffect-lab.info/agreement/",
           "modified": false,
           "usage": "크레용사 변신",
@@ -681,7 +781,7 @@
           "licenseName": "자체 보유",
           "licenseUrl": "",
           "modified": false,
-          "usage": "플레이어 피격, 고학년 돌진 출발",
+          "usage": "플레이어 피격·고학년 돌진",
           "attributionRequired": false
         }
       ]

@@ -399,8 +399,11 @@ namespace TrickalFanGame.Editor
                 }
             }
 
+            // Layout-Only: a retired pit room is no longer drawn at all, so it must appear on no floor.
             foreach (KeyValuePair<string, HashSet<int>> entry in floors)
-                Assert(entry.Value.SetEquals(new[] { 1, 2, 3 }),
+                Assert(RoomLayoutImporter.IsRetiredFromIntermediateRooms(generator, entry.Key)
+                        ? entry.Value.Count == 0
+                        : entry.Value.SetEquals(new[] { 1, 2, 3 }),
                     $"Layout '{entry.Key}' must appear on floors 1~3 across {SelectionSeedCount} seeds " +
                     $"(saw {string.Join(", ", entry.Value.OrderBy(floor => floor))}).");
         }

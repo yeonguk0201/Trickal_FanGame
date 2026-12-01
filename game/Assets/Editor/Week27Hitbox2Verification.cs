@@ -411,7 +411,8 @@ namespace TrickalFanGame.Editor
 
         private static IEnumerable<Lane> Lanes()
         {
-            // Obstacle column at x+2 from y-8 to y+8 with the cell at y open.
+            // Obstacle column at x+2 from y-20 to y+20 with the cell at y open. Path-Range widened the search window
+            // to cover a room, so the column reaches past it for the lane to stay the only way through.
             yield return new Lane
             {
                 Label = "lane between obstacles",
@@ -420,12 +421,12 @@ namespace TrickalFanGame.Editor
                 Middle = Origin + new Vector2(2f, 0f),
                 Build = root =>
                 {
-                    for (int y = -8; y <= 8; y++)
+                    for (int y = -20; y <= 20; y++)
                         if (y != 0) Box(root, "Environment", Origin + new Vector2(2f, y), Vector2.one);
                 },
             };
 
-            // A wall from y+0.5 up and an obstacle column at x+2 from y-1 down to y-10: the one cell between the
+            // A wall from y+0.5 up and an obstacle column at x+2 from y-1 down to y-24: the one cell between the
             // column's top and the wall is the way across.
             yield return new Lane
             {
@@ -436,7 +437,7 @@ namespace TrickalFanGame.Editor
                 Build = root =>
                 {
                     Box(root, "Environment", Origin + new Vector2(2f, 5.5f), new Vector2(40f, 10f));
-                    for (int y = -10; y <= -1; y++)
+                    for (int y = -24; y <= -1; y++)
                         Box(root, "Environment", Origin + new Vector2(2f, y), Vector2.one);
                 },
             };

@@ -60,6 +60,23 @@ namespace TrickalFanGame.Room
         public static float TransitionCenter(RoomDoorDirection direction) =>
             IsSideDoor(direction) ? HorizontalTransitionCenter : VerticalTransitionCenter;
 
+        // Entry-Depth (user decision, 2026-11-26): the player arrives this far inside the walkable floor from every
+        // door of every room size. Before, the arrival was a fixed 1.7 from the transition, which left the player
+        // 0.65 in through the side doors of 16-wide rooms but up to 1.28 in (a quarter of a small room) through the
+        // upper and lower doors.
+        public const float EntryDepthFromFloor = 0.65f;
+
+        public static float TransitionCenter(Vector2 roomSize, RoomDoorDirection direction) =>
+            (IsSideDoor(direction) ? roomSize.x : roomSize.y) * 0.5f - WallThickness * 0.5f - TransitionInset;
+
+        // How far the arrival point sits inward from the door slot (the transition center) for a room of this size.
+        public static float EntryInsetFor(Vector2 roomSize, RoomDoorDirection direction)
+        {
+            Rect floor = FairyVillageRoomGeometry.WalkableFloor(roomSize);
+            float floorHalf = IsSideDoor(direction) ? floor.width * 0.5f : floor.height * 0.5f;
+            return TransitionCenter(roomSize, direction) - (floorHalf - EntryDepthFromFloor);
+        }
+
         public static Vector2 SpawnPosition(int index, int count)
         {
             float x = (index - (count - 1) * 0.5f) * SpawnHorizontalSpacing;

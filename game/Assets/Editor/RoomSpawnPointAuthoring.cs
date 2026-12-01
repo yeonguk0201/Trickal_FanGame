@@ -15,7 +15,8 @@ namespace TrickalFanGame.Editor
 
         public static void Sync(RoomController controller, IReadOnlyList<Vector2> points)
         {
-            if (controller == null || points == null || points.Count == 0 || controller.SpawnPoints.Count == 0 ||
+            // Layout-Empty (2026-11-28): an empty point list removes every SpawnPoint (a room Layout without enemies).
+            if (controller == null || points == null || controller.SpawnPoints.Count == 0 ||
                 controller.SpawnPoints[0] == null)
             {
                 throw new InvalidOperationException("SpawnPoint authoring requires a controller with Spawn 1.");

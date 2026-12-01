@@ -18,17 +18,27 @@ namespace TrickalFanGame.Audio
 
         // Sound pass 2026-11-21: how quickly the running fades when the dash ends.
         public const float DashRunFadeSeconds = 0.1f;
+        public const float WingDashFadeSeconds = 0.25f;
         // The recorded run's footfalls are slower than Erpin's dash reads on
         // screen, so the loop plays sped up (tools/sound-mixer reads this value).
         public const float DashRunPitch = 1.55f;
 
         private readonly int[] requestCounts = new int[CueCount];
         private readonly List<HomingSkillProjectile> trackedShots = new();
-        // The looping run voice while the dash lasts; 0 when silent.
+        // The run or wind voice while the dash lasts; 0 when silent.
         private int dashRunVoice;
+        private float dashEndFadeSeconds = DashRunFadeSeconds;
 
         public bool IsDashRunActive => dashRunVoice != 0 || dashRunRequested;
         private bool dashRunRequested;
+
+        // 샤샤의 항아리 water loop: a short fade in on press, a longer one out on release.
+        public const float WaterLoopFadeInSeconds = 0.05f;
+        public const float WaterLoopFadeOutSeconds = 0.2f;
+        private PlayerWaterStream waterStream;
+        private int waterVoice;
+        private bool waterLoopRequested;
+        public bool IsWaterLoopActive => waterLoopRequested;
 
         private Health health;
         private PlayerCombatEvents combatEvents;
@@ -56,6 +66,7 @@ namespace TrickalFanGame.Audio
         {
             CacheComponents();
             if (health != null) health.DamageApplied += OnDamageApplied;
+            if (health != null) health.ShieldAbsorbedDamage += OnShieldAbsorbedDamage;
             if (combatEvents != null) combatEvents.BasicAttackHit += OnBasicAttackHit;
             Health.AnyDamageResolved -= OnAnyDamageResolved;
             Health.AnyDamageResolved += OnAnyDamageResolved;
@@ -89,6 +100,7 @@ namespace TrickalFanGame.Audio
         private void Unsubscribe()
         {
             if (health != null) health.DamageApplied -= OnDamageApplied;
+            if (health != null) health.ShieldAbsorbedDamage -= OnShieldAbsorbedDamage;
             if (combatEvents != null) combatEvents.BasicAttackHit -= OnBasicAttackHit;
             Health.AnyDamageResolved -= OnAnyDamageResolved;
             if (projectileAttack != null) projectileAttack.Fired -= OnBasicAttackFired;
@@ -113,6 +125,7 @@ namespace TrickalFanGame.Audio
                 if (shot != null) shot.Exploded -= OnShotExploded;
             trackedShots.Clear();
             StopDashRun(0f);
+            StopWaterLoop(0f);
         }
 
         private void CacheComponents()
@@ -171,8 +184,22 @@ namespace TrickalFanGame.Audio
             return definition.EffectType is ItemEffectType.TeleportToBossRoom or ItemEffectType.TeleportToGoldiShop;
         }
 
-        // Sound-1: the 교주의 권능 going off.
-        private void OnPowerUsed(ItemDefinition definition) => Play(CombatSfxCue.PowerCast);
+        // Configurable power sounds are scheduled by their effects.
+        private void OnPowerUsed(ItemDefinition definition)
+        {
+            if (definition != null)
+            {
+                foreach (ItemEffectEntry effect in definition.Effects)
+                {
+                    if (effect.EffectType is ItemEffectType.PowerOverdrive or ItemEffectType.PowerStunRoomEnemies
+                        or ItemEffectType.PowerRoomBlast or ItemEffectType.PowerSmite
+                        or ItemEffectType.PowerProtectiveBlanket or ItemEffectType.PowerGainShield)
+                        return;
+                }
+            }
+
+            Play(CombatSfxCue.PowerCast);
+        }
 
         // Damage over time on an enemy: poison, burn, the damage aura, a
         // spell's pulse. They all arrive as Periodic delivery, which is what
@@ -195,8 +222,9 @@ namespace TrickalFanGame.Audio
             Play(CombatSfxCue.EnemyTickDamage);
         }
 
-        // Every damage the player takes, traps and status ticks included. A
-        // blocked hit reports no damage, so it stays silent.
+        private void OnShieldAbsorbedDamage() => Play(CombatSfxCue.ShieldAbsorb);
+
+        // Health lost from any damage source, including traps and status ticks.
         private void OnDamageApplied(DamageContext context, float damage, float remaining)
         {
             if (damage <= 0f) return;
@@ -220,20 +248,21 @@ namespace TrickalFanGame.Audio
 
         private void OnDashStarted()
         {
-            Play(CombatSfxCue.SkillUpperDash);
-            StartDashRun();
+            bool winged = GetComponent<PlayerFlight>()?.IsFlying == true &&
+                GetComponent<PlayerInventory>()?.CharacterId == PlayerInventory.DefaultCharacterId;
+            if (!winged) Play(CombatSfxCue.SkillUpperDash);
+            StartDashRun(winged);
         }
 
-        // Sound pass 2026-11-21: the dash has no fixed length — it runs until it hits
-        // something, up to ten seconds — so the running loops on a voice of
-        // its own and is cut when the dash ends.
-        public void StartDashRun()
+        private void StartDashRun(bool winged)
         {
             StopDashRun(0f);
-            requestCounts[(int)CombatSfxCue.SkillUpperRun]++;
+            CombatSfxCue cue = winged ? CombatSfxCue.SkillUpperWingWind : CombatSfxCue.SkillUpperRun;
+            dashEndFadeSeconds = winged ? WingDashFadeSeconds : DashRunFadeSeconds;
+            requestCounts[(int)cue]++;
             dashRunRequested = true;
             dashRunVoice = GameAudioController.Instance != null
-                ? GameAudioController.Instance.PlayCombatVoice(CombatSfxCue.SkillUpperRun, true, DashRunPitch)
+                ? GameAudioController.Instance.PlayCombatVoice(cue, loop: !winged, pitch: winged ? 1f : DashRunPitch)
                 : 0;
         }
 
@@ -248,14 +277,50 @@ namespace TrickalFanGame.Audio
         // must not leave the run looping.
         private void Update()
         {
-            if (dashRunRequested && highGradeSkill != null && !highGradeSkill.IsDashing) StopDashRun();
+            if (dashRunRequested && highGradeSkill != null && !highGradeSkill.IsDashing) StopDashRun(dashEndFadeSeconds);
+            TickWaterLoop();
+        }
+
+        // 샤샤의 항아리: the water runs while the stream is held. The component is added when the jar is picked
+        // up, so it is looked up until found. A voice the retrigger guard refused is asked for again next frame.
+        private void TickWaterLoop()
+        {
+            if (waterStream == null) waterStream = GetComponent<PlayerWaterStream>();
+            GameAudioController controller = GameAudioController.Instance;
+            bool firing = waterStream != null && waterStream.enabled && waterStream.IsFiring;
+            if (!firing)
+            {
+                StopWaterLoop(WaterLoopFadeOutSeconds);
+                return;
+            }
+
+            if (!waterLoopRequested) requestCounts[(int)CombatSfxCue.ShashaWaterLoop]++;
+            waterLoopRequested = true;
+            if (controller == null) return;
+            // The stream keeps IsFiring through a pause (its Update stops), so the water is muted instead.
+            float gain = Time.timeScale <= 0f ? 0f : 1f;
+            if (controller.IsCombatVoicePlaying(waterVoice))
+            {
+                controller.SetCombatVoiceGain(waterVoice, gain);
+                return;
+            }
+
+            waterVoice = controller.PlayCombatVoice(CombatSfxCue.ShashaWaterLoop, true, 1f, gain);
+            controller.FadeInCombatVoice(waterVoice, WaterLoopFadeInSeconds);
+        }
+
+        private void StopWaterLoop(float fadeSeconds)
+        {
+            if (waterVoice > 0) GameAudioController.Instance?.StopCombatVoice(waterVoice, fadeSeconds);
+            waterVoice = 0;
+            waterLoopRequested = false;
         }
 
         // Only a dash that lands on an enemy makes the impact sound; running
         // out of time or cancelling it does not.
         private void OnDashEnded(UltimateEndReason reason)
         {
-            StopDashRun();
+            StopDashRun(dashEndFadeSeconds);
             if (reason != UltimateEndReason.Impact) return;
             Play(CombatSfxCue.SkillUpperImpact);
         }

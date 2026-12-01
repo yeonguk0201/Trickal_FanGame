@@ -21,27 +21,35 @@ MonoBehaviour:
   doorSlots:
   - direction: 0
     slotPosition: {x: -7.55, y: 0}
-    safeEntryPosition: {x: -5.8500004, y: 0}
+    safeEntryPosition: {x: -5.85, y: 0}
   - direction: 1
     slotPosition: {x: 7.55, y: 0}
-    safeEntryPosition: {x: 5.8500004, y: 0}
+    safeEntryPosition: {x: 5.85, y: 0}
   - direction: 2
     slotPosition: {x: 0, y: 6.3}
-    safeEntryPosition: {x: 0, y: 4.6000004}
+    safeEntryPosition: {x: 0, y: 4.85}
   - direction: 3
     slotPosition: {x: 0, y: -6.3}
-    safeEntryPosition: {x: 0, y: -4.6000004}
+    safeEntryPosition: {x: 0, y: -4.85}
   spawnPoints:
   - {x: -4, y: 1}
   - {x: 4, y: -2}
   - {x: 0, y: 0}
   - {x: 4, y: 1}
   - {x: -4, y: -2}
-  - {x: -2.5, y: 4.5}
-  - {x: 2.5, y: 4.5}
-  - {x: -2.5, y: -4.5}
-  - {x: 2.5, y: -4.5}
-  spawnPointRoles: 030000000300000006000000030000000300000003000000030000000300000003000000
+  - {x: -5, y: 5}
+  - {x: 6, y: 5}
+  - {x: -2, y: 2}
+  - {x: 0, y: 2}
+  - {x: -5, y: -5}
+  - {x: 6, y: -5}
+  spawnPointRoles: 0300000003000000060000000300000003000000030000000300000003000000030000000300000003000000
   layoutDifficultyModifier: 1
   selectionWeight: 100
   authoredChests: []
+  layoutWaves: []
+  customSpawnPointRoles: 0
+  excludedEnemies: 
+  combatFree: 0
+  noClearChest: 0
+  retiredFromIntermediateRooms: 0

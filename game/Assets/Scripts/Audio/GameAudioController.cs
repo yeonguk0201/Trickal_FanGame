@@ -49,6 +49,9 @@ namespace TrickalFanGame.Audio
             public float StopFadeSeconds;
             // Sound pass 2026-11-22: a multiplier the caller changes while the voice plays (a loop heard by distance).
             public float Gain = 1f;
+            // Defeat-6 sound (2026-11-30): a voice that rises from silence over FadeInSeconds after FadeInStartedAt.
+            public float FadeInStartedAt = -1f;
+            public float FadeInSeconds;
         }
 
         // Sound pass 2026-11-21: cues asked for with a delay, the later layers of one moment.
@@ -360,7 +363,7 @@ namespace TrickalFanGame.Audio
         // pitch does; 1 is the clip as recorded.
         // `startAt` begins that many seconds into the clip (wrapped), so several copies of one loop do not play in step.
         public int PlayCombatVoice(CombatSfxCue cue, bool loop = false, float pitch = 1f, float gain = 1f,
-            float startAt = 0f)
+            float startAt = 0f, bool wrapStart = true)
         {
             if (!TryGetCombatEntry(cue, out CombatSfxEntry entry) || entry.clip == null) return 0;
             float now = Time.unscaledTime;
@@ -391,13 +394,17 @@ namespace TrickalFanGame.Audio
             voice.Volume = entry.volume > 0f ? Mathf.Clamp01(entry.volume) : 1f;
             voice.FadeStartedAt = -1f;
             voice.StopAt = -1f;
-            voice.Gain = Mathf.Clamp01(gain);
+            voice.FadeInStartedAt = -1f;
+            voice.Gain = Mathf.Clamp(gain, 0f, 2f);
             voice.Source.Stop();
             voice.Source.loop = loop;
             voice.Source.pitch = pitch > 0f ? pitch : 1f;
             voice.Source.clip = entry.clip;
             voice.Source.volume = voice.Volume * SfxLevel * voice.Gain;
-            voice.Source.time = startAt > 0f ? Mathf.Repeat(startAt, Mathf.Max(0.01f, entry.clip.length - 0.01f)) : 0f;
+            if (wrapStart)
+                voice.Source.time = startAt > 0f ? Mathf.Repeat(startAt, Mathf.Max(0.01f, entry.clip.length - 0.01f)) : 0f;
+            else
+                voice.Source.timeSamples = Mathf.Clamp(Mathf.RoundToInt(startAt * entry.clip.frequency), 0, entry.clip.samples - 1);
             voice.Source.Play();
             return voice.Handle;
         }
@@ -419,6 +426,20 @@ namespace TrickalFanGame.Audio
             {
                 if (voice.Handle != handle) continue;
                 voice.Gain = Mathf.Clamp01(gain);
+                return;
+            }
+        }
+
+        // Defeat-6 sound (2026-11-30): makes a voice that just started rise from silence over `seconds`.
+        public void FadeInCombatVoice(int handle, float seconds)
+        {
+            if (handle <= 0 || seconds <= 0f) return;
+            foreach (Voice voice in voices)
+            {
+                if (voice.Handle != handle || voice.Source == null || !voice.Source.isPlaying) continue;
+                voice.FadeInStartedAt = Time.unscaledTime;
+                voice.FadeInSeconds = seconds;
+                voice.Source.volume = 0f;
                 return;
             }
         }
@@ -510,6 +531,13 @@ namespace TrickalFanGame.Audio
                         voice.Source.Stop();
                         continue;
                     }
+                }
+
+                if (voice.FadeInStartedAt >= 0f)
+                {
+                    float rise = Mathf.Clamp01((now - voice.FadeInStartedAt) / Mathf.Max(0.001f, voice.FadeInSeconds));
+                    fade *= rise;
+                    if (rise >= 1f) voice.FadeInStartedAt = -1f;
                 }
 
                 voice.Source.volume = voice.Volume * SfxLevel * fade * voice.Gain;

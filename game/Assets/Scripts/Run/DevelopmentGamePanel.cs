@@ -1,4 +1,5 @@
 using System.Linq;
+using TrickalFanGame.Chapel;
 using TrickalFanGame.Combat;
 using TrickalFanGame.Frontend;
 using TrickalFanGame.Item;
@@ -102,6 +103,7 @@ namespace TrickalFanGame.Run
             DrawBossSection(assembler);
             DrawSecretSection(assembler);
             DrawShopSection(assembler);
+            DrawChapelSection(assembler);
 
             if (!string.IsNullOrEmpty(status)) GUILayout.Label(status);
             GUILayout.EndScrollView();
@@ -143,6 +145,14 @@ namespace TrickalFanGame.Run
                 FindSeed(assembler, node => node.Role == GeneratedRoomRole.Shop, "Shop room");
             GUILayout.EndHorizontal();
             if (GUILayout.Button("Find Goldi shop F1")) FindSeed(assembler, node => node.IsGoldiShop, "Goldi shop");
+            // Chapel-1: the 교단 is the floor's secret room, held by 네르 or by 스피키 imitating her.
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Find Nere chapel F1"))
+                FindSeed(assembler, node => node.IsChapel && node.ChapelKeeper == ChapelKeeperKind.Nere, "Nere chapel");
+            if (GUILayout.Button("Find Speaky chapel F1"))
+                FindSeed(assembler, node => node.IsChapel && node.ChapelKeeper == ChapelKeeperKind.Speaky,
+                    "Speaky chapel");
+            GUILayout.EndHorizontal();
             // Enemy-7: the 쥬비 only Encounter is one of several Easy candidates, so a seed is searched for it.
             if (GUILayout.Button("Find Jyubi swarm F1"))
                 FindSeed(assembler, node => node.EncounterId != null &&
@@ -503,6 +513,11 @@ namespace TrickalFanGame.Run
                                 $"{Mathf.Max(0f, aura.NextTickTime - Time.time):F1}s  field " +
                                 (aura.Field != null && aura.Field.Field.enabled ? "on" : "off"));
             if (explosion != null) GUILayout.Label($"Muffin hits {explosion.HitProgress}  explosions {explosion.TriggerCount}");
+            // Dynamite-0: bombs come from "+10 Bomb" in the Resources section.
+            PlayerDynamite dynamite = player.GetComponent<PlayerDynamite>();
+            if (dynamite != null && dynamite.IsConfigured)
+                GUILayout.Label($"Dynamite: damage {dynamite.EnemyDamage:0.##}  radius {dynamite.ExplosionRadius:0.##}m  " +
+                                $"sparks {dynamite.SparkCount} x {dynamite.SparkDamage:0.##}");
             if (castHeal != null)
                 GUILayout.Label($"Flag casts {castHeal.CastProgress}/{castHeal.RequiredCastCount}");
 
@@ -1285,6 +1300,78 @@ namespace TrickalFanGame.Run
                 Teleport(assembler, secret.DirectionalConnections[0].DestinationRoomId);
             if (AssistedButton("Go to secret room")) Teleport(assembler, secret.RoomId);
             GUILayout.EndHorizontal();
+        }
+
+        // Chapel-1: reach, make and test the 교단. Talk and Attack act as if the player stood next to the keeper.
+        private void DrawChapelSection(RoomGraphAssembler assembler)
+        {
+            GUILayout.Label("— Chapel —");
+            RunProgress progress = assembler.Progress;
+            GeneratedFloor floor = assembler.GeneratedGraph?.FindFloor(progress.CurrentFloor);
+            GeneratedRoomNode secret = floor?.Nodes.FirstOrDefault(node => node.Role == GeneratedRoomRole.Secret);
+            GeneratedRoomNode chapel = floor?.Nodes.FirstOrDefault(node => node.IsChapel);
+            GUILayout.Label(progress.IsExpelledFromChapel
+                ? $"Thrown out of the chapel ({progress.ChapelExpulsionRoomId}) for this Run."
+                : $"Not thrown out. {FloorGenerator.ChapelPercent}% of other secret rooms are chapels, " +
+                  $"{FloorGenerator.SpeakyChapelPercent}% of those with Speaky.");
+            if (chapel == null)
+            {
+                GUILayout.Label("This floor has no chapel.");
+            }
+            else
+            {
+                ChapelRoomStatus chapelStatus = ChapelRooms.Status(chapel, progress);
+                RoomRunState state = progress.GetRoomState(chapel.RoomId);
+                GUILayout.Label($"{chapel.RoomId}: {ChapelScript.KeeperName(chapel.ChapelKeeper)}, {chapelStatus}, " +
+                                $"gift {(state?.HasReceivedChapelGift == true ? "given" : "not given")}");
+                if (AssistedButton("Go to chapel")) Teleport(assembler, chapel.RoomId);
+            }
+
+            if (secret != null && chapel == null)
+            {
+                GUILayout.BeginHorizontal();
+                if (AssistedButton("Secret room -> Nere chapel")) ConvertToChapel(assembler, secret, ChapelKeeperKind.Nere);
+                if (AssistedButton("Secret room -> Speaky chapel"))
+                    ConvertToChapel(assembler, secret, ChapelKeeperKind.Speaky);
+                GUILayout.EndHorizontal();
+            }
+
+            ChapelRoom built = chapel != null
+                ? FindObjectsByType<ChapelRoom>(FindObjectsSortMode.None).FirstOrDefault(room => room.RoomId == chapel.RoomId)
+                : null;
+            if (built != null && built.Keeper != null)
+            {
+                GUILayout.BeginHorizontal();
+                if (AssistedButton("Talk to keeper")) TalkToKeeper(assembler, built.Keeper);
+                if (AssistedButton("Attack keeper")) built.Keeper.ReportAttack();
+                GUILayout.EndHorizontal();
+            }
+
+            if (progress.IsExpelledFromChapel && AssistedButton("Forgive chapel expulsion"))
+            {
+                progress.ClearChapelExpulsionForDevelopment();
+                status = "Chapel expulsion cleared; rebuild the floor (change floor) to reopen it.";
+            }
+        }
+
+        private void ConvertToChapel(RoomGraphAssembler assembler, GeneratedRoomNode secret, ChapelKeeperKind keeper)
+        {
+            status = assembler.TryConvertSecretRoomToChapel(secret, keeper, out string error)
+                ? $"{secret.RoomId} became the {ChapelScript.KeeperName(keeper)} chapel."
+                : "Chapel refused: " + error;
+        }
+
+        private void TalkToKeeper(RoomGraphAssembler assembler, ChapelKeeper keeper)
+        {
+            PlayerMovement player = assembler.Graph != null ? assembler.Graph.Player : null;
+            if (player == null)
+            {
+                status = "The player is missing.";
+                return;
+            }
+
+            keeper.SetPlayerPresence(true, player.GetComponent<Health>(), player.GetComponent<PlayerActionState>());
+            status = keeper.TryTalk() ? "Talking to the keeper." : "The keeper cannot talk right now.";
         }
 
         private void DrawShopSection(RoomGraphAssembler assembler)

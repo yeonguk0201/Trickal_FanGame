@@ -75,8 +75,36 @@ namespace TrickalFanGame.Frontend
 
         private void OnDisable() => Unsubscribe();
 
+        // Dynamite-0: while 마리의 다이너마이트 is held the bomb cell shows the dynamite; the count is unchanged.
+        private Sprite bombSprite;
+        private bool showsDynamite;
+        public bool ShowsDynamite => showsDynamite;
+
+        public void RefreshBombArtwork()
+        {
+            int index = Array.IndexOf(DisplayOrder, RunResourceType.Bomb);
+            if (index < 0 || index >= icons.Length || icons[index] == null) return;
+            bool dynamite = PlayerDynamite.IsHeld;
+            if (dynamite == showsDynamite) return;
+            Image icon = icons[index];
+            Sprite dynamiteSprite = dynamite ? UserArtwork.Load(PlayerDynamite.ArtworkKey) : null;
+            if (dynamite && dynamiteSprite == null) return;
+            if (dynamite)
+            {
+                bombSprite = icon.sprite;
+                icon.sprite = dynamiteSprite;
+            }
+            else
+            {
+                icon.sprite = bombSprite;
+            }
+            icon.preserveAspect = true;
+            showsDynamite = dynamite;
+        }
+
         private void Update()
         {
+            RefreshBombArtwork();
             float now = Time.unscaledTime;
             for (int index = 0; index < EntryCount; index++)
             {

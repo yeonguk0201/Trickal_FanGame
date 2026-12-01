@@ -26,6 +26,8 @@ namespace TrickalFanGame.Room
     {
         Lowered,
         Raised,
+        // Spike-Timing (2026-11-26): the last PeriodicWarningSeconds before rising. Harmless, drawn as a warning.
+        Warning,
     }
 
     // Trap-0: one authored room trap on a 1x1 cell. Every trap hit takes half a heart from the player and shares the
@@ -50,8 +52,16 @@ namespace TrickalFanGame.Room
         public const float HitInterval = 1f;
         // Fixed, regardless of the floor's enemy health scaling.
         public const float EnemyDamage = 5f;
-        public const float PeriodicLoweredSeconds = 2f;
-        public const float PeriodicRaisedSeconds = 2f;
+        // Spike-Timing (user decision, 2026-11-26): a 3 second cycle, 1.5 down and 1.5 up, with a warning in the last
+        // 0.4 seconds down. A room Layout may delay each cell by whole 0.25 second steps (0~11, one cycle).
+        public const float PeriodicLoweredSeconds = 1.5f;
+        public const float PeriodicRaisedSeconds = 1.5f;
+        public const float PeriodicCycleSeconds = PeriodicLoweredSeconds + PeriodicRaisedSeconds;
+        public const float PeriodicWarningSeconds = 0.4f;
+        public const float PeriodicTimingStepSeconds = 0.25f;
+        public const int PeriodicMaximumTimingStep = 11;
+        // Until the warning artwork arrives, the lowered drawing is tinted.
+        public static readonly Color PeriodicWarningTint = new(1f, 0.62f, 0.55f);
         public const float WebSpeedMultiplier = 0.6f;
         // The slow is renewed every tick and ends this long after the body leaves the web.
         public const float WebSlowLinger = 0.15f;
@@ -87,6 +97,7 @@ namespace TrickalFanGame.Room
         [SerializeField] private RoomTrapKind kind;
         [Tooltip("주기 가시의 B 위상입니다. 켜면 A 위상과 반 주기 어긋나 올라온 상태로 시작합니다.")]
         [SerializeField] private bool secondPhase;
+        [SerializeField, Range(0, PeriodicMaximumTimingStep)] private int timingStep;
         [SerializeField] private SpriteRenderer visual;
         [Tooltip("바닥형 함정의 그림이 차지하는 크기(칸 단위)입니다. 이 크기에 내접한 타원 안에 발 중심이 들어오면 밟은 것입니다.")]
         [SerializeField] private Vector2 hitSize = Vector2.one;
@@ -104,6 +115,8 @@ namespace TrickalFanGame.Room
         public string TrapId => trapId;
         public RoomTrapKind Kind => kind;
         public bool SecondPhase => secondPhase;
+        public int TimingStep => timingStep;
+        public float TimingDelay => timingStep * PeriodicTimingStepSeconds;
         public SpriteRenderer Visual => visual;
         public Vector2 HitSize => hitSize;
         public bool IsFloorTrap => IsFloorKind(kind);
@@ -173,6 +186,14 @@ namespace TrickalFanGame.Room
         public void ConfigureHitSize(Vector2 configuredHitSize) => hitSize = configuredHitSize;
 
         // A placed copy of a trap Prefab: its own ID (shared with its obstacle) and, for 주기 가시, its phase.
+        // Spike-Timing: how many 0.25 second steps this 주기 가시 waits after the room starts its cycle.
+        public void ConfigureTiming(int configuredStep)
+        {
+            if (configuredStep < 0 || configuredStep > PeriodicMaximumTimingStep)
+                throw new System.ArgumentOutOfRangeException(nameof(configuredStep));
+            timingStep = configuredStep;
+        }
+
         public void ConfigurePlacement(string configuredTrapId, bool configuredSecondPhase)
         {
             trapId = configuredTrapId;
@@ -288,9 +309,15 @@ namespace TrickalFanGame.Room
         public PeriodicSpikeState StateAt(float currentTime)
         {
             if (kind != RoomTrapKind.PeriodicSpikes) return PeriodicSpikeState.Raised;
-            float elapsed = Mathf.Max(0f, currentTime - cycleStartTime) + (secondPhase ? PeriodicLoweredSeconds : 0f);
-            float phase = Mathf.Repeat(elapsed, PeriodicLoweredSeconds + PeriodicRaisedSeconds);
-            return phase >= PeriodicLoweredSeconds ? PeriodicSpikeState.Raised : PeriodicSpikeState.Lowered;
+            // Phase B starts half a cycle on (raised). A delayed cell stays lowered until its own cycle begins.
+            float elapsed = Mathf.Max(0f, currentTime - cycleStartTime) + (secondPhase ? PeriodicLoweredSeconds : 0f) -
+                            TimingDelay;
+            if (elapsed < 0f) return PeriodicSpikeState.Lowered;
+            float phase = Mathf.Repeat(elapsed, PeriodicCycleSeconds);
+            if (phase >= PeriodicLoweredSeconds) return PeriodicSpikeState.Raised;
+            return phase >= PeriodicLoweredSeconds - PeriodicWarningSeconds
+                ? PeriodicSpikeState.Warning
+                : PeriodicSpikeState.Lowered;
         }
 
         private void Update()
@@ -312,7 +339,8 @@ namespace TrickalFanGame.Room
             PeriodicSpikeState state = StateAt(currentTime);
             RefreshPeriodicArtwork(state);
             // Entering the room only sets the state; a change while the player is here sounds.
-            if (kind == RoomTrapKind.PeriodicSpikes && lastSpikeState.HasValue && lastSpikeState.Value != state)
+            if (kind == RoomTrapKind.PeriodicSpikes && lastSpikeState.HasValue && lastSpikeState.Value != state &&
+                (state == PeriodicSpikeState.Raised || lastSpikeState.Value == PeriodicSpikeState.Raised))
                 CombatSfx.Play(state == PeriodicSpikeState.Raised ? CombatSfxCue.SpikeRaise : CombatSfxCue.SpikeLower);
             lastSpikeState = state;
             if (state != PeriodicSpikeState.Raised) return;
@@ -579,11 +607,14 @@ namespace TrickalFanGame.Room
         {
             if (kind != RoomTrapKind.PeriodicSpikes || visual == null) return;
             float width = TryGetComponent(out FairyKingdomArtworkView view) ? view.LocalWidth : CellSize;
+            Sprite warning = state == PeriodicSpikeState.Warning
+                ? EnvironmentHazardArtwork.Fit(EnvironmentHazardArtwork.SpikesWarning, 0f, width)
+                : null;
             Sprite sprite = state == PeriodicSpikeState.Raised
                 ? FairyKingdomArtwork.Fit(ArtworkIdOf(kind), width)
-                : EnvironmentHazardArtwork.Fit(EnvironmentHazardArtwork.Spikes, 0f, width);
+                : warning ?? EnvironmentHazardArtwork.Fit(EnvironmentHazardArtwork.Spikes, 0f, width);
             if (sprite != null) visual.sprite = sprite;
-            visual.color = Color.white;
+            visual.color = state == PeriodicSpikeState.Warning && warning == null ? PeriodicWarningTint : Color.white;
         }
 
         private static bool IsFlying(PlayerMovement body) =>

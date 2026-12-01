@@ -62,6 +62,9 @@ namespace TrickalFanGame.Frontend
             // 새마음금고 황금 기둥 keeps the gold-rock kind but has its own drawing and shadow.
             if (owner.GetComponent<TrickalFanGame.Enemy.SaemaeumGoldPillar>() != null)
                 return TrickalFanGame.Enemy.SaemaeumGoldPillar.ShadowProfileId;
+            // Shop room decorations share one shadow per kind of art (2026-11-26).
+            var decor = owner.GetComponent<ShopDecorPiece>();
+            if (decor != null && !string.IsNullOrEmpty(decor.ShadowProfileId)) return decor.ShadowProfileId;
             var obstacle = owner.GetComponent<DestructibleObstacle>();
             if (obstacle != null && string.IsNullOrEmpty(explicitId))
             {
@@ -85,6 +88,9 @@ namespace TrickalFanGame.Frontend
             var keeper = owner.GetComponent<ShopKeeper>();
             if (keeper != null && keeper.Portrait != null)
                 return keeper.Portrait.sprite == UserArtwork.Load(ShopKeeper.GoldiArtworkKey) ? "npc-goldi" : "npc-sist";
+            var chapelKeeper = owner.GetComponent<TrickalFanGame.Chapel.ChapelKeeper>();
+            if (chapelKeeper != null)
+                return chapelKeeper.Kind == TrickalFanGame.Room.ChapelKeeperKind.Speaky ? "npc-speaky-as-nere" : "npc-nere";
             return explicitId;
         }
 

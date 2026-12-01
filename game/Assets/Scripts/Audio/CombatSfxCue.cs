@@ -191,5 +191,30 @@ namespace TrickalFanGame.Audio
         FireTrapLoop,
         PoisonGasLoop,
         PoisonSwampLoop,
+
+        // Defeat-6 sound (2026-11-30): the truck that runs over 황금 용사. Its engine roaring in, its horn, its
+        // brakes and the crash, each played by CrayonHeroTruckDefeatView at the time the truck timing editor
+        // (tools/truck-defeat-editor) set, and only for the part of the recording it chose.
+        TruckEngine,
+        TruckHorn,
+        TruckBrake,
+        TruckCrash,
+
+        // Defeat-6 sound (2026-11-30): the engine again as the truck drives off after the hit. Same recording as
+        // TruckEngine, kept as its own cue so the two can be mixed and cut on their own.
+        TruckEngineLeave,
+
+        PowerOverdrive,
+        PowerSolarPlexusHit,
+        PowerPoppinFall,
+        PowerPoppinImpact,
+        PowerDivineStrike,
+        PowerBlanketCast,
+        SkillUpperWingWind,
+        ShieldAbsorb,
+
+        // 샤샤의 항아리: running water, looped on a voice of its own while the stream is held
+        // (PlayerWaterStream.IsFiring, between bursts too) and faded out on release.
+        ShashaWaterLoop,
     }
 }

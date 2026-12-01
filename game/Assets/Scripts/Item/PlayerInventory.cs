@@ -365,6 +365,13 @@ namespace TrickalFanGame.Item
                             effect.Magnitude,
                             effect.Radius);
                         break;
+                    case ItemEffectType.MariDynamite:
+                        GetOrAdd<PlayerDynamite>().Configure(
+                            effect.Magnitude,
+                            effect.Radius,
+                            effect.IntegerAmount,
+                            effect.SecondaryMagnitude);
+                        break;
                     case ItemEffectType.BasicAttackBurn:
                         stats.AddBasicAttackBurn(
                             effect.Magnitude,

@@ -31,6 +31,7 @@ namespace TrickalFanGame.Editor
             Assert(generator != null, "Layout-Wave requires the Game Scene generator.");
             VerifyTemplateWaves(generator);
             VerifyPinnedSpawnPoints(generator);
+            VerifyFixedWavesWithoutEncounter(generator);
             VerifyLayoutVariants();
             string generation = VerifyGeneration(generator);
             Debug.Log("Room layout wave verification passed: wave1~6 parse and round-trip, editor enemy IDs match, " +
@@ -50,7 +51,7 @@ namespace TrickalFanGame.Editor
                 "A fixed wave must write back to the same text.");
             foreach (string broken in new[]
                      {
-                         "", "boss", "chaser*0", "chaser*13", "chaser|chaser", "chaser,,sniper", "dragon",
+                         "", "boss", "chaser*0", "chaser*17", "chaser|chaser", "chaser,,sniper", "dragon",
                          "jyubi!elite", "chaser|jyubi!champion", "self-destruct!champion-blast", "chaser!king",
                          "chaser*3@1/2", "chaser@0", "chaser@1/1", "chaser@", "chaser@a",
                      })
@@ -67,11 +68,16 @@ namespace TrickalFanGame.Editor
                 "Variants and SpawnPoints must parse per entry.");
             Assert(RoomLayoutFormat.FormatWave(pinned) == authored, "A pinned wave must write back to the same text.");
 
-            // A real room file with wave lines put in front of its grid.
-            string sourcePath = RoomLayoutImporter.ListFiles(RoomLayoutImporter.LayoutFolderPath).First();
+            // A real room file with wave lines put in front of its grid: the first one that fights by the old rule
+            // (room files change as they are authored, so none is named here).
+            string sourcePath = RoomLayoutImporter.ListFiles(RoomLayoutImporter.LayoutFolderPath).FirstOrDefault(path =>
+            {
+                string text = File.ReadAllText(path, Encoding.UTF8);
+                return !text.Contains("wave1:") && !text.Contains(RoomLayoutFormat.WavesKey + ":");
+            });
+            Assert(sourcePath != null, "Layout-Wave needs one room file without wave lines.");
             string fileName = Path.GetFileName(sourcePath);
             string source = File.ReadAllText(sourcePath, Encoding.UTF8).Replace("\r\n", "\n");
-            Assert(!source.Contains("wave1:"), $"{fileName} must not fix waves for this check.");
             string Text(string waves) => source.Replace(RoomLayoutFormat.GridMarker + "\n",
                 waves + RoomLayoutFormat.GridMarker + "\n");
             Assert(RoomLayoutFormat.TryParse(Text(""), fileName, out RoomLayoutDocument plain, out error) &&
@@ -85,11 +91,12 @@ namespace TrickalFanGame.Editor
                    error.Contains("wave1"), "A wave line after a gap must be rejected.");
             Assert(!RoomLayoutFormat.TryParse(Text("wave7: auto\n"), fileName, out _, out _),
                 "A seventh wave must be rejected.");
-            Assert(!RoomLayoutFormat.TryParse(Text($"wave1: chaser@{plain.Profile.SpawnPointCount + 1}\n"), fileName,
+            // Layout-Fixed: a pin names a SpawnPoint the grid marks (there is no profile minimum any more).
+            Assert(!RoomLayoutFormat.TryParse(Text($"wave1: chaser@{plain.SpawnPoints.Length + 1}\n"), fileName,
                        out _, out error) && error.Contains("does not exist"),
-                "A SpawnPoint past the profile's last must be rejected.");
-            Assert(RoomLayoutFormat.TryParse(Text($"wave1: chaser@{plain.Profile.SpawnPointCount}\n"), fileName,
-                    out _, out error), error ?? "The profile's last SpawnPoint must be accepted.");
+                "A SpawnPoint past the grid's last must be rejected.");
+            Assert(RoomLayoutFormat.TryParse(Text($"wave1: chaser@{plain.SpawnPoints.Length}\n"), fileName,
+                    out _, out error), error ?? "The grid's last SpawnPoint must be accepted.");
         }
 
         // The editor's ENEMIES list and the format's enemy IDs must be the same set.
@@ -161,6 +168,55 @@ namespace TrickalFanGame.Editor
                 template.ConfigureLayoutWaves(new[] { lanes });
                 Assert(!RoomLayoutImporter.TryValidateLayoutWaves(template, encounter, 2, null, out _),
                     "More chargers than charge lanes must be rejected.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(template);
+            }
+        }
+
+        // Layout-Fixed (2026-11-28): a room whose waves are all written out places them without an Encounter (default
+        // spacing) and validates on its own waves. Layout-Fly: a flight point takes only flying enemies.
+        private static void VerifyFixedWavesWithoutEncounter(FloorGenerator generator)
+        {
+            RoomTemplateDefinition source = generator.RoomTemplates.First(template =>
+                template != null && RoomLayoutImporter.IsImportedTemplate(template) && !template.IsCombatFree &&
+                template.Profile.ProfileId == Week14Room6Setup.LargeProfileId);
+            RoomTemplateDefinition template = UnityEngine.Object.Instantiate(source);
+            try
+            {
+                // The point farthest from every door, so no door set rules the pinned 쥬비 out.
+                int flight = Enumerable.Range(0, template.SpawnPoints.Count).OrderByDescending(index =>
+                    template.DoorSlots.Min(door => Vector2.Distance(template.SpawnPoints[index],
+                        door.SafeEntryPosition))).First();
+                SpawnPointPlacementRole[] roles = template.SpawnPointRoles.ToArray();
+                roles[flight] = SpawnPointPlacementRole.Flight;
+                template.ConfigureEncounterRestrictions(roles, null);
+                Assert(template.SupportsEnemyRole(flight, EncounterEnemyRole.Jyubi) &&
+                       template.SupportsEnemyRole(flight, EncounterEnemyRole.JyubiKing) &&
+                       !template.SupportsEnemyRole(flight, EncounterEnemyRole.Chaser) &&
+                       !template.SupportsEnemyRole(flight, EncounterEnemyRole.Sniper),
+                    "A flight SpawnPoint must take flying enemies only.");
+
+                Assert(RoomLayoutFormat.TryParseWave($"jyubi@{flight + 1}, chaser*2", out RoomLayoutWave first,
+                    out string error), error);
+                Assert(RoomLayoutFormat.TryParseWave("chaser*3", out RoomLayoutWave second, out error), error);
+                template.ConfigureLayoutWaves(new[] { first, second });
+                Assert(template.HasOnlyFixedWaves && template.TryValidate(out error), error);
+                Assert(template.TryApplyLayoutWaves(null, null, 1, null, 17, out ResolvedEncounterSpawn[][] waves,
+                           out error) && waves.Length == 2 &&
+                       waves[0].Single(spawn => spawn.Role == EncounterEnemyRole.Jyubi).SpawnPointIndex == flight &&
+                       waves.SelectMany(wave => wave).All(spawn =>
+                           template.SupportsEnemyRole(spawn.SpawnPointIndex, spawn.Role)) &&
+                       waves[1].All(spawn => spawn.SpawnPointIndex != flight),
+                    $"Fixed waves must place without an Encounter, walkers off the flight point. {error}");
+                Assert(RoomLayoutImporter.TryValidateBuilt(template, generator, out error),
+                    $"A room with only fixed waves must validate on its own waves. {error}");
+
+                template.ConfigureLayoutWaves(new[] { first, RoomLayoutWave.Auto });
+                Assert(!template.HasOnlyFixedWaves &&
+                       !template.TryApplyLayoutWaves(null, null, 1, null, 17, out _, out _),
+                    "A room with an auto wave still needs its Encounter.");
             }
             finally
             {

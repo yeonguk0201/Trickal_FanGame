@@ -404,6 +404,19 @@ namespace TrickalFanGame.Editor
                    RoomMovementClass.IsLowObstacle(pillarObstacle.GetComponent<Collider2D>()),
                 "The existing central pillar must stay a low obstacle.");
 
+            // Layout-Only: once retired, the tree grove must never be drawn for an intermediate room.
+            if (RoomLayoutImporter.IsRetiredFromIntermediateRooms(generator, Week23Obstacle6Setup.TemplateId))
+            {
+                for (int seed = 1; seed <= 256; seed++)
+                {
+                    Assert(generator.TryGenerateForSeed(seed, out GeneratedFloorGraph retiredGraph, out error), error);
+                    Assert(!RoomLayoutImporter.UsedAsIntermediateRoom(retiredGraph, Week23Obstacle6Setup.TemplateId),
+                        $"Seed {seed} drew the retired basic-tree-grove Layout for an intermediate room.");
+                }
+
+                return;
+            }
+
             bool selected = false;
             for (int seed = 1; seed <= 512 && !selected; seed++)
             {

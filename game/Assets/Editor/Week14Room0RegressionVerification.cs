@@ -119,8 +119,11 @@ namespace TrickalFanGame.Editor
                    Mathf.Approximately(RoomLayout.RoomSpacingY, 13f) &&
                    Mathf.Approximately(RoomLayout.CameraOrthographicSize, 5.25f),
                 "The Basic room size, grid spacing, or camera framing changed.");
+            // Entry-Depth (2026-11-26): every door now lands EntryDepthFromFloor inside the walkable floor.
             Assert(Mathf.Approximately(RoomLayout.TransitionInnerEdgeInset, 0.35f) &&
-                   Mathf.Approximately(RoomLayout.SafeEntryInsetFromWall, 1.9f),
+                   Mathf.Approximately(RoomLayout.EntryDepthFromFloor, 0.65f) &&
+                   Mathf.Approximately(RoomLayout.EntryInsetFor(RoomLayout.RoomSize, RoomDoorDirection.Left), 1.7f) &&
+                   Mathf.Approximately(RoomLayout.EntryInsetFor(RoomLayout.RoomSize, RoomDoorDirection.Up), 1.2f),
                 "The Basic room transition or safe-entry depth changed.");
 
             BoxCollider2D encounter = prefab.Controller.GetComponent<BoxCollider2D>();
@@ -173,7 +176,7 @@ namespace TrickalFanGame.Editor
                     ? RoomLayout.HorizontalWallCenter
                     : RoomLayout.VerticalWallCenter);
                 Vector2 expectedEntry = normal *
-                    (RoomLayout.TransitionCenter(direction) - RoomLayout.EntryInsetFromTransition);
+                    (RoomLayout.TransitionCenter(direction) - RoomLayout.EntryInsetFor(RoomLayout.RoomSize, direction));
                 Assert(Approximately(slot.transform.localPosition, expectedSlot),
                     $"The Basic room {direction} transition position changed.");
                 Assert(Approximately((Vector2)slot.transform.localPosition +

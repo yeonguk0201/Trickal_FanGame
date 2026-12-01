@@ -154,7 +154,7 @@ namespace TrickalFanGame.Editor
             {
                 if (!generator.TryGenerateForSeed(seed, out GeneratedFloorGraph graph, out _)) continue;
                 GeneratedRoomNode room = graph.FindFloor(1)?.Nodes.FirstOrDefault(node =>
-                    node.Role == GeneratedRoomRole.Intermediate && node.Encounter != null &&
+                    node.IsCombatRoom && node.Encounter != null &&
                     !table.TryRollChest(RoomClearRewardSpawner.DeriveChestSeed(node.ContentSeed), out _));
                 if (room != null) return (seed, room.RoomId);
             }

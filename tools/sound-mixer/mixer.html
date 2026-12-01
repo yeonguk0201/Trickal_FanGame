@@ -89,22 +89,22 @@
   </section>
 
   <section class="card" id="candCard">
-    <h2 id="candTitle">새 후보 비교</h2>
+    <h2 id="candTitle">장면 타이밍 · 음원 비교</h2>
+    <div id="candScenes" style="margin:10px 0"></div>
     <div id="candOnly">
-    <p class="note" style="margin:0 0 8px">아직 게임에 들어가지 않은 소리. "현재"는 지금 게임에 들어 있는 소리를 현재 볼륨으로 들려준다.
-      시작(초)은 앞부분 무음·불필요한 부분을 건너뛰고, 길이(초)는 그 시간 뒤에 끊는다(0 = 끝까지).
+    <p class="note" style="margin:0 0 8px">장면 타이밍은 시전부터 잰다. 아래 표의 시작(초)은 음원 앞부분을 건너뛰는 길이다.
+      길이(초)는 그 시간 뒤에 끊는다(0 = 끝까지).
       페이드(초)는 끝나기 전 그 시간 동안 소리를 0까지 줄인다.</p>
     <div style="overflow-x:auto">
     <table>
       <thead><tr>
-        <th>후보</th><th class="hide-sm">파일</th><th>볼륨</th><th>재생</th>
+        <th>음원</th><th class="hide-sm">파일</th><th>볼륨</th><th>재생</th>
         <th class="hide-sm">시작·길이·페이드(초)</th><th class="hide-sm">반복 간격(초)</th>
       </tr></thead>
       <tbody id="candRows"></tbody>
     </table>
     </div>
     </div>
-    <div id="candScenes" style="margin-top:10px"></div>
   </section>
 
   <section class="card">
@@ -223,7 +223,7 @@ const candActive = new Set();
 const candTimers = new Set();
 const candRepeats = new Map();
 const candBase = k => {
-  const b = { volume: k.volume, start: 0, length: k.length || 0, fade: k.fade || 0, cadence: k.cadence };
+  const b = { volume: k.volume, start: k.start || 0, length: k.length || 0, fade: k.fade || 0, cadence: k.cadence };
   if (k.spatial) Object.assign(b, { minVolume: k.spatial.min, near: k.spatial.near, far: k.spatial.far });
   (k.stages || []).forEach(([, m], i) => { b['stage' + i] = m; });
   if ((k.stages || []).length) Object.assign(b, { stageFade: k.stage_fade || 0, offFade: k.off_fade || 0 });
@@ -247,22 +247,24 @@ function playCandidate(k, length) {
   candActive.add(audio);
   audio.addEventListener('ended', () => candActive.delete(audio));
   const go = () => {
+    if (!candActive.has(audio)) return;
     audio.currentTime = start;
-    audio.play().catch(() => candActive.delete(audio));
     const span = cut > 0 ? cut : Math.max(0, audio.duration - start);
     const fade = Math.min(candField(k, 'fade'), span);
-    if (fade > 0) later(() => {
-      // Linear fade over the last `fade` seconds, from whatever the volume is at that moment.
-      const from = audio.volume, began = performance.now();
+    const attack = Math.min(k.fadeIn || 0, span);
+    if (attack > 0 || fade > 0) {
+      audio._fading = true;
       const step = () => {
         if (!candActive.has(audio)) return;
-        const t = Math.min(1, (performance.now() - began) / (fade * 1000));
-        audio.volume = from * (1 - t);
-        if (t < 1) requestAnimationFrame(step);
+        const t = Math.max(0, audio.currentTime - start);
+        const rise = attack > 0 ? clamp01(t / attack) : 1;
+        const release = fade > 0 ? clamp01((span - t) / fade) : 1;
+        audio.volume = candVolume(k) * rise * release;
+        if (t < span) requestAnimationFrame(step);
       };
-      audio._fading = true;
       step();
-    }, span - fade);
+    }
+    audio.play().catch(() => candActive.delete(audio));
     if (cut > 0) later(() => { audio.pause(); candActive.delete(audio); }, cut);
   };
   if (audio.readyState >= 1) go(); else audio.addEventListener('loadedmetadata', go, { once: true });
@@ -474,7 +476,7 @@ function buildCandidates() {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td><div class="name">${k.label}</div>
-          <div class="cue">${target ? `대체: ${target.label} (${target.volume.toFixed(2)})` : '새 효과음'}</div></td>
+          <div class="cue">${k.in_game ? '게임 음원' : target ? `대체: ${target.label} (${target.volume.toFixed(2)})` : '새 효과음'}</div></td>
       <td class="hide-sm"><span class="cue">${k.file || '— 파일 대기 —'}</span><div class="def dur"></div>
           ${k.source ? `<div class="def src" style="white-space:normal">${k.source}</div>` : ''}</td>
       <td><div class="vol"><input type="range" min="0" max="1" step="0.01"><input type="number" min="0" max="1" step="0.01"></div>
@@ -532,7 +534,7 @@ function buildCandidates() {
     label.textContent = s.label;
     const play = document.createElement('button');
     play.className = 'primary';
-    play.textContent = '후보로 재생';
+    play.textContent = s.in_game ? '타이밍 미리듣기' : '후보로 재생';
     if (!s.parts.length) play.style.display = 'none';
     play.addEventListener('click', () => {
       s.parts.forEach(([id, , len], i) => { if (candById[id]) later(() => playCandidate(candById[id], len), sceneAt(s, i)); });

@@ -85,8 +85,11 @@ namespace TrickalFanGame.Editor
 
         private static void VerifyChaserScaling()
         {
+            // Balance-1 (2026-11-25): bumping into a chaser costs the Light tier; its lunge attack keeps Heavy.
             VerifyPrefabScaling(ChaserPrefabPath, "Chaser",
-                prefab => prefab.GetComponent<ContactDamage>().DamageTier, EnemyDamageTier.Heavy, false);
+                prefab => prefab.GetComponent<ContactDamage>().DamageTier, EnemyDamageTier.Light, false);
+            VerifyPrefabScaling(ChaserPrefabPath, "Chaser lunge",
+                prefab => prefab.GetComponent<MeleeEnemyAttack>().DamageTier, EnemyDamageTier.Heavy, false);
 
             GameObject prefab = LoadPrefab(ChaserPrefabPath);
             for (int floor = 1; floor <= 3; floor++)
@@ -99,7 +102,7 @@ namespace TrickalFanGame.Editor
                     float before = playerHealth.CurrentHealth;
                     Assert(instance.GetComponent<ContactDamage>().TryApplyDamage(playerHealth, 0f),
                         $"Chaser floor {floor} contact must hit a living player.");
-                    int expectedUnits = HealthUnits.GetEnemyDamageUnits(EnemyDamageTier.Heavy, floor);
+                    int expectedUnits = HealthUnits.GetEnemyDamageUnits(EnemyDamageTier.Light, floor);
                     Assert(Mathf.Approximately(before - playerHealth.CurrentHealth, expectedUnits),
                         $"Chaser floor {floor} contact must remove {expectedUnits} units, " +
                         $"removed {before - playerHealth.CurrentHealth}.");

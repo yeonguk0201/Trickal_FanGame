@@ -146,20 +146,24 @@ namespace TrickalFanGame.Editor
                     $"{role} must first appear on floor {floor}.");
                 for (int current = 1; current <= 3; current++)
                 {
-                    int expected = current < floor ? 0 : current == floor ? 3 : current - floor >= 2 ? 1 : 2;
+                    // Curve-2: one floor early is a x0.5 preview.
+                    int expected = current == floor - 1 ? 1 : current < floor ? 0 : current == floor ? 3 :
+                        current - floor >= 2 ? 1 : 2;
                     Assert(EncounterEnemyFloorPool.WeightHalves(role, current) == expected &&
-                           EncounterEnemyFloorPool.IsAvailable(role, current) == current >= floor,
+                           EncounterEnemyFloorPool.IsAvailable(role, current) == current >= floor &&
+                           EncounterEnemyFloorPool.IsPreview(role, current) == (current == floor - 1),
                         $"{role} on floor {current} must weigh {expected} halves.");
                 }
             }
 
-            // The pressure melee slot: floor 1 keeps only the two chasers, floor 2 leans to 저혈당-활발 and 자폭형
-            // (Enemy-10), and floor 3 leans to 누루링 and 잠복형 (Enemy-13) while the floor-1 chasers halve.
+            // The pressure melee slot: floor 1 leans to the chasers and previews the floor-2 melee at x0.5, floor 2
+            // leans to 저혈당-활발 and 자폭형 (Enemy-10) and previews the floor-3 melee, and floor 3 leans to 누루링 and
+            // 잠복형 (Enemy-13) while the floor-1 chasers halve.
             EncounterEnemyCandidate[] melee = EnemyAttribute0Setup.Extend(Density0Setup.SlotKind.PressureMelee, Week27Enemy13Setup.PressureMeleeCandidates());
             int[][] expectedWeights =
             {
-                new[] { 150, 75, 0, 0, 0, 0, 90, 0, 0 },
-                new[] { 100, 50, 45, 0, 45, 0, 60, 60, 0 },
+                new[] { 150, 75, 15, 0, 15, 0, 90, 20, 0 },
+                new[] { 100, 50, 45, 10, 45, 15, 60, 60, 10 },
                 new[] { 50, 25, 30, 30, 30, 45, 30, 40, 30 },
             };
             for (int floor = 1; floor <= 3; floor++)
@@ -245,16 +249,17 @@ namespace TrickalFanGame.Editor
                 }
 
                 foreach (GeneratedRoomNode room in graph.Nodes.Where(node =>
-                             node.Role == GeneratedRoomRole.Intermediate))
+                             node.IsCombatRoom))
                 {
                     int floor = room.FloorNumber;
                     Assert(floor >= 1 && floor <= 3, $"Seed {seed} generated combat floor {floor}.");
                     rooms[floor]++;
-                    Assert(room.Encounter.MinimumFloor <= floor,
+                    // Layout-Fixed: a room with only fixed waves fights them without an Encounter.
+                    Assert(room.Encounter == null ? room.Template.HasOnlyFixedWaves : room.Encounter.MinimumFloor <= floor,
                         $"Seed {seed} placed '{room.EncounterId}' on floor {floor}.");
                     foreach (ResolvedEncounterSpawn spawn in room.ResolvedEncounterWaves.SelectMany(wave => wave))
                     {
-                        Assert(EncounterEnemyFloorPool.IsAvailable(spawn.Role, floor),
+                        Assert(EncounterEnemyFloorPool.WeightHalves(spawn.Role, floor) > 0,
                             $"Seed {seed} room '{room.RoomId}' placed {spawn.Role} on floor {floor}.");
                         counts[floor, (int)spawn.Role]++;
                     }
@@ -263,6 +268,12 @@ namespace TrickalFanGame.Editor
 
             foreach ((EncounterEnemyRole role, int introduction) in ExpectedIntroduction)
             {
+                for (int floor = 1; floor < introduction - EncounterEnemyFloorPool.PreviewFloorGap; floor++)
+                {
+                    Assert(counts[floor, (int)role] == 0,
+                        $"{role} must not appear on floor {floor}, two or more floors before its introduction.");
+                }
+
                 for (int floor = introduction; floor <= 3; floor++)
                 {
                     Assert(counts[floor, (int)role] > 0,
@@ -301,7 +312,7 @@ namespace TrickalFanGame.Editor
         }
 
         private static string Signature(GeneratedFloorGraph graph) => string.Join("|", graph.Nodes
-            .Where(node => node.Role == GeneratedRoomRole.Intermediate)
+            .Where(node => node.IsCombatRoom)
             .Select(node => $"{node.RoomId}:{node.EncounterId}:" + string.Join(";",
                 node.ResolvedEncounterWaves.Select(wave => string.Join(",",
                     wave.Select(spawn => $"{spawn.Role}@{spawn.SpawnPointIndex}"))))));

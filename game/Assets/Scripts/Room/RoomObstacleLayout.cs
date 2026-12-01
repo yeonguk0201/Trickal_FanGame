@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TrickalFanGame.Enemy;
 using TrickalFanGame.Player;
 using UnityEngine;
@@ -47,8 +48,9 @@ namespace TrickalFanGame.Room
         public const float GridStep = 0.5f;
         // Grid-1: the narrowest gap a Layout may leave open between walls, obstacles and pits (one Layout cell).
         public const float MinimumPassageWidth = 1f;
-        // A floor trap keeps this far from every door's safe entry point, so entering a room never lands on one.
-        public const float FloorTrapDoorClearance = 1.5f;
+        // Entry-Hold (2026-11-26): a floor trap only stays out of the door passage, like an obstacle (2 deep x 3 wide).
+        // The player stops for RoomGraphController.EntryMovementHold after a door, so the old 1.5 clearance from the
+        // safe entry (3 x 3) is no longer needed to keep a held key off a trap.
         private const float Tolerance = 0.0001f;
 
         public static bool TryCollectFootprints(GameObject roomPrefab, out List<RoomObstacleFootprint> footprints,
@@ -168,9 +170,11 @@ namespace TrickalFanGame.Room
 
                 foreach (RoomTemplateDoor door in doors)
                 {
-                    if (Distance(door.SafeEntryPosition, bounds) >= FloorTrapDoorClearance - Tolerance) continue;
-                    error = $"Layout '{layoutId}' floor trap '{trap.ObstacleId}' is within " +
-                            $"{FloorTrapDoorClearance} of the {door.Direction} safe entry.";
+                    Rect passage = ExpandAlongDoor(RoomTemplateGeometry.RequiredDoorPassageBounds(door),
+                        door.Direction, ActorRadius);
+                    if (!Overlaps(passage, bounds)) continue;
+                    error = $"Layout '{layoutId}' floor trap '{trap.ObstacleId}' sits in the {door.Direction} " +
+                            "required door passage.";
                     return false;
                 }
 
@@ -213,6 +217,19 @@ namespace TrickalFanGame.Room
             IReadOnlyList<RoomTemplateDoor> doors,
             IReadOnlyList<Vector2> spawnPoints,
             IReadOnlyList<RoomObstacleFootprint> footprints,
+            out string error) =>
+            TryValidate(layoutId, movementBounds, encounterBounds, doors, spawnPoints, footprints, null, out error);
+
+        // Authored-Spawns (2026-11-26): with spawnRoles, only SpawnPoints that take rear firing need the sight
+        // coverage; a melee-only point may hide.
+        public static bool TryValidate(
+            string layoutId,
+            Rect movementBounds,
+            Rect encounterBounds,
+            IReadOnlyList<RoomTemplateDoor> doors,
+            IReadOnlyList<Vector2> spawnPoints,
+            IReadOnlyList<RoomObstacleFootprint> footprints,
+            IReadOnlyList<SpawnPointPlacementRole> spawnRoles,
             out string error)
         {
             if (footprints == null || footprints.Count == 0)
@@ -274,8 +291,28 @@ namespace TrickalFanGame.Room
                 }
             }
 
+            // Layout-Fly (2026-11-28): a flight point (쥬비 only) may stand on a pit island; its enemy must still fly
+            // to the doors, over pits but not past what stays solid.
+            ReachabilityGrid flightGrid = null;
+            bool[] flightReachable = null;
             for (int index = 0; index < spawnPoints.Count; index++)
             {
+                bool flight = spawnRoles != null && index < spawnRoles.Count &&
+                              spawnRoles[index] == SpawnPointPlacementRole.Flight;
+                if (flight)
+                {
+                    if (flightGrid == null)
+                    {
+                        flightGrid = new ReachabilityGrid(movementBounds,
+                            remaining.Where(footprint => !footprint.IsPit).ToList(), LaneRadius);
+                        flightReachable = flightGrid.FloodFrom(doors[0].SafeEntryPosition);
+                    }
+
+                    if (flightGrid.IsReachable(flightReachable, spawnPoints[index])) continue;
+                    error = $"Layout '{layoutId}' flight SpawnPoint {index + 1} is walled in even over the pits.";
+                    return false;
+                }
+
                 if (!grid.IsReachable(reachable, spawnPoints[index]))
                 {
                     error = $"Layout '{layoutId}' SpawnPoint {index + 1} is not reachable from the doors.";
@@ -299,6 +336,8 @@ namespace TrickalFanGame.Room
 
             for (int index = 0; index < spawnPoints.Count; index++)
             {
+                if (spawnRoles != null && index < spawnRoles.Count &&
+                    (spawnRoles[index] & SpawnPointPlacementRole.RearFiring) == 0) continue;
                 float coverage = SightCoverage(spawnPoints[index], samples, remaining);
                 if (coverage < MinimumSightCoverage)
                 {
@@ -313,12 +352,14 @@ namespace TrickalFanGame.Room
         }
 
         // Whether an actor-sized circle centered on a point can stand there and walk to it from origin, on the same
-        // grid TryValidate uses for doors and SpawnPoints.
+        // grid TryValidate uses for doors and SpawnPoints. walkRadius (ActorRadius by default) only sets the path
+        // flood; the point itself still needs ActorRadius of clearance. On the 0.25 flood grid a 0.5 radius never
+        // fits a one-cell gap, so callers that need the paths the player really walks pass LaneRadius.
         public static Func<Vector2, bool> CreateReachability(Rect movementBounds, Vector2 origin,
-            IReadOnlyList<RoomObstacleFootprint> footprints)
+            IReadOnlyList<RoomObstacleFootprint> footprints, float walkRadius = ActorRadius)
         {
             IReadOnlyList<RoomObstacleFootprint> solid = footprints ?? Array.Empty<RoomObstacleFootprint>();
-            ReachabilityGrid grid = new(movementBounds, solid, ActorRadius);
+            ReachabilityGrid grid = new(movementBounds, solid, walkRadius);
             bool[] reached = grid.FloodFrom(origin);
             Rect inner = Expand(movementBounds, -ActorRadius + Tolerance);
             return point =>

@@ -1,9 +1,11 @@
 id: small-twin-pits
 profile: small
+weight: 100
+difficulty: 1
 note: 아래 양쪽에 구덩이가 파여 있고 가운데 짱돌 하나가 있는 작은 방
 grid:
 ..........
 ..1....4..
-...3.#2...
+..o3.#2o..
 ..o....o..
 ..o....o..

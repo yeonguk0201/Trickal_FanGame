@@ -104,6 +104,7 @@ namespace TrickalFanGame.Editor
             toastClone.transform.SetParent(canvasObject.transform, false);
             ItemDefinition first = null;
             ItemDefinition second = null;
+            ItemDefinition longDescription = null;
             float originalTimeScale = Time.timeScale;
             try
             {
@@ -153,6 +154,17 @@ namespace TrickalFanGame.Editor
 
                 Assert(!inventory.TryAcquire(second) && !view.IsShowing && view.PendingCount == 0,
                     "A rejected max-stack acquisition must not create a notification.");
+
+                longDescription = CreateDefinition("item-toast-03", "긴 설명 아티팩트", 1,
+                    new ItemEffectEntry(ItemEffectType.BasicAttackPoison, 0.25f, configuredSecondaryMagnitude: 0.1f,
+                        configuredIntegerAmount: 5, configuredIntervalSeconds: 0.5f, configuredDurationSeconds: 3f),
+                    new ItemEffectEntry(ItemEffectType.BasicAttackBurn, 0.2f, configuredSecondaryMagnitude: 0.15f,
+                        configuredIntervalSeconds: 0.5f, configuredDurationSeconds: 3f));
+                Assert(longDescription.IsValid, "Long-description fixture artifact must be valid.");
+                Assert(inventory.TryAcquire(longDescription) && view.IsShowing,
+                    "Long-description artifact acquisition must show a notification.");
+                AssertMessageFitsPanel(view);
+                Advance(view, 1.5f);
             }
             finally
             {
@@ -160,6 +172,7 @@ namespace TrickalFanGame.Editor
                 Object.DestroyImmediate(player);
                 if (first != null) Object.DestroyImmediate(first);
                 if (second != null) Object.DestroyImmediate(second);
+                if (longDescription != null) Object.DestroyImmediate(longDescription);
             }
         }
 
@@ -191,6 +204,30 @@ namespace TrickalFanGame.Editor
                 "HUD-3B must generate one visible TMP mesh with exactly two lines.");
             Assert(message.preferredHeight <= message.rectTransform.rect.height,
                 "HUD-3B two-line message exceeds its RectTransform height and may be culled in a player build.");
+        }
+
+        private static void AssertMessageFitsPanel(GameArtifactAcquisitionToastView view)
+        {
+            TMP_Text message = view.MessageText;
+            Canvas.ForceUpdateCanvases();
+            message.ForceMeshUpdate(true, true);
+            Rect textRect = message.rectTransform.rect;
+            float unwrappedWidth = message.GetPreferredValues(
+                $"<size=20>{view.CurrentDescription}</size>", float.PositiveInfinity, 0f).x;
+            Assert(unwrappedWidth > textRect.width,
+                $"Long-description fixture ({unwrappedWidth:0}px) must exceed the text width ({textRect.width:0}px).");
+            Assert(message.textInfo.lineCount > 2,
+                $"Long HUD-3B description must wrap instead of running past the panel width " +
+                $"(lines {message.textInfo.lineCount}, wrap {message.textWrappingMode}, width {textRect.width:0}, " +
+                $"preferred {message.preferredWidth:0}x{message.preferredHeight:0}, bounds {message.textBounds.size}).");
+            RectTransform panel = view.GetComponent<RectTransform>();
+            Rect panelRect = panel.rect;
+            Assert(message.preferredHeight <= textRect.height + 0.01f,
+                "Wrapped HUD-3B description exceeds its text height.");
+            Bounds bounds = message.textBounds;
+            Assert(bounds.min.x >= textRect.xMin - 0.5f && bounds.max.x <= textRect.xMax + 0.5f &&
+                textRect.width <= panelRect.width && textRect.height <= panelRect.height,
+                "Wrapped HUD-3B description must stay inside the notification box.");
         }
 
         private static void InvokeLifecycle(object target, string methodName)

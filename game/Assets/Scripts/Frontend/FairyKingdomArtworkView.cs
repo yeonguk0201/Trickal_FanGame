@@ -118,10 +118,16 @@ namespace TrickalFanGame.Frontend
             else if (mode == FairyKingdomArtworkMode.Chest && chest != null)
                 id = "chest-" + chest.Kind.ToString().ToLowerInvariant() + (chest.IsOpened ? "-open" : "-closed");
             else if (mode == FairyKingdomArtworkMode.Bomb && bomb != null)
-                id = bomb.HasExploded ? "effect-bomb-explosion" : "pickup-bomb";
+                id = bomb.HasExploded ? "effect-bomb-explosion"
+                    : bomb.IsDynamite ? PlayerDynamite.PickupArtworkId : "pickup-bomb";
+            // Dynamite-0: while 마리의 다이너마이트 is held, the bombs on the floor are dynamite too.
+            else if (id == "pickup-bomb" && PlayerDynamite.IsHeld && GetComponent<RunResourcePickup>() != null)
+                id = PlayerDynamite.PickupArtworkId;
             if (shown != id)
             {
-                fitted = FairyKingdomArtwork.Fit(id, id == "obstacle-tree" ? 1f : localWidth);
+                fitted = id == PlayerDynamite.PickupArtworkId
+                    ? FitDynamite(localWidth)
+                    : FairyKingdomArtwork.Fit(id, id == "obstacle-tree" ? 1f : localWidth);
                 shown = id;
             }
             if (fitted == null) return;
@@ -224,6 +230,25 @@ namespace TrickalFanGame.Frontend
             treeCanopy.sortingLayerID = visual.sortingLayerID;
             treeCanopy.sortingOrder = TreeCanopySortingOrder;
             treeCanopy.enabled = visual.enabled;
+        }
+
+        // The artifact drawing has wide transparent margins around a diagonal stick, so it is drawn larger than
+        // the bomb width to read at the same size on the floor.
+        public const float DynamiteArtworkScale = 1.4f;
+        private static readonly System.Collections.Generic.Dictionary<float, Sprite> DynamiteSprites = new();
+
+        public static Sprite FitDynamite(float width)
+        {
+            width = Mathf.Max(0.01f, width) * DynamiteArtworkScale;
+            if (DynamiteSprites.TryGetValue(width, out Sprite cached) && cached != null) return cached;
+            Sprite source = UserArtwork.Load(PlayerDynamite.ArtworkKey);
+            if (source == null) return null;
+            Rect rect = source.rect;
+            Sprite sprite = Sprite.Create(source.texture, rect, Vector2.one * 0.5f, rect.width / width, 0,
+                SpriteMeshType.FullRect);
+            sprite.name = PlayerDynamite.PickupArtworkId;
+            DynamiteSprites[width] = sprite;
+            return sprite;
         }
 
         public static void ConfigureTreeVisual(SpriteRenderer renderer)

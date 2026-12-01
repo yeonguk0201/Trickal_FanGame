@@ -251,6 +251,14 @@ namespace TrickalFanGame.Editor
         // The Game Scene assembler builds the Layout and binds each tree to the room state and the player's stats.
         private static void ValidateRuntimeRoom(RoomTemplateDefinition template)
         {
+            // Layout-Only: a retired tree grove is never generated, so no runtime room exists to bind. Breaking and
+            // burning above still run on the prefab.
+            if (template.IsRetiredFromIntermediateRooms)
+            {
+                Debug.Log("Obstacle-7: basic-tree-grove is retired from intermediate rooms; runtime binding skipped.");
+                return;
+            }
+
             RoomGraphAssembler assembler = Object.FindFirstObjectByType<RoomGraphAssembler>();
             Assert(assembler != null && assembler.Progress != null,
                 "Obstacle-7 verification needs the Game Scene assembler.");

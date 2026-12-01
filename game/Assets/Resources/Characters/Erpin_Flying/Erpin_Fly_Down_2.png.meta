@@ -50,7 +50,7 @@ TextureImporter:
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 9
-  spritePivot: {x: 0.50406504, y: 0.43363684}
+  spritePivot: {x: 0.50406504, y: 0.4855559}
   spritePixelsToUnits: 294.3038
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1

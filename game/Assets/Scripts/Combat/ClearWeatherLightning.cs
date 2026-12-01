@@ -15,6 +15,7 @@ namespace TrickalFanGame.Combat
         private GameObject source;
         private Health sourceHealth;
         private bool runtime;
+        private bool divine;
         public Vector3 StartPoint => start;
         public Vector3 EndPoint => end;
         public LineRenderer Bolt => bolt;
@@ -26,13 +27,21 @@ namespace TrickalFanGame.Combat
             return camera.ViewportToWorldPoint(new Vector3(viewport.x, 1.03f, viewport.z));
         }
 
-        public static void Play(Health target, GameObject owner)
+        public static void Play(Health target, GameObject owner, bool divine = false)
         {
             if (!Application.isPlaying || target == null) return;
             Vector3 impact = target.transform.position + Vector3.up * 0.35f;
-            var effect = Create(ScreenTop(Camera.main, impact), impact, DefaultWidth,
+            var effect = Create(ScreenTop(Camera.main, impact), impact, divine ? 0.23f : DefaultWidth,
                 target.GetComponentInChildren<SpriteRenderer>());
             if (effect == null) return;
+            effect.divine = divine;
+            if (divine)
+            {
+                effect.material.SetVector("_CoreColor", new Vector4(1f, 0.98f, 0.76f, 1f));
+                effect.material.SetVector("_EdgeColor", new Vector4(0.56f, 0.36f, 1f, 1f));
+                effect.age = 0.018f;
+                effect.RenderAt(effect.age);
+            }
             SceneManager.MoveGameObjectToScene(effect.gameObject, target.gameObject.scene);
             effect.source = owner;
             effect.sourceHealth = owner != null ? owner.GetComponent<Health>() : null;
@@ -83,7 +92,7 @@ namespace TrickalFanGame.Combat
             {
                 float t = i / (float)count * reveal;
                 float hash = Mathf.Sin(i * 73.17f + phase * 19.31f) * 437.13f;
-                float zig = (hash - Mathf.Floor(hash) - 0.5f) * 0.32f;
+                float zig = (hash - Mathf.Floor(hash) - 0.5f) * (divine ? 0.71f : 0.32f);
                 float taper = Mathf.Sin(t * Mathf.PI);
                 bolt.SetPosition(i, Vector3.Lerp(start, end, t) + sideways * (zig * taper));
             }

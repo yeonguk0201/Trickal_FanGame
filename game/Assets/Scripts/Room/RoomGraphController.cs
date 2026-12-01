@@ -16,6 +16,11 @@ namespace TrickalFanGame.Room
         [SerializeField] private RunProgress runProgress;
         [SerializeField, Min(0f)] private float transitionCooldown = 0.2f;
         [SerializeField, Min(0f)] private float doorwayInvulnerabilityDuration = 0.75f;
+        // Entry-Hold (2026-11-26): movement stops this long after a door (not for a boss room). 0.3 felt stuffy in
+        // Play; 0.2 is about a human reaction time (user decision).
+        [SerializeField, Min(0f)] private float entryMovementHold = DefaultEntryMovementHold;
+        public const float DefaultEntryMovementHold = 0.2f;
+        public float EntryMovementHold => entryMovementHold;
         [SerializeField, Min(0f)] private float returnDoorwayBlockDuration = 0.4f;
 
         private float nextTransitionTime;
@@ -136,6 +141,8 @@ namespace TrickalFanGame.Room
             nextTransitionTime = Time.unscaledTime + transitionCooldown;
             transitioningPlayer.GetComponent<DamageInvulnerability>()
                 ?.BeginWindow(Time.time, doorwayInvulnerabilityDuration);
+            if (destination.Definition == null || destination.Definition.RoomType != RoomType.Boss)
+                transitioningPlayer.HoldMovement(entryMovementHold);
             return true;
         }
 

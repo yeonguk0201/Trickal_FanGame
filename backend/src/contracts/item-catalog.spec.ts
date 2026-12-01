@@ -87,6 +87,7 @@ describe('Item catalog', () => {
       'artifact-shining-tiara',
       'artifact-priest-censer',
       'artifact-blanchet-glass-bluebird',
+      'artifact-mari-dynamite',
     ]);
     expect(active.map((item) => item.rarity)).toEqual([
       'COMMON',
@@ -171,8 +172,9 @@ describe('Item catalog', () => {
       'UNCOMMON',
       'RARE',
       'EPIC',
+      'RARE',
     ]);
-    expect(new Set(active.map((item) => item.id)).size).toBe(82);
+    expect(new Set(active.map((item) => item.id)).size).toBe(83);
     expect(
       // maxStacks 0 means no stack limit (Pool-1 pure-stat artifacts).
       active.every((item) => item.maxStacks >= 0 && item.effects.length > 0),
@@ -483,6 +485,11 @@ describe('Item catalog', () => {
         id: 'artifact-blanchet-glass-bluebird',
         rarity: 'EPIC',
         maxStacks: 0,
+      },
+      {
+        id: 'artifact-mari-dynamite',
+        rarity: 'RARE',
+        maxStacks: 1,
       },
     ]);
   });
@@ -1108,6 +1115,26 @@ describe('Item catalog', () => {
       { type: 'UltimateDamagePercent', magnitude: 1 },
       { type: 'BasicAttackDamagePenaltyPercent', magnitude: 0.3 },
     ]);
+  });
+
+  it('adds the Dynamite-0 Mari dynamite as a one-stack Rare artifact', () => {
+    expect(
+      ITEM_CATALOG.find((item) => item.id === 'artifact-mari-dynamite'),
+    ).toMatchObject({
+      name: '마리의 다이너마이트',
+      rarity: 'RARE',
+      isActive: true,
+      maxStacks: 1,
+      effects: [
+        {
+          type: 'MariDynamite',
+          magnitude: 60,
+          secondaryMagnitude: 10,
+          integerAmount: 3,
+          radius: 2.75,
+        },
+      ],
+    });
   });
 
   it('keeps the legacy spell-final-sprint active for past Run records', () => {

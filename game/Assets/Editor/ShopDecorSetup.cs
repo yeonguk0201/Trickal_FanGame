@@ -39,24 +39,30 @@ namespace TrickalFanGame.Editor
 
         // The room art's registration: 1572 source pixels are the 16-unit room, and the door axes cross at this pixel.
         public const float SourcePixelsPerUnit = 1572f / 16f;
-        private const float SourceCenterX = 836f;
-        private const float SourceCenterY = 470.5f;
+        public const float SourceCenterX = 836f;
+        public const float SourceCenterY = 470.5f;
 
-        private static readonly (RoomDoorDirection Direction, string Name, RectInt Rect)[] Doors =
+        // Chapel-1 cuts the 교단 map with the same rects (docs/art-prompts/chapel-room-v1).
+        public static readonly (RoomDoorDirection Direction, string Name, RectInt Rect)[] Doors =
         {
             (RoomDoorDirection.Up, "up", new RectInt(700, 0, 272, 190)),
             (RoomDoorDirection.Down, "down", new RectInt(700, 722, 272, 219)),
             (RoomDoorDirection.Left, "left", new RectInt(55, 330, 201, 265)),
             (RoomDoorDirection.Right, "right", new RectInt(1416, 330, 201, 265)),
         };
-        private const int ForegroundTop = 760;
+        public const int ForegroundTop = 760;
         // Pieces centered this far out were placed against a wall; their solid area runs slightly into it.
         public const float WallColumnX = 5.9f;
         public const float WallRowY = 2.8f;
         public const float WallReachX = 6.6f;
         public const float WallReachY = 3.6f;
-        private const int ForegroundDoorLeft = 700;
-        private const int ForegroundDoorRight = 972;
+        // 2026-11-30: the player now reaches the side walls, so the art of the pieces along them stands this far off
+        // the wall (centred at least SideWallPieceX out). Their solid area keeps its outer edge on the wall, so no slot
+        // opens behind them.
+        public const float SideWallPieceX = 4.9f;
+        public const float SideWallGap = 0.25f;
+        public const int ForegroundDoorLeft = 700;
+        public const int ForegroundDoorRight = 972;
 
         private readonly struct Placement
         {
@@ -72,10 +78,11 @@ namespace TrickalFanGame.Editor
 
         public static readonly Vector2 SistKeeperPosition = new(-0.025f, -0.25f);
         public static readonly Vector2 GoldiKeeperPosition = new(-0.065f, -0.23f);
-        // Shop-Door-1 (2026-11-25): the village room's side floor starts at source x≈180 and its side door passes the
-        // player just behind the painted opening (≈118). The 시스트 floor starts at ≈222 (opening back ≈173) and the
-        // 골디 one at ≈210 (≈143), so their side walls and side door transitions move this far toward the room. Up
-        // and down already match.
+        // Shop-Door-1 (2026-11-25): the village room's side door passes the player just behind the painted opening
+        // (source x≈118); the 시스트 opening's back is at ≈173 and the 골디 one at ≈143, so their side door
+        // transitions move this far toward the room. 2026-11-30: the side walls no longer move in. Each map's side
+        // wall face ends at x≈216, where the village wall face ends at ≈228, so the village walls already stop the
+        // player on the floor's edge, as in a village room. Up and down already match.
         public const float SistSideInset = 0.45f;
         public const float GoldiSideInset = 0.3f;
 
@@ -142,9 +149,12 @@ namespace TrickalFanGame.Editor
             Debug.Log("Shop decor setup finished.");
         }
 
-        private static void ImportArt()
+        private static void ImportArt() => ImportRoomArt(ArtFolder);
+
+        // Room maps, door overlays and foreground strips use the room art's registration; other art 100 pixels per unit.
+        public static void ImportRoomArt(string folder)
         {
-            foreach (string path in Directory.GetFiles(ArtFolder, "*.png").Select(p => p.Replace('\\', '/')))
+            foreach (string path in Directory.GetFiles(folder, "*.png").Select(p => p.Replace('\\', '/')))
             {
                 TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
                 if (importer == null) throw new InvalidOperationException("Missing texture importer: " + path);
@@ -253,7 +263,7 @@ namespace TrickalFanGame.Editor
                     hitArea = OpaqueArea(stages[0]),
                     solidArea = SolidArea(placement, attachToWalls),
                     dropTable = tables[placement.Art],
-                    center = new Vector2(placement.X, placement.Y),
+                    center = new Vector2(placement.X - SideWallShift(placement), placement.Y),
                     size = new Vector2(placement.Width, placement.Height),
                     flipX = placement.Flip,
                 };
@@ -284,7 +294,20 @@ namespace TrickalFanGame.Editor
 
         // The ground footprint. A piece in a wall row or column reaches that wall, and a column piece also covers its
         // art's height so the stack along the side wall leaves no slot for the player.
+        private static float SideWallShift(Placement placement) =>
+            Mathf.Abs(placement.X) >= SideWallPieceX ? Mathf.Sign(placement.X) * SideWallGap : 0f;
+
         private static Rect SolidArea(Placement placement, bool attachToWalls)
+        {
+            Rect area = AuthoredSolidArea(placement, attachToWalls);
+            // A piece moved off the side wall widens toward the room only; its wall side stays put.
+            float shift = SideWallShift(placement);
+            if (shift > 0f) area.xMin -= shift;
+            else if (shift < 0f) area.xMax -= shift;
+            return area;
+        }
+
+        private static Rect AuthoredSolidArea(Placement placement, bool attachToWalls)
         {
             float halfWidth = placement.Width * ShopDecorDefinition.FootprintWidth * 0.5f;
             float feet = placement.Y - placement.Height * 0.5f;
@@ -336,9 +359,13 @@ namespace TrickalFanGame.Editor
             }
         }
 
-        private static ShopDecorDefinition.PlacedSprite Placed(string spriteName, RectInt sourceRect) => new()
+        private static ShopDecorDefinition.PlacedSprite Placed(string spriteName, RectInt sourceRect) =>
+            Place(LoadSprite(spriteName), sourceRect);
+
+        // Where a piece cut from the room art at sourceRect sits in the room.
+        public static ShopDecorDefinition.PlacedSprite Place(Sprite sprite, RectInt sourceRect) => new()
         {
-            sprite = LoadSprite(spriteName),
+            sprite = sprite,
             position = new Vector2((sourceRect.x + sourceRect.width * 0.5f - SourceCenterX) / SourcePixelsPerUnit,
                 (SourceCenterY - sourceRect.y - sourceRect.height * 0.5f) / SourcePixelsPerUnit),
         };

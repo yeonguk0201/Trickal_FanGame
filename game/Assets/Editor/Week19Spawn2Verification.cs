@@ -300,9 +300,9 @@ namespace TrickalFanGame.Editor
                 Assert(generator.TryGenerateForSeed(seed, out GeneratedFloorGraph first, out string error), error);
                 Assert(generator.TryGenerateForSeed(seed, out GeneratedFloorGraph repeat, out error), error);
                 GeneratedRoomNode[] firstRooms = first.Nodes.Where(node =>
-                    node.Role == GeneratedRoomRole.Intermediate).ToArray();
+                    node.IsCombatRoom).ToArray();
                 GeneratedRoomNode[] repeatRooms = repeat.Nodes.Where(node =>
-                    node.Role == GeneratedRoomRole.Intermediate).ToArray();
+                    node.IsCombatRoom).ToArray();
                 Assert(firstRooms.Length == repeatRooms.Length, "Identical seeds changed combat room count.");
                 for (int index = 0; index < firstRooms.Length; index++)
                 {
@@ -337,7 +337,7 @@ namespace TrickalFanGame.Editor
         {
             Assert(assembler.TryApplyGeneratedGraphForVerification(73, out string error), error);
             Dictionary<string, GeneratedRoomNode> generated = assembler.GeneratedGraph.Nodes
-                .Where(node => node.Role == GeneratedRoomRole.Intermediate)
+                .Where(node => node.IsCombatRoom)
                 .ToDictionary(node => node.RoomId, StringComparer.Ordinal);
             foreach (RoomPrefab room in assembler.CurrentFloorRoot.GetComponentsInChildren<RoomPrefab>(true))
             {

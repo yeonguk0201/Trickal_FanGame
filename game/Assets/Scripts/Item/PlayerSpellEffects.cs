@@ -99,7 +99,7 @@ namespace TrickalFanGame.Item
             BindRoomState(state);
 
             bool isUnclearedCombatRoom = node != null && state != null && !state.IsCleared &&
-                                         node.Role is GeneratedRoomRole.Intermediate or GeneratedRoomRole.Boss;
+                                         (node.IsCombatRoom || node.Role == GeneratedRoomRole.Boss);
             if (!string.IsNullOrEmpty(ActiveNextCombatRoomId) &&
                 (!string.Equals(ActiveNextCombatRoomId, node?.RoomId, StringComparison.Ordinal) ||
                  !isUnclearedCombatRoom))

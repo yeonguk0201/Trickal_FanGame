@@ -155,9 +155,13 @@ namespace TrickalFanGame.Editor
                 }
             }
 
-            Assert(normalCoverage.Contains(Week14Room6Setup.TallTemplateId) &&
-                   normalCoverage.Contains(Week14Room6Setup.LargeTemplateId),
-                "512 seeds must exercise both Tall and Large normal room templates.");
+            // Layout-Only: a retired code-built room must stay out of the intermediate rooms instead.
+            foreach (string id in new[] { Week14Room6Setup.TallTemplateId, Week14Room6Setup.LargeTemplateId })
+                Assert(RoomLayoutImporter.IsRetiredFromIntermediateRooms(generator, id)
+                        ? !normalCoverage.Contains(id)
+                        : normalCoverage.Contains(id),
+                    $"512 seeds must exercise the {id} normal room template unless it is retired (Layout-Only), " +
+                    "and never draw it once retired.");
             Assert(bossCoverage.Contains(Week14Room6Setup.BossFloor1TemplateId) &&
                    bossCoverage.Contains(Week14Room6Setup.BossFloor2TemplateId) &&
                    bossCoverage.Contains(Week14Room6Setup.BossFloor3TemplateId),
@@ -173,8 +177,9 @@ namespace TrickalFanGame.Editor
                 Assert(generator.TryGenerateForSeed(seed, out GeneratedFloorGraph graph, out string error), error);
                 foreach (GeneratedRoomNode node in graph.Nodes.Where(node => node.Encounter != null))
                 {
-                    if (node.TemplateId == Week14Room6Setup.TallTemplateId) sawTall = true;
-                    if (node.TemplateId == Week14Room6Setup.LargeTemplateId) sawLarge = true;
+                    // Layout-Only: any Tall or Large room counts, since the code-built ones are retired.
+                    if (node.Template.Profile.ProfileId == Week14Room6Setup.TallProfileId) sawTall = true;
+                    if (node.Template.Profile.ProfileId == Week14Room6Setup.LargeProfileId) sawLarge = true;
                     Assert(node.Encounter.Supports(node.Template.Profile, node.FloorNumber),
                         $"Encounter '{node.EncounterId}' does not support expanded profile '{node.Template.Profile.ProfileId}'.");
                     for (int waveIndex = 0; waveIndex < node.Encounter.Waves.Count; waveIndex++)

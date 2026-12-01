@@ -806,6 +806,78 @@ Claude는 녹음도 음원 생성 모델도 없지만 효과음은 파라미터�
   - 검증: `RoomLayoutWaveVerification.Verify`(변형·자리 파싱 왕복·거부, 자리 고정 배치, 변형 덮어쓰기, 생성 방의 챔피언
     지정) 통과, 브라우저 `test.cjs` 통과. Play 확인 대기.
 
+### 몬스터 없는 빈 방 (Layout-Empty, 2026-11-28)
+
+- 사용자 결정: 일반 전투 방 자리에 가끔 나오는 몬스터 없는 방. 클리어 보상 없음(시작 방처럼 처음부터 클리어).
+- 형식: 머리말 `waves: none`. 스폰을 찍지 않고 `wave1`~`wave6`·`roles`·`exclude`·`spawns`와 함께 쓸 수 없다. 31번 §2.6.
+- 런타임: `RoomTemplateDefinition.IsCombatFree`(SpawnPoint 0개 허용), `GeneratedRoomNode.IsCombatFree`·`IsCombatRoom`.
+  Encounter 배정은 `IsCombatRoom`만 대상으로 하고, 빈 방은 Encounter·난이도 없이 남는다(그래프 검증이 확인).
+  `RoomGraphAssembler`는 빈 방을 미리 클리어하고 기록된 상자 복원·Layout 상자 배치만 한다. 전투 방 판정을 쓰는 아이템
+  (`PlayerCombatRoomShield`·`PlayerPowerSlot`·`PlayerSingleUseEffects`·`PlayerSpellEffects`)도 `IsCombatRoom`을 쓴다.
+- 임포터: 빈 방은 Encounter 검사를 건너뛰고 SpawnPoint 없는 Prefab을 만든다(`RoomSpawnPointAuthoring.Sync`가 0개 허용).
+- 편집기: 방 속성 **몬스터 없는 빈 방**(켤 때 스폰·웨이브·자리 성격·빼기 삭제, 실행 취소 가능), 배치 검사, 내보내기·가져오기,
+  `build.py`·`apply_json.py` 왕복.
+- 검증기: `RoomLayoutEmptyRoomVerification.Verify`(메뉴 `Tools > Verify Room Layout Empty Rooms`, 방 레이아웃 회귀 묶음에 포함).
+  "중간 방 = 전투 방"을 전제로 하던 검증기 29개는 `IsCombatRoom` 기준으로 바꿨다.
+- 상태: Unity 배치 검증·브라우저 `test.cjs`·Play 확인 대기.
+
+### 직접 찍는 스폰과 예전 규칙 정리 (Authored-Spawns, 2026-11-26)
+
+- 사용자 결정: 스폰 자동 생성(Density-0)은 적 수 실험용이었으므로 직접 찍은 스폰만 쓴다. 기존 방은 `spawns: auto`로 예전 방식 유지,
+  새로 만들거나 다시 찍는 방은 끈다.
+- 형식: `1`~`9`(1부터 빈 번호 없이, 프로필 최소 이상) + 추가 스폰 `s`(읽는 순서로 10·11…), 최대 16. `roles`·`@`는 격자 뒤에서 개수를 확인한다.
+- 레이아웃 방은 모두 "층·문 조합마다 맞는 Encounter 하나 이상"으로 가져온다(런타임은 seed 배치가 안 되는 Encounter를 건너뜀).
+- 나무는 돌처럼 부서지므로 가져오기의 길·시야 검사에서도 부서지는 장애물로 본다(프리팹 검사와 일치). 시야 35%는 원거리 역할 자리만.
+- 편집기: 추가 스폰 칸 번호 표시, `s` 추가·삭제 시 `roles`·`@` 번호 자동 보정, 자동 채움 토글, 크기별 인원 경고, 길 검사에서 나무 제외.
+  저장된 방 복원이 검증 상수보다 먼저 실행되어 `roles`·웨이브·가시 타이밍이 있는 방이 새로고침에서 초기화되던 버그 수정.
+- `tools/room-layout-editor/apply_json.py`: 편집기 전체 JSON → 방 파일.
+- 검증: `RoomLayoutAuthoredSpawnsVerification`, 방 레이아웃 회귀(`Week25Trap1Verification.VerifyWithRegressionsBatch`), `Density0`,
+  Roles·Wave·SpikeTiming·EntryDepth·Spawn1·Spawn2·Obstacle2·Terrain0·Grid1 통과, 브라우저 `test.cjs` 통과.
+
+### 주기 가시 타이밍 (Spike-Timing, 2026-11-26)
+
+- 사용자 결정: 주기 3초(1.5 내려감 + 1.5 올라옴), 올라오기 0.4초 전 예고(그림은 사용자가 제공 예정), 칸별 0.25초 단위
+  지연으로 물결처럼 올라오는 방. 주기 길이를 방마다 바꾸는 기능은 보류.
+- 런타임: `RoomTrap` 상수(`PeriodicCycleSeconds` 3, `PeriodicWarningSeconds` 0.4), `PeriodicSpikeState.Warning`(피해 없음),
+  `ConfigureTiming(0~11)`. 예고 그림 `EnvironmentHazardArtwork.SpikesWarning`(`Resources/EnvironmentHazards/spikes-warning`)이
+  없으면 내려간 그림에 붉은 색조.
+- 형식: 격자 뒤 `spikes:` 블록(31번 §2.5). 임포터가 칸별 지연을 함정에 넣고, 블록은 가져오기 해시에 포함된다.
+- 편집기: 가시 타이밍 도구(클릭·드래그 물결·우클릭 초기화, 간격 0.25~1초), 칸 표시 `+0.5`, 게임 화면 재생·시간 막대.
+- 검증: `RoomLayoutSpikeTimingVerification`(블록 읽기·해시·잘못된 칸/크기/숫자 거부), `Week25Trap0Verification`(3초 주기·
+  예고·지연·범위 밖 거부, 갱신), `Week25Trap1Verification`, 브라우저 `test.cjs` 통과. Play 확인과 예고 그림은 대기.
+
+### 스폰 자리 성격과 몬스터 빼기 (Layout-Roles, 2026-11-26)
+
+- 사용자 요청: 원거리만·근접만·돌진 여러 개처럼 자리 조합을 정하고, 자동 웨이브에서 특정 몬스터(예: 점프형)를 뺀다.
+- 형식: `roles: 1=melee, 3=rear+lane`, `exclude: leaper`. 31번 §2.4.
+- 런타임: `RoomTemplateDefinition.ConfigureEncounterRestrictions`(역할 덮어쓰기·제외 목록, `RestrictsEncounters`).
+  `EncounterDefinition.TryResolveRules`가 Encounter 웨이브에서 제외 몬스터를 거르고(`honoursExclusions`, Layout 고정 웨이브는
+  제외), 제한된 방은 seed 배치가 실패한 Encounter를 건너뛴다. 기존 방은 변화 없음.
+- 임포터: 제한된 방은 모든 층(난이도 표 범위)·문 조합마다 맞고 점수가 범위 안인 Encounter가 하나 이상 있어야 한다.
+- 편집기: 번호별 근접·원거리·돌진 토글(마지막 역할은 못 끔, 바꾼 줄 표시, 모두 기본값), 뺄 몬스터 칩, 돌진 자리 수 검사가
+  실제 표시 수를 쓴다.
+- 쥬비 1칸 틈: 작은 쥬비는 프리팹 0.5배라 실제 몸 지름 0.5칸이어서 바꿀 필요 없음. 1칸 틈 경고는 대왕쥬비 기준으로 표시.
+- 검증: `RoomLayoutRolesVerification.Verify`(형식, 돌진 자리 3개에 돌진 3마리, 제외 몬스터가 Encounter에서 안 나오고 고정
+  웨이브에는 남음, 모두 제외 시 임포터 거부, 원거리 전용 자리·제외로 실제 층 생성) 통과, 브라우저 `test.cjs` 통과.
+
+### 방 편집기 게임 화면 미리보기 (Layout-Preview, 2026-11-26)
+
+- 사용자 요청: 번호만으로는 구상이 어려우니 격자를 실제 게임에서 보일 모습으로 미리 본다.
+- 그림 내보내기: `RoomEditorPreviewArtExport`(메뉴 `Tools > Export Room Editor Preview Art`). 빈 씬 Play Mode에서 방 크기별
+  원본 방, 격자 글자마다 임포터와 같은 방식으로 만든 장애물·함정·상자·나무, 구덩이 1×1·3×1·1×3·3×3, 로스터의 적 17종을
+  각각 세우고 timeScale 0으로 멈춘 뒤 직교 카메라로 찍는다. 방은 JPEG(48px/칸), 나머지는 PNG(96px/칸)이며
+  `manifest.json`에 기준점(칸 중심·스폰·방 원점) 대비 범위를 적는다. 출력: `tools/room-layout-editor/preview-art/`.
+- 편집기: **게임 화면**은 그림을 투명한 격자 아래에 깔아 편집을 그대로 허용한다. 구덩이는 이웃에 맞는 조각으로 이어 그린다.
+  웨이브 목록에서 직접 지정 웨이브를 고르면 자리 지정 항목부터, 근접형은 가까운 자리·사격형은 먼 자리로 세우고(격자 번호 밖
+  자동 생성 자리는 목록으로만 표시), 엘리트는 1.5배, 챔피언은 속성 색 외곽선, 후보 항목은 첫 후보와 표식으로 보인다.
+  자동 웨이브는 Encounter가 정하므로 그리지 않는다.
+- 문: 네 방향 모두 기본(일반) 문을 연 상태로 그린다(사용자 요청 2026-11-26). 적 위치는 seed·열린 문에 따라 실제와 조금 다를 수 있다.
+- 게임 화면에서도 놓을 수 없는 칸의 빗금·오류 테두리·선택 칸을 진하게 표시한다.
+- 같은 날 편집기의 "스폰·상자는 장애물 바로 왼쪽·아래, 맨 윗줄·오른쪽 열 금지" 규칙을 제거했다. 52개 방 전체에서 칸을 하나씩
+  바꿔 Unity `TryValidateGeometry`를 돌린 결과, 네 방향·네 가장자리의 거부율이 같았고 거부 이유는 문 통로·시야뿐이었다.
+- 검증: 내보내기 배치 실행(51장) 성공, 브라우저 `test.cjs`(그림 목록 완전성, 게임 화면 켜기·끄기, 웨이브 몬스터 수·표식·안내)
+  통과. 화면 대조는 스크린샷으로 확인. Play 대조는 사용자 확인 대기.
+
 
 ### 클로버 보상 UI 적용·검토 메뉴 (2026-11-17)
 
@@ -850,6 +922,15 @@ Claude는 녹음도 음원 생성 모델도 없지만 효과음은 파라미터�
 - SaemaeumGoldMeteorArtworkVerification.Verify 구현 및 단독 Unity 배치 통과.
 - 리소스 해상도·임포트, 낙하 셀 순서·기준점·방향, 폭발 4단계·완전 소멸을 확인한다.
 - 실제 실행법: docs/05-development-setup.md. Play 미술 검수는 자동 검증과 별도이며 대기 상태다.
+
+### 황금 용사 트럭 소리 타이밍 에디터 (2026-11-30, Defeat-6 소리)
+
+- [x] `tools/truck-defeat-editor/build.py` + `template.html`: 이전 트럭 연출 에디터(`output/crayon-hero-truck-defeat`)에
+  소리 트랙(파형, 시점 이동·앞부분 자르기·길이·끝 페이드·볼륨·끄기·단독 듣기, 재생과 동기화)을 더해
+  `tmp/truck-defeat-editor.html`을 만든다. 기본값은 Unity Setup 코드에서 읽는다.
+- [x] 소리는 `CrayonHeroTruckDefeat.TruckSound`(기준 시점 + 오프셋, 녹음 구간, 페이드)로 Prefab에 들어가고
+  `CrayonHeroTruckDefeatView`가 시점에 `CombatSfx.PlaySpan`으로 재생한다. 볼륨은 `CombatSfxSetup` 큐 볼륨이다.
+- [x] 헤드리스 Edge에서 페이지 자체 검사(`#selftest`)와 4개 음원 디코딩·길이 확인. 실제 청취 판단은 사용자 확인 항목이다.
 
 ### 사운드 믹서 (2026-11-20, Sound-3)
 
@@ -897,3 +978,10 @@ Claude는 녹음도 음원 생성 모델도 없지만 효과음은 파라미터�
 - 구현: `tools/blender/run.py`, `tools/blender/smoke_preview.py`. 공식 Blender 4.5.9 LTS 포터블은 Git 제외 경로 `tmp/blender/`에 설치하고 공식 SHA256과 대조했다. MCP 및 유료 애드온 없이 Python 배치로 실행한다.
 - 상태: 연결 검증 완료. 기본 명령 종료 0, `BLENDER_CONNECTION_OK`, 레이어·키프레임이 있는 `.blend`와 512×512 투명 RGBA PNG 생성 및 알파 범위 0~255 확인. 로그는 `output/blender-smoke/blender.log`.
 - 한계: 샘플은 기술 연결 확인용 도형이다. 전체 애니메이션 시퀀스, 최종 미술 승인, Unity 임포트·게임 이벤트 연결은 미수행. 실행법은 05번 문서와 `tools/blender/README.md`.
+
+### 권능 타이밍 에디터
+
+- 권능 6종의 런타임 이펙트를 Unity Edit Mode에서 미리보고, 파형과 숫자 필드로 시작점·트림·페이드·볼륨을 조절한다.
+- 팝핀스타는 `Assets/Resources/PoppinStarTiming.asset`, 다른 권능은 `Assets/Resources/PowerSoundTiming.asset`에 저장한다. 게임과 Unity 미리보기가 같은 에셋을 읽는다.
+- 검증 상태는 `PoppinStarTimingVerification.Verify`의 권능 6종 렌더와 오디오 믹스·재생 검사, `Week27Power1Verification.Verify`의 권능 발동·피해 검사를 통과했다. 확장된 창 조작과 게임 내 청음은 수동 확인 항목이다.
+- 실행법은 [개발 환경 설정 가이드](./05-development-setup.md)의 “권능 타이밍 에디터”를 따른다.

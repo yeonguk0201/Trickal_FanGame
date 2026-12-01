@@ -110,8 +110,8 @@ TextureImporter:
     - serializedVersion: 2
       name: Erpin_Walk_Down_0
       rect: {serializedVersion: 2, x: 0, y: 724, width: 362, height: 362}
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      alignment: 9
+      pivot: {x: 0.5, y: 0.55}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -127,8 +127,8 @@ TextureImporter:
     - serializedVersion: 2
       name: Erpin_Walk_Down_1
       rect: {serializedVersion: 2, x: 362, y: 724, width: 362, height: 362}
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      alignment: 9
+      pivot: {x: 0.5, y: 0.55}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -144,8 +144,8 @@ TextureImporter:
     - serializedVersion: 2
       name: Erpin_Walk_Down_2
       rect: {serializedVersion: 2, x: 724, y: 724, width: 362, height: 362}
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      alignment: 9
+      pivot: {x: 0.5, y: 0.55}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -161,8 +161,8 @@ TextureImporter:
     - serializedVersion: 2
       name: Erpin_Walk_Down_3
       rect: {serializedVersion: 2, x: 1086, y: 724, width: 362, height: 362}
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      alignment: 9
+      pivot: {x: 0.5, y: 0.55}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []

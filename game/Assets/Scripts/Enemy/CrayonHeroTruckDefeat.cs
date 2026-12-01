@@ -1,4 +1,5 @@
 using System;
+using TrickalFanGame.Audio;
 using TrickalFanGame.Combat;
 using UnityEngine;
 
@@ -14,6 +15,37 @@ namespace TrickalFanGame.Enemy
     [RequireComponent(typeof(Health))]
     public sealed class CrayonHeroTruckDefeat : MonoBehaviour
     {
+        // Defeat-6 sound (2026-11-30): the moment of the scene a sound is timed from, so retiming the truck keeps
+        // the crash on the crash.
+        public enum SoundAnchor { Death, Approach, Impact, Exit }
+
+        // One truck sound: when it starts (offset seconds after its anchor), which part of the clip it plays
+        // (from clipStart, for seconds; 0 = to the end), how long its end fades out and its start fades in. Its loudness is the cue's
+        // volume in CombatSfxSetup, so the sound mixer still sets it.
+        [Serializable]
+        public struct TruckSound
+        {
+            public CombatSfxCue cue;
+            public SoundAnchor anchor;
+            public float offset;
+            [Min(0f)] public float clipStart;
+            [Min(0f)] public float seconds;
+            [Min(0f)] public float fadeOut;
+            [Min(0f)] public float fadeIn;
+
+            public TruckSound(CombatSfxCue cue, SoundAnchor anchor, float offset, float clipStart, float seconds,
+                float fadeOut, float fadeIn = 0f)
+            {
+                this.fadeIn = fadeIn;
+                this.cue = cue;
+                this.anchor = anchor;
+                this.offset = offset;
+                this.clipStart = clipStart;
+                this.seconds = seconds;
+                this.fadeOut = fadeOut;
+            }
+        }
+
         // The truck's two wheel frames and the crash frames in play order. Each rect is the picture's place in
         // boss heights: x forward from the truck anchor, y up from the boss's feet.
         [SerializeField] private Sprite[] driveFrames = Array.Empty<Sprite>();
@@ -39,6 +71,7 @@ namespace TrickalFanGame.Enemy
         [SerializeField, Min(0f)] private float shakeSeconds = 0.3f;
         // 에르핀 jumps for joy this long after the crash frames end (the truck has hit and is driving off).
         [SerializeField, Min(0f)] private float victoryAfterImpact = 0.6f;
+        [SerializeField] private TruckSound[] sounds = Array.Empty<TruckSound>();
 
         private Health health;
 
@@ -61,6 +94,7 @@ namespace TrickalFanGame.Enemy
         public float ShakePeak => shakePeak;
         public float ShakeSeconds => shakeSeconds;
         public float ImpactStart => waitSeconds + approachSeconds;
+        public TruckSound[] Sounds => sounds;
         public float ImpactDuration
         {
             get
@@ -71,6 +105,22 @@ namespace TrickalFanGame.Enemy
             }
         }
         public float Duration => ImpactStart + ImpactDuration + exitSeconds;
+
+        // Seconds after the boss's death a sound starts. A sound timed before the death starts with it.
+        public float SoundStart(TruckSound sound)
+        {
+            float anchor = sound.anchor switch
+            {
+                SoundAnchor.Approach => waitSeconds,
+                SoundAnchor.Impact => ImpactStart,
+                SoundAnchor.Exit => ImpactStart + ImpactDuration,
+                _ => 0f,
+            };
+            return Mathf.Max(0f, anchor + sound.offset);
+        }
+
+        public void ConfigureSounds(TruckSound[] configured) =>
+            sounds = configured != null ? (TruckSound[])configured.Clone() : Array.Empty<TruckSound>();
         public float VictoryDelay => ImpactStart + ImpactDuration + victoryAfterImpact;
 
         public bool HasFrames =>

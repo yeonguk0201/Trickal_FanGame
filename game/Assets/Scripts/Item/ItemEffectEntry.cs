@@ -321,6 +321,12 @@ namespace TrickalFanGame.Item
                         return false;
                     }
 
+                    if ((radius > 0f) != (scaleMultiplier > 0f))
+                    {
+                        error = "PowerSmite splash needs both a radius and an attack ratio, or neither.";
+                        return false;
+                    }
+
                     break;
                 case ItemEffectType.PowerStunRoomEnemies:
                 case ItemEffectType.PowerRoomEnemyVulnerability:
@@ -399,6 +405,16 @@ namespace TrickalFanGame.Item
                     {
                         error = "CurrentRoomEnemyPoison requires a positive stack count, a positive interval and a " +
                                 "duration of at least one tick.";
+                        return false;
+                    }
+
+                    break;
+                case ItemEffectType.MariDynamite:
+                    if (radius <= 0f || integerAmount < 0 || secondaryMagnitude < 0f ||
+                        (integerAmount > 0 && secondaryMagnitude <= 0f))
+                    {
+                        error = "MariDynamite requires a positive radius, a non-negative spark count and a positive " +
+                                "spark damage when sparks are thrown.";
                         return false;
                     }
 

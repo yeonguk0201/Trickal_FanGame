@@ -1415,6 +1415,7 @@ MonoBehaviour:
   primaryText: {fileID: 501749545}
   licenseText: {fileID: 839437766}
   usageText: {fileID: 1870157785}
+  usagePill: {fileID: 324393886}
   kindIcon: {fileID: 212050904}
   soundIcon: {fileID: 21300000, guid: d37c52018deda4c4dbc1c23a46b66f78, type: 3}
   musicIcon: {fileID: 21300000, guid: 4b7667344c40f83448c80c33ca4f920e, type: 3}
@@ -26935,24 +26936,76 @@ MonoBehaviour:
     minimumInterval: 0.05
   - cue: 64
     clip: {fileID: 8300000, guid: 4bfb3ba7392b13b42b714b079390a636, type: 3}
-    volume: 0.5
-    minimumInterval: 0.1
-  - cue: 65
-    clip: {fileID: 8300000, guid: 8a9e325d34b2e624ab6b08fda7d0e527, type: 3}
-    volume: 0.4
+    volume: 0.3
     minimumInterval: 0.1
   - cue: 66
     clip: {fileID: 8300000, guid: a981a990b3e7be04d869bd73f8f14a36, type: 3}
-    volume: 1
+    volume: 0.51
     minimumInterval: 0.1
   - cue: 67
     clip: {fileID: 8300000, guid: 7d0411c92471d6944a36d6f476dc6e30, type: 3}
-    volume: 1
+    volume: 0.49
     minimumInterval: 0.1
   - cue: 68
     clip: {fileID: 8300000, guid: 07351108125d4fd4c9dacb5dbe49ee04, type: 3}
-    volume: 1
+    volume: 0.72
     minimumInterval: 0.1
+  - cue: 69
+    clip: {fileID: 8300000, guid: e5fb3a9a25c42f5408a66c365c5d69df, type: 3}
+    volume: 0.7
+    minimumInterval: 0.1
+  - cue: 70
+    clip: {fileID: 8300000, guid: ae8919752981ea3419a9aedb7612af3a, type: 3}
+    volume: 0.6
+    minimumInterval: 0.1
+  - cue: 71
+    clip: {fileID: 8300000, guid: bd259ffd6cba3a14fa52fddaebc9725b, type: 3}
+    volume: 0.7
+    minimumInterval: 0.1
+  - cue: 72
+    clip: {fileID: 8300000, guid: 1b19a608f4f3aba4ab2dfd1ed880a2a8, type: 3}
+    volume: 0.85
+    minimumInterval: 0.1
+  - cue: 73
+    clip: {fileID: 8300000, guid: e5fb3a9a25c42f5408a66c365c5d69df, type: 3}
+    volume: 0.7
+    minimumInterval: 0.1
+  - cue: 74
+    clip: {fileID: 8300000, guid: b9d6999707d44ef1a262e07a9c2e7b69, type: 3}
+    volume: 0.65
+    minimumInterval: 0.1
+  - cue: 75
+    clip: {fileID: 8300000, guid: da5ecd911e8c471597510f4df5bbac8c, type: 3}
+    volume: 0.65
+    minimumInterval: 0.1
+  - cue: 76
+    clip: {fileID: 8300000, guid: 9d0b8b9821af42bd85f2f150fe3ba6ec, type: 3}
+    volume: 0.6
+    minimumInterval: 0.1
+  - cue: 77
+    clip: {fileID: 8300000, guid: dc2addf018044c9cbb362013f42f191b, type: 3}
+    volume: 0.7
+    minimumInterval: 0.1
+  - cue: 78
+    clip: {fileID: 8300000, guid: e4fac27d0f5f4ac384873df6d8889979, type: 3}
+    volume: 0.7
+    minimumInterval: 0.1
+  - cue: 79
+    clip: {fileID: 8300000, guid: 8df7fddb70a64f7284ae82b6b490dd8e, type: 3}
+    volume: 0.65
+    minimumInterval: 0.1
+  - cue: 80
+    clip: {fileID: 8300000, guid: ad7a53b243aa4ddb814b1424deecc87a, type: 3}
+    volume: 0.75
+    minimumInterval: 0.1
+  - cue: 81
+    clip: {fileID: 8300000, guid: fc1711ddef792cf4b8bac2f8d22a4073, type: 3}
+    volume: 0.6
+    minimumInterval: 0.1
+  - cue: 82
+    clip: {fileID: 8300000, guid: 831afdf5dba52fe4893e6ff7c992cc5a, type: 3}
+    volume: 0.5
+    minimumInterval: 0.05
 --- !u!4 &1711810918
 Transform:
   m_ObjectHideFlags: 0
@@ -29191,8 +29244,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0.5}
   m_AnchorMax: {x: 1, y: 0.5}
-  m_AnchoredPosition: {x: -32, y: 26}
-  m_SizeDelta: {x: 230, y: 32}
+  m_AnchoredPosition: {x: -40, y: 26}
+  m_SizeDelta: {x: 214, y: 32}
   m_Pivot: {x: 1, y: 0.5}
 --- !u!114 &1870157785
 MonoBehaviour:
@@ -29244,7 +29297,7 @@ MonoBehaviour:
   m_fontSize: 18
   m_fontSizeBase: 18
   m_fontWeight: 400
-  m_enableAutoSizing: 1
+  m_enableAutoSizing: 0
   m_fontSizeMin: 16
   m_fontSizeMax: 18
   m_fontStyle: 0
@@ -29258,7 +29311,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 0
+  m_TextWrappingMode: 1
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}

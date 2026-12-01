@@ -39,7 +39,9 @@ namespace TrickalFanGame.Frontend
             clearedBadgeText = configuredClearedBadgeText;
         }
 
-        public void Bind(GeneratedRoomNode node, RoomRunState state, bool isCurrent)
+        // Chapel-1: the chapel status comes from the Run (an expulsion turns later chapels into secret rooms).
+        public void Bind(GeneratedRoomNode node, RoomRunState state, bool isCurrent,
+            ChapelRoomStatus chapel = ChapelRoomStatus.None)
         {
             RoomId = node?.RoomId;
             GridPosition = node != null ? node.GridPosition : default;
@@ -56,7 +58,7 @@ namespace TrickalFanGame.Frontend
                     : HasVisited ? new Color(0.31f, 0.38f, 0.47f, 1f)
                     : new Color(0.1f, 0.14f, 0.2f, 0.82f);
             if (currentOutline != null) currentOutline.gameObject.SetActive(isCurrent);
-            if (symbolText != null) symbolText.text = Symbol(node, isCurrent, HasVisited);
+            if (symbolText != null) symbolText.text = Symbol(node, isCurrent, HasVisited, chapel);
             if (clearedBadgeText != null)
             {
                 clearedBadgeText.text = showClearedBadge ? "V" : string.Empty;
@@ -76,11 +78,15 @@ namespace TrickalFanGame.Frontend
             markerRect.sizeDelta = SilhouetteSize;
         }
 
-        private static string Symbol(GeneratedRoomNode node, bool isCurrent, bool hasVisited)
+        public const string ChapelSymbol = "C";
+
+        private static string Symbol(GeneratedRoomNode node, bool isCurrent, bool hasVisited,
+            ChapelRoomStatus chapel)
         {
             if (isCurrent) return "P";
             if (!hasVisited && node?.Role == GeneratedRoomRole.Intermediate) return "?";
             if (node?.IsGoldiShop == true) return "G";
+            if (chapel != ChapelRoomStatus.None) return ChapelSymbol;
             return node?.Role switch
             {
                 GeneratedRoomRole.Start => "S",

@@ -66,7 +66,7 @@ namespace TrickalFanGame.Editor
             Debug.Log("Shop decor verification passed.");
         }
 
-        // Shop-Door-1: each map's side walls and side transition move in by its own inset, the transition still
+        // Shop-Door-1: each map's side transition moves in by its own inset (the walls stay with the room), the transition still
         // outside the walkable floor, and fitting the room moves only the side doors' transition and arrival point.
         // Shop-Door-2: the open bottom door's front covers the door rect, from the theme's own art.
         private static void ValidateSideDoors(ShopDecorDefinition.Theme sist, ShopDecorDefinition.Theme goldi)
@@ -100,7 +100,7 @@ namespace TrickalFanGame.Editor
                     float inset = side ? sist.sideInset : 0f;
                     Assert(Vector2.Distance(slot.Doorway.transform.localPosition, inward * inset) < 0.001f &&
                            Vector2.Distance(slot.EntryPoint.localPosition,
-                               inward * (RoomLayout.EntryInsetFromTransition + inset)) < 0.001f,
+                               inward * (RoomLayout.EntryInsetFor(RoomLayout.RoomSize, slot.Direction) + inset)) < 0.001f,
                         $"Fitting the shop room moved the {slot.Direction} door wrongly or more than once.");
                 }
             }
@@ -131,9 +131,13 @@ namespace TrickalFanGame.Editor
                     Assert(solid.yMax >= FloorHalfHeight, $"The player can pass behind {piece.pieceId}.");
                 if (piece.center.y <= -ShopDecorSetup.WallRowY)
                     Assert(solid.yMin <= -FloorHalfHeight, $"The player can pass behind {piece.pieceId}.");
-                if (piece.center.x >= ShopDecorSetup.WallColumnX)
+                // A wall column piece stands SideWallGap off the side wall but still blocks the slot behind it.
+                float authoredX = piece.center.x + Mathf.Sign(piece.center.x) *
+                    (Mathf.Abs(piece.center.x) >= ShopDecorSetup.SideWallPieceX - ShopDecorSetup.SideWallGap
+                        ? ShopDecorSetup.SideWallGap : 0f);
+                if (authoredX >= ShopDecorSetup.WallColumnX)
                     Assert(solid.xMax >= FloorHalfWidth, $"The player can pass behind {piece.pieceId}.");
-                if (piece.center.x <= -ShopDecorSetup.WallColumnX)
+                if (authoredX <= -ShopDecorSetup.WallColumnX)
                     Assert(solid.xMin <= -FloorHalfWidth, $"The player can pass behind {piece.pieceId}.");
             }
         }

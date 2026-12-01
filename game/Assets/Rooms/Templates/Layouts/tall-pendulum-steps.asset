@@ -21,27 +21,73 @@ MonoBehaviour:
   doorSlots:
   - direction: 0
     slotPosition: {x: -7.55, y: 0}
-    safeEntryPosition: {x: -5.8500004, y: 0}
+    safeEntryPosition: {x: -5.85, y: 0}
   - direction: 1
     slotPosition: {x: 7.55, y: 0}
-    safeEntryPosition: {x: 5.8500004, y: 0}
+    safeEntryPosition: {x: 5.85, y: 0}
   - direction: 2
     slotPosition: {x: 0, y: 6.3}
-    safeEntryPosition: {x: 0, y: 4.6000004}
+    safeEntryPosition: {x: 0, y: 4.85}
   - direction: 3
     slotPosition: {x: 0, y: -6.3}
-    safeEntryPosition: {x: 0, y: -4.6000004}
+    safeEntryPosition: {x: 0, y: -4.85}
   spawnPoints:
-  - {x: -3, y: 2}
-  - {x: 3, y: -2}
-  - {x: -1, y: 0}
-  - {x: -4, y: 3}
-  - {x: 2, y: -3}
-  - {x: 5.5, y: 4.5}
-  - {x: -5.5, y: -4.5}
-  - {x: 1.5, y: 3}
-  - {x: -2, y: -3.5}
-  spawnPointRoles: 030000000300000006000000030000000300000003000000030000000300000003000000
+  - {x: -4, y: 4}
+  - {x: 5, y: 4}
+  - {x: -4, y: -4}
+  - {x: 5, y: -4}
+  spawnPointRoles: 08000000080000000800000008000000
   layoutDifficultyModifier: 2
   selectionWeight: 100
-  authoredChests: []
+  authoredChests:
+  - chestId: chest-layout-c06-r05
+    kind: 2
+    localPosition: {x: 0, y: 0}
+  layoutWaves:
+  - auto: 0
+    entries:
+    - rule:
+        enemyRole: 6
+        count: 1
+        spawnPointId: 
+        spawnGroupId: all
+        candidates:
+        - enemyRole: 6
+          weight: 1
+      spawnPoints: 
+      variant: 0
+    - rule:
+        enemyRole: 6
+        count: 1
+        spawnPointId: 
+        spawnGroupId: all
+        candidates:
+        - enemyRole: 6
+          weight: 1
+      spawnPoints: 
+      variant: 0
+    - rule:
+        enemyRole: 6
+        count: 1
+        spawnPointId: 
+        spawnGroupId: all
+        candidates:
+        - enemyRole: 6
+          weight: 1
+      spawnPoints: 
+      variant: 0
+    - rule:
+        enemyRole: 6
+        count: 1
+        spawnPointId: 
+        spawnGroupId: all
+        candidates:
+        - enemyRole: 6
+          weight: 1
+      spawnPoints: 
+      variant: 0
+  customSpawnPointRoles: 1
+  excludedEnemies: 
+  combatFree: 0
+  noClearChest: 1
+  retiredFromIntermediateRooms: 0

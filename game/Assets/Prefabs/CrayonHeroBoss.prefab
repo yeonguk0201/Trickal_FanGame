@@ -701,13 +701,49 @@ MonoBehaviour:
   bodyVisibleShare: 0.4169922
   bodyBottomShare: 0.2890625
   waitSeconds: 0.35
-  approachSeconds: 0.55
+  approachSeconds: 1.85
   approachDistance: 16
   impactTravel: 0.3618
-  exitSeconds: 0.9
+  exitSeconds: 2.35
   exitDistance: 30
   exitAcceleration: 0.3
   wheelFramesPerSecond: 16
   shakePeak: 0.25
   shakeSeconds: 0.3
   victoryAfterImpact: 0.15
+  sounds:
+  - cue: 69
+    anchor: 1
+    offset: -0.35
+    clipStart: 0
+    seconds: 2.191
+    fadeOut: 0.3
+    fadeIn: 0
+  - cue: 70
+    anchor: 1
+    offset: 0.601
+    clipStart: 0
+    seconds: 1.234
+    fadeOut: 0.15
+    fadeIn: 0
+  - cue: 71
+    anchor: 2
+    offset: -0.848
+    clipStart: 0.303
+    seconds: 1.871
+    fadeOut: 0.15
+    fadeIn: 0
+  - cue: 72
+    anchor: 2
+    offset: 0
+    clipStart: 0
+    seconds: 0
+    fadeOut: 0
+    fadeIn: 0
+  - cue: 73
+    anchor: 3
+    offset: 0.36
+    clipStart: 1.446
+    seconds: 1.969
+    fadeOut: 0.4
+    fadeIn: 0.86

@@ -115,6 +115,11 @@ namespace TrickalFanGame.Frontend
                     $"전투방에 들어갈 때마다 방어막 {Hearts(effect.Magnitude)} 획득 (HP와 방어막 합 15칸까지)",
                 ItemEffectType.ExecuteBelowHealth =>
                     $"피해를 준 적의 HP가 {Percent(effect.Magnitude)} 이하면 즉시 처치 (보스 제외)",
+                ItemEffectType.MariDynamite =>
+                    $"폭탄이 마리의 다이너마이트로 바뀜 (피해 {Number(effect.Magnitude)}, 반경 {Number(effect.Radius)}m)" +
+                    (effect.IntegerAmount > 0
+                        ? $" · 폭발 시 불꽃 {effect.IntegerAmount}개가 튀어 각각 피해 {Number(effect.SecondaryMagnitude)}"
+                        : string.Empty),
                 ItemEffectType.BasicAttackHitExplosion =>
                     $"기본 공격 {effect.IntegerAmount}회 적중마다 반경 {Number(effect.Radius)}m에 공격력의 " +
                     $"{Percent(effect.Magnitude)} 폭발 피해",
@@ -177,7 +182,10 @@ namespace TrickalFanGame.Frontend
                     $"{Number(effect.IntervalSeconds)}초마다 HP {Hearts(effect.IntegerAmount)} 회복",
                 ItemEffectType.PowerSmite =>
                     $"체력이 가장 높은 적 1명(보스 우선)에게 공격력 {Percent(effect.Magnitude)} 번개와 감전 " +
-                    $"{effect.IntegerAmount}스택",
+                    $"{effect.IntegerAmount}스택" + (effect.Radius > 0f
+                        ? $", 주변 적에게 공격력 {Percent(effect.ScaleMultiplier)}와 감전 " +
+                          $"{PlayerPowerEffects.SmiteSplashShockStacks}스택"
+                        : ""),
                 ItemEffectType.PowerStunRoomEnemies =>
                     $"방의 모든 적 {Number(effect.DurationSeconds)}초 기절 (보스 포함)",
                 ItemEffectType.PowerRoomEnemyVulnerability =>

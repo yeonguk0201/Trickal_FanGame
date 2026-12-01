@@ -49,6 +49,7 @@ namespace TrickalFanGame.Editor
             VerifyTree();
             VerifyGas();
             VerifyFireRemnants();
+            VerifyPreloadSheets();
             Week25Trap0Verification.Verify();
             Debug.Log("Environment hazard artwork verification passed: 48 animation frames, fire damage stages, safe " +
                 "persistent cold remnants, retracted spikes, " +
@@ -75,10 +76,14 @@ namespace TrickalFanGame.Editor
                     trap.Visual.color.a == 1f, "Lowered spikes must show the solid retracted base.");
                 Sprite lowered = trap.Visual.sprite;
                 root.GetComponent<FairyKingdomArtworkView>().Refresh();
-                trap.Tick(1.6f);
-                // Trap-0 removed the warning tint: spikes stay lowered and untinted until they rise.
+                trap.Tick(1.0f);
                 Require(trap.Visual.sprite == lowered && trap.Visual.color == Color.white,
-                    "Spikes must stay lowered without a warning tint until they rise (Trap-0).");
+                    "Spikes must stay lowered and untinted before their warning.");
+                // Spike-Timing (2026-11-26): the last 0.4 s before rising shows the warning drawing, untinted.
+                trap.Tick(1.2f);
+                Require(trap.Visual.sprite.name.StartsWith(EnvironmentHazardArtwork.SpikesWarning) &&
+                        trap.Visual.color == Color.white,
+                    "Spikes must show the spikes-warning drawing in the 0.4 s before they rise.");
                 trap.Tick(2.1f);
                 Require(trap.Visual.sprite.name == "trap-periodic-spikes" && trap.Visual.color == Color.white,
                     "Raised spikes must restore original artwork.");
@@ -245,6 +250,26 @@ namespace TrickalFanGame.Editor
                 Require(remnant == null, "Removing room content must also remove its remnants.");
             }
             finally { if (room != null) Object.DestroyImmediate(room); }
+        }
+
+        // Floor build preloads these in the background; each one must be a real sheet or the preload is wasted.
+        private static void VerifyPreloadSheets()
+        {
+            var expected = new Dictionary<RoomTrapKind, string>
+            {
+                { RoomTrapKind.PeriodicSpikes, EnvironmentHazardArtwork.SpikesWarning },
+                { RoomTrapKind.Fire, EnvironmentHazardArtwork.FireExtinguish },
+                { RoomTrapKind.PoisonMushroom, EnvironmentHazardArtwork.Gas },
+                { RoomTrapKind.MudCake, EnvironmentHazardArtwork.MudCakeBurst },
+            };
+            foreach (RoomTrapKind kind in Enum.GetValues(typeof(RoomTrapKind)))
+            {
+                string[] sheets = EnvironmentHazardArtwork.SheetsFor(kind);
+                foreach (string id in sheets)
+                    Require(EnvironmentHazardArtwork.Fit(id, 0f, 1f) != null, "Preloaded sheet does not load: " + id);
+                if (expected.TryGetValue(kind, out string required))
+                    Require(Array.IndexOf(sheets, required) >= 0, $"{kind} must preload {required}.");
+            }
         }
 
         private static void Require(bool condition, string message)

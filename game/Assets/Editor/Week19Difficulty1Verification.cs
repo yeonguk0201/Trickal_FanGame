@@ -256,7 +256,7 @@ namespace TrickalFanGame.Editor
                 {
                     Dictionary<string, int> distances = Distances(floor);
                     GeneratedRoomNode[] rooms = floor.Nodes
-                        .Where(node => node.Role == GeneratedRoomRole.Intermediate).ToArray();
+                        .Where(node => node.IsCombatRoom).ToArray();
                     if (rooms.Length == 0) continue;
                     int nearest = rooms.Min(node => distances[node.RoomId]);
                     int farthest = rooms.Max(node => distances[node.RoomId]);
@@ -271,7 +271,9 @@ namespace TrickalFanGame.Editor
                         Assert(table.TryScore(room.ResolvedEncounterWaves, room.Template.LayoutDifficultyModifier,
                                    out int score, out error) && score == difficulty.Score,
                             $"Seed {seed} room '{room.RoomId}' score must equal resolved threat plus Layout modifier.");
-                        Assert(difficulty.Tier == table.Classify(score, profileId) && range.Contains(score),
+                        // Layout-Fixed: a room with only fixed waves keeps its author's floors, not the range.
+                        Assert(difficulty.Tier == table.Classify(score, profileId) &&
+                               (room.Template.HasOnlyFixedWaves || range.Contains(score)),
                             $"Seed {seed} room '{room.RoomId}' score {score} has a wrong tier or leaves floor range.");
                         Assert(difficulty.DistanceFromStart == distances[room.RoomId],
                             $"Seed {seed} room '{room.RoomId}' stored the wrong start distance.");
@@ -361,7 +363,7 @@ namespace TrickalFanGame.Editor
         }
 
         private static string DifficultySignature(GeneratedFloorGraph graph) =>
-            string.Join("|", graph.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate)
+            string.Join("|", graph.Nodes.Where(node => node.IsCombatRoom)
                 .Select(node => $"{node.RoomId}:{node.EncounterId}:{node.Difficulty.Score}:" +
                                 $"{node.Difficulty.Tier}:{node.Difficulty.TargetTier}:" +
                                 string.Join("/", node.ResolvedEncounterWaves.Select(wave =>

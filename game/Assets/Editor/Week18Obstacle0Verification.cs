@@ -44,6 +44,7 @@ namespace TrickalFanGame.Editor
         public static void Verify()
         {
             ValidateNavigatorRoutes();
+            ValidatePathRange();
             ValidateLineOfFire();
             ValidateChaser();
             ValidateRanged();
@@ -131,6 +132,66 @@ namespace TrickalFanGame.Editor
                        Mathf.Abs(held.y - Origin.y) <= 0.5f + WalkStep,
                     "A sealed-in enemy must hold at the reachable point nearest the goal instead of pushing into " +
                     $"the wall, but it reached {held - Origin} (holding: {holding}).");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+                Physics2D.SyncTransforms();
+            }
+        }
+
+        // Path-Range (2026-12-02): a barrier longer than the old 5-unit search margin is still gone around, and an
+        // enemy holding outside a sealed-off player moves in as soon as the seal opens, without the player moving.
+        private static void ValidatePathRange()
+        {
+            GameObject root = new("Path-Range Verification");
+            try
+            {
+                Vector2 wallOrigin = Origin + new Vector2(0f, 40f);
+                for (int x = -7; x <= 7; x++)
+                    CreateObstacle(root.transform, wallOrigin + new Vector2(x + 0.5f, 0.5f));
+                Physics2D.SyncTransforms();
+                WalkAndAssertArrival(wallOrigin + new Vector2(0.5f, -1.5f), wallOrigin + new Vector2(0.5f, 2.5f),
+                    "15-unit barrier");
+
+                Vector2 goal = Origin + new Vector2(0.5f, 80.5f);
+                GameObject gate = null;
+                for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    if (dx == 0 && dy == 0) continue;
+                    GameObject cell = CreateObstacle(root.transform, goal + new Vector2(dx, dy));
+                    if (dx == -1 && dy == 0) gate = cell;
+                }
+
+                Physics2D.SyncTransforms();
+                EnemyObstacleNavigator navigator = new();
+                Vector2 position = goal + Vector2.left * 4f;
+                int step = 0;
+                bool holding = false;
+                for (; step < WalkStepLimit && !holding; step++)
+                {
+                    Vector2 direction = navigator.GetMoveDirection(position, goal, EnemyRadius, step * 0.02f);
+                    holding = direction.sqrMagnitude < 0.0001f;
+                    position += direction * WalkStep;
+                }
+
+                Assert(holding && !navigator.IsGoalReachable, "An enemy outside a sealed-off goal must hold.");
+                Object.DestroyImmediate(gate);
+                Physics2D.SyncTransforms();
+                int openedAt = step;
+                for (; step < openedAt + WalkStepLimit; step++)
+                {
+                    if ((goal - position).magnitude <= 0.2f) return;
+                    Vector2 direction = navigator.GetMoveDirection(position, goal, EnemyRadius, step * 0.02f);
+                    Assert(direction.sqrMagnitude > 0.5f ||
+                           step * 0.02f < openedAt * 0.02f + EnemyObstacleNavigator.RepathInterval + 0.05f,
+                        "An enemy must move in within one repath once a sealed-off goal opens, even when the " +
+                        "goal stays put.");
+                    position += direction * WalkStep;
+                }
+
+                throw new InvalidOperationException("An enemy did not reach a goal whose seal was opened.");
             }
             finally
             {

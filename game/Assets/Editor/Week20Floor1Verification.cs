@@ -78,9 +78,13 @@ namespace TrickalFanGame.Editor
                     {
                         Assert(node.RoomId == FloorGenerator.BuildRoomId(node.FloorNumber, node.RoomNumber),
                             "Floor-1 changed the stable room ID format.");
+                        // Layout-Fixed / Layout-Empty: a room with only fixed waves fights them without an Encounter,
+                        // and a room without enemies has neither.
                         Assert(node.Template != null &&
-                               (node.Role != GeneratedRoomRole.Intermediate ||
-                                node.Encounter != null && node.HasDifficulty && node.ResolvedEncounterWaves.Count > 0),
+                               (!node.IsCombatRoom || node.IsCombatFree ||
+                                (node.Encounter != null || node.Template.HasOnlyFixedWaves) &&
+                                node.ResolvedEncounterWaves.Count > 0 &&
+                                (node.Encounter == null || node.HasDifficulty)),
                             $"Seed {seed} room {node.RoomId} has no compatible content.");
                     }
                 }

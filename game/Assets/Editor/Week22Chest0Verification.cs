@@ -392,23 +392,26 @@ namespace TrickalFanGame.Editor
                 }
 
                 List<Vector2> placed = new() { first };
-                // The clear chest plus one more (a later duplicate) fits in every room.
-                for (int count = 1; count < 2; count++)
-                {
-                    Assert(ChestPlacement.TryFindSafeLocalPosition(template, room, Vector2.zero, placed,
-                        out Vector2 next, out error), $"Template '{template.TemplateId}' chest {count + 1}: {error}");
-                    AssertSafe(template, footprints, next);
-                    Assert(placed.All(other => Vector2.Distance(other, next) >= ChestPlacement.MinimumChestSpacing),
-                        $"Template '{template.TemplateId}' stacked chests on each other.");
-                    placed.Add(next);
-                }
+                // A copy of that chest (Jjangsem-1) fits in every room, by the copy rules: bodies may touch, and a
+                // room with no floor left takes it on a floor trap (tall-pendulum-steps, 2026-11-30).
+                Assert(ChestPlacement.TryFindCopyLocalPosition(template, room, first, placed, null,
+                    out Vector2 next, out error), $"Template '{template.TemplateId}' chest copy: {error}");
+                AssertSafe(template, footprints, next);
+                Assert(placed.All(other => Vector2.Distance(other, next) >= ChestPlacement.ChestWorldSize - 0.001f),
+                    $"Template '{template.TemplateId}' stacked chests on each other.");
+                placed.Add(next);
 
-                // A new chest never appears on top of the player.
-                Assert(ChestPlacement.TryFindSafeLocalPosition(template, room, Vector2.zero, null, first,
-                        out Vector2 avoided, out error) &&
-                       Vector2.Distance(avoided, first) >= ChestPlacement.AvoidClearance - 0.001f,
-                    $"Template '{template.TemplateId}' placed a chest on the player. {error}");
-                AssertSafe(template, footprints, avoided);
+                // A new chest never appears on top of the player. A combat room marked "clearChest: none" (Clear-Chest,
+                // 2026-11-30) has one chest spot only, so it gives no clear chest instead; the importer holds every
+                // other combat room to this.
+                if (template.IsCombatFree || template.GivesClearChest)
+                {
+                    Assert(ChestPlacement.TryFindSafeLocalPosition(template, room, Vector2.zero, null, first,
+                            out Vector2 avoided, out error) &&
+                           Vector2.Distance(avoided, first) >= ChestPlacement.AvoidClearance - 0.001f,
+                        $"Template '{template.TemplateId}' placed a chest on the player. {error}");
+                    AssertSafe(template, footprints, avoided);
+                }
 
                 // A preferred point inside a door passage moves out of it.
                 RoomTemplateDoor door = template.DoorSlots[0];
@@ -431,7 +434,7 @@ namespace TrickalFanGame.Editor
                 Assert(assembler.TryApplyGeneratedGraphForVerification(FindSeed(assembler.Generator),
                     out string error), error);
                 GeneratedFloor floor = assembler.GeneratedGraph.FindFloor(1);
-                GeneratedRoomNode[] rooms = floor.Nodes.Where(node => node.Role == GeneratedRoomRole.Intermediate)
+                GeneratedRoomNode[] rooms = floor.Nodes.Where(node => node.IsCombatRoom)
                     .Take(2).ToArray();
                 Assert(rooms.Length == 2, "Floor 1 needs two combat rooms.");
 
@@ -498,7 +501,7 @@ namespace TrickalFanGame.Editor
             {
                 if (generator.TryGenerateForSeed(seed, out GeneratedFloorGraph graph, out _) &&
                     graph.FindFloor(2) != null &&
-                    graph.FindFloor(1).Nodes.Count(node => node.Role == GeneratedRoomRole.Intermediate) >= 2)
+                    graph.FindFloor(1).Nodes.Count(node => node.IsCombatRoom) >= 2)
                     return seed;
             }
 
@@ -520,11 +523,16 @@ namespace TrickalFanGame.Editor
                     $"Template '{template.TemplateId}' chest {position} sits in the {door.Direction} door passage.");
             }
 
-            Func<Vector2, bool> reachable = RoomObstacleLayout.CreateReachability(template.Profile.MovementBounds,
-                template.DoorSlots[0].SafeEntryPosition, footprints);
+            // The chest is walked to from the first door, breaking obstacles only when no point is reached with every
+            // obstacle intact. The doors themselves may join only after destruction (basic-collectibles), the Layout
+            // import rule.
+            Func<Vector2, bool> afterDestruction = ChestPlacement.CreateReachability(
+                template.Profile.MovementBounds, template.DoorSlots[0].SafeEntryPosition,
+                RoomObstacleLayout.AfterDestruction(footprints));
             foreach (RoomTemplateDoor door in template.DoorSlots)
-                Assert(reachable(door.SafeEntryPosition) && reachable(position),
-                    $"Template '{template.TemplateId}' chest {position} cannot be reached from its doors.");
+                Assert(afterDestruction(door.SafeEntryPosition) && afterDestruction(position),
+                    $"Template '{template.TemplateId}' chest {position} cannot be reached from its " +
+                    $"{door.Direction} door even after destruction.");
         }
 
         private static bool IsClearOfObstacles(Vector2 position, IReadOnlyList<RoomObstacleFootprint> footprints)

@@ -22,7 +22,10 @@ namespace TrickalFanGame.Player
         public bool IsShopBlocked { get; private set; }
         // The last boss is down and the VICTORY sequence runs: 에르핀 stands still for her jump for joy.
         public bool IsVictoryBlocked { get; private set; }
-        public bool IsInputBlocked => IsRewardSelectionBlocked || IsShopBlocked || IsVictoryBlocked;
+        // Chapel-1: a dialogue box is open; the player stands still until it closes.
+        public bool IsDialogueBlocked { get; private set; }
+        public bool IsInputBlocked => IsRewardSelectionBlocked || IsShopBlocked || IsVictoryBlocked ||
+                                      IsDialogueBlocked;
 
         public bool IsDashing => Phase == PlayerActionPhase.UltimateDashing;
         public bool IsImpactRecovering => Phase == PlayerActionPhase.UltimateImpactRecovery;
@@ -50,6 +53,12 @@ namespace TrickalFanGame.Player
         public void SetShopBlocked(bool blocked)
         {
             IsShopBlocked = blocked;
+        }
+
+        public void SetDialogueBlocked(bool blocked)
+        {
+            if (blocked && !IsDialogueBlocked && Phase != PlayerActionPhase.Normal) ForceNormal();
+            IsDialogueBlocked = blocked;
         }
 
         public void SetVictoryBlocked(bool blocked)

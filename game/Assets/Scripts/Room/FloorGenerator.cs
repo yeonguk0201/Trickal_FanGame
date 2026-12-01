@@ -80,6 +80,10 @@ namespace TrickalFanGame.Room
         public RoomDefinition Definition { get; }
         public RoomTemplateDefinition Template { get; private set; }
         public string TemplateId => Template != null ? Template.TemplateId : null;
+        // Layout-Empty: an intermediate room whose Layout has no enemies. It rolls no Encounter and starts cleared.
+        public bool IsCombatFree => Role == GeneratedRoomRole.Intermediate && Template != null && Template.IsCombatFree;
+        // An intermediate room that fights an Encounter (every intermediate room except an empty Layout).
+        public bool IsCombatRoom => Role == GeneratedRoomRole.Intermediate && !IsCombatFree;
         public EncounterDefinition Encounter { get; private set; }
         public string EncounterId => Encounter != null ? Encounter.EncounterId : null;
         public IReadOnlyList<ResolvedEncounterSpawn[]> ResolvedEncounterWaves { get; private set; } =
@@ -90,6 +94,10 @@ namespace TrickalFanGame.Room
         // Shop-1: this secret room holds the 골디 shop instead of the treasure-style reward. Its role, definition,
         // position and hidden passages stay those of a secret room.
         public bool IsGoldiShop { get; private set; }
+        // Chapel-1: this secret room is the 교단, where 네르 (or 스피키 imitating her) stands instead of the
+        // treasure-style reward. Like the 골디 shop it stays a secret room in every other way.
+        public bool IsChapel { get; private set; }
+        public ChapelKeeperKind ChapelKeeper { get; private set; }
         public RoomType RoomType => Definition != null ? Definition.RoomType : RoomType.Normal;
         public IReadOnlyList<GeneratedRoomConnection> DirectionalConnections => connections;
         public IReadOnlyList<string> ConnectedRoomIds
@@ -130,7 +138,17 @@ namespace TrickalFanGame.Room
         {
             if (Role != GeneratedRoomRole.Secret)
                 throw new InvalidOperationException($"Only a secret room can hold the Goldi shop: {RoomId}.");
+            if (IsChapel) throw new InvalidOperationException($"The chapel cannot also hold the Goldi shop: {RoomId}.");
             IsGoldiShop = true;
+        }
+
+        internal void AssignChapel(ChapelKeeperKind keeper)
+        {
+            if (Role != GeneratedRoomRole.Secret)
+                throw new InvalidOperationException($"Only a secret room can be the chapel: {RoomId}.");
+            if (IsGoldiShop) throw new InvalidOperationException($"The Goldi shop cannot also be the chapel: {RoomId}.");
+            IsChapel = true;
+            ChapelKeeper = keeper;
         }
 
         internal void AssignEncounter(EncounterDefinition encounter,
@@ -254,6 +272,8 @@ namespace TrickalFanGame.Room
                 { error = $"Room {node.RoomId} requires a key but is not a treasure or shop room."; return false; }
                 if (node.IsGoldiShop && node.Role != GeneratedRoomRole.Secret)
                 { error = $"Room {node.RoomId} holds the Goldi shop but is not a secret room."; return false; }
+                if (node.IsChapel && (node.Role != GeneratedRoomRole.Secret || node.IsGoldiShop))
+                { error = $"Room {node.RoomId} is the chapel but is not a plain secret room."; return false; }
                 if (node.Template != null &&
                     (!node.Template.SupportsRoomType(node.RoomType) ||
                      !node.Template.SupportsConnections(node.DirectionalConnections)))
@@ -263,6 +283,10 @@ namespace TrickalFanGame.Room
                      !node.Encounter.TryValidateFor(node.Template, node.FloorNumber,
                          node.DirectionalConnections, out error)))
                 { error = $"Room {node.RoomId} has an incompatible Encounter '{node.EncounterId}'. {error}"; return false; }
+                if (node.Template != null && node.Template.IsCombatFree &&
+                    (node.Role != GeneratedRoomRole.Intermediate || node.Encounter != null ||
+                     node.ResolvedEncounterWaves.Count > 0))
+                { error = $"Room {node.RoomId} uses the empty Layout '{node.TemplateId}' but is not an intermediate room without enemies."; return false; }
             }
             if (secrets > 1 || shops > 1)
             { error = $"Floor {floor.FloorNumber} has {secrets} secret and {shops} shop rooms; at most one each is allowed."; return false; }
@@ -415,12 +439,17 @@ namespace TrickalFanGame.Room
         private const uint FloorSalt = 0xA341316Cu, TopologySalt = 0xC8013EA4u,
             ContentSalt = 0xAD90777Du, AttemptSalt = 0x7E95761Eu, TreasureLockSalt = 0x4B455931u,
             SecretRoomSalt = 0x53435254u, ShopRoomSalt = 0x53484F50u, FloorSizeSalt = 0x53495A45u,
-            GoldiShopSalt = 0x474F4C44u;
+            GoldiShopSalt = 0x474F4C44u, ChapelSalt = 0x43484150u, ChapelKeeperSalt = 0x53504B59u;
         public const int TreasureLockPercent = 50;
         public const int SecretRoomPercent = 50;
         public const int ShopRoomPercent = 60;
         // Shop-1: how often a generated secret room holds the 골디 shop.
         public const int GoldiShopPercent = 20;
+        // Chapel-1 (2026-11-30 사용자 결정, "작은 확률"): the roll for a secret room that is not the 골디 shop to become
+        // the 교단 (about 15% of all secret rooms over 1000 seeds, ChapelVerification), and how often 스피키 stands
+        // there imitating 네르.
+        public const int ChapelPercent = 15;
+        public const int SpeakyChapelPercent = 25;
         // Power-2: on this floor of a configured (floor-settings) Run, the treasure room is a key-free end room right
         // next to the start room, so the guaranteed 교주의 권능 offer is always the first thing the player can reach.
         public const int StartTreasureFloor = 1;
@@ -689,6 +718,11 @@ namespace TrickalFanGame.Room
                 neighbor.ConnectTo(GeneratedFloorGraph.Opposite(direction), secret.RoomId, true);
             }
             if (allowGoldiShop && RollSpecialRoom(contentSeed, GoldiShopSalt, GoldiShopPercent)) secret.AssignGoldiShop();
+            // Chapel-1: separate rolls after the 골디 one, so no 골디 shop, secret room or passage changes.
+            else if (RollSpecialRoom(contentSeed, ChapelSalt, ChapelPercent))
+                secret.AssignChapel(RollSpecialRoom(contentSeed, ChapelKeeperSalt, SpeakyChapelPercent)
+                    ? ChapelKeeperKind.Speaky
+                    : ChapelKeeperKind.Nere);
 
             GeneratedRoomNode[] result = new GeneratedRoomNode[nodes.Length + 1];
             Array.Copy(nodes, result, nodes.Length);

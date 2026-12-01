@@ -343,5 +343,40 @@
     "source": "광택 나는 레드 핸들의 케틀벨 30.png",
     "resource": "artifact-30kg-kettlebell",
     "connected": true
+  },
+  {
+    "source": "네르.png",
+    "resource": "nere",
+    "connected": true
+  },
+  {
+    "source": "네르 따라하는 스피키.png",
+    "resource": "speaky-as-nere",
+    "connected": true
+  },
+  {
+    "source": "네르.png",
+    "resource": "nere-dialogue",
+    "connected": true
+  },
+  {
+    "source": "네르 따라하는 스피키.png",
+    "resource": "speaky-as-nere-dialogue",
+    "connected": true
+  },
+  {
+    "source": "불편한 표정의 꼬마 수녀 캐릭터.png",
+    "resource": "nere-dialogue-hurt",
+    "connected": true
+  },
+  {
+    "source": "도끼 든 앙증맞은 수녀 캐릭터.png",
+    "resource": "nere-dialogue-angry",
+    "connected": true
+  },
+  {
+    "source": "마리의 다이너마이트.png",
+    "resource": "artifact-mari-dynamite",
+    "connected": true
   }
 ]

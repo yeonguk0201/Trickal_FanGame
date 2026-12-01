@@ -21,16 +21,16 @@ MonoBehaviour:
   doorSlots:
   - direction: 0
     slotPosition: {x: -5.55, y: 0}
-    safeEntryPosition: {x: -3.8500001, y: 0}
+    safeEntryPosition: {x: -4.35, y: 0}
   - direction: 1
     slotPosition: {x: 5.55, y: 0}
-    safeEntryPosition: {x: 3.8500001, y: 0}
+    safeEntryPosition: {x: 4.35, y: 0}
   - direction: 2
     slotPosition: {x: 0, y: 2.925}
-    safeEntryPosition: {x: 0, y: 1.2249999}
+    safeEntryPosition: {x: 0, y: 1.85}
   - direction: 3
     slotPosition: {x: 0, y: -2.925}
-    safeEntryPosition: {x: 0, y: -1.2249999}
+    safeEntryPosition: {x: 0, y: -1.85}
   spawnPoints:
   - {x: -1.5, y: 0}
   - {x: 2.5, y: -1}
@@ -40,3 +40,9 @@ MonoBehaviour:
   layoutDifficultyModifier: 1
   selectionWeight: 50
   authoredChests: []
+  layoutWaves: []
+  customSpawnPointRoles: 0
+  excludedEnemies: 
+  combatFree: 0
+  noClearChest: 0
+  retiredFromIntermediateRooms: 0

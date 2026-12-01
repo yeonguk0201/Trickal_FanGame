@@ -37,6 +37,12 @@ namespace TrickalFanGame.Resource
         private bool isHidden;
         private Vector3 armedScale;
         private BombFuseFlash fuseFlash;
+        private DashedRadiusIndicator radiusWarning;
+        // Dynamite-0 (마리의 다이너마이트): sparks thrown when it explodes.
+        private bool isDynamite;
+        private int sparkCount;
+        private float sparkDamage;
+        private static int nextSparkPattern;
 
         public float FuseDuration => fuseDuration;
         public float ExplosionRadius => explosionRadius;
@@ -50,6 +56,23 @@ namespace TrickalFanGame.Resource
         public bool IsHidden => isHidden;
         public float ExplodeAt => explodeAt;
         public event Action<PlacedBomb> Exploded;
+        public bool IsDynamite => isDynamite;
+        public int SparkCount => sparkCount;
+        public float SparkDamage => sparkDamage;
+        public IReadOnlyList<DynamiteSpark> ThrownSparks => thrownSparks;
+        private readonly List<DynamiteSpark> thrownSparks = new();
+
+        // Dynamite-0: the player's bomb becomes 마리의 다이너마이트. The fuse and self damage stay the bomb's.
+        public void ConfigureDynamite(float configuredEnemyDamage, float configuredRadius, int configuredSparkCount,
+            float configuredSparkDamage)
+        {
+            if (hasExploded) return;
+            isDynamite = true;
+            enemyDamage = Mathf.Max(0f, configuredEnemyDamage);
+            explosionRadius = Mathf.Max(0.01f, configuredRadius);
+            sparkCount = Mathf.Max(0, configuredSparkCount);
+            sparkDamage = Mathf.Max(0f, configuredSparkDamage);
+        }
 
         public void Configure(GameObject configuredOwner, Health configuredOwnerHealth, float currentTime)
         {
@@ -94,8 +117,22 @@ namespace TrickalFanGame.Resource
         // Motion-0: the red blinking that speeds up until the explosion. Play only, like the ground shadow.
         private void StartFuseFlash(float currentTime)
         {
-            if (Application.isPlaying) fuseFlash = BombFuseFlash.Attach(visual, currentTime, explodeAt - currentTime);
+            if (!Application.isPlaying) return;
+            fuseFlash = BombFuseFlash.Attach(visual, currentTime, explodeAt - currentTime);
+            // Dynamite-1: a red dashed circle at the damage radius blinks with the fuse until the explosion.
+            radiusWarning = DashedRadiusIndicator.Create(transform.position, explosionRadius, visual, currentTime,
+                explodeAt - currentTime);
         }
+
+        public DashedRadiusIndicator RadiusWarning => radiusWarning;
+
+        private void RemoveRadiusWarning()
+        {
+            if (radiusWarning != null) radiusWarning.Remove();
+            radiusWarning = null;
+        }
+
+        private void OnDestroy() => RemoveRadiusWarning();
 
         public void ConfigureValues(float configuredFuseDuration, float configuredExplosionRadius,
             float configuredEnemyDamage, float configuredSelfDamage, LayerMask configuredEnemyLayers,
@@ -173,6 +210,7 @@ namespace TrickalFanGame.Resource
             TreasureChest.OpenByBombInCircle(center, explosionRadius);
             if (fuseFlash != null) fuseFlash.Stop();
             fuseFlash = null;
+            RemoveRadiusWarning();
             isHidden = false;
             if (visual != null)
             {
@@ -185,9 +223,25 @@ namespace TrickalFanGame.Resource
                 transform.localScale = armedScale * diameterScale;
             }
             BombBurstEffect.Play(center, explosionRadius, owner != null ? owner.transform : null, visual);
+            ThrowSparks(center);
 
             Exploded?.Invoke(this);
             return true;
+        }
+
+        // Evenly spread sparks; each explosion turns the pattern by the golden angle so no direction is always safe.
+        private void ThrowSparks(Vector2 center)
+        {
+            if (!isDynamite || sparkCount <= 0 || sparkDamage <= 0f) return;
+            float baseAngle = nextSparkPattern++ * 137.5f;
+            float distance = explosionRadius * DynamiteSpark.LandingDistanceRatio;
+            for (int index = 0; index < sparkCount; index++)
+            {
+                float angle = (baseAngle + index * 360f / sparkCount) * Mathf.Deg2Rad;
+                Vector2 landing = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance;
+                thrownSparks.Add(DynamiteSpark.Throw(center, landing, index, sparkDamage, owner, ownerHealth,
+                    enemyLayers, visual, Time.time));
+            }
         }
 
         private void DamagePlayer(Health player, Vector2 center)
