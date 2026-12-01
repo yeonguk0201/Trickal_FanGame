@@ -265,3 +265,9 @@ Pop-Up by IENBA -- https://freesound.org/s/545477/ -- License: Attribution 4.0
 - 보호막 하트가 피해를 흡수할 때 `ShieldAbsorb`(`SFX_Shield_Absorb.mp3`, VoiceBosch, Pixabay #257226, 원본 그대로)를
   0.60으로 재생한다. 날먹보호막도 같은 피해 흡수음을 쓰고, 남은 피해가 체력에 들어가면 피격음도 울린다.
 - 가시함정은 올라올 때만 0.30으로 재생한다. 거리 반복음의 가까운 볼륨은 불함정 0.51, 독가스 0.49, 독늪 0.72다.
+- 샤샤의 항아리 물줄기 `ShashaWaterLoop`(`SFX_Shasha_Water_Loop.wav`, 0.50): 물줄기 방향키를 누르는 동안(발사 사이 포함)
+  반복하고 누를 때 0.05초 페이드 인, 놓으면 0.2초에 걸쳐 줄인다. 일시정지 중에는 음소거한다(`PlayerCombatAudio`).
+  8초 루프는 tosha73 `Water flows from the tap 2.wav`(freesound #540783, CC BY 4.0) 1.0~9.0초와 RealSquink
+  `Pool Return Jet Bubbling 1`(freesound #851180, CC0) 0.5~8.5초를 각각 뒤 1초를 앞에 등파워 크로스페이드해 이은 뒤,
+  평균 음량(RMS)을 같게 맞춰 섞고 최대값 0.7로 정규화했다. Pool Return Jet은 18.75초부터 버블이 섞여 그 앞만 쓴다.
+  원본은 `tmp/sound-candidates/`에 있다.

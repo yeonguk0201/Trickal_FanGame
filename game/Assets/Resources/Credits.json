@@ -53,6 +53,16 @@
           "modified": false,
           "usage": "크레용사 기모아 내려치기",
           "attributionRequired": true
+        },
+        {
+          "title": "Water flows from the tap 2.wav",
+          "author": "tosha73",
+          "source": "https://freesound.org/s/540783/",
+          "licenseName": "Attribution 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "modified": true,
+          "usage": "샤샤의 항아리 물줄기",
+          "attributionRequired": true
         }
       ]
     },
@@ -178,6 +188,16 @@
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
           "modified": false,
           "usage": "에르핀 저학년·스펠·보스 공격",
+          "attributionRequired": false
+        },
+        {
+          "title": "Pool Return Jet Bubbling 1",
+          "author": "RealSquink",
+          "source": "https://freesound.org/s/851180/",
+          "licenseName": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "modified": true,
+          "usage": "샤샤의 항아리 물줄기",
           "attributionRequired": false
         }
       ]

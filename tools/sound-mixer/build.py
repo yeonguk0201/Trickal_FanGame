@@ -44,6 +44,7 @@ LABELS = {
     'PowerBlanketCast': ('스킬', '애착 담요 발동'),
     'SpellTeleport': ('스킬', '순간이동 스펠'),
     'MuffinExplosion': ('스킬', '폭발 머핀'),
+    'ShashaWaterLoop': ('스킬', '샤샤의 항아리 물줄기 (누르는 동안 반복)'),
     'EnemyTickDamage': ('적', '적 지속 피해 틱'),
     'EnemyAttack': ('적', '일반 적 공격'),
     'EnemyDefeated': ('적', '적 처치'),

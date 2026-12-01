@@ -212,5 +212,9 @@ namespace TrickalFanGame.Audio
         PowerBlanketCast,
         SkillUpperWingWind,
         ShieldAbsorb,
+
+        // 샤샤의 항아리: running water, looped on a voice of its own while the stream is held
+        // (PlayerWaterStream.IsFiring, between bursts too) and faded out on release.
+        ShashaWaterLoop,
     }
 }

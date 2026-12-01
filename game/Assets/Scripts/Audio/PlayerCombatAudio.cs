@@ -32,6 +32,13 @@ namespace TrickalFanGame.Audio
         public bool IsDashRunActive => dashRunVoice != 0 || dashRunRequested;
         private bool dashRunRequested;
 
+        // 샤샤의 항아리 water loop: a short fade in on press, a longer one out on release.
+        public const float WaterLoopFadeInSeconds = 0.05f;
+        public const float WaterLoopFadeOutSeconds = 0.2f;
+        private PlayerWaterStream waterStream;
+        private int waterVoice;
+        private bool waterLoopRequested;
+        public bool IsWaterLoopActive => waterLoopRequested;
 
         private Health health;
         private PlayerCombatEvents combatEvents;
@@ -118,6 +125,7 @@ namespace TrickalFanGame.Audio
                 if (shot != null) shot.Exploded -= OnShotExploded;
             trackedShots.Clear();
             StopDashRun(0f);
+            StopWaterLoop(0f);
         }
 
         private void CacheComponents()
@@ -270,6 +278,42 @@ namespace TrickalFanGame.Audio
         private void Update()
         {
             if (dashRunRequested && highGradeSkill != null && !highGradeSkill.IsDashing) StopDashRun(dashEndFadeSeconds);
+            TickWaterLoop();
+        }
+
+        // 샤샤의 항아리: the water runs while the stream is held. The component is added when the jar is picked
+        // up, so it is looked up until found. A voice the retrigger guard refused is asked for again next frame.
+        private void TickWaterLoop()
+        {
+            if (waterStream == null) waterStream = GetComponent<PlayerWaterStream>();
+            GameAudioController controller = GameAudioController.Instance;
+            bool firing = waterStream != null && waterStream.enabled && waterStream.IsFiring;
+            if (!firing)
+            {
+                StopWaterLoop(WaterLoopFadeOutSeconds);
+                return;
+            }
+
+            if (!waterLoopRequested) requestCounts[(int)CombatSfxCue.ShashaWaterLoop]++;
+            waterLoopRequested = true;
+            if (controller == null) return;
+            // The stream keeps IsFiring through a pause (its Update stops), so the water is muted instead.
+            float gain = Time.timeScale <= 0f ? 0f : 1f;
+            if (controller.IsCombatVoicePlaying(waterVoice))
+            {
+                controller.SetCombatVoiceGain(waterVoice, gain);
+                return;
+            }
+
+            waterVoice = controller.PlayCombatVoice(CombatSfxCue.ShashaWaterLoop, true, 1f, gain);
+            controller.FadeInCombatVoice(waterVoice, WaterLoopFadeInSeconds);
+        }
+
+        private void StopWaterLoop(float fadeSeconds)
+        {
+            if (waterVoice > 0) GameAudioController.Instance?.StopCombatVoice(waterVoice, fadeSeconds);
+            waterVoice = 0;
+            waterLoopRequested = false;
         }
 
         // Only a dash that lands on an enemy makes the impact sound; running

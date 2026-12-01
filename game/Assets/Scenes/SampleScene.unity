@@ -53584,6 +53584,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: fc1711ddef792cf4b8bac2f8d22a4073, type: 3}
     volume: 0.6
     minimumInterval: 0.1
+  - cue: 82
+    clip: {fileID: 8300000, guid: 831afdf5dba52fe4893e6ff7c992cc5a, type: 3}
+    volume: 0.5
+    minimumInterval: 0.05
 --- !u!4 &1262702949
 Transform:
   m_ObjectHideFlags: 0

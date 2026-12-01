@@ -352,6 +352,7 @@ namespace TrickalFanGame.Editor
 
                     VerifyDashRun(router);
                     VerifyWingDash(router);
+                    VerifyWaterLoop(router);
                 }
                 finally
                 {
@@ -483,6 +484,26 @@ namespace TrickalFanGame.Editor
                        impacts + (reason == UltimateEndReason.Impact ? 1 : 0),
                     $"A wing dash ending by {reason} must release the wind and retain the impact cue only on contact.");
             }
+        }
+
+        // 샤샤의 항아리: the water loop starts once per hold, keeps going between bursts and stops on release.
+        private static void VerifyWaterLoop(PlayerCombatAudio router)
+        {
+            Invoke(router, "TickWaterLoop");
+            Assert(!router.IsWaterLoopActive, "Without the jar the water loop must stay silent.");
+            PlayerWaterStream stream = router.gameObject.AddComponent<PlayerWaterStream>();
+            stream.Configure(0.3f, 0.5f);
+            int loops = router.GetRequestCount(CombatSfxCue.ShashaWaterLoop);
+            stream.Tick(Vector2.right, 0f);
+            Invoke(router, "TickWaterLoop");
+            stream.Tick(Vector2.right, 0.01f);
+            Invoke(router, "TickWaterLoop");
+            Assert(router.IsWaterLoopActive && router.GetRequestCount(CombatSfxCue.ShashaWaterLoop) == loops + 1,
+                "Holding the stream must start the water loop once and keep it between bursts.");
+            stream.Tick(null, 0.02f);
+            Invoke(router, "TickWaterLoop");
+            Assert(!router.IsWaterLoopActive, "Releasing the stream must stop the water loop.");
+            UnityEngine.Object.DestroyImmediate(stream);
         }
 
         private static void Report(PlayerCombatEvents events, Health target, DamageContext damage, float applied)
