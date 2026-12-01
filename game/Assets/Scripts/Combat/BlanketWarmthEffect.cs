@@ -36,8 +36,21 @@ namespace TrickalFanGame.Combat
 
         public void Render(float remaining)
         {
-            if (body == null) return;
             age += Time.deltaTime;
+            DrawFrame(remaining);
+        }
+
+#if UNITY_EDITOR
+        public void RenderPreviewAt(float seconds, float duration)
+        {
+            age = seconds;
+            DrawFrame(Mathf.Max(0f, duration - seconds));
+        }
+#endif
+
+        private void DrawFrame(float remaining)
+        {
+            if (body == null) return;
             transform.position = SpriteFeet(body);
             warmth.Order = body.sortingOrder - 1;
             fluff.Order = body.sortingOrder + 1;

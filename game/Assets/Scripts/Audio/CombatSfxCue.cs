@@ -203,5 +203,12 @@ namespace TrickalFanGame.Audio
         // Defeat-6 sound (2026-11-30): the engine again as the truck drives off after the hit. Same recording as
         // TruckEngine, kept as its own cue so the two can be mixed and cut on their own.
         TruckEngineLeave,
+
+        PowerOverdrive,
+        PowerSolarPlexusHit,
+        PowerPoppinFall,
+        PowerPoppinImpact,
+        PowerDivineStrike,
+        PowerBlanketCast,
     }
 }

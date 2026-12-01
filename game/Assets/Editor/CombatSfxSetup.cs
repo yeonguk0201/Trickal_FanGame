@@ -158,6 +158,12 @@ namespace TrickalFanGame.Editor
             (CombatSfxCue.TruckCrash, "SFX_Truck_Crash.mp3", 0.85f, 0.1f, 3f),
             // The engine again as the truck drives off; the same recording as TruckEngine.
             (CombatSfxCue.TruckEngineLeave, "SFX_Truck_Engine.mp3", 0.7f, 0.1f, 15f),
+            (CombatSfxCue.PowerOverdrive, "SFX_Power_Overdrive.mp3", 0.65f, 0.1f, 10f),
+            (CombatSfxCue.PowerSolarPlexusHit, "SFX_Power_Solar_Plexus_Hit.mp3", 0.65f, 0.1f, 10f),
+            (CombatSfxCue.PowerPoppinFall, "SFX_Power_Poppin_Fall.mp3", 0.6f, 0.1f, 15f),
+            (CombatSfxCue.PowerPoppinImpact, "SFX_Power_Poppin_Impact.mp3", 0.7f, 0.1f, 10f),
+            (CombatSfxCue.PowerDivineStrike, "SFX_Power_Divine_Strike.mp3", 0.7f, 0.1f, 15f),
+            (CombatSfxCue.PowerBlanketCast, "SFX_Power_Blanket_Cast.mp3", 0.65f, 0.1f, 10f),
         };
 
         public static string PathFor(CombatSfxCue cue)

@@ -26974,6 +26974,30 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: e5fb3a9a25c42f5408a66c365c5d69df, type: 3}
     volume: 0.7
     minimumInterval: 0.1
+  - cue: 74
+    clip: {fileID: 8300000, guid: b9d6999707d44ef1a262e07a9c2e7b69, type: 3}
+    volume: 0.65
+    minimumInterval: 0.1
+  - cue: 75
+    clip: {fileID: 8300000, guid: da5ecd911e8c471597510f4df5bbac8c, type: 3}
+    volume: 0.65
+    minimumInterval: 0.1
+  - cue: 76
+    clip: {fileID: 8300000, guid: 9d0b8b9821af42bd85f2f150fe3ba6ec, type: 3}
+    volume: 0.6
+    minimumInterval: 0.1
+  - cue: 77
+    clip: {fileID: 8300000, guid: dc2addf018044c9cbb362013f42f191b, type: 3}
+    volume: 0.7
+    minimumInterval: 0.1
+  - cue: 78
+    clip: {fileID: 8300000, guid: e4fac27d0f5f4ac384873df6d8889979, type: 3}
+    volume: 0.7
+    minimumInterval: 0.1
+  - cue: 79
+    clip: {fileID: 8300000, guid: 8df7fddb70a64f7284ae82b6b490dd8e, type: 3}
+    volume: 0.65
+    minimumInterval: 0.1
 --- !u!4 &1711810918
 Transform:
   m_ObjectHideFlags: 0

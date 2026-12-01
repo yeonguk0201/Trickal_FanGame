@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TrickalFanGame.Audio;
 using TrickalFanGame.Combat;
 using TrickalFanGame.Enemy;
 using TrickalFanGame.Player;
@@ -44,6 +45,21 @@ namespace TrickalFanGame.Item
         private float meteorElapsed;
         private int meteorFloor, meteorRoom;
         private RoomNode meteorRoomNode;
+        private float meteorFallSeconds = MeteorFallSeconds;
+        private PoppinStarTiming.SoundTrack meteorFallingSound, meteorImpactSound;
+        private bool meteorFallSoundPending, meteorImpactSoundPending;
+        private int meteorFallVoice, meteorImpactVoice;
+        private bool HasPendingMeteor => pendingMeteor != null || meteorFallSoundPending || meteorImpactSoundPending;
+        private readonly List<PendingPowerSound> pendingPowerSounds = new();
+
+        private struct PendingPowerSound
+        {
+            public CombatSfxCue Cue;
+            public PoppinStarTiming.SoundTrack Track;
+            public float Remaining;
+            public int Floor, Room;
+            public RoomNode Node;
+        }
 
         // 찐짜천벌 and 명치 꽂기 land a moment after the cast, so the hit matches the effect. Leaving the room
         // first cancels them, like the meteor.
@@ -60,6 +76,7 @@ namespace TrickalFanGame.Item
             public Health Target;
             public float Due;
             public float Seconds;
+            public bool FirstPunch;
         }
 
         private readonly List<PendingSmite> pendingSmites = new();
@@ -185,7 +202,7 @@ namespace TrickalFanGame.Item
         // Advances every timed effect. Paused game time (time scale 0) never advances them.
         public void Advance(float deltaSeconds)
         {
-            if (pendingMeteor == null && !HasPendingStrikes && blastRemainingSeconds <= 0f && !IsBlanketActive &&
+            if (pendingPowerSounds.Count == 0 && !HasPendingMeteor && !HasPendingStrikes && blastRemainingSeconds <= 0f && !IsBlanketActive &&
                 !IsOverdriveActive) return;
 
             EnsureReferences();
@@ -196,7 +213,7 @@ namespace TrickalFanGame.Item
                 return;
             }
 
-            if (pendingMeteor != null && (meteorFloor != progress.CurrentFloor ||
+            if (HasPendingMeteor && (meteorFloor != progress.CurrentFloor ||
                 meteorRoom != progress.CurrentRoom || meteorRoomNode != roomGraph?.CurrentNode))
                 CancelMeteor();
             if (HasPendingStrikes && (strikeFloor != progress.CurrentFloor || strikeRoom != progress.CurrentRoom ||
@@ -204,6 +221,7 @@ namespace TrickalFanGame.Item
                 CancelStrikes();
 
             if (deltaSeconds <= 0f || Time.timeScale <= 0f) return;
+            AdvancePowerSounds(deltaSeconds, progress);
 
             if (blastRemainingSeconds > 0f)
             {
@@ -223,7 +241,7 @@ namespace TrickalFanGame.Item
                 if (overdriveRemainingSeconds <= TickTolerance) EndOverdrive();
             }
 
-            if (pendingMeteor != null) AdvanceMeteor(deltaSeconds);
+            if (HasPendingMeteor) AdvanceMeteor(deltaSeconds);
             if (HasPendingStrikes) AdvanceStrikes(deltaSeconds);
         }
 
@@ -253,6 +271,7 @@ namespace TrickalFanGame.Item
                 PendingStun stun = pendingStuns[i];
                 if (stun.Due > strikeClock) continue;
                 pendingStuns.RemoveAt(i--);
+                if (stun.FirstPunch) SchedulePowerSound(CombatSfxCue.PowerSolarPlexusHit);
                 if (stun.Target == null || stun.Target.IsDead) continue;
                 if (stun.Target.GetComponent<KnockbackReceiver>()?.ApplyStun(stun.Seconds) == true)
                     PowerEffectShape.Play(PowerEffectShape.Effect.Stun, stun.Target, stun.Seconds);
@@ -361,6 +380,7 @@ namespace TrickalFanGame.Item
                     {
                         presentation ??= new PlayerPowerPresentation(gameObject);
                         presentation.BeginBlanket();
+                        SchedulePowerSound(CombatSfxCue.PowerBlanketCast);
                     }
                     Debug.Log($"[PlayerPowerEffects] Blanket for {blanketRemainingSeconds}s.", this);
                     break;
@@ -376,6 +396,7 @@ namespace TrickalFanGame.Item
                     break;
                 case ItemEffectType.PowerGainShield:
                     ApplyFreeloaderShield(effect, Application.isPlaying ? Time.time : 0f);
+                    SchedulePowerSound(CombatSfxCue.PowerCast);
                     break;
                 case ItemEffectType.PowerOverdrive:
                     overdriveRemainingSeconds = effect.DurationSeconds;
@@ -386,6 +407,7 @@ namespace TrickalFanGame.Item
                     {
                         presentation ??= new PlayerPowerPresentation(gameObject);
                         presentation.BeginOverdrive();
+                        SchedulePowerSound(CombatSfxCue.PowerOverdrive);
                     }
                     ApplyStatBonuses();
                     Debug.Log($"[PlayerPowerEffects] Overdrive for {overdriveRemainingSeconds}s.", this);
@@ -393,6 +415,48 @@ namespace TrickalFanGame.Item
                 case ItemEffectType.PowerRestoreSP:
                     playerSP.TryAdd(effect.IntegerAmount);
                     break;
+            }
+        }
+
+        private void SchedulePowerSound(CombatSfxCue cue, bool beforeStrike = false)
+        {
+            if (!Application.isPlaying) return;
+            PowerSoundTiming settings = Resources.Load<PowerSoundTiming>(PowerSoundTiming.ResourceName);
+            PoppinStarTiming.SoundTrack track = settings != null ? settings.Get(cue) : PowerSoundTiming.DefaultTrack;
+            if (track.muted || track.volume <= 0f || track.length == 0f) return;
+            if (beforeStrike != (track.offset < 0f)) return;
+            float delay = track.StartAt(beforeStrike ? PowerSoundTiming.Anchor(cue) : 0f);
+            if (delay <= 0f)
+            {
+                track.Play(cue);
+                return;
+            }
+            RunProgress progress = slot.Progress;
+            pendingPowerSounds.Add(new PendingPowerSound
+            {
+                Cue = cue, Track = track, Remaining = delay, Floor = progress.CurrentFloor,
+                Room = progress.CurrentRoom, Node = roomGraph?.CurrentNode,
+            });
+        }
+
+        private void AdvancePowerSounds(float deltaSeconds, RunProgress progress)
+        {
+            for (int i = 0; i < pendingPowerSounds.Count; i++)
+            {
+                PendingPowerSound sound = pendingPowerSounds[i];
+                if (sound.Floor != progress.CurrentFloor || sound.Room != progress.CurrentRoom || sound.Node != roomGraph?.CurrentNode)
+                {
+                    pendingPowerSounds.RemoveAt(i--);
+                    continue;
+                }
+                sound.Remaining -= deltaSeconds;
+                if (sound.Remaining > TickTolerance)
+                {
+                    pendingPowerSounds[i] = sound;
+                    continue;
+                }
+                pendingPowerSounds.RemoveAt(i--);
+                sound.Track.Play(sound.Cue);
             }
         }
 
@@ -474,6 +538,9 @@ namespace TrickalFanGame.Item
             List<Health> enemies = CollectRoomEnemies();
             if (enemies.Count == 0) return;
 
+            CancelMeteor();
+            PoppinStarTiming timing = Resources.Load<PoppinStarTiming>(PoppinStarTiming.ResourceName);
+            meteorFallSeconds = timing != null ? timing.FallSeconds : MeteorFallSeconds;
             pendingMeteor = effect;
             meteorElapsed = 0f;
             RunProgress progress = slot.Progress;
@@ -486,6 +553,10 @@ namespace TrickalFanGame.Item
             Rect room = MeteorArea();
             presentation ??= new PlayerPowerPresentation(gameObject);
             presentation.BeginMeteor(new Vector3(room.center.x, room.center.y, transform.position.z), room);
+            meteorFallingSound = timing != null ? timing.Falling : PoppinStarTiming.DefaultFalling;
+            meteorImpactSound = timing != null ? timing.Impact : PoppinStarTiming.DefaultImpact;
+            meteorFallSoundPending = meteorImpactSoundPending = true;
+            PlayDueMeteorSounds();
         }
 
         // Where actors can stand in the current room; the camera view when no room profile is known.
@@ -513,22 +584,41 @@ namespace TrickalFanGame.Item
         private void CancelMeteor()
         {
             if (pendingMeteor != null) presentation?.CancelMeteor();
+            CombatSfx.StopVoice(meteorFallVoice, 0f);
+            CombatSfx.StopVoice(meteorImpactVoice, 0f);
+            meteorFallVoice = meteorImpactVoice = 0;
+            meteorFallSoundPending = meteorImpactSoundPending = false;
             pendingMeteor = null;
             meteorRoomNode = null;
+        }
+
+        private void PlayDueMeteorSounds()
+        {
+            if (meteorFallSoundPending && meteorElapsed >= meteorFallingSound.StartAt(0f))
+            {
+                meteorFallSoundPending = false;
+                meteorFallVoice = meteorFallingSound.Play(CombatSfxCue.PowerPoppinFall);
+            }
+            if (meteorImpactSoundPending && meteorElapsed >= meteorImpactSound.StartAt(meteorFallSeconds))
+            {
+                meteorImpactSoundPending = false;
+                meteorImpactVoice = meteorImpactSound.Play(CombatSfxCue.PowerPoppinImpact);
+            }
         }
 
         private void AdvanceMeteor(float deltaSeconds)
         {
             meteorElapsed += deltaSeconds;
-            if (meteorElapsed < MeteorFallSeconds)
+            PlayDueMeteorSounds();
+            if (pendingMeteor == null) return;
+            if (meteorElapsed < meteorFallSeconds)
             {
-                presentation?.RenderMeteorFall(meteorElapsed / MeteorFallSeconds);
+                presentation?.RenderMeteorFall(meteorElapsed / meteorFallSeconds);
                 return;
             }
 
             ItemEffectEntry effect = pendingMeteor;
             pendingMeteor = null;
-            meteorRoomNode = null;
             if (presentation != null)
             {
                 var targets = new List<Vector3>();
@@ -578,6 +668,7 @@ namespace TrickalFanGame.Item
                 Due = strikeClock + SmiteStrikeSeconds,
                 Visual = Application.isPlaying ? DivinePunishmentEffect.Play(target, gameObject) : null,
             });
+            SchedulePowerSound(CombatSfxCue.PowerDivineStrike, beforeStrike: true);
         }
 
         // A boss first, otherwise the enemy with the most health.
@@ -605,6 +696,7 @@ namespace TrickalFanGame.Item
             LastSmiteTarget = target;
             if (target == null) return;
 
+            SchedulePowerSound(CombatSfxCue.PowerDivineStrike);
             ItemEffectEntry effect = smite.Effect;
             // Shock first, so items that reward hits on shocked enemies count the lightning.
             ShockSettings shock = new(1f, effect.SecondaryMagnitude, effect.DurationSeconds, effect.IntegerAmount);
@@ -645,11 +737,15 @@ namespace TrickalFanGame.Item
             for (int i = 0; i < enemies.Count; i++)
             {
                 float delay = PunchWindupSeconds + i * PunchStaggerSeconds;
-                pendingStuns.Add(new PendingStun { Target = enemies[i], Due = strikeClock + delay, Seconds = effect.DurationSeconds });
+                pendingStuns.Add(new PendingStun
+                {
+                    Target = enemies[i], Due = strikeClock + delay, Seconds = effect.DurationSeconds, FirstPunch = i == 0,
+                });
                 hits.Add((enemies[i], delay));
             }
             if (Application.isPlaying && hits.Count > 0)
             {
+                SchedulePowerSound(CombatSfxCue.PowerSolarPlexusHit, beforeStrike: true);
                 SolarPlexusEffect visual = SolarPlexusEffect.Play(gameObject, hits);
                 if (visual != null) punchVisuals.Add(visual);
             }
@@ -714,6 +810,7 @@ namespace TrickalFanGame.Item
 
         private void StopAll()
         {
+            pendingPowerSounds.Clear();
             CancelMeteor();
             CancelStrikes();
             EndBlast();

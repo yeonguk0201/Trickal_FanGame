@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SETUP = ROOT / 'game/Assets/Editor/CombatSfxSetup.cs'
 AUDIO_SETUP = ROOT / 'game/Assets/Editor/Week13Setting1ASetup.cs'
 PLAYER_AUDIO = ROOT / 'game/Assets/Scripts/Audio/PlayerCombatAudio.cs'
+POPPIN_TIMING = ROOT / 'game/Assets/Resources/PoppinStarTiming.asset'
 OUT = ROOT / 'tmp/sound-mixer.html'
 
 # Korean names and groups for the cue list. A cue missing here still shows, under its English name.
@@ -34,6 +35,12 @@ LABELS = {
     'SpellCast': ('스킬', '스펠 사용'),
     'JjangsemSpellCast': ('스킬', '짱셈 스펠 사용'),
     'PowerCast': ('스킬', '권능 사용'),
+    'PowerOverdrive': ('스킬', '급발진 발동'),
+    'PowerSolarPlexusHit': ('스킬', '명치 꽂기 첫 타격'),
+    'PowerPoppinFall': ('스킬', '팝핀스타 ① 낙하'),
+    'PowerPoppinImpact': ('스킬', '팝핀스타 ② 폭발'),
+    'PowerDivineStrike': ('스킬', '찐짜천벌 번개'),
+    'PowerBlanketCast': ('스킬', '애착 담요 발동'),
     'SpellTeleport': ('스킬', '순간이동 스펠'),
     'MuffinExplosion': ('스킬', '폭발 머핀'),
     'EnemyTickDamage': ('적', '적 지속 피해 틱'),
@@ -176,14 +183,33 @@ CANDIDATE_SCENES = [
 CANDIDATE_COMPARE = {}
 
 
-def read_candidates():
+def read_poppin_timing(cues):
+    text = POPPIN_TIMING.read_text(encoding='utf-8')
+    fall_seconds = float(re.search(r'^  fallSeconds: (.+)$', text, re.M).group(1))
+    tracks, parts = [], []
+    by_cue = {cue['cue']: cue for cue in cues}
+    for key, cue_id, anchor in (('falling', 'PowerPoppinFall', 0), ('impact', 'PowerPoppinImpact', fall_seconds)):
+        cue = by_cue[cue_id]
+        block = re.search(rf'^  {key}:\n((?:    .+\n)+)', text, re.M).group(1)
+        values = {name: float(value) for name, value in re.findall(r'^    (\w+): (.+)$', block, re.M)}
+        volume = cue['volume'] * values['volume'] if values['length'] and not values['muted'] else 0
+        tracks.append(dict(id=cue_id, group=cue['group'], label=cue['label'], file=cue['file'], src=cue['src'],
+                           volume=volume, cadence=0, target=None, in_game=True, start=values['clipStart'],
+                           length=values['length'], fade=values['fadeOut'], fadeIn=values['fadeIn']))
+        parts.append((cue_id, max(0, anchor + values['offset']), 0))
+    scene = dict(label='팝핀스타 낙하 → 폭발', editable=True, maxAt=fall_seconds + 3, in_game=True, parts=parts)
+    return tracks, scene
+
+
+def read_candidates(poppin_tracks):
     out = []
-    for c in CANDIDATES:
+    for c in poppin_tracks + CANDIDATES:
         c = dict(c)
-        has = bool(c['file']) and (CANDIDATE_DIR / c['file']).exists()
-        if c['file'] and not has:
-            print(f'warning: candidate file missing: {CANDIDATE_DIR / c["file"]}')
-        c['src'] = f'sound-candidates/{quote(c["file"])}' if has else None
+        if 'src' not in c:
+            has = bool(c['file']) and (CANDIDATE_DIR / c['file']).exists()
+            if c['file'] and not has:
+                print(f'warning: candidate file missing: {CANDIDATE_DIR / c["file"]}')
+            c['src'] = f'sound-candidates/{quote(c["file"])}' if has else None
         c.setdefault('length', 0)
         c.setdefault('fade', 0)
         c.setdefault('source', '')
@@ -227,8 +253,11 @@ def read_bgm():
 
 
 def main():
-    payload = json.dumps({'cues': read_cues(), 'bgm': read_bgm(),
-                          'candidates': read_candidates(), 'candidateScenes': CANDIDATE_SCENES,
+    cues = read_cues()
+    poppin_tracks, poppin_scene = read_poppin_timing(cues)
+    payload = json.dumps({'cues': cues, 'bgm': read_bgm(),
+                          'candidates': read_candidates(poppin_tracks),
+                          'candidateScenes': [poppin_scene, *CANDIDATE_SCENES],
                           'uiClick': '../game/Assets/Audio/SFX/SFX_UI_Click.wav'},
                          ensure_ascii=False).replace('<', '\\u003c')
     template = (Path(__file__).parent / 'mixer.html').read_text(encoding='utf-8')

@@ -55,6 +55,17 @@ namespace TrickalFanGame.Combat
 
         public void Cancel() => CombatEffectArtwork.Release(gameObject);
 
+#if UNITY_EDITOR
+        public void RenderPreviewAt(float seconds)
+        {
+            time = seconds;
+            gameObject.SetActive(seconds < length);
+            if (!gameObject.activeSelf) return;
+            Track();
+            Render();
+        }
+#endif
+
         private static void FindBody(Health enemy, out SpriteRenderer body)
         {
             var boss = enemy.GetComponent<BossMovementAnimator>();
@@ -105,7 +116,8 @@ namespace TrickalFanGame.Combat
                 if (time >= target.HitAt && !target.Shaken)
                 {
                     target.Shaken = true;
-                    CameraShake.Play((Mathf.Approximately(target.HitAt, firstHit) ? 9f : 5f) * px, .22f);
+                    if (Application.isPlaying)
+                        CameraShake.Play((Mathf.Approximately(target.HitAt, firstHit) ? 9f : 5f) * px, .22f);
                 }
             }
         }

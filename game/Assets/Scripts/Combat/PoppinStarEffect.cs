@@ -27,20 +27,23 @@ namespace TrickalFanGame.Combat
         private float px, waveReach, impactAge = -1f, nextRumble;
         private int seed;
 
-        public static PoppinStarEffect Begin(GameObject owner, Vector3 landing, Rect room)
+        public static PoppinStarEffect Begin(GameObject owner, Vector3 landing, Rect room) =>
+            Create(owner, landing, room, null);
+
+        private static PoppinStarEffect Create(GameObject owner, Vector3 landing, Rect room, float? previewPixelSize)
         {
             var root = new GameObject("Poppin star") { layer = owner.layer };
             SceneManager.MoveGameObjectToScene(root, owner.scene);
             root.transform.position = landing;
             var effect = root.AddComponent<PoppinStarEffect>();
-            effect.Setup(room);
+            effect.Setup(room, previewPixelSize);
             return effect;
         }
 
-        private void Setup(Rect room)
+        private void Setup(Rect room, float? previewPixelSize)
         {
-            px = PixelSize();
-            seed = Random.Range(1, 9999);
+            px = previewPixelSize ?? PixelSize();
+            seed = previewPixelSize.HasValue ? 713 : Random.Range(1, 9999);
             waveReach = 560f;
             if (room.width > 0f && room.height > 0f)
             {
@@ -84,7 +87,7 @@ namespace TrickalFanGame.Combat
             lowGlow.Ring(Vector2.zero, Mix(56f, 26f, Ease(p)), Mix(20f, 9f, Ease(p)), 0f, 2f,
                 WithAlpha(GoldMid, .9f * Clip(p * 3f)), 48);
 
-            var sparkle = new PreviewRng(Mathf.FloorToInt(Time.time * 24f));
+            var sparkle = new PreviewRng(Mathf.FloorToInt((Application.isPlaying ? Time.time : p) * 24f));
             for (int k = 1; k <= 9; k++)
             {
                 float earlier = p - k * .03f;
@@ -105,7 +108,7 @@ namespace TrickalFanGame.Combat
             UploadAll();
 
             // The ground starts to rumble as the star closes in.
-            if (Time.time >= nextRumble)
+            if (Application.isPlaying && Time.time >= nextRumble)
             {
                 CameraShake.Play(1.6f * p * p * px, .1f);
                 nextRumble = Time.time + .07f;
@@ -117,13 +120,38 @@ namespace TrickalFanGame.Combat
         {
             if (impactAge >= 0f) return;
             impactAge = 0f;
+            SetImpactTargets(enemies);
+            CameraShake.Play(12f * px, .55f);
+            RenderImpact(0f);
+        }
+
+        private void SetImpactTargets(IEnumerable<Vector3> enemies)
+        {
             meteor.enabled = false;
             targets.Clear();
             if (enemies != null)
                 foreach (Vector3 enemy in enemies) targets.Add(ToPreview(enemy));
-            CameraShake.Play(12f * px, .55f);
-            RenderImpact(0f);
         }
+
+#if UNITY_EDITOR
+        public static PoppinStarEffect BeginPreview(GameObject owner, Rect room, float cameraHeight) =>
+            Create(owner, Vector3.zero, room, cameraHeight / PreviewHeight);
+
+        public void RenderPreviewAt(float time, float fallSeconds, IEnumerable<Vector3> enemies)
+        {
+            gameObject.SetActive(time < fallSeconds + ImpactSeconds);
+            if (!gameObject.activeSelf) return;
+            impactAge = -1f;
+            if (time < fallSeconds)
+            {
+                eruption.enabled = false;
+                RenderFall(time / fallSeconds);
+                return;
+            }
+            SetImpactTargets(enemies);
+            RenderImpact(time - fallSeconds);
+        }
+#endif
 
         public void Cancel() => CombatEffectArtwork.Release(gameObject);
 

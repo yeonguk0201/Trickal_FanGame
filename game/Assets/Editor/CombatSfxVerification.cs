@@ -329,6 +329,14 @@ namespace TrickalFanGame.Editor
                     Assert(router.GetRequestCount(CombatSfxCue.PowerCast) == 1,
                         "Using the 권능 must ask for the power cue.");
 
+                    ItemDefinition blanket = AssetDatabase.LoadAssetAtPath<ItemDefinition>(
+                        $"Assets/Items/{Week27Power1Setup.SecurityBlanketId}.asset");
+                    Assert(blanket != null, "The 애착 담요 item definition is missing.");
+                    Raise(router, "OnPowerUsed", blanket);
+                    Assert(router.GetRequestCount(CombatSfxCue.PowerBlanketCast) == 0 &&
+                           router.GetRequestCount(CombatSfxCue.PowerCast) == 1,
+                        "The blanket effect owns its sound; the generic router must not layer another cast cue.");
+
                     VerifyDashRun(router);
                 }
                 finally

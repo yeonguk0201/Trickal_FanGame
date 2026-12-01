@@ -51,7 +51,7 @@ namespace TrickalFanGame.Combat
             burst = new PreviewLayer(this, "Activation burst", additive, 0, px);
             flash = new PreviewLayer(this, "Flash", alpha, 260, px);
             for (int i = 0; i < aura.Length; i++) aura[i] = CreateCopy("Overdrive aura", Silhouette(ref auraMaterial, 1f));
-            CameraShake.Play(5f * px, .25f);
+            if (Application.isPlaying) CameraShake.Play(5f * px, .25f);
         }
 
         private static Material Silhouette(ref Material cached, float tint)
@@ -78,8 +78,21 @@ namespace TrickalFanGame.Combat
         // remaining: seconds of 급발진 left. movement: how far the player moved this frame.
         public void Render(float remaining, Vector3 movement)
         {
-            if (body == null) return;
             age += Time.deltaTime;
+            DrawFrame(remaining, movement);
+        }
+
+#if UNITY_EDITOR
+        public void RenderPreviewAt(float seconds, float duration)
+        {
+            age = seconds;
+            DrawFrame(Mathf.Max(0f, duration - seconds), Vector3.zero);
+        }
+#endif
+
+        private void DrawFrame(float remaining, Vector3 movement)
+        {
+            if (body == null) return;
             bool visible = body.enabled && body.sprite != null;
             Bounds bounds = body.bounds;
             transform.position = SpriteFeet(body);

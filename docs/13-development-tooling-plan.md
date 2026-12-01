@@ -978,3 +978,10 @@ Claude는 녹음도 음원 생성 모델도 없지만 효과음은 파라미터�
 - 구현: `tools/blender/run.py`, `tools/blender/smoke_preview.py`. 공식 Blender 4.5.9 LTS 포터블은 Git 제외 경로 `tmp/blender/`에 설치하고 공식 SHA256과 대조했다. MCP 및 유료 애드온 없이 Python 배치로 실행한다.
 - 상태: 연결 검증 완료. 기본 명령 종료 0, `BLENDER_CONNECTION_OK`, 레이어·키프레임이 있는 `.blend`와 512×512 투명 RGBA PNG 생성 및 알파 범위 0~255 확인. 로그는 `output/blender-smoke/blender.log`.
 - 한계: 샘플은 기술 연결 확인용 도형이다. 전체 애니메이션 시퀀스, 최종 미술 승인, Unity 임포트·게임 이벤트 연결은 미수행. 실행법은 05번 문서와 `tools/blender/README.md`.
+
+### 권능 타이밍 에디터
+
+- 권능 6종의 런타임 이펙트를 Unity Edit Mode에서 미리보고, 파형과 숫자 필드로 시작점·트림·페이드·볼륨을 조절한다.
+- 팝핀스타는 `Assets/Resources/PoppinStarTiming.asset`, 다른 권능은 `Assets/Resources/PowerSoundTiming.asset`에 저장한다. 게임과 Unity 미리보기가 같은 에셋을 읽는다.
+- 검증 상태는 `PoppinStarTimingVerification.Verify`의 권능 6종 렌더와 오디오 믹스·재생 검사, `Week27Power1Verification.Verify`의 권능 발동·피해 검사를 통과했다. 확장된 창 조작과 게임 내 청음은 수동 확인 항목이다.
+- 실행법은 [개발 환경 설정 가이드](./05-development-setup.md)의 “권능 타이밍 에디터”를 따른다.

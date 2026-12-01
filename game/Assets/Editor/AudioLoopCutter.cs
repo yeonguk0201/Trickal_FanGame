@@ -151,7 +151,7 @@ namespace TrickalFanGame.Editor
             WriteWav(cut.Output, output, channels, rate);
         }
 
-        private static void WriteWav(string path, float[] samples, int channels, int rate)
+        internal static void WriteWav(string path, float[] samples, int channels, int rate)
         {
             using FileStream stream = File.Create(path);
             using BinaryWriter writer = new(stream);

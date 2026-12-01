@@ -258,7 +258,9 @@ namespace TrickalFanGame.Editor
             Assert(eruption.Length == 3 && eruption.All(frame => frame.rect.size == new Vector2(512f, 512f)),
                 "팝핀 스타 needs three 512px eruption poses.");
             Assert(Mathf.Approximately(PlayerPowerEffects.MeteorFallSeconds, .87f),
-                "팝핀 스타 falls for 0.87 seconds before it lands.");
+                "팝핀 스타's default fall takes 0.87 seconds.");
+            PoppinStarTiming timing = Resources.Load<PoppinStarTiming>(PoppinStarTiming.ResourceName);
+            float fallSeconds = timing != null ? timing.FallSeconds : PlayerPowerEffects.MeteorFallSeconds;
             Shader shapes = Resources.Load<Shader>("CombatEffects/PowerEffectShapes");
             Shader additive = Resources.Load<Shader>("CombatEffects/PowerEffectAdditive");
             Shader smoke = Resources.Load<Shader>("CombatEffects/PowerEffectSmoke");
@@ -280,7 +282,7 @@ namespace TrickalFanGame.Editor
                 rig.Effects.ConfigureEnemySourceForVerification(() => minions.Append(boss));
                 float attack = rig.Stats.AttackDamage;
                 rig.Use(Week27Power1Setup.PoppinStarId);
-                rig.Effects.Advance(PlayerPowerEffects.MeteorFallSeconds - .01f);
+                rig.Effects.Advance(fallSeconds - .01f);
                 Assert(boss.CurrentHealth == 1000f && minions.All(minion => minion.CurrentHealth == 1000f) &&
                        rig.Effects.LastHitCount == 0 && rig.Effects.BlastDamageBonus == 0f,
                     "팝핀 스타 cannot deal damage or grant a bonus before the meteor lands.");
@@ -307,7 +309,7 @@ namespace TrickalFanGame.Editor
                 float bossHealth = boss.CurrentHealth;
                 Assert(rig.Slot.TryUse() == PowerSlotUseResult.Used, "The next meteor can fall after impact.");
                 rig.Progress.RecordRoomEntry(1, 2);
-                rig.Effects.Advance(PlayerPowerEffects.MeteorFallSeconds);
+                rig.Effects.Advance(fallSeconds);
                 Assert(boss.CurrentHealth == bossHealth && rig.Effects.LastHitCount == 0 &&
                        rig.Effects.BlastDamageBonus == 0f,
                     "Leaving the room before landing cancels the old room's meteor.");

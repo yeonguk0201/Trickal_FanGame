@@ -2738,6 +2738,15 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
    `TrickalFanGame.Editor.CrayonHeroTruckDefeatSetup.ApplyAndVerifyBatch`(시점)를 실행한다.
 5. Play 확인: Game Scene에서 `F1 > — Boss room — > Boss F3`로 크레용사 보스방에 가서 황금 용사(2페이즈)를 처치한다.
 
+## 권능 타이밍 에디터
+
+1. Unity Edit Mode에서 `Trickal Fan Game > Audio > Power Timing Editor`를 열고 상단에서 권능을 선택한다. 선택한 권능의 런타임 이펙트가 미리보기 방에 표시된다.
+2. `재생`으로 효과음과 함께 확인한다. 타임라인 맨 위를 누르거나 1프레임 버튼으로 이동한다. 주황색 표시와 기준점 버튼은 선택한 권능의 발동·첫 타격·낙뢰·착탄 시점에 대응한다.
+3. 파형을 좌우로 끌어 시작점을 옮긴다. 팝핀스타 낙하음은 시전 상대, 폭발음은 착탄 상대다. 착탄까지 걸리는 시간을 바꿔도 폭발음의 상대 오프셋은 유지된다.
+   숫자 필드로 원본에서 시작할 위치, 길이, 페이드 인·아웃, 볼륨을 조절한다. 드래그 중 `Alt`를 누르면 기준점 자동 맞추기가 해제된다.
+4. `게임에 저장`을 누르면 `Assets/Resources/PoppinStarTiming.asset`과 `Assets/Resources/PowerSoundTiming.asset`에 변경값을 반영한다. 다음 시전부터 저장값을 사용한다.
+5. Play 확인은 적이 있는 방에서 `F1 > — Power (R) — > Drop`으로 확인할 권능을 얻고, `Fill gauge` 후 `R`로 시전한다.
+
 
 ### NPC·아이템 UI 외형 보정
 

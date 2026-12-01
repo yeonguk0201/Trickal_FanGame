@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ed7169d29c04d2abbd4a2032e7396b0, type: 3}
+  m_Name: PoppinStarTiming
+  m_EditorClassIdentifier:
+  fallSeconds: 0.87
+  falling:
+    offset: 0
+    clipStart: 3
+    length: 0.87
+    fadeIn: 0.015
+    fadeOut: 0.16
+    volume: 0.763
+    muted: 0
+  impact:
+    offset: 0
+    clipStart: 0.128
+    length: 1.25
+    fadeIn: 0.005
+    fadeOut: 0.45
+    volume: 1.189
+    muted: 0

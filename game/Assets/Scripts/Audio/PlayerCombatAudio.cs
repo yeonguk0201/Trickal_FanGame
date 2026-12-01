@@ -171,8 +171,22 @@ namespace TrickalFanGame.Audio
             return definition.EffectType is ItemEffectType.TeleportToBossRoom or ItemEffectType.TeleportToGoldiShop;
         }
 
-        // Sound-1: the 교주의 권능 going off.
-        private void OnPowerUsed(ItemDefinition definition) => Play(CombatSfxCue.PowerCast);
+        // Configurable power sounds are scheduled by their effects.
+        private void OnPowerUsed(ItemDefinition definition)
+        {
+            if (definition != null)
+            {
+                foreach (ItemEffectEntry effect in definition.Effects)
+                {
+                    if (effect.EffectType is ItemEffectType.PowerOverdrive or ItemEffectType.PowerStunRoomEnemies
+                        or ItemEffectType.PowerRoomBlast or ItemEffectType.PowerSmite
+                        or ItemEffectType.PowerProtectiveBlanket or ItemEffectType.PowerGainShield)
+                        return;
+                }
+            }
+
+            Play(CombatSfxCue.PowerCast);
+        }
 
         // Damage over time on an enemy: poison, burn, the damage aura, a
         // spell's pulse. They all arrive as Periodic delivery, which is what

@@ -59,6 +59,19 @@ namespace TrickalFanGame.Combat
 
         public void Cancel() => CombatEffectArtwork.Release(gameObject);
 
+#if UNITY_EDITOR
+        public void RenderPreviewAt(float seconds, float cameraTop)
+        {
+            time = seconds;
+            struck = seconds >= WarningSeconds;
+            gameObject.SetActive(seconds < Length);
+            if (!gameObject.activeSelf) return;
+            Follow();
+            topDistance = (cameraTop - transform.position.y) / px;
+            Render();
+        }
+#endif
+
         private void Setup()
         {
             px = PixelSize();

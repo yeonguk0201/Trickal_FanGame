@@ -363,7 +363,7 @@ namespace TrickalFanGame.Audio
         // pitch does; 1 is the clip as recorded.
         // `startAt` begins that many seconds into the clip (wrapped), so several copies of one loop do not play in step.
         public int PlayCombatVoice(CombatSfxCue cue, bool loop = false, float pitch = 1f, float gain = 1f,
-            float startAt = 0f)
+            float startAt = 0f, bool wrapStart = true)
         {
             if (!TryGetCombatEntry(cue, out CombatSfxEntry entry) || entry.clip == null) return 0;
             float now = Time.unscaledTime;
@@ -395,13 +395,16 @@ namespace TrickalFanGame.Audio
             voice.FadeStartedAt = -1f;
             voice.StopAt = -1f;
             voice.FadeInStartedAt = -1f;
-            voice.Gain = Mathf.Clamp01(gain);
+            voice.Gain = Mathf.Clamp(gain, 0f, 2f);
             voice.Source.Stop();
             voice.Source.loop = loop;
             voice.Source.pitch = pitch > 0f ? pitch : 1f;
             voice.Source.clip = entry.clip;
             voice.Source.volume = voice.Volume * SfxLevel * voice.Gain;
-            voice.Source.time = startAt > 0f ? Mathf.Repeat(startAt, Mathf.Max(0.01f, entry.clip.length - 0.01f)) : 0f;
+            if (wrapStart)
+                voice.Source.time = startAt > 0f ? Mathf.Repeat(startAt, Mathf.Max(0.01f, entry.clip.length - 0.01f)) : 0f;
+            else
+                voice.Source.timeSamples = Mathf.Clamp(Mathf.RoundToInt(startAt * entry.clip.frequency), 0, entry.clip.samples - 1);
             voice.Source.Play();
             return voice.Handle;
         }
