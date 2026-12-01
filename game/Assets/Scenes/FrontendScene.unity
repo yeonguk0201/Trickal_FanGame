@@ -26936,23 +26936,19 @@ MonoBehaviour:
     minimumInterval: 0.05
   - cue: 64
     clip: {fileID: 8300000, guid: 4bfb3ba7392b13b42b714b079390a636, type: 3}
-    volume: 0.5
-    minimumInterval: 0.1
-  - cue: 65
-    clip: {fileID: 8300000, guid: 8a9e325d34b2e624ab6b08fda7d0e527, type: 3}
-    volume: 0.4
+    volume: 0.3
     minimumInterval: 0.1
   - cue: 66
     clip: {fileID: 8300000, guid: a981a990b3e7be04d869bd73f8f14a36, type: 3}
-    volume: 1
+    volume: 0.51
     minimumInterval: 0.1
   - cue: 67
     clip: {fileID: 8300000, guid: 7d0411c92471d6944a36d6f476dc6e30, type: 3}
-    volume: 1
+    volume: 0.49
     minimumInterval: 0.1
   - cue: 68
     clip: {fileID: 8300000, guid: 07351108125d4fd4c9dacb5dbe49ee04, type: 3}
-    volume: 1
+    volume: 0.72
     minimumInterval: 0.1
   - cue: 69
     clip: {fileID: 8300000, guid: e5fb3a9a25c42f5408a66c365c5d69df, type: 3}
@@ -26997,6 +26993,14 @@ MonoBehaviour:
   - cue: 79
     clip: {fileID: 8300000, guid: 8df7fddb70a64f7284ae82b6b490dd8e, type: 3}
     volume: 0.65
+    minimumInterval: 0.1
+  - cue: 80
+    clip: {fileID: 8300000, guid: ad7a53b243aa4ddb814b1424deecc87a, type: 3}
+    volume: 0.75
+    minimumInterval: 0.1
+  - cue: 81
+    clip: {fileID: 8300000, guid: fc1711ddef792cf4b8bac2f8d22a4073, type: 3}
+    volume: 0.6
     minimumInterval: 0.1
 --- !u!4 &1711810918
 Transform:

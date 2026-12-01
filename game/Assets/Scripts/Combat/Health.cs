@@ -54,6 +54,7 @@ namespace TrickalFanGame.Combat
         public event Action<DamageContext, float, float> DamageApplied;
         public event Action<DamageContext, DamageResult> DamageResolved;
         public event Action<float> ShieldChanged;
+        public event Action ShieldAbsorbedDamage;
         public event Action Died;
         public DamageContext KillingBlow { get; private set; }
         public event Action<float> Healed;
@@ -147,6 +148,7 @@ namespace TrickalFanGame.Combat
                 currentShield -= absorbedDamage;
                 amount -= absorbedDamage;
                 ShieldChanged?.Invoke(currentShield);
+                ShieldAbsorbedDamage?.Invoke();
             }
 
             float previousHealth = CurrentHealth;

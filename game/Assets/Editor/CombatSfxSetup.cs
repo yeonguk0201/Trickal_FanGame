@@ -23,6 +23,7 @@ namespace TrickalFanGame.Editor
         {
             CombatSfxCue.SkillUpperStepLeft,
             CombatSfxCue.SkillUpperStepRight,
+            CombatSfxCue.SpikeLower,
         };
 
         public static bool IsRetired(CombatSfxCue cue) => Array.IndexOf(RetiredCues, cue) >= 0;
@@ -143,12 +144,11 @@ namespace TrickalFanGame.Editor
             (CombatSfxCue.BossCrumbMove, "SFX_Boss_Crumb_Move.mp3", 0.89f, 0.15f, 1f),
             // The recording opens on 0.5s of silence, cut off (AudioLoopCutter) so the crumble lands with the last hit.
             (CombatSfxCue.ObstacleBreak, "SFX_Obstacle_Break.wav", 0.4f, 0.05f, 5.5f),
-            (CombatSfxCue.SpikeRaise, "SFX_Spike_Raise.mp3", 0.5f, 0.1f, 1.5f),
-            (CombatSfxCue.SpikeLower, "SFX_Spike_Lower.mp3", 0.4f, 0.1f, 1f),
+            (CombatSfxCue.SpikeRaise, "SFX_Spike_Raise.mp3", 0.3f, 0.1f, 1.5f),
             // Volume here is the level at CombatAmbienceAudio's near distance; the far level is its ratio of this.
-            (CombatSfxCue.FireTrapLoop, "SFX_Trap_Fire_Loop.wav", 1f, 0.1f, 9f),
-            (CombatSfxCue.PoisonGasLoop, "SFX_Poison_Gas_Loop.mp3", 1f, 0.1f, 6f),
-            (CombatSfxCue.PoisonSwampLoop, "SFX_Poison_Swamp_Loop.mp3", 1f, 0.1f, 5f),
+            (CombatSfxCue.FireTrapLoop, "SFX_Trap_Fire_Loop.wav", 0.51f, 0.1f, 9f),
+            (CombatSfxCue.PoisonGasLoop, "SFX_Poison_Gas_Loop.mp3", 0.49f, 0.1f, 6f),
+            (CombatSfxCue.PoisonSwampLoop, "SFX_Poison_Swamp_Loop.mp3", 0.72f, 0.1f, 5f),
             // Defeat-6 sound (2026-11-30): the truck run-over. Each plays once per boss death, only the span
             // CrayonHeroTruckDefeatSetup.Sounds chose (the engine recording is a 13.7s acceleration of which a
             // short cut is used), so the length caps are only sanity bounds.
@@ -164,6 +164,8 @@ namespace TrickalFanGame.Editor
             (CombatSfxCue.PowerPoppinImpact, "SFX_Power_Poppin_Impact.mp3", 0.7f, 0.1f, 10f),
             (CombatSfxCue.PowerDivineStrike, "SFX_Power_Divine_Strike.mp3", 0.7f, 0.1f, 15f),
             (CombatSfxCue.PowerBlanketCast, "SFX_Power_Blanket_Cast.mp3", 0.65f, 0.1f, 10f),
+            (CombatSfxCue.SkillUpperWingWind, "SFX_Skill_Upper_Wing_Wind.wav", 0.75f, 0.1f, 10.3f),
+            (CombatSfxCue.ShieldAbsorb, "SFX_Shield_Absorb.mp3", 0.6f, 0.1f, 1.5f),
         };
 
         public static string PathFor(CombatSfxCue cue)

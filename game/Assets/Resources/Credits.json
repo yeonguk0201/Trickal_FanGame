@@ -665,6 +665,26 @@
           "modified": false,
           "usage": "애착 담요 발동",
           "attributionRequired": false
+        },
+        {
+          "title": "Sword Block - The Ballad of Blades",
+          "author": "VoiceBosch",
+          "source": "https://pixabay.com/sound-effects/film-special-effects-sword-block-the-ballad-of-blades-257226/",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "보호막 하트 피해 흡수",
+          "attributionRequired": false
+        },
+        {
+          "title": "Heavy Blizzard Wind Gust",
+          "author": "DRAGON-STUDIO",
+          "source": "https://pixabay.com/sound-effects/horror-heavy-blizzard-wind-gust-515271/",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": true,
+          "usage": "에르핀 시스트 날개 고학년 돌진",
+          "attributionRequired": false
         }
       ]
     },

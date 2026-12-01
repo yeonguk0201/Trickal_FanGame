@@ -263,6 +263,19 @@ namespace TrickalFanGame.Editor
                     Assert(router.GetRequestCount(CombatSfxCue.PlayerHurt) == 1,
                         "Damage to the player must ask for the hurt cue.");
 
+                    health.SetShield(1f);
+                    Assert(router.GetRequestCount(CombatSfxCue.ShieldAbsorb) == 0,
+                        "Gaining shield must not play the shield absorb cue.");
+                    health.TakeDamage(new DamageContext(enemy, DamageSourceType.EnemyContact, 1f));
+                    Assert(router.GetRequestCount(CombatSfxCue.ShieldAbsorb) == 1 &&
+                           router.GetRequestCount(CombatSfxCue.PlayerHurt) == 1,
+                        "A fully absorbed hit must play only the shield absorb cue.");
+                    health.SetShield(1f);
+                    health.TakeDamage(new DamageContext(enemy, DamageSourceType.EnemyContact, 2f));
+                    Assert(router.GetRequestCount(CombatSfxCue.ShieldAbsorb) == 2 &&
+                           router.GetRequestCount(CombatSfxCue.PlayerHurt) == 2,
+                        "A hit that spends shield and removes health must request both cues.");
+
                     // A critical replaces the ordinary hit instead of adding
                     // a second sound on the same frame.
                     DamageContext crit = new(player, DamageSourceType.PlayerProjectile, 1f,
@@ -338,6 +351,7 @@ namespace TrickalFanGame.Editor
                         "The blanket effect owns its sound; the generic router must not layer another cast cue.");
 
                     VerifyDashRun(router);
+                    VerifyWingDash(router);
                 }
                 finally
                 {
@@ -442,6 +456,32 @@ namespace TrickalFanGame.Editor
                     "Starting the dash must start the running loop.");
                 Raise(router, "OnDashEnded", reason);
                 Assert(!router.IsDashRunActive, $"A dash that ends by {reason} must stop the running loop.");
+            }
+        }
+
+        private static void VerifyWingDash(PlayerCombatAudio router)
+        {
+            PlayerInventory inventory = router.gameObject.AddComponent<PlayerInventory>();
+            Invoke(inventory, "Awake");
+            inventory.ConfigureCharacter(PlayerInventory.DefaultCharacterId);
+            ItemDefinition wings = AssetDatabase.LoadAssetAtPath<ItemDefinition>(Week22Flight0Setup.FakeWingsPath);
+            Assert(inventory.TryAcquire(wings) && router.GetComponent<PlayerFlight>()?.IsFlying == true,
+                "The actual fake wings must put the player into flight before the wing dash sound test.");
+            int starts = router.GetRequestCount(CombatSfxCue.SkillUpperDash);
+            int runs = router.GetRequestCount(CombatSfxCue.SkillUpperRun);
+            foreach (UltimateEndReason reason in new[] { UltimateEndReason.Cancelled, UltimateEndReason.Impact, UltimateEndReason.Timeout })
+            {
+                int wind = router.GetRequestCount(CombatSfxCue.SkillUpperWingWind);
+                int impacts = router.GetRequestCount(CombatSfxCue.SkillUpperImpact);
+                Raise(router, "OnDashStarted");
+                Assert(router.GetRequestCount(CombatSfxCue.SkillUpperWingWind) == wind + 1 && router.IsDashRunActive &&
+                       router.GetRequestCount(CombatSfxCue.SkillUpperDash) == starts &&
+                       router.GetRequestCount(CombatSfxCue.SkillUpperRun) == runs,
+                    "The wing dash must play its wind in place of the ground dash sounds.");
+                Raise(router, "OnDashEnded", reason);
+                Assert(!router.IsDashRunActive && router.GetRequestCount(CombatSfxCue.SkillUpperImpact) ==
+                       impacts + (reason == UltimateEndReason.Impact ? 1 : 0),
+                    $"A wing dash ending by {reason} must release the wind and retain the impact cue only on contact.");
             }
         }
 

@@ -210,5 +210,7 @@ namespace TrickalFanGame.Audio
         PowerPoppinImpact,
         PowerDivineStrike,
         PowerBlanketCast,
+        SkillUpperWingWind,
+        ShieldAbsorb,
     }
 }

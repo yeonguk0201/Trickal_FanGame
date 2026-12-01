@@ -18,17 +18,20 @@ namespace TrickalFanGame.Audio
 
         // Sound pass 2026-11-21: how quickly the running fades when the dash ends.
         public const float DashRunFadeSeconds = 0.1f;
+        public const float WingDashFadeSeconds = 0.25f;
         // The recorded run's footfalls are slower than Erpin's dash reads on
         // screen, so the loop plays sped up (tools/sound-mixer reads this value).
         public const float DashRunPitch = 1.55f;
 
         private readonly int[] requestCounts = new int[CueCount];
         private readonly List<HomingSkillProjectile> trackedShots = new();
-        // The looping run voice while the dash lasts; 0 when silent.
+        // The run or wind voice while the dash lasts; 0 when silent.
         private int dashRunVoice;
+        private float dashEndFadeSeconds = DashRunFadeSeconds;
 
         public bool IsDashRunActive => dashRunVoice != 0 || dashRunRequested;
         private bool dashRunRequested;
+
 
         private Health health;
         private PlayerCombatEvents combatEvents;
@@ -56,6 +59,7 @@ namespace TrickalFanGame.Audio
         {
             CacheComponents();
             if (health != null) health.DamageApplied += OnDamageApplied;
+            if (health != null) health.ShieldAbsorbedDamage += OnShieldAbsorbedDamage;
             if (combatEvents != null) combatEvents.BasicAttackHit += OnBasicAttackHit;
             Health.AnyDamageResolved -= OnAnyDamageResolved;
             Health.AnyDamageResolved += OnAnyDamageResolved;
@@ -89,6 +93,7 @@ namespace TrickalFanGame.Audio
         private void Unsubscribe()
         {
             if (health != null) health.DamageApplied -= OnDamageApplied;
+            if (health != null) health.ShieldAbsorbedDamage -= OnShieldAbsorbedDamage;
             if (combatEvents != null) combatEvents.BasicAttackHit -= OnBasicAttackHit;
             Health.AnyDamageResolved -= OnAnyDamageResolved;
             if (projectileAttack != null) projectileAttack.Fired -= OnBasicAttackFired;
@@ -209,8 +214,9 @@ namespace TrickalFanGame.Audio
             Play(CombatSfxCue.EnemyTickDamage);
         }
 
-        // Every damage the player takes, traps and status ticks included. A
-        // blocked hit reports no damage, so it stays silent.
+        private void OnShieldAbsorbedDamage() => Play(CombatSfxCue.ShieldAbsorb);
+
+        // Health lost from any damage source, including traps and status ticks.
         private void OnDamageApplied(DamageContext context, float damage, float remaining)
         {
             if (damage <= 0f) return;
@@ -234,20 +240,21 @@ namespace TrickalFanGame.Audio
 
         private void OnDashStarted()
         {
-            Play(CombatSfxCue.SkillUpperDash);
-            StartDashRun();
+            bool winged = GetComponent<PlayerFlight>()?.IsFlying == true &&
+                GetComponent<PlayerInventory>()?.CharacterId == PlayerInventory.DefaultCharacterId;
+            if (!winged) Play(CombatSfxCue.SkillUpperDash);
+            StartDashRun(winged);
         }
 
-        // Sound pass 2026-11-21: the dash has no fixed length — it runs until it hits
-        // something, up to ten seconds — so the running loops on a voice of
-        // its own and is cut when the dash ends.
-        public void StartDashRun()
+        private void StartDashRun(bool winged)
         {
             StopDashRun(0f);
-            requestCounts[(int)CombatSfxCue.SkillUpperRun]++;
+            CombatSfxCue cue = winged ? CombatSfxCue.SkillUpperWingWind : CombatSfxCue.SkillUpperRun;
+            dashEndFadeSeconds = winged ? WingDashFadeSeconds : DashRunFadeSeconds;
+            requestCounts[(int)cue]++;
             dashRunRequested = true;
             dashRunVoice = GameAudioController.Instance != null
-                ? GameAudioController.Instance.PlayCombatVoice(CombatSfxCue.SkillUpperRun, true, DashRunPitch)
+                ? GameAudioController.Instance.PlayCombatVoice(cue, loop: !winged, pitch: winged ? 1f : DashRunPitch)
                 : 0;
         }
 
@@ -262,14 +269,14 @@ namespace TrickalFanGame.Audio
         // must not leave the run looping.
         private void Update()
         {
-            if (dashRunRequested && highGradeSkill != null && !highGradeSkill.IsDashing) StopDashRun();
+            if (dashRunRequested && highGradeSkill != null && !highGradeSkill.IsDashing) StopDashRun(dashEndFadeSeconds);
         }
 
         // Only a dash that lands on an enemy makes the impact sound; running
         // out of time or cancelling it does not.
         private void OnDashEnded(UltimateEndReason reason)
         {
-            StopDashRun();
+            StopDashRun(dashEndFadeSeconds);
             if (reason != UltimateEndReason.Impact) return;
             Play(CombatSfxCue.SkillUpperImpact);
         }
