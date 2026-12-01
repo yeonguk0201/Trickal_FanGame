@@ -836,6 +836,7 @@ namespace TrickalFanGame.Room
                 }
 
                 trap.Bind(state, graph.Player, Time.time);
+                EnvironmentHazardArtwork.Preload(EnvironmentHazardArtwork.SheetsFor(trap.Kind));
             }
 
             error = null;

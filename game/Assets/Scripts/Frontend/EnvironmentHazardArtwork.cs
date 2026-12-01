@@ -37,6 +37,7 @@ namespace TrickalFanGame.Frontend
         private static readonly Dictionary<string, Sprite> Sprites = new();
         // Optional sheets (the spike warning) that are not in Resources, so they are not loaded every frame.
         private static readonly HashSet<string> Missing = new();
+        private static readonly Dictionary<string, (ResourceRequest manifest, ResourceRequest texture)> Pending = new();
 
         public static int FrameAt(string id, float elapsed) =>
             id == Spikes || id == SpikesWarning || id == Mushroom ? 0 :
@@ -47,30 +48,77 @@ namespace TrickalFanGame.Frontend
 
         public static string FireStage(int hits) => hits <= 0 ? Fire : hits == 1 ? FireMedium : FireLow;
 
+        // The sheets a trap of this kind can show. A burning tree only happens next to fire, so fire brings it.
+        public static string[] SheetsFor(TrickalFanGame.Room.RoomTrapKind kind) => kind switch
+        {
+            TrickalFanGame.Room.RoomTrapKind.PeriodicSpikes => new[] { Spikes, SpikesWarning },
+            TrickalFanGame.Room.RoomTrapKind.Fire => new[] { Fire, FireMedium, FireLow, FireExtinguish, Tree },
+            TrickalFanGame.Room.RoomTrapKind.PoisonMushroom => new[] { Mushroom, Gas },
+            TrickalFanGame.Room.RoomTrapKind.MudCake => new[] { MudCakeBurst },
+            _ => Array.Empty<string>(),
+        };
+
+        // Starts loading the sheets in the background when a floor is built, so the first time a hazard shows does
+        // not stall that frame on a large uncompressed texture. Fit still loads synchronously if it gets there first.
+        public static void Preload(IEnumerable<string> ids)
+        {
+            if (!Application.isPlaying || ids == null) return;
+            foreach (string id in ids)
+            {
+                if (string.IsNullOrEmpty(id) || Missing.Contains(id) || Sheets.ContainsKey(id) ||
+                    Pending.ContainsKey(id))
+                    continue;
+                ResourceRequest manifest = Resources.LoadAsync<TextAsset>(ResourceRoot + id);
+                ResourceRequest texture = Resources.LoadAsync<Texture2D>(ResourceRoot + id);
+                Pending.Add(id, (manifest, texture));
+                manifest.completed += _ => FinishPreload(id);
+                texture.completed += _ => FinishPreload(id);
+            }
+        }
+
+        public static bool IsLoaded(string id) => Sheets.ContainsKey(id);
+        public static bool IsPreloading(string id) => Pending.ContainsKey(id);
+
+        private static void FinishPreload(string id)
+        {
+            if (!Pending.TryGetValue(id, out (ResourceRequest manifest, ResourceRequest texture) request) ||
+                !request.manifest.isDone || !request.texture.isDone)
+                return;
+            Pending.Remove(id);
+            if (Sheets.ContainsKey(id) || Missing.Contains(id)) return;
+            TryAddSheet(id, request.manifest.asset as TextAsset, request.texture.asset as Texture2D, out _);
+        }
+
+        private static bool TryAddSheet(string id, TextAsset manifest, Texture2D texture, out Sheet sheet)
+        {
+            if (manifest == null || texture == null)
+            {
+                Missing.Add(id);
+                sheet = null;
+                return false;
+            }
+            sheet = JsonUtility.FromJson<Sheet>(manifest.text);
+            int count = id == Spikes || id == SpikesWarning || id == Mushroom ? 1 : id == MudCakeBurst ? MudCakeBurstFrames : 8;
+            if (sheet == null || sheet.frames?.Length != count || sheet.frameWidth <= 0 ||
+                sheet.width != texture.width || sheet.height != texture.height)
+                throw new InvalidOperationException("Invalid environment hazard sheet: " + id);
+            foreach (Frame frame in sheet.frames)
+                if (frame.x < 0 || frame.y < 0 || frame.width <= 0 || frame.height <= 0 ||
+                    frame.x + frame.width > sheet.width || frame.y + frame.height > sheet.height)
+                    throw new InvalidOperationException("Invalid environment hazard frame: " + id);
+            sheet.texture = texture;
+            Sheets.Add(id, sheet);
+            return true;
+        }
+
         public static Sprite Fit(string id, float elapsed, float width)
         {
             if (Missing.Contains(id)) return null;
-            if (!Sheets.TryGetValue(id, out Sheet sheet))
-            {
-                TextAsset manifest = Resources.Load<TextAsset>(ResourceRoot + id);
-                Texture2D texture = Resources.Load<Texture2D>(ResourceRoot + id);
-                if (manifest == null || texture == null)
-                {
-                    Missing.Add(id);
-                    return null;
-                }
-                sheet = JsonUtility.FromJson<Sheet>(manifest.text);
-                int count = id == Spikes || id == SpikesWarning || id == Mushroom ? 1 : id == MudCakeBurst ? MudCakeBurstFrames : 8;
-                if (sheet == null || sheet.frames?.Length != count || sheet.frameWidth <= 0 ||
-                    sheet.width != texture.width || sheet.height != texture.height)
-                    throw new InvalidOperationException("Invalid environment hazard sheet: " + id);
-                foreach (Frame frame in sheet.frames)
-                    if (frame.x < 0 || frame.y < 0 || frame.width <= 0 || frame.height <= 0 ||
-                        frame.x + frame.width > sheet.width || frame.y + frame.height > sheet.height)
-                        throw new InvalidOperationException("Invalid environment hazard frame: " + id);
-                sheet.texture = texture;
-                Sheets.Add(id, sheet);
-            }
+            // A Resources.Load of an asset that is still loading in the background finishes that load here.
+            if (!Sheets.TryGetValue(id, out Sheet sheet) &&
+                !TryAddSheet(id, Resources.Load<TextAsset>(ResourceRoot + id),
+                    Resources.Load<Texture2D>(ResourceRoot + id), out sheet))
+                return null;
             int index = FrameAt(id, elapsed);
             width = Mathf.Max(0.01f, width);
             string key = id + ":" + index + ":" + width.ToString("R", CultureInfo.InvariantCulture);
@@ -97,6 +145,7 @@ namespace TrickalFanGame.Frontend
         private static void ClearCache()
         {
             Missing.Clear();
+            Pending.Clear();
             foreach (Sprite sprite in Sprites.Values)
                 if (sprite != null)
                 {
