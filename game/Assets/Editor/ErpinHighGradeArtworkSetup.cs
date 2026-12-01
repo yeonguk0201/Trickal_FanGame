@@ -37,6 +37,11 @@ namespace TrickalFanGame.Editor
         {
             Setup();
             Setup();
+            VerifyWithRegressionsBatch();
+        }
+
+        public static void VerifyWithRegressionsBatch()
+        {
             Verify();
             ErpinWalkAnimationVerification.Verify();
             UnityEditor.SceneManagement.EditorSceneManager.OpenScene(Week13FrontendSetup.GameScenePath,
@@ -99,9 +104,39 @@ namespace TrickalFanGame.Editor
                 state.TryBeginUltimate(Vector2.left, 2f);
                 state.TryBeginCoastRecovery();
                 Require(!Tick(animator, 0.1f), "Cancel/timeout coasting must not play a collision fall.");
+                Require(state.TryCompleteRecovery(), "Coast recovery must complete before testing flight.");
+
+                PlayerFlight flight = player.AddComponent<PlayerFlight>();
+                Require(flight.TryStartFlying(), "The fixture must start flying after the animator has loaded.");
+                Require(state.TryBeginUltimate(Vector2.left, 2f), "Flight dash setup failed.");
+                for (int i = 0; i < 5; i++)
+                {
+                    Require(Tick(animator, i == 0 ? 0.025f : 0.1f) &&
+                            renderer.sprite.name == $"Erpin_HighGrade_Wings_{i % 4}" && !renderer.flipX,
+                        $"Flight dash must loop the four wingbeat frames in order (step {i}).");
+                }
+                state.TryUpdateDashDirection(Vector2.right);
+                Require(Tick(animator, 0f) && renderer.sprite.name == "Erpin_HighGrade_Wings_0" && renderer.flipX,
+                    "Flight dash must mirror when steering and hold its frame while paused.");
+
+                Require(state.TryBeginImpactRecovery(), "Flight impact setup failed.");
+                for (int i = 0; i < 4; i++)
+                {
+                    Require(Tick(animator, i == 0 ? 0.05f : 0.1f) &&
+                            renderer.sprite.name == $"Erpin_HighGrade_Wings_{4 + i}",
+                        $"Flight impact must show recovery pose {i} within the existing recovery time.");
+                }
+                Require(state.TryCompleteRecovery(), "Flight impact recovery must complete.");
+                Invoke(animator, "LateUpdate");
+                Require(flight.IsFlying && renderer.sprite == animator.FlightIdleSprite,
+                    "Flight impact recovery must return to the hovering pose.");
+                Require(state.TryBeginUltimate(Vector2.left, 2f) && Tick(animator, 0.025f) &&
+                        state.TryBeginCoastRecovery() && !Tick(animator, 0.1f),
+                    "Cancelling a flight dash must skip the collision poses.");
+
                 Invoke(animator, "OnDisable");
                 Require(renderer.sprite == idle, "Disable must restore idle.");
-                Debug.Log("Erpin high-grade artwork verification passed: staff dash, changing direction, pause, collision tumble/fall/get-up, lower-grade priority, coast exclusion and unchanged physics.");
+                Debug.Log("Erpin high-grade artwork verification passed: ground and winged dash, direction, pause, impact recovery, flight idle, lower-grade priority and coast exclusion.");
             }
             finally { UnityEngine.Object.DestroyImmediate(player); }
         }

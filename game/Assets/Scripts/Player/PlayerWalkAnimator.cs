@@ -12,7 +12,8 @@ namespace TrickalFanGame.Player
         private const string SkillResourcePath = "Characters/Erpin_lowGrade_skill";
         private const int FrameCount = 4;
         private const int SkillFrameCount = 4;
-        private const string HighGradeResourcePath = "Characters/Erpin_HighGrade";
+        private const string HighGradeName = "Erpin_HighGrade";
+        private const string WingedHighGradeName = "Erpin_HighGrade_Wings";
         // Defeat-1 (user drawing, 2026-11-04): four falling poses played once on death, the last one held.
         private const string DefeatResourcePath = "Characters/Erpin_Death";
         public const int DefeatFrameCount = 4;
@@ -30,9 +31,9 @@ namespace TrickalFanGame.Player
         private bool hasVictoryFrames;
         private float victoryStartsAt = float.NaN;
         private readonly Sprite[] highGradeFrames = new Sprite[8];
+        private readonly Sprite[] wingedHighGradeFrames = new Sprite[8];
         // Flight art (user drawing, 2026-11-20): with 시스트의 가짜 날개 she flies on patched bat wings. Moving shows
-        // the four-frame wing beat per direction; standing still shows the standing drawing. Other poses (skill,
-        // high-grade dash, victory, defeat) keep their own drawings.
+        // the four-frame wing beat per direction; standing still shows the standing drawing.
         public const string FlightResourcePath = "Characters/Erpin_Flying";
         public const string FlightIdleName = "Erpin_FlyIdle";
         private readonly Sprite[] flyDownFrames = new Sprite[FrameCount];
@@ -47,6 +48,7 @@ namespace TrickalFanGame.Player
         private PlayerActionPhase artworkPhase;
         private float highGradeElapsed;
         private bool hasHighGradeFrames;
+        private bool hasWingedHighGradeFrames;
 
         [SerializeField, Min(1f)] private float framesPerSecond = 8f;
         [SerializeField, Min(1f)] private float skillFramesPerSecond = 12f;
@@ -79,11 +81,11 @@ namespace TrickalFanGame.Player
         public bool HasFlightFrames => hasFlightFrames;
         public Sprite FlightIdleSprite => flyIdleSprite;
         // PlayerFlight is added when the wings are taken, after this component woke up.
-        public bool IsShowingFlight
+        public bool IsShowingFlight => hasFlightFrames && IsFlying;
+        private bool IsFlying
         {
             get
             {
-                if (!hasFlightFrames) return false;
                 if (flight == null) flight = GetComponent<PlayerFlight>();
                 return flight != null && flight.IsFlying;
             }
@@ -115,13 +117,8 @@ namespace TrickalFanGame.Player
                 victoryFrames[i] = FindSprite(victorySprites, $"Erpin_Victory_{i}");
                 hasVictoryFrames &= victoryFrames[i] != null;
             }
-            Sprite[] highGradeSprites = Resources.LoadAll<Sprite>(HighGradeResourcePath);
-            hasHighGradeFrames = true;
-            for (int i = 0; i < highGradeFrames.Length; i++)
-            {
-                highGradeFrames[i] = FindSprite(highGradeSprites, $"Erpin_HighGrade_{i}");
-                hasHighGradeFrames &= highGradeFrames[i] != null;
-            }
+            hasHighGradeFrames = LoadHighGradeFrames(HighGradeName, highGradeFrames);
+            hasWingedHighGradeFrames = LoadHighGradeFrames(WingedHighGradeName, wingedHighGradeFrames);
         }
 
         private void Start()
@@ -287,9 +284,12 @@ namespace TrickalFanGame.Player
                 artworkPhase = phase;
                 highGradeElapsed = 0f;
             }
-            if (!hasHighGradeFrames || (health != null && health.IsDead) ||
+            if ((health != null && health.IsDead) ||
                 (phase != PlayerActionPhase.UltimateDashing && phase != PlayerActionPhase.UltimateImpactRecovery))
                 return false;
+
+            bool winged = hasWingedHighGradeFrames && IsFlying;
+            if (!winged && !hasHighGradeFrames) return false;
 
             isPlayingSkill = false;
             highGradeElapsed += Mathf.Max(0f, deltaTime);
@@ -297,13 +297,28 @@ namespace TrickalFanGame.Player
                 spriteRenderer.flipX = actionState.DashDirection.x > 0f;
             int index;
             if (phase == PlayerActionPhase.UltimateDashing)
-                index = highGradeElapsed < 0.08f ? 0 : 1 + Mathf.FloorToInt((highGradeElapsed - 0.08f) * 10f) % 3;
+            {
+                index = winged ? Mathf.FloorToInt(highGradeElapsed * 10f) % 4
+                    : highGradeElapsed < 0.08f ? 0 : 1 + Mathf.FloorToInt((highGradeElapsed - 0.08f) * 10f) % 3;
+            }
             else
             {
                 float duration = ultimate != null ? ultimate.ImpactRecoveryDuration : 0.4f;
                 index = 4 + Mathf.Clamp(Mathf.FloorToInt(highGradeElapsed / Mathf.Max(0.01f, duration) * 4f), 0, 3);
             }
-            spriteRenderer.sprite = highGradeFrames[index];
+            spriteRenderer.sprite = (winged ? wingedHighGradeFrames : highGradeFrames)[index];
+            return true;
+        }
+
+        private static bool LoadHighGradeFrames(string name, Sprite[] frames)
+        {
+            Sprite[] sprites = Resources.LoadAll<Sprite>($"Characters/{name}");
+            for (int i = 0; i < frames.Length; i++)
+            {
+                frames[i] = FindSprite(sprites, $"{name}_{i}");
+                if (frames[i] == null) return false;
+            }
+
             return true;
         }
 

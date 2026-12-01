@@ -1956,6 +1956,12 @@ Q 고학년 돌격에서 한 손으로 지팡이를 든 준비·달리기 그림
 벽 충돌은 기존 전투 규칙을 따르며 충돌 넘어짐 포즈를 재생하지 않는다. 고학년이 걷기·저학년
 그림보다 우선한다. 본체/Collider·넉백·피해·무적·속도·회복 시간은 변경하지 않는다.
 
+시스트의 가짜 날개를 얻으면 `Assets/Resources/Characters/Erpin_HighGrade_Wings`의 사용자 원화를 사용한다.
+돌진은 비행 4장을 초당 10장으로 반복하고, 적에게 부딪히면 반동·구르기·누움·일어나기 4장을 기존 회복 시간에 맞춰 재생한 뒤 다시 떠 있는 그림으로 돌아온다.
+Play 확인은 `F1` → `— Chest —` → `Golden exclusive` → `Drop 시스트의 가짜 날개`로 날개를 주운 뒤,
+`Q`로 돌진해 좌우 전환, 적과의 충돌 및 회복, `Q` 재입력 취소를 확인한다.
+2026-12-01 사용자 Play에서 날개 적용을 확인했다.
+
 - 적용: `Trickal Fan Game > Artwork > Setup Erpin High Grade Artwork` (Resources 가져오기, Scene 재구성 없음)
 - 검증: `Trickal Fan Game > Artwork > Verify Erpin High Grade Artwork`
 - 배치: `-executeMethod TrickalFanGame.Editor.ErpinHighGradeArtworkSetup.SetupAndVerifyBatch`
