@@ -7,6 +7,14 @@ namespace TrickalFanGame.Combat
     // Poison stacks up; each application adds a stack and renews the duration, and every stack ends together.
     // Burn never stacks and only renews. Shock stacks like poison but slows movement instead of dealing damage.
     // The three are independent and can be on one enemy together.
+    // Debuff-0: the harmful statuses, in the order their health bar icons appear.
+    public enum DebuffKind
+    {
+        Poison,
+        Burn,
+        Shock,
+    }
+
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Health))]
     public sealed class EnemyStatusEffects : MonoBehaviour
@@ -38,6 +46,37 @@ namespace TrickalFanGame.Combat
 
         public int ShockStacks { get; private set; }
         public bool IsShocked => ShockStacks > 0;
+        // Debuff-0: the status list and stack counts are shared by the HUD and debuffed-target checks.
+        // Stun is tracked separately by KnockbackReceiver.
+        public static readonly DebuffKind[] DebuffKinds = (DebuffKind[])System.Enum.GetValues(typeof(DebuffKind));
+
+        public bool HasDebuff
+        {
+            get
+            {
+                foreach (DebuffKind kind in DebuffKinds)
+                    if (DebuffStacks(kind) > 0) return true;
+                return false;
+            }
+        }
+
+        // 0 while the debuff is off. Burn never stacks, so it counts as one.
+        public int DebuffStacks(DebuffKind kind) => kind switch
+        {
+            DebuffKind.Poison => PoisonStacks,
+            DebuffKind.Burn => IsBurning ? 1 : 0,
+            DebuffKind.Shock => ShockStacks,
+            _ => 0,
+        };
+
+        // The stable artwork key of each debuff (status icons, status loop artwork).
+        public static string DebuffId(DebuffKind kind) => kind switch
+        {
+            DebuffKind.Poison => "poison",
+            DebuffKind.Burn => "burn",
+            DebuffKind.Shock => "shock",
+            _ => kind.ToString().ToLowerInvariant(),
+        };
         public float ShockEndTime { get; private set; }
         // Ordinary movement (chasing, approaching, retreating) is multiplied by this. Dashes, lunges, boss
         // patterns, shot speed and attack timing ignore it.

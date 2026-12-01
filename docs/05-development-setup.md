@@ -1021,6 +1021,19 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   네르가 맞은 뒤 대화창 초상화(2026-12-01): 마지막 줄 앞까지는 `nere-dialogue-hurt`, 마지막 줄은 `nere-dialogue-angry`(`ChapelScript.NereExpulsionArtworkKey`).
   `python -I docs/art-prompts/nere-dialogue/build_portraits.py <불편한 표정의 꼬마 수녀 캐릭터.png> <도끼 든 앙증맞은 수녀 캐릭터.png>
   game/Assets/Resources/UserArtwork`가 기존 `nere-dialogue.png`와 같은 원형 테두리로 자른다. 개발 패널 `— Chapel —`의 `Attack keeper`로 확인한다.
+- Debuff-0 적 디버프 아이콘(2026-12-01): 일반 적 체력바 오른쪽에 걸린 디버프 아이콘을 `DebuffKind` 순서(중독·화상·감전)로
+  보여주고, 2스택부터 아이콘 옆에 `×2`처럼 표시한다(화상은 중첩이 없어 숫자 없음). 보스는 보스 HUD의 이름 글자 끝 바로 오른쪽에
+  조금 더 크게(26px) 표시한다(`GameBossHudView` 아래 `Boss Name/Debuff Icons`). 아이콘은 투명한 128px PNG로
+  `Assets/Resources/StatusIcons/<id>.png`에 저장한다. 새 원화는 `python -I docs/art-prompts/status-icons/build_icons.py
+  --poison <독.png> --burn <화상.png> --shock <감전.png>`로 변환할 수 있다. 메뉴 `Trickal Fan Game > Debuff-0 > Setup Enemy Debuff Icons`가 아이콘
+  임포트 설정과 Game Scene의 HUD-6 체력바 템플릿·HUD-5 보스 이름 아래 `Debuff Icons` 줄을 구성한다(멱등, Game Scene 저장).
+  아이콘 그림만 바꿀 때는 같은 이름의 png를 덮어쓰면 된다(Setup 재실행 불필요). 자동 검증 메뉴는
+  `Trickal Fan Game > Debuff-0 > Verify Enemy Debuff Icons`, 배치는
+  `-executeMethod TrickalFanGame.Editor.Debuff0EnemyDebuffIconsVerification.SetupAndVerifyBatch`, 회귀는 `VerifyWithRegressionsBatch`.
+  새 디버프는 `EnemyStatusEffects`의 `DebuffKind`·`DebuffStacks`·`DebuffId`에 추가하고 같은 id의 아이콘을 넣으면 HUD에 표시된다.
+  수동 확인: Game Scene Play → `F1` `— Artifact —`에서 `Drop 비비의 수은`·`Drop 활활 불타활`·`Drop 앗땃따건`을 주워
+  적을 때린다. 체력바 오른쪽에 연두색 해골·주황색 불꽃·하늘색 번개가 붙고, 중독·감전이 2스택 이상이면 검은 테두리가 있는 흰색 `×N`이 보여야 한다. 같은 상태로
+  `— Boss room —`에서 보스방으로 가 보스를 때리면 보스 HUD 이름 바로 오른쪽에 같은 아이콘이 보여야 한다.
 - 상점지기 NPC(2026-10-08): `Week20Special4Setup`(Shop-0 Setup이 호출)이 `ShopRoom.prefab`의 `Shopkeeper` 아래에
   `Body`(Environment 레이어, 반지름 0.5 원형 충돌체, 트리거 아님)를 두고 초상화를 플레이어 스프라이트 크기
   (`ShopKeeper.PortraitWorldSize` 1.254)에 맞춘다. 런타임에 그림이 바뀌어도 `ShopKeeper`가 같은 크기로 다시 맞춘다.
