@@ -469,9 +469,9 @@ namespace TrickalFanGame.Editor
                 Assert(secret.IsGoldiShop && shop != null && shop.Kind == ShopKind.Goldi && stock != null &&
                        stock.Kind == ShopKind.Goldi && !secretRoom.RewardRoom.gameObject.activeSelf,
                     "The secret room must become the 골디 shop with 골디 stock and no treasure-style reward.");
-                Assert(run.Progress.GetRoomState(secret.RoomId).OpenedSecretPassages.Count ==
-                       secret.DirectionalConnections.Count,
-                    "Arriving in a sealed secret room must open its passages so the player is never trapped.");
+                Assert(run.Progress.GetRoomState(secret.RoomId).OpenedSecretPassages.Count == 0 &&
+                       secretRoom.Node.ContentRoot.GetComponentInChildren<SecretReturnLadder>()?.HasReturnRoute == true,
+                    "Goldi's invitation must leave the walls sealed and give the ladder a return route.");
                 Assert(combatRoom.Controller.State == RoomState.Cleared && run.Effects.LastAbandonedRoomId == null,
                     "Leaving a cleared room must not reset it.");
                 // The shop was built while the secret room was hidden, so its keeper wakes only when the room shows.

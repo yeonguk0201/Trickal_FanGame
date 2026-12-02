@@ -446,7 +446,6 @@ namespace TrickalFanGame.Room
             string roomId = FloorGenerator.BuildRoomId(CurrentFloor, CurrentRoom);
             RoomRunState state = GetRoomState(roomId);
             state?.MarkVisited();
-            OpenSecretPassagesOnEntry(roomId, state);
             RoomChanged?.Invoke(CurrentFloor, CurrentRoom);
             Debug.Log($"Run progress: Floor {CurrentFloor}, Room {CurrentRoom}.", this);
         }
@@ -457,21 +456,6 @@ namespace TrickalFanGame.Room
             GeneratedFloor floor = GeneratedGraph?.FindFloor(floorNumber);
             if (floor == null) return;
             foreach (GeneratedRoomNode node in floor.Nodes) GetRoomState(node.RoomId)?.DiscardClosedChests();
-        }
-
-        private void OpenSecretPassagesOnEntry(string roomId, RoomRunState state)
-        {
-            GeneratedFloor floor = GeneratedGraph?.FindFloor(CurrentFloor);
-            if (floor == null || state == null) return;
-            foreach (GeneratedRoomNode node in floor.Nodes)
-            {
-                if (node.RoomId != roomId) continue;
-                // Walking in through a bombed wall keeps the other walls sealed. Only an entry that left no way
-                // out (a pit) opens them all.
-                if (node.Role == GeneratedRoomRole.Secret && state.OpenedSecretPassages.Count == 0)
-                    state.TryOpenSecretPassages(node.ConnectedRoomIds);
-                return;
-            }
         }
 
         public void StopProgression()

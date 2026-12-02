@@ -1123,8 +1123,12 @@ namespace TrickalFanGame.Item
                 !ResolveRoomAssembler().TryConvertSecretRoomToGoldiShop(target, out string error))
                 throw new InvalidOperationException("[PlayerSingleUseEffects] Goldi shop refused: " + error);
 
-            if (!graph.TryTeleport(source, destination, DoorEntryPosition(destination, target),
-                    GetComponent<PlayerMovement>()))
+            PlayerMovement player = GetComponent<PlayerMovement>();
+            Vector2 arrival = DoorEntryPosition(destination, target);
+            bool moved = role == GeneratedRoomRole.Secret
+                ? graph.TryEnterSecretWithReturn(destination, arrival, player, player.StandingPosition)
+                : graph.TryTeleport(source, destination, arrival, player);
+            if (!moved)
                 throw new InvalidOperationException($"[PlayerSingleUseEffects] Move to {target.RoomId} failed.");
 
             LastAbandonedRoomId = null;

@@ -1325,7 +1325,7 @@ namespace TrickalFanGame.Run
             GUILayout.BeginHorizontal();
             if (AssistedButton("Go to secret neighbor"))
                 Teleport(assembler, secret.DirectionalConnections[0].DestinationRoomId);
-            if (AssistedButton("Go to secret room")) Teleport(assembler, secret.RoomId);
+            if (AssistedButton("Go to secret room")) Teleport(assembler, secret.RoomId, setSecretReturn: true);
             GUILayout.EndHorizontal();
         }
 
@@ -1594,7 +1594,7 @@ namespace TrickalFanGame.Run
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex, LoadSceneMode.Single);
         }
 
-        private void Teleport(RoomGraphAssembler assembler, string roomId)
+        private void Teleport(RoomGraphAssembler assembler, string roomId, bool setSecretReturn = false)
         {
             RoomGraphController graph = assembler.Graph;
             RoomPrefab current = CurrentRoom(assembler);
@@ -1611,7 +1611,10 @@ namespace TrickalFanGame.Run
                 return;
             }
 
-            status = graph.TryTeleport(current.Node, target, target.InitialSpawnPosition, graph.Player)
+            bool moved = setSecretReturn
+                ? graph.TryEnterSecretWithReturn(target, target.InitialSpawnPosition, graph.Player, graph.Player.StandingPosition)
+                : graph.TryTeleport(current.Node, target, target.InitialSpawnPosition, graph.Player);
+            status = moved
                 ? $"Moved to {roomId}."
                 : "Teleport was rejected (cooldown, reward selection, or action state).";
         }
