@@ -30,6 +30,24 @@ namespace TrickalFanGame.Enemy
         private bool moving;
         private float phaseStartedAt;
         private Sprite renderedFrame;
+        private SpriteRenderer hiddenSplitVisual;
+        private float splitRevealAt;
+
+        public bool IsAwaitingSplitReveal => hiddenSplitVisual != null;
+
+        public void DeferSplitReveal(float revealAt)
+        {
+            SpriteRenderer visual = GetComponent<FairyKingdomArtworkView>().Visual;
+            if (!isActiveAndEnabled || visual == null || !visual.enabled) return;
+            hiddenSplitVisual = visual;
+            splitRevealAt = revealAt;
+            visual.enabled = false;
+        }
+
+        public void UpdateSplitReveal(float currentTime)
+        {
+            if (IsAwaitingSplitReveal && currentTime >= splitRevealAt) RestoreSplitVisual();
+        }
 
         private void OnEnable()
         {
@@ -60,6 +78,7 @@ namespace TrickalFanGame.Enemy
 
         private void LateUpdate()
         {
+            UpdateSplitReveal(Time.time);
             if (artwork.Visual == null || behavior.IsActionSuppressed) return;
 
             MeleeEnemyAttackState state = melee != null ? melee.State : MeleeEnemyAttackState.Idle;
@@ -133,7 +152,14 @@ namespace TrickalFanGame.Enemy
         private void OnDisable()
         {
             if (melee != null) melee.StateChanged -= OnAttackStateChanged;
+            RestoreSplitVisual();
             RestoreArtwork();
+        }
+
+        private void RestoreSplitVisual()
+        {
+            if (hiddenSplitVisual != null) hiddenSplitVisual.enabled = true;
+            hiddenSplitVisual = null;
         }
 
         private void RestoreArtwork()

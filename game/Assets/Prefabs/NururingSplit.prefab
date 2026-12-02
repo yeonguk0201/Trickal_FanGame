@@ -320,6 +320,6 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 0e6205e2b89a49cd884340a402a5592d, type: 3}
   - {fileID: 21300000, guid: 884fcce8fc914d12a823cbbac579f132, type: 3}
   - {fileID: 21300000, guid: 7af07fd96cf24ffd8f96fe4aa473be14, type: 3}
-  sizeMultiplier: 1.3924772
+  sizeMultiplier: 1.406129
   knockScale: 0.2
   sizeFromFittedArtwork: 1

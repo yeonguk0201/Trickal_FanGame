@@ -1,9 +1,9 @@
-"""Build Nururing's movement, attack and defeat artwork from its idle drawing."""
+"""Build Nururing's motion atlases and export its separately drawn defeat frames."""
 
 import math
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image
 
 
 ART = Path(__file__).resolve().parents[2] / "game/Assets/Art"
@@ -55,57 +55,27 @@ def save_atlas(frames, path):
     atlas.save(path, optimize=True)
 
 
-def paint_face(body, surprised):
-    face = body.copy()
-    # Blend the gold on either side of the original eyes and mouth before drawing the new expression.
-    for left, top, right, bottom in ((55, 126, 74, 153), (97, 125, 118, 156), (70, 156, 95, 172)):
-        patch = Image.new("RGBA", (right - left, bottom - top))
-        for y in range(top, bottom):
-            start, end = body.getpixel((left, y)), body.getpixel((right, y))
-            for x in range(right - left):
-                mix = x / (right - left - 1)
-                patch.putpixel((x, y - top), tuple(round(a + (b - a) * mix) for a, b in zip(start, end)))
-        mask = Image.new("L", patch.size)
-        ImageDraw.Draw(mask).rounded_rectangle((1, 1, patch.width - 2, patch.height - 2), 4, fill=255)
-        face.paste(patch, (left, top), mask.filter(ImageFilter.GaussianBlur(0.65)))
-
-    overlay = Image.new("RGBA", (body.width * 4, body.height * 4))
-    draw = ImageDraw.Draw(overlay)
-    ink = "#56240f"
-
-    def oval(box, fill, outline=None):
-        draw.ellipse(tuple(coord * 4 for coord in box), fill=fill, outline=outline, width=7)
-
-    if surprised:
-        for x, y in ((64, 139), (107, 141)):
-            oval((x - 8, y - 9, x + 8, y + 9), "#fff9e3", ink)
-            oval((x - 4, y - 3, x + 2, y + 4), ink)
-            oval((x - 3, y - 2, x - 1, y), "#fffefa")
-        oval((76, 155, 89, 171), ink)
-        oval((79, 165, 86, 169), "#e67d58")
-    else:
-        for x, y in ((64, 142), (107, 144)):
-            draw.arc(((x - 8) * 4, (y - 7) * 4, (x + 8) * 4, (y + 3) * 4), 13, 167, ink, 9)
-        draw.arc((76 * 4, 161 * 4, 91 * 4, 172 * 4), 200, 340, ink, 8)
-    face.alpha_composite(overlay.resize(body.size, Image.Resampling.LANCZOS))
-    return face
-
-
-def save_defeat_frames(body):
-    startled = paint_face(body, surprised=True)
-    fallen = paint_face(body, surprised=False)
+def save_defeat_frames():
     folder = ART / "Enemies/FairyKingdom/Death"
-    # The common Unity view supplies the hop and recoil; these drawings supply the changing silhouette.
-    for index, (face, angle, width, height) in enumerate((
-        (startled, -3, 0.98, 1.01),
-        (startled, -20, 0.96, 0.97),
-        (fallen, -49, 0.98, 0.79),
-        (fallen, -79, 1.04, 0.58),
-    )):
-        drawing = face.rotate(angle, Image.Resampling.BICUBIC, expand=True)
-        drawing = drawing.crop(drawing.getbbox())
-        drawing = drawing.resize((round(drawing.width * width), round(drawing.height * height)),
-                                 Image.Resampling.LANCZOS)
+    with Image.open(folder / "Source/Nururing_Death_Sheet.png") as sheet:
+        cell_width, cell_height = sheet.width // 2, sheet.height // 2
+        drawings = []
+        for index in range(4):
+            x, y = index % 2 * cell_width, index // 2 * cell_height
+            cell = sheet.crop((x, y, x + cell_width, y + cell_height))
+            visible = cell.getchannel("A").point(lambda alpha: 255 if alpha > 16 else 0)
+            bounds = visible.getbbox()
+            if bounds is None or bounds[0] == 0 or bounds[1] == 0 or (
+                bounds[2] == cell.width or bounds[3] == cell.height
+            ):
+                raise ValueError(f"Nururing defeat frame {index} is empty or clipped")
+            drawings.append(cell.crop(bounds))
+
+    # Use the first pose to set a shared scale. Retain the artist's shape and size changes in the other poses.
+    scale = NEUTRAL_HEIGHT / drawings[0].height
+    for index, drawing in enumerate(drawings):
+        size = (round(drawing.width * scale), round(drawing.height * scale))
+        drawing = drawing.resize(size, Image.Resampling.LANCZOS)
         if drawing.width > CELL_WIDTH - 8 or drawing.height > CELL_HEIGHT - 8:
             raise ValueError(f"Nururing defeat frame {index} exceeds its canvas")
         anchored = Image.new("RGBA", (CELL_WIDTH, CELL_HEIGHT))
@@ -140,7 +110,7 @@ def main():
     )]
     save_atlas(walk, ART / "Enemies/FairyKingdom/Walking/Nururing_Wiggle.png")
     save_atlas(attack, ART / "Enemies/FairyKingdom/Attacking/Nururing_BodySlam.png")
-    save_defeat_frames(body)
+    save_defeat_frames()
 
 
 if __name__ == "__main__":

@@ -15,6 +15,13 @@ namespace TrickalFanGame.Enemy
     {
         public const int DefaultSplitCount = 2;
         public const float DefaultSideOffset = 0.5f;
+        public const string SplitBurstArtwork = "nururing-split-burst";
+        public const int SplitBurstColumns = 2;
+        public const int SplitBurstRows = 2;
+        private const float SplitBurstCellSize = 1.65f;
+        public const float SplitBurstDuration = 0.28f;
+        public const float SplitRevealDelay = SplitBurstDuration * 0.75f;
+        private static readonly Vector2 SplitBurstPivot = new(0.5f, 0.42f);
 
         [SerializeField] private GameObject splitPrefab;
         [SerializeField, Min(1)] private int splitCount = DefaultSplitCount;
@@ -81,8 +88,23 @@ namespace TrickalFanGame.Enemy
             }
 
             LastSplits = splits;
-            // Sound pass 2026-11-22: 누누링's splatter as it comes apart.
-            if (splits.Count > 0) TrickalFanGame.Audio.CombatSfx.Play(TrickalFanGame.Audio.CombatSfxCue.NunuringSplit);
+            if (splits.Count > 0)
+            {
+                TrickalFanGame.Audio.CombatSfx.Play(TrickalFanGame.Audio.CombatSfxCue.NunuringSplit);
+                // The dying body is removed immediately. Keep the burst alive with its room instead.
+                Transform lifetime = room != null ? room.transform : splits[0].transform;
+                CombatSpriteEffect burst = CombatSpriteEffect.Play(SplitBurstArtwork, transform.position,
+                    SplitBurstCellSize, SplitBurstCellSize,
+                    SplitBurstDuration, lifetime, EnemyDefeatAnimation.FindBody(gameObject), pivot: SplitBurstPivot,
+                    columns: SplitBurstColumns, rows: SplitBurstRows);
+                if (burst != null)
+                {
+                    // Keep the registered enemies hidden until the last frame, when only droplets remain.
+                    float revealAt = Time.time + SplitRevealDelay;
+                    foreach (Health split in splits)
+                        if (split.TryGetComponent(out NururingMotion motion)) motion.DeferSplitReveal(revealAt);
+                }
+            }
             SplitSpawned?.Invoke(LastSplits);
         }
 
