@@ -116,6 +116,8 @@ namespace TrickalFanGame.Frontend
         {
             Subscribe();
             HudDescribedRegistry.Register(this);
+            // Gauge-FX: the liquid gloss, full-gauge shine and halos layered over the cells (play mode only).
+            GamePowerGaugeEffects.Ensure(this);
             hasRendered = false;
             RefreshNow();
         }
@@ -167,9 +169,12 @@ namespace TrickalFanGame.Frontend
         }
 
         // The gauge is one pill-shaped bar: a thin outline (GaugeOutline wide) around an inner bar that masks the
-        // cells to its round ends. The inner bar's colour shows through the thin GaugeCellGap lines between cells.
+        // cells to its round ends. Gauge-FX: the cells touch (no gap lines), so the fill reads as one liquid column.
         public const float GaugeOutline = 2.5f;
-        public const float GaugeCellGap = 1.5f;
+        public const float GaugeCellGap = 0f;
+        // Touching cells can still leave a sub-pixel seam where the dark track shows through, so each cell above the
+        // first reaches this far down under the cell below it. Every cell's top edge stays where it was.
+        public const float GaugeCellOverlap = 1f;
         public static readonly Color GaugeFrameColor = new(0.1f, 0.12f, 0.18f, 0.9f);
 
         // The first `count` cells split the inner bar's height evenly, bottom to top, so a 3-room and a 4-room
@@ -187,8 +192,10 @@ namespace TrickalFanGame.Frontend
                 if (cells[index] == null) continue;
                 RectTransform rect = cells[index].rectTransform;
                 rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-                rect.sizeDelta = new Vector2(inner.x, height);
-                rect.anchoredPosition = new Vector2(0f, -inner.y * 0.5f + height * 0.5f + index * (height + GaugeCellGap));
+                float overlap = index > 0 ? GaugeCellOverlap : 0f;
+                rect.sizeDelta = new Vector2(inner.x, height + overlap);
+                rect.anchoredPosition = new Vector2(0f,
+                    -inner.y * 0.5f + height * 0.5f + index * (height + GaugeCellGap) - overlap * 0.5f);
             }
         }
 
