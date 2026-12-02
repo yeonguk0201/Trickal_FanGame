@@ -895,7 +895,9 @@ namespace TrickalFanGame.Item
                 Health enemy = candidates[index];
                 candidates.RemoveAt(index);
                 lastSurpriseTargets.Add(enemy);
-                if (enemy.TryGetComponent(out KnockbackReceiver receiver)) receiver.ApplyStun(effect.DurationSeconds);
+                // The same spinning stun stars as 명치 꽂기, for as long as the stun lasts.
+                if (enemy.TryGetComponent(out KnockbackReceiver receiver) && receiver.ApplyStun(effect.DurationSeconds))
+                    PowerEffectShape.Play(PowerEffectShape.Effect.Stun, enemy, effect.DurationSeconds);
                 bool isBoss = enemy.GetComponent<TrickalFanGame.Enemy.BossController>() != null;
                 float share = isBoss && effect.SecondaryMagnitude > 0f ? effect.SecondaryMagnitude : effect.Magnitude;
                 float removed = enemy.CutHealth(share,
