@@ -140,6 +140,8 @@ namespace TrickalFanGame.Audio
                 }
             }
 
+            StopOrphanedLoops();
+
             stepScratch.Clear();
             foreach (EnemyMovementAnimator walker in FindObjectsByType<EnemyMovementAnimator>(FindObjectsSortMode.None))
             {
@@ -155,6 +157,26 @@ namespace TrickalFanGame.Audio
                 if (!stepScratch.Contains(walker)) (gone ??= new List<EnemyMovementAnimator>()).Add(walker);
             if (gone != null) foreach (EnemyMovementAnimator walker in gone) walkers.Remove(walker);
             foreach (EnemyMovementAnimator walker in stepScratch) walkers.TryAdd(walker, -1f);
+        }
+
+        // A loop voice nobody here holds any more (its stop was missed, or its handle was dropped) would play on
+        // after its enemy died and even into the menu, because only held handles are ever stopped. Cut those.
+        private readonly HashSet<int> heldScratch = new();
+
+        public int OrphanedLoopsStopped { get; private set; }
+
+        private void StopOrphanedLoops()
+        {
+            GameAudioController controller = GameAudioController.Instance;
+            if (controller == null) return;
+            foreach (Loop loop in loops)
+            {
+                heldScratch.Clear();
+                if (loop.Handle > 0) heldScratch.Add(loop.Handle);
+                foreach (Source source in loop.Sources.Values)
+                    if (source.Handle > 0) heldScratch.Add(source.Handle);
+                OrphanedLoopsStopped += controller.StopUnheldLoops(loop.Cue, heldScratch);
+            }
         }
 
         private static bool IsAlive(Component enemy)
@@ -225,7 +247,7 @@ namespace TrickalFanGame.Audio
             bool playing = controller.IsCombatVoicePlaying(loop.Handle);
             if (loop.Sources.Count == 0)
             {
-                if (playing) controller.StopCombatVoice(loop.Handle, 0f);
+                controller.StopCombatVoice(loop.Handle, 0f);
                 loop.Handle = 0;
                 return;
             }
@@ -233,6 +255,7 @@ namespace TrickalFanGame.Audio
             ActiveLoopCount++;
             if (!playing)
             {
+                controller.StopCombatVoice(loop.Handle, 0f);
                 loop.Handle = controller.PlayCombatVoice(loop.Cue, true, 1f, level);
                 if (loop.Handle > 0) CombatSfx.CountRequest(loop.Cue);
             }
@@ -254,7 +277,7 @@ namespace TrickalFanGame.Audio
                 bool playing = controller.IsCombatVoicePlaying(source.Handle);
                 if (!heard)
                 {
-                    if (playing) controller.StopCombatVoice(source.Handle);
+                    controller.StopCombatVoice(source.Handle);
                     source.Handle = 0;
                     continue;
                 }
@@ -264,6 +287,7 @@ namespace TrickalFanGame.Audio
                 if (!playing)
                 {
                     // The retrigger guard lets one copy start per 0.1s, so a pack's loops come in one after another.
+                    controller.StopCombatVoice(source.Handle, 0f);
                     source.Handle = controller.PlayCombatVoice(loop.Cue, true, 1f, level, Random.Range(0f, 30f));
                     if (source.Handle > 0) CombatSfx.CountRequest(loop.Cue);
                 }

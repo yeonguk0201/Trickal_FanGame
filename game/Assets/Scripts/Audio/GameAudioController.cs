@@ -41,6 +41,7 @@ namespace TrickalFanGame.Audio
         {
             public AudioSource Source;
             public int Handle;
+            public CombatSfxCue Cue;
             public float Volume;
             public float FadeStartedAt = -1f;
             public float FadeSeconds;
@@ -148,6 +149,7 @@ namespace TrickalFanGame.Audio
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            StopLoopingVoices();
             ApplySceneAudio(scene.name);
             UnbindButtons();
             RefreshButtonBindings();
@@ -391,6 +393,7 @@ namespace TrickalFanGame.Audio
             }
 
             voice.Handle = ++nextVoiceHandle;
+            voice.Cue = cue;
             voice.Volume = entry.volume > 0f ? Mathf.Clamp01(entry.volume) : 1f;
             voice.FadeStartedAt = -1f;
             voice.StopAt = -1f;
@@ -444,15 +447,18 @@ namespace TrickalFanGame.Audio
             }
         }
 
-        // Fades a voice out. A handle that has been taken over or has finished
-        // is ignored, so a late stop never cuts another sound short.
+        // Fades a voice out. A handle that has been taken over is ignored, so a
+        // late stop never cuts another sound short. The stop does not depend on
+        // isPlaying: a voice that reads as not playing for a moment (focus loss,
+        // a start the mixer has not picked up yet) would otherwise be skipped,
+        // its handle dropped by the caller, and a loop left running for good.
         public void StopCombatVoice(int handle, float fadeSeconds = 0.08f)
         {
             if (handle <= 0) return;
             foreach (Voice voice in voices)
             {
-                if (voice.Handle != handle || voice.Source == null || !voice.Source.isPlaying) continue;
-                if (fadeSeconds <= 0f) voice.Source.Stop();
+                if (voice.Handle != handle || voice.Source == null) continue;
+                if (fadeSeconds <= 0f || !voice.Source.isPlaying) voice.Source.Stop();
                 else if (voice.FadeStartedAt < 0f)
                 {
                     voice.FadeStartedAt = Time.unscaledTime;
@@ -460,6 +466,37 @@ namespace TrickalFanGame.Audio
                 }
                 return;
             }
+        }
+
+        // No loop (enemy wings, hazards, the dash run, the water stream) belongs to the next scene; a one-shot such
+        // as a defeat sound may carry over and ends by itself, so only loops are cut on a scene change.
+        public int StopLoopingVoices()
+        {
+            int stopped = 0;
+            foreach (Voice voice in voices)
+            {
+                if (voice.Source == null || !voice.Source.loop || !voice.Source.isPlaying) continue;
+                voice.Source.Stop();
+                stopped++;
+            }
+
+            return stopped;
+        }
+
+        // Stops every looping voice of `cue` whose handle is not in `held`: a loop whose owner lost track of it.
+        // Returns how many were stopped.
+        public int StopUnheldLoops(CombatSfxCue cue, ICollection<int> held, float fadeSeconds = 0.08f)
+        {
+            int stopped = 0;
+            foreach (Voice voice in voices)
+            {
+                if (voice.Source == null || !voice.Source.loop || voice.Cue != cue || voice.Handle <= 0) continue;
+                if (!voice.Source.isPlaying || held.Contains(voice.Handle)) continue;
+                StopCombatVoice(voice.Handle, fadeSeconds);
+                stopped++;
+            }
+
+            return stopped;
         }
 
         // Sound pass 2026-11-21: lets a voice play for `delay` seconds and then fade out over
