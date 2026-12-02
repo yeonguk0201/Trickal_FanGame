@@ -125,7 +125,7 @@ namespace TrickalFanGame.Editor
                     int expectedStack = i == 10 ? 2 : 1;
                     Assert(entry.Definition == definitions[i] && entry.StackCount == expectedStack &&
                         entry.NameText.text == definitions[i].DisplayName && entry.StackText.text == $"×{expectedStack}" &&
-                        entry.DescriptionText.text == ArtifactEffectDescription.Build(definitions[i]),
+                        entry.DescriptionText.text == ArtifactEffectDescription.Build(definitions[i], expectedStack),
                         "HUD-3C entry lost acquisition order, stack, name, or description at index " + i + ".");
                 }
                 Assert(view.Resume(), "HUD-3C failed to resume after populated-list verification.");

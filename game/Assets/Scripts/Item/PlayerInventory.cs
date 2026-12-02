@@ -106,8 +106,11 @@ namespace TrickalFanGame.Item
                 return false;
             }
 
+            // Stack-0: an artifact is always acquired; past its effect cap only the parts that keep growing change. The
+            // legacy held spells (spell-) keep maxStacks as their acquisition limit.
             stackCounts.TryGetValue(definition.ItemId, out int currentStacks);
-            if (definition.MaxStacks > 0 && currentStacks >= definition.MaxStacks)
+            if (definition.Kind != ItemKind.Artifact && definition.MaxStacks > 0 &&
+                currentStacks >= definition.MaxStacks)
             {
                 Debug.Log($"[PlayerInventory] {definition.DisplayName} is already at its stack limit.", this);
                 return false;
@@ -119,7 +122,7 @@ namespace TrickalFanGame.Item
             {
                 acquiredDefinitions.Add(definition);
             }
-            ApplyEffect(definition);
+            ApplyEffect(definition, newStackCount);
             EvaluateSynergies();
 
             RecordAcquisition(definition);
@@ -203,7 +206,7 @@ namespace TrickalFanGame.Item
             return hasBenefit;
         }
 
-        private void ApplyEffect(ItemDefinition definition)
+        private void ApplyEffect(ItemDefinition definition, int stacks)
         {
             if (definition.Effects.Count == 0)
             {
@@ -211,303 +214,400 @@ namespace TrickalFanGame.Item
                 return;
             }
 
-            ApplyEffects(definition, definition.Effects);
+            ApplyEffects(definition, definition.Effects, stacks);
             if (IsExclusiveActive(definition))
             {
-                ApplyEffects(definition, definition.ExclusiveEffects);
+                ApplyEffects(definition, definition.ExclusiveEffects, stacks);
             }
         }
 
-        private void ApplyEffects(ItemDefinition definition, IReadOnlyList<ItemEffectEntry> effects)
+        // Stack-0 (plan 33 §3.7): the stack just acquired applies each effect by its rule. Without a rule, or with only
+        // a limit, the effect repeats in full until the limit. A growing effect applies its base values on the first
+        // stack and its grown values after that. Acquire effects (gold, shield, charge) act on every acquisition.
+        private void ApplyEffects(ItemDefinition definition, IReadOnlyList<ItemEffectEntry> effects, int stacks)
         {
             foreach (ItemEffectEntry effect in effects)
             {
-                switch (effect.EffectType)
+                ItemEffectStackRule rule = definition.GetStackRule(effect.EffectType);
+                if (rule != null && !ItemEffectStackRule.IsAcquireEffect(effect.EffectType))
                 {
-                    case ItemEffectType.AttackDamage:
-                        stats.AddAttackDamage(effect.Magnitude);
-                        break;
-                    case ItemEffectType.AttackDamagePercent:
-                        stats.AddAttackDamagePercent(effect.Magnitude);
-                        break;
-                    case ItemEffectType.CriticalChance:
-                        stats.AddCriticalChance(effect.Magnitude);
-                        break;
-                    case ItemEffectType.AttackSpeedPercent:
-                        stats.AddAttackSpeedPercent(effect.Magnitude);
-                        break;
-                    case ItemEffectType.MoveSpeedPercent:
-                        stats.AddMoveSpeedPercent(effect.Magnitude);
-                        break;
-                    case ItemEffectType.MoveSpeedPenaltyPercent:
-                        stats.AddMoveSpeedPenaltyPercent(effect.Magnitude);
-                        break;
-                    case ItemEffectType.ProjectileSpeedPercent:
-                        stats.AddProjectileSpeedPercent(effect.Magnitude);
-                        break;
-                    case ItemEffectType.ProjectileLifetimePercent:
-                        stats.AddProjectileLifetimePercent(effect.Magnitude);
-                        break;
-                    case ItemEffectType.NextCombatRoomAttackDamagePercent:
-                        GetOrCreateSpellEffects().AddNextCombatRoomAttackDamagePercent(effect.Magnitude);
-                        break;
-                    case ItemEffectType.BossRoomAttackSpeedPercent:
-                        GetOrCreateSpellEffects().AddBossRoomAttackSpeedPercent(effect.Magnitude);
-                        break;
-                    case ItemEffectType.BossRoomMoveSpeedPercent:
-                        GetOrCreateSpellEffects().AddBossRoomMoveSpeedPercent(effect.Magnitude);
-                        break;
-                    case ItemEffectType.MaxHealthDamageAura:
-                        PlayerDamageAura aura = GetComponent<PlayerDamageAura>();
-                        if (aura == null)
-                        {
-                            aura = gameObject.AddComponent<PlayerDamageAura>();
-                        }
-                        aura.AddStack(effect.Magnitude, effect.Radius, effect.IntervalSeconds);
-                        break;
-                    case ItemEffectType.AttackDamageAura:
-                        PlayerDamageAura attackAura = GetComponent<PlayerDamageAura>();
-                        if (attackAura == null)
-                        {
-                            attackAura = gameObject.AddComponent<PlayerDamageAura>();
-                        }
-                        attackAura.AddAttackDamageStack(effect.Magnitude, effect.Radius, effect.IntervalSeconds);
-                        break;
-                    case ItemEffectType.SkillDamagePercent:
-                        stats.AddSkillDamagePercent(effect.Magnitude);
-                        break;
-                    case ItemEffectType.UltimateCooldownReductionPercent:
-                        stats.AddUltimateCooldownReduction(effect.Magnitude);
-                        break;
-                    case ItemEffectType.DirectDamagePercentVsDebuffed:
-                        stats.AddDebuffedTargetDirectDamagePercent(effect.Magnitude);
-                        break;
-                    case ItemEffectType.UltimateDamagePercent:
-                        stats.AddUltimateDamagePercent(effect.Magnitude);
-                        break;
-                    case ItemEffectType.BasicAttackDamagePenaltyPercent:
-                        stats.AddBasicAttackDamagePenaltyPercent(effect.Magnitude);
-                        break;
-                    case ItemEffectType.ShieldGainBonus:
-                        stats.AddShieldGainBonus(effect.Magnitude);
-                        break;
-                    case ItemEffectType.MaxHealth:
-                    case ItemEffectType.MaxHealthFlat:
-                        stats.AddMaxHealth(effect.Magnitude, true);
-                        break;
-                    case ItemEffectType.ShieldOnAcquireMaxHealthPercent:
-                        if (health != null)
-                        {
-                            // Pool-2: a shield this sets counts as a gain and gets the shield gain bonus.
-                            float acquiredShield = health.GetMaxHealthRatioAmount(effect.Magnitude);
-                            if (acquiredShield > health.CurrentShield)
-                                health.SetShield(acquiredShield + health.ShieldGainBonus);
-                        }
-                        break;
-                    case ItemEffectType.MoveSpeed:
-                        stats.AddMoveSpeed(effect.Magnitude);
-                        break;
-                    case ItemEffectType.MoveSpeedPercentBelowHealth:
-                        stats.AddMoveSpeedPercentBelowHealth(effect.Magnitude, effect.HealthThreshold);
-                        break;
-                    case ItemEffectType.MultiShot:
-                        stats.AddProjectiles(effect.IntegerAmount);
-                        break;
-                    case ItemEffectType.Pierce:
-                        stats.AddPierce(effect.IntegerAmount);
-                        break;
-                    case ItemEffectType.HealOnKill:
-                        stats.AddHealOnKill(effect.Magnitude);
-                        break;
-                    case ItemEffectType.HealOnKillMaxHealthPercent:
-                        stats.AddHealOnKillMaxHealthPercent(effect.Magnitude);
-                        break;
-                    case ItemEffectType.HealOnKillEveryN:
-                        stats.AddPeriodicKillHeal(effect.Magnitude, effect.IntegerAmount);
-                        break;
-                    case ItemEffectType.DistanceDamage:
-                        stats.AddDistanceDamage(
-                            effect.Magnitude,
-                            effect.MinimumDistance,
-                            effect.MaximumDistance);
-                        break;
-                    case ItemEffectType.SplitAfterPierce:
-                        stats.ConfigureProjectileSplit(
-                            effect.IntegerAmount,
-                            effect.SecondaryMagnitude,
-                            effect.MaximumDistance,
-                            effect.SpreadAngleDegrees,
-                            effect.ScaleMultiplier);
-                        break;
-                    case ItemEffectType.MaxSP:
-                        playerSP?.AddMaxSP(effect.IntegerAmount);
-                        break;
-                    case ItemEffectType.SkillProjectileBonusAtSP:
-                        stats.AddLowerGradeSkillProjectileBonus(
-                            effect.IntegerAmount,
-                            Mathf.CeilToInt(effect.HealthThreshold));
-                        break;
-                    case ItemEffectType.HealOverTimeBelowHealthOnce:
-                        PlayerLowHealthRecovery recovery = GetComponent<PlayerLowHealthRecovery>();
-                        if (recovery == null)
-                        {
-                            recovery = gameObject.AddComponent<PlayerLowHealthRecovery>();
-                        }
-                        recovery.BindRunProgress(runProgress);
-                        recovery.Configure(effect.HealthThreshold, effect.Magnitude, effect.DurationSeconds);
-                        break;
-                    case ItemEffectType.BasicAttackHitLightning:
-                        PlayerBasicAttackLightning lightning = GetComponent<PlayerBasicAttackLightning>();
-                        if (lightning == null)
-                        {
-                            lightning = gameObject.AddComponent<PlayerBasicAttackLightning>();
-                        }
-                        lightning.Configure(effect.IntegerAmount, effect.Magnitude);
-                        break;
-                    case ItemEffectType.ProjectileSizePercent:
-                        stats.AddProjectileSizePercent(effect.Magnitude);
-                        break;
-                    case ItemEffectType.BasicAttackDamagePercent:
-                        stats.AddBasicAttackDamagePercent(effect.Magnitude);
-                        break;
-                    case ItemEffectType.PlayerSizePercent:
-                        stats.AddPlayerSizePercent(effect.Magnitude);
-                        PlayerBodySize bodySize = GetComponent<PlayerBodySize>();
-                        if (bodySize == null)
-                        {
-                            bodySize = gameObject.AddComponent<PlayerBodySize>();
-                        }
-                        bodySize.SetSizeMultiplier(stats.PlayerSizeMultiplier);
-                        break;
-                    case ItemEffectType.BasicAttackPoison:
-                        stats.AddBasicAttackPoison(
-                            effect.Magnitude,
-                            effect.SecondaryMagnitude,
-                            effect.DurationSeconds,
-                            effect.IntervalSeconds,
-                            effect.IntegerAmount);
-                        break;
-                    case ItemEffectType.Flight:
-                        PlayerFlight flight = GetComponent<PlayerFlight>();
-                        if (flight == null)
-                        {
-                            flight = gameObject.AddComponent<PlayerFlight>();
-                        }
-                        flight.TryStartFlying();
-                        break;
-                    case ItemEffectType.HealOnLowerGradeSkillEveryN:
-                        GetOrAdd<PlayerSkillCastHeal>().AddStack(effect.Magnitude, effect.IntegerAmount);
-                        break;
-                    case ItemEffectType.ShieldOnCombatRoomEntry:
-                        PlayerCombatRoomShield roomShield = GetOrAdd<PlayerCombatRoomShield>();
-                        roomShield.BindRunProgress(runProgress);
-                        roomShield.AddShieldPerRoom(effect.Magnitude);
-                        break;
-                    case ItemEffectType.ExecuteBelowHealth:
-                        stats.AddExecuteHealthThreshold(effect.Magnitude);
-                        break;
-                    case ItemEffectType.BasicAttackHitExplosion:
-                        GetOrAdd<PlayerBasicAttackExplosion>().Configure(
-                            effect.IntegerAmount,
-                            effect.Magnitude,
-                            effect.Radius);
-                        break;
-                    case ItemEffectType.MariDynamite:
-                        GetOrAdd<PlayerDynamite>().Configure(
-                            effect.Magnitude,
-                            effect.Radius,
-                            effect.IntegerAmount,
-                            effect.SecondaryMagnitude);
-                        break;
-                    case ItemEffectType.PowerOvercharge:
-                        // Battery-0: the slot stores one more gauge, and acquiring adds charge (base gauge first).
-                        PlayerPowerSlot powerSlot = GetComponent<PlayerPowerSlot>();
-                        if (powerSlot != null)
-                        {
-                            powerSlot.AddOverchargeSource();
-                            powerSlot.AddCharge(effect.IntegerAmount);
-                        }
-                        break;
-                    case ItemEffectType.BasicAttackBurn:
-                        stats.AddBasicAttackBurn(
-                            effect.Magnitude,
-                            effect.SecondaryMagnitude,
-                            effect.DurationSeconds,
-                            effect.IntervalSeconds);
-                        // Obstacle-7: holding a burn artifact sets trees on fire.
-                        stats.AddBurnSource();
-                        break;
-                    case ItemEffectType.BasicAttackShock:
-                        stats.AddBasicAttackShock(
-                            effect.Magnitude,
-                            effect.SecondaryMagnitude,
-                            effect.DurationSeconds,
-                            effect.IntegerAmount);
-                        break;
-                    case ItemEffectType.StatusTickDamagePercent:
-                        stats.AddStatusTickDamagePercent(effect.Magnitude);
-                        break;
-                    case ItemEffectType.DirectDamagePercentVsBurning:
-                        stats.AddBurningTargetDirectDamagePercent(effect.Magnitude);
-                        break;
-                    case ItemEffectType.SkillDamagePercentVsShocked:
-                        stats.AddShockedTargetSkillDamagePercent(effect.Magnitude);
-                        break;
-                    case ItemEffectType.CriticalBonusVsShocked:
-                        stats.AddShockedTargetCriticalBonus(effect.Magnitude, effect.SecondaryMagnitude);
-                        break;
-                    case ItemEffectType.CriticalDamage:
-                        stats.AddCriticalDamage(effect.Magnitude);
-                        break;
-                    case ItemEffectType.NegateLethalDamageOnce:
-                        GetOrAdd<PlayerDeathWard>().Configure(effect.DurationSeconds, definition.ItemId);
-                        break;
-                    case ItemEffectType.KillFrenzy:
-                        GetOrAdd<PlayerKillFrenzy>().Configure(
-                            effect.Magnitude,
-                            effect.SecondaryMagnitude,
-                            effect.IntegerAmount,
-                            effect.DurationSeconds,
-                            effect.IntervalSeconds);
-                        break;
-                    case ItemEffectType.KillFrenzyKnockbackPercent:
-                        GetOrAdd<PlayerKillFrenzy>().AddKnockbackPerStack(effect.Magnitude);
-                        break;
-                    case ItemEffectType.GainGoldOnAcquire:
-                        // The wallet drops what does not fit under its limit.
-                        runProgress?.TryAddResource(RunResourceType.Gold, Mathf.RoundToInt(effect.Magnitude));
-                        break;
-                    case ItemEffectType.GainPermanentElifRollOnAcquire:
-                        // The wallet holds one stack, so this runs once per Run (contract 27 §3.2).
-                        if (runProgress != null)
-                        {
-                            LastPermanentElifRoll = PermanentElif.RollWallet(runProgress.RunSeed, definition.ItemId);
-                            runProgress.TryAddResource(RunResourceType.Elif, LastPermanentElifRoll);
-                        }
-                        break;
-                    case ItemEffectType.BounceBetweenEnemies:
-                        stats.AddProjectileBounce(
-                            effect.IntegerAmount,
-                            effect.Radius,
-                            effect.ScaleMultiplier,
-                            effect.SecondaryMagnitude,
-                            effect.IntervalSeconds,
-                            effect.Magnitude);
-                        break;
-                    case ItemEffectType.SplitOnHit:
-                        stats.ConfigureProjectileSplitOnHit(
-                            effect.SecondaryMagnitude,
-                            effect.MaximumDistance,
-                            effect.ScaleMultiplier);
-                        break;
-                    case ItemEffectType.WaterStreamAttack:
-                        stats.EnableWaterStream();
-                        GetOrAdd<PlayerWaterStream>().Configure(effect.Magnitude, effect.SecondaryMagnitude);
-                        break;
-                    default:
-                        // G-2 through G-6 connect the remaining validated contract types to runtime systems.
-                        break;
+                    if (rule.StackLimit > 0 && stacks > rule.StackLimit) continue;
+                    if (stacks > 1 && rule.Grows)
+                    {
+                        ApplyGrowth(definition, rule.Resolve(effect, stacks - 1), rule.Resolve(effect, stacks));
+                        continue;
+                    }
                 }
+
+                ApplyFull(definition, effect);
+            }
+        }
+
+        // A growing effect moves from its values at one stack fewer to its values now. Additive receivers take the
+        // difference; receivers that hold one setting take the new values.
+        private void ApplyGrowth(ItemDefinition definition, ItemEffectEntry previous, ItemEffectEntry current)
+        {
+            switch (current.EffectType)
+            {
+                case ItemEffectType.BasicAttackHitLightning:
+                    GetOrAdd<PlayerBasicAttackLightning>().SetStrength(current.IntegerAmount, current.Magnitude);
+                    break;
+                case ItemEffectType.HealOverTimeBelowHealthOnce:
+                    GetOrAdd<PlayerLowHealthRecovery>().SetHealRatio(current.Magnitude);
+                    break;
+                case ItemEffectType.ShieldOnCombatRoomEntry:
+                    GetOrAdd<PlayerCombatRoomShield>().AddShieldPerRoom(current.Magnitude - previous.Magnitude);
+                    break;
+                case ItemEffectType.AttackDamageAura:
+                    GetOrAdd<PlayerDamageAura>().AddAttackDamageStack(current.Magnitude - previous.Magnitude,
+                        current.Radius, current.IntervalSeconds);
+                    break;
+                case ItemEffectType.HealOnKillEveryN:
+                    stats.SetPeriodicKillHeal(current.Magnitude, current.IntegerAmount);
+                    break;
+                case ItemEffectType.HealOnLowerGradeSkillEveryN:
+                    GetOrAdd<PlayerSkillCastHeal>().SetStrength(current.Magnitude, current.IntegerAmount);
+                    break;
+                case ItemEffectType.DistanceDamage:
+                    stats.AddDistanceDamage(current.Magnitude - previous.Magnitude, current.MinimumDistance,
+                        current.MaximumDistance);
+                    break;
+                case ItemEffectType.DirectDamagePercentVsDebuffed:
+                    stats.AddDebuffedTargetDirectDamagePercent(current.Magnitude - previous.Magnitude);
+                    break;
+                case ItemEffectType.UltimateCooldownReductionPercent:
+                    stats.ReplaceUltimateCooldownReduction(previous.Magnitude, current.Magnitude);
+                    break;
+                case ItemEffectType.ExecuteBelowHealth:
+                    stats.AddExecuteHealthThreshold(current.Magnitude);
+                    break;
+                case ItemEffectType.KillFrenzy:
+                    GetOrAdd<PlayerKillFrenzy>().SetBonusPerStack(current.Magnitude, current.SecondaryMagnitude);
+                    break;
+                case ItemEffectType.KillFrenzyKnockbackPercent:
+                    GetOrAdd<PlayerKillFrenzy>().AddKnockbackPerStack(current.Magnitude - previous.Magnitude);
+                    break;
+                case ItemEffectType.SkillDamagePercentVsShocked:
+                    stats.AddShockedTargetSkillDamagePercent(current.Magnitude - previous.Magnitude);
+                    break;
+                case ItemEffectType.BasicAttackHitExplosion:
+                    GetOrAdd<PlayerBasicAttackExplosion>().SetStrength(current.IntegerAmount, current.Magnitude,
+                        current.Radius);
+                    break;
+                case ItemEffectType.BasicAttackBurn:
+                    stats.AddBasicAttackBurn(current.Magnitude - previous.Magnitude, current.SecondaryMagnitude,
+                        current.DurationSeconds, current.IntervalSeconds);
+                    break;
+                case ItemEffectType.DirectDamagePercentVsBurning:
+                    stats.AddBurningTargetDirectDamagePercent(current.Magnitude - previous.Magnitude);
+                    break;
+                case ItemEffectType.MoveSpeedPercentBelowHealth:
+                    stats.AddMoveSpeedPercentBelowHealth(current.Magnitude - previous.Magnitude,
+                        current.HealthThreshold);
+                    break;
+                case ItemEffectType.BasicAttackPoison:
+                    stats.AddBasicAttackPoison(current.Magnitude - previous.Magnitude, current.SecondaryMagnitude,
+                        current.DurationSeconds, current.IntervalSeconds, current.IntegerAmount);
+                    break;
+                case ItemEffectType.BasicAttackShock:
+                    stats.AddBasicAttackShock(current.Magnitude - previous.Magnitude, current.SecondaryMagnitude,
+                        current.DurationSeconds, current.IntegerAmount);
+                    break;
+                default:
+                    // ItemEffectStackRule.TryValidate keeps growth on the types above, so this is a missed case.
+                    Debug.LogError($"[PlayerInventory] {definition.ItemId} {current.EffectType} has no stack growth.",
+                        this);
+                    break;
+            }
+        }
+
+        private void ApplyFull(ItemDefinition definition, ItemEffectEntry effect)
+        {
+            switch (effect.EffectType)
+            {
+                case ItemEffectType.AttackDamage:
+                    stats.AddAttackDamage(effect.Magnitude);
+                    break;
+                case ItemEffectType.AttackDamagePercent:
+                    stats.AddAttackDamagePercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.CriticalChance:
+                    stats.AddCriticalChance(effect.Magnitude);
+                    break;
+                case ItemEffectType.AttackSpeedPercent:
+                    stats.AddAttackSpeedPercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.MoveSpeedPercent:
+                    stats.AddMoveSpeedPercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.MoveSpeedPenaltyPercent:
+                    stats.AddMoveSpeedPenaltyPercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.ProjectileSpeedPercent:
+                    stats.AddProjectileSpeedPercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.ProjectileLifetimePercent:
+                    stats.AddProjectileLifetimePercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.NextCombatRoomAttackDamagePercent:
+                    GetOrCreateSpellEffects().AddNextCombatRoomAttackDamagePercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.BossRoomAttackSpeedPercent:
+                    GetOrCreateSpellEffects().AddBossRoomAttackSpeedPercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.BossRoomMoveSpeedPercent:
+                    GetOrCreateSpellEffects().AddBossRoomMoveSpeedPercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.MaxHealthDamageAura:
+                    PlayerDamageAura aura = GetComponent<PlayerDamageAura>();
+                    if (aura == null)
+                    {
+                        aura = gameObject.AddComponent<PlayerDamageAura>();
+                    }
+                    aura.AddStack(effect.Magnitude, effect.Radius, effect.IntervalSeconds);
+                    break;
+                case ItemEffectType.AttackDamageAura:
+                    PlayerDamageAura attackAura = GetComponent<PlayerDamageAura>();
+                    if (attackAura == null)
+                    {
+                        attackAura = gameObject.AddComponent<PlayerDamageAura>();
+                    }
+                    attackAura.AddAttackDamageStack(effect.Magnitude, effect.Radius, effect.IntervalSeconds);
+                    break;
+                case ItemEffectType.SkillDamagePercent:
+                    stats.AddSkillDamagePercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.UltimateCooldownReductionPercent:
+                    stats.AddUltimateCooldownReduction(effect.Magnitude);
+                    break;
+                case ItemEffectType.DirectDamagePercentVsDebuffed:
+                    stats.AddDebuffedTargetDirectDamagePercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.UltimateDamagePercent:
+                    stats.AddUltimateDamagePercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.BasicAttackDamagePenaltyPercent:
+                    stats.AddBasicAttackDamagePenaltyPercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.ShieldGainBonus:
+                    stats.AddShieldGainBonus(effect.Magnitude);
+                    break;
+                case ItemEffectType.MaxHealth:
+                case ItemEffectType.MaxHealthFlat:
+                    stats.AddMaxHealth(effect.Magnitude, true);
+                    break;
+                case ItemEffectType.ShieldOnAcquireMaxHealthPercent:
+                    if (health != null)
+                    {
+                        // Pool-2: a shield this sets counts as a gain and gets the shield gain bonus.
+                        float acquiredShield = health.GetMaxHealthRatioAmount(effect.Magnitude);
+                        if (acquiredShield > health.CurrentShield)
+                            health.SetShield(acquiredShield + health.ShieldGainBonus);
+                    }
+                    break;
+                case ItemEffectType.MoveSpeed:
+                    stats.AddMoveSpeed(effect.Magnitude);
+                    break;
+                case ItemEffectType.MoveSpeedPercentBelowHealth:
+                    stats.AddMoveSpeedPercentBelowHealth(effect.Magnitude, effect.HealthThreshold);
+                    break;
+                case ItemEffectType.MultiShot:
+                    stats.AddProjectiles(effect.IntegerAmount);
+                    break;
+                case ItemEffectType.Pierce:
+                    stats.AddPierce(effect.IntegerAmount);
+                    break;
+                case ItemEffectType.HealOnKill:
+                    stats.AddHealOnKill(effect.Magnitude);
+                    break;
+                case ItemEffectType.HealOnKillMaxHealthPercent:
+                    stats.AddHealOnKillMaxHealthPercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.HealOnKillEveryN:
+                    stats.AddPeriodicKillHeal(effect.Magnitude, effect.IntegerAmount);
+                    break;
+                case ItemEffectType.DistanceDamage:
+                    stats.AddDistanceDamage(
+                        effect.Magnitude,
+                        effect.MinimumDistance,
+                        effect.MaximumDistance);
+                    break;
+                case ItemEffectType.SplitAfterPierce:
+                    stats.ConfigureProjectileSplit(
+                        effect.IntegerAmount,
+                        effect.SecondaryMagnitude,
+                        effect.MaximumDistance,
+                        effect.SpreadAngleDegrees,
+                        effect.ScaleMultiplier);
+                    break;
+                case ItemEffectType.MaxSP:
+                    playerSP?.AddMaxSP(effect.IntegerAmount);
+                    break;
+                case ItemEffectType.SkillProjectileBonusAtSP:
+                    stats.AddLowerGradeSkillProjectileBonus(
+                        effect.IntegerAmount,
+                        Mathf.CeilToInt(effect.HealthThreshold));
+                    break;
+                case ItemEffectType.HealOverTimeBelowHealthOnce:
+                    PlayerLowHealthRecovery recovery = GetComponent<PlayerLowHealthRecovery>();
+                    if (recovery == null)
+                    {
+                        recovery = gameObject.AddComponent<PlayerLowHealthRecovery>();
+                    }
+                    recovery.BindRunProgress(runProgress);
+                    recovery.Configure(effect.HealthThreshold, effect.Magnitude, effect.DurationSeconds);
+                    break;
+                case ItemEffectType.BasicAttackHitLightning:
+                    PlayerBasicAttackLightning lightning = GetComponent<PlayerBasicAttackLightning>();
+                    if (lightning == null)
+                    {
+                        lightning = gameObject.AddComponent<PlayerBasicAttackLightning>();
+                    }
+                    lightning.Configure(effect.IntegerAmount, effect.Magnitude);
+                    break;
+                case ItemEffectType.ProjectileSizePercent:
+                    stats.AddProjectileSizePercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.BasicAttackDamagePercent:
+                    stats.AddBasicAttackDamagePercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.PlayerSizePercent:
+                    stats.AddPlayerSizePercent(effect.Magnitude);
+                    PlayerBodySize bodySize = GetComponent<PlayerBodySize>();
+                    if (bodySize == null)
+                    {
+                        bodySize = gameObject.AddComponent<PlayerBodySize>();
+                    }
+                    bodySize.SetSizeMultiplier(stats.PlayerSizeMultiplier);
+                    break;
+                case ItemEffectType.BasicAttackPoison:
+                    stats.AddBasicAttackPoison(
+                        effect.Magnitude,
+                        effect.SecondaryMagnitude,
+                        effect.DurationSeconds,
+                        effect.IntervalSeconds,
+                        effect.IntegerAmount);
+                    break;
+                case ItemEffectType.Flight:
+                    PlayerFlight flight = GetComponent<PlayerFlight>();
+                    if (flight == null)
+                    {
+                        flight = gameObject.AddComponent<PlayerFlight>();
+                    }
+                    flight.TryStartFlying();
+                    break;
+                case ItemEffectType.HealOnLowerGradeSkillEveryN:
+                    GetOrAdd<PlayerSkillCastHeal>().AddStack(effect.Magnitude, effect.IntegerAmount);
+                    break;
+                case ItemEffectType.ShieldOnCombatRoomEntry:
+                    PlayerCombatRoomShield roomShield = GetOrAdd<PlayerCombatRoomShield>();
+                    roomShield.BindRunProgress(runProgress);
+                    roomShield.AddShieldPerRoom(effect.Magnitude);
+                    break;
+                case ItemEffectType.ExecuteBelowHealth:
+                    stats.AddExecuteHealthThreshold(effect.Magnitude);
+                    break;
+                case ItemEffectType.BasicAttackHitExplosion:
+                    GetOrAdd<PlayerBasicAttackExplosion>().Configure(
+                        effect.IntegerAmount,
+                        effect.Magnitude,
+                        effect.Radius);
+                    break;
+                case ItemEffectType.MariDynamite:
+                    GetOrAdd<PlayerDynamite>().Configure(
+                        effect.Magnitude,
+                        effect.Radius,
+                        effect.IntegerAmount,
+                        effect.SecondaryMagnitude);
+                    break;
+                case ItemEffectType.PowerOvercharge:
+                    // Battery-0: the slot stores one more gauge, and acquiring adds charge (base gauge first).
+                    PlayerPowerSlot powerSlot = GetComponent<PlayerPowerSlot>();
+                    if (powerSlot != null)
+                    {
+                        powerSlot.AddOverchargeSource();
+                        powerSlot.AddCharge(effect.IntegerAmount);
+                    }
+                    break;
+                case ItemEffectType.BasicAttackBurn:
+                    stats.AddBasicAttackBurn(
+                        effect.Magnitude,
+                        effect.SecondaryMagnitude,
+                        effect.DurationSeconds,
+                        effect.IntervalSeconds);
+                    // Obstacle-7: holding a burn artifact sets trees on fire.
+                    stats.AddBurnSource();
+                    break;
+                case ItemEffectType.BasicAttackShock:
+                    stats.AddBasicAttackShock(
+                        effect.Magnitude,
+                        effect.SecondaryMagnitude,
+                        effect.DurationSeconds,
+                        effect.IntegerAmount);
+                    break;
+                case ItemEffectType.StatusTickDamagePercent:
+                    stats.AddStatusTickDamagePercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.DirectDamagePercentVsBurning:
+                    stats.AddBurningTargetDirectDamagePercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.SkillDamagePercentVsShocked:
+                    stats.AddShockedTargetSkillDamagePercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.CriticalBonusVsShocked:
+                    stats.AddShockedTargetCriticalBonus(effect.Magnitude, effect.SecondaryMagnitude);
+                    break;
+                case ItemEffectType.CriticalDamage:
+                    stats.AddCriticalDamage(effect.Magnitude);
+                    break;
+                case ItemEffectType.NegateLethalDamageOnce:
+                    GetOrAdd<PlayerDeathWard>().Configure(effect.DurationSeconds, definition.ItemId);
+                    break;
+                case ItemEffectType.KillFrenzy:
+                    GetOrAdd<PlayerKillFrenzy>().Configure(
+                        effect.Magnitude,
+                        effect.SecondaryMagnitude,
+                        effect.IntegerAmount,
+                        effect.DurationSeconds,
+                        effect.IntervalSeconds);
+                    break;
+                case ItemEffectType.KillFrenzyKnockbackPercent:
+                    GetOrAdd<PlayerKillFrenzy>().AddKnockbackPerStack(effect.Magnitude);
+                    break;
+                case ItemEffectType.GainGoldOnAcquire:
+                    // The wallet drops what does not fit under its limit.
+                    runProgress?.TryAddResource(RunResourceType.Gold, Mathf.RoundToInt(effect.Magnitude));
+                    break;
+                case ItemEffectType.GainPermanentElifRollOnAcquire:
+                    // The wallet holds one stack, so this runs once per Run (contract 27 §3.2).
+                    if (runProgress != null)
+                    {
+                        LastPermanentElifRoll = PermanentElif.RollWallet(runProgress.RunSeed, definition.ItemId);
+                        runProgress.TryAddResource(RunResourceType.Elif, LastPermanentElifRoll);
+                    }
+                    break;
+                case ItemEffectType.BounceBetweenEnemies:
+                    stats.AddProjectileBounce(
+                        effect.IntegerAmount,
+                        effect.Radius,
+                        effect.ScaleMultiplier,
+                        effect.SecondaryMagnitude,
+                        effect.IntervalSeconds,
+                        effect.Magnitude);
+                    break;
+                case ItemEffectType.SplitOnHit:
+                    stats.ConfigureProjectileSplitOnHit(
+                        effect.SecondaryMagnitude,
+                        effect.MaximumDistance,
+                        effect.ScaleMultiplier);
+                    break;
+                case ItemEffectType.WaterStreamAttack:
+                    stats.EnableWaterStream();
+                    GetOrAdd<PlayerWaterStream>().Configure(effect.Magnitude, effect.SecondaryMagnitude);
+                    break;
+                default:
+                    // G-2 through G-6 connect the remaining validated contract types to runtime systems.
+                    break;
             }
         }
 

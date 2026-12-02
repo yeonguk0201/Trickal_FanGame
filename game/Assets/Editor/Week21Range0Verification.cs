@@ -104,7 +104,8 @@ namespace TrickalFanGame.Editor
                 "Only the toy telescope (item-15) may use the flight time effect.");
 
             ItemDefinition telescope = LoadTelescope();
-            Assert(telescope.IsValid && telescope.MaxStacks == 1 && telescope.Effects.Count == 3 &&
+            // Stack-0: no acquisition limit; the attack keeps stacking, so there is no effect cap.
+            Assert(telescope.IsValid && telescope.MaxStacks == 0 && telescope.Effects.Count == 3 &&
                    telescope.Effects[0].EffectType == ItemEffectType.AttackDamagePercent &&
                    telescope.Effects[1].EffectType == ItemEffectType.DistanceDamage &&
                    telescope.Effects[2].EffectType == ItemEffectType.ProjectileLifetimePercent &&
@@ -207,8 +208,9 @@ namespace TrickalFanGame.Editor
                 PlayerInventory inventory = telescopePlayer.GetComponent<PlayerInventory>();
                 InvokeLifecycle(inventory, "Awake");
                 InvokeLifecycle(attack, "Awake");
-                Assert(inventory.TryAcquire(LoadTelescope()) && !inventory.TryAcquire(LoadTelescope()),
-                    "The toy telescope must stay a one-stack artifact.");
+                // Stack-0: a second telescope is acquired, but its flight time bonus applies once.
+                Assert(inventory.TryAcquire(LoadTelescope()) && inventory.TryAcquire(LoadTelescope()),
+                    "The toy telescope must be acquired without a stack limit.");
                 Assert(Mathf.Approximately(attack.ProjectileSpeed, 8f) &&
                        Mathf.Approximately(attack.ProjectileLifetime, Week21Range0Setup.PlayerProjectileLifetime * 1.3f) &&
                        Mathf.Abs(attack.ProjectileSpeed * attack.ProjectileLifetime -

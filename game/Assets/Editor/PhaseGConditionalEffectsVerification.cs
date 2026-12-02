@@ -63,9 +63,9 @@ namespace TrickalFanGame.Editor
                 "Two Balloon Armor stacks must provide 4 total maximum HP.");
             Assert(Approximately(health.CurrentShield, 8f),
                 "Acquiring Balloon Armor must keep a shield already greater than 50% of the new maximum HP.");
-            Assert(!inventory.TryAcquire(armor) && Approximately(health.MaxHealth, 14f) &&
-                   Approximately(health.CurrentShield, 8f),
-                "Balloon Armor must reject a third stack without changing HP or shield.");
+            // Stack-0: Balloon Armor has no stack limit, so rewards keep offering it.
+            Assert(ArtifactRewardSelector.IsEligible(armor, inventory),
+                "Balloon Armor must keep being offered after two stacks.");
         }
 
         private static void VerifyGoblinHat(
@@ -82,15 +82,16 @@ namespace TrickalFanGame.Editor
             health.SetShield(0f);
             // 14 units: the 30% threshold is 4.2 units, so 4 units is the highest whole-unit HP below it.
             health.TakeDamage(10f);
+            // Stack-0: the second hat adds 5%p to the first 25%.
             Assert(Approximately(health.CurrentHealth, 4f) && stats.IsBelowMoveSpeedHealthThreshold &&
-                   Approximately(stats.MoveSpeed, 7.5f),
-                "At or below 30% HP, two Goblin Hat stacks must add 50% movement speed.");
+                   Approximately(stats.MoveSpeed, 6.5f),
+                "At or below 30% HP, two Goblin Hat stacks must add 30% movement speed.");
 
             health.Heal(1f);
             Assert(!stats.IsBelowMoveSpeedHealthThreshold && Approximately(stats.MoveSpeed, 5f),
                 "Goblin Hat movement speed must be removed immediately after HP rises above 30%.");
-            Assert(!inventory.TryAcquire(hat),
-                "Goblin Hat must reject acquisitions beyond its two-stack cap.");
+            Assert(ArtifactRewardSelector.IsEligible(hat, inventory),
+                "Goblin Hat keeps growing, so rewards must keep offering it (Stack-0).");
         }
 
         private static void VerifyErpinStaff(
@@ -104,14 +105,16 @@ namespace TrickalFanGame.Editor
         {
             int changedCount = 0;
             playerSP.Changed += (_, _) => changedCount++;
-            Assert(inventory.TryAcquire(staff), "Erpin Staff should be acquirable once.");
+            Assert(inventory.TryAcquire(staff), "Erpin Staff should be acquirable.");
             Assert(playerSP.MaxSP == 4 && playerSP.CurrentSP == 0 && changedCount == 1,
                 "Erpin Staff must add 1 maximum SP, preserve current SP, and publish the UI change.");
             Assert(stats.GetLowerGradeSkillProjectileBonus(0) == 0 &&
                    stats.GetLowerGradeSkillProjectileBonus(1) == 2,
                 "Erpin Staff must grant two lower-grade projectiles only at or above its SP threshold.");
-            Assert(!inventory.TryAcquire(staff) && playerSP.MaxSP == 4,
-                "Erpin Staff must reject a second stack without increasing maximum SP again.");
+            // Stack-0: a second staff is acquired, but maximum SP and the projectiles apply once.
+            Assert(inventory.TryAcquire(staff) && playerSP.MaxSP == 4 &&
+                   stats.GetLowerGradeSkillProjectileBonus(1) == 2,
+                "A second Erpin Staff must not raise maximum SP or the projectiles again.");
 
             Assert(playerSP.TryAdd(), "The staff salvo verification needs exactly one SP.");
             skill.Configure(projectileTemplate, 0, 0.08f, 12f);

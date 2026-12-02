@@ -20,7 +20,7 @@ Slot-0, Spell-0~4, Chest-2, Flight-0, Jjangsem-0·1이 구현할 때 따르는 �
 | Unity `ItemEffectType` | 0~27. 21~23은 기존 스펠 전용(`NextCombatRoomAttackDamagePercent`, `BossRoomAttackSpeedPercent`, `BossRoomMoveSpeedPercent`) |
 | Unity 획득 풀 | `SampleScene`의 `RoomGraphAssembler.selectionRewardPool` 16종에 `spell-*` 3종 포함. 상점 아이템 상품도 같은 풀을 사용 |
 | Unity `RunResourceType` | `Elif = 0`, `Key = 1`, `Bomb = 2`. 픽업 Prefab에 값으로 직렬화 |
-| Backend `Item` | `id`·`name`·`description`·`rarity`·`isActive`·`maxStacks`·`effectData`. **분류(kind) 컬럼 없음** |
+| Backend `Item` | `id`·`name`·`description`·`rarity`·`isActive`·`maxStacks`·`effectData`. **분류(kind) 컬럼 없음**. 아티팩트의 `maxStacks`는 Stack-0부터 효과 상한(§8 Stack-0) |
 | Backend Run 저장 | `items[]`의 모든 ID가 존재하고 `isActive=true`여야 저장. 아니면 `ITEM_NOT_FOUND` |
 | Backend 경험치 | `RunItem` 1건마다 등급별 경험치 COMMON 10 / UNCOMMON 20 / RARE 30 / EPIC 50 |
 | Web | 전적 상세는 `name`, `itemId`, 등급 라벨을 표시. 아이템 통계는 `itemId` 기준 집계. 분류를 표시하지 않음 |
@@ -331,6 +331,7 @@ Slot-0, Spell-0~4, Chest-2, Flight-0, Jjangsem-0·1이 구현할 때 따르는 �
 | Pool-2 | 순수 스탯 아티팩트 18종(§2.3, 설계는 [29번](./29-pure-stat-artifacts.md)), 효과 87~89는 뒤에 추가(`ShieldGainBonus`·`UltimateDamagePercent`·`BasicAttackDamagePenaltyPercent`), 나머지는 기존 6·7·8·9·11·19·20·46·57, 보스·상점 풀(Pool-0 분류표)·스택 제한 없음(`maxStacks` 0, Pool-1 목록), Backend 카탈로그·테스트·seed 동시 반영(Backend `maxStacks` 0 = 제한 없음) |
 | Dynamite-0 | 효과 90(`MariDynamite`)은 뒤에 추가, `artifact-mari-dynamite`만 사용. 희귀·1스택·보물방 풀(Pool-0 분류표 Build), 선택 보상 풀 소속, 상점 돈 아이템 아님. Backend 카탈로그·테스트·seed 동시 반영. DTO 형태 변경 없음 |
 | Battery-0 | 효과 93(`PowerOvercharge`, `integerAmount` = 획득 시 충전량)은 뒤에 추가, `artifact-magitech-battery`(마도공학배터리)만 사용. 희귀·1스택·보물방+상점 풀(Pool-0 분류표), 선택 보상 풀 소속, 상점 돈 아이템 아님. Backend 카탈로그·테스트·seed 동시 반영. 과충전 게이지는 Run 진행 상태라 저장하지 않음(§9.4). DTO 형태 변경 없음 |
+| Stack-0 | 아티팩트의 `maxStacks` 의미가 **획득 상한 → 효과 상한**으로 바뀐다(33번 §3.7). 아티팩트는 몇 개든 얻을 수 있고, `maxStacks`는 "이 스택 수 뒤로는 아무 효과도 변하지 않는다"는 값이다(0 = 계속 자라는 효과가 있음). 모든 효과(전용 효과 포함)에 한계가 있을 때만 그중 가장 큰 한계이고, 지금은 효과 전용 8종만 0보다 크다(가짜 날개·샤샤의 항아리·마리의 다이너마이트·아이시아의 지갑·마도공학배터리 1, 코미의 베개 2, 긴급 보호 벨트 7, 생명의 보석 12). 레거시 `spell-`·일회용·권능은 기존처럼 획득 상한 1(또는 레거시 값)이다. 효과마다 스택 규칙을 Backend `effectData[].stack`(`limit`, `magnitudePerStack`·`secondaryMagnitudePerStack`·`radiusPerStack`, `stepStartStack`·`stepInterval`·`stepCount`와 `integerAmountPerStep`(부호 있음, 최소 1)·`magnitudePerStep`·`healthThresholdPerStep`)과 Unity `ItemDefinition.stackRules`(효과 타입별)에 같은 값으로 둔다. 규칙이 없는 효과는 스택마다 그대로 반복된다. 획득 시 효과(61·86·12·93)는 한계와 무관하게 획득마다 발동한다(G6). 보상 가중치는 보유 스택마다 등급 배율(COMMON 0.75·UNCOMMON 0.7·RARE 0.6·EPIC 0.5)을 곱하고, 계속 자라는 아티팩트는 기본의 5%가 바닥, 효과 상한에 닿으면 0(Unity 전용). Prisma 컬럼·DTO 형태·Run 저장 변경 없음(Backend는 스택 수를 검사하지 않는다). Verify-0 계약 검사가 `stack`까지 대조한다 |
 | Reroll-0 | 효과 94(`RerollCurrentRoomRewards`, 수치 필드 없음)는 뒤에 추가, `single-spell-listy-game-controller`(리스티의 게임 컨트롤러)만 사용. 희귀·1스택 일회용 스펠, 상자 스펠 목록·희귀 스펠 장애물 변형 소속(상점 스펠 칸도 같은 목록), 선택 보상 풀 아님, 돈 아이템 아님. Backend 카탈로그·테스트·seed 동시 반영. 다시 뽑은 횟수는 Run 진행 상태(`RoomRunState.RerollCount`)라 저장하지 않고 얻기 전 보상만 바꾼다. DTO 형태 변경 없음 |
 | Power-0 | §9 문서화만. 코드·에셋·Prisma·DTO·Backend 카탈로그 변경 없음 |
 | Power-1 | `ItemKind.Active = 5`·`active-` 접두사 검증 추가, §9.2 ID 6종 에셋과 Backend 카탈로그·테스트·seed 동시 반영, 효과는 65부터 뒤에 추가, 인스턴스 1회 기록, 새 인스턴스 빈 게이지(Charge-0에서 가득 참으로 변경)·배출 시 게이지 유지(§9.4), 기존 풀 6곳에 `Active` 없음(검증기가 확인) |

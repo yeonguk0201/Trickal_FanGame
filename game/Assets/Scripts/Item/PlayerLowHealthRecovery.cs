@@ -94,6 +94,12 @@ namespace TrickalFanGame.Item
             return true;
         }
 
+        // Stack-0 (생명의 보석): a later stack sets the grown heal. A recovery already used this floor is not renewed.
+        public void SetHealRatio(float configuredHealRatio)
+        {
+            if (IsConfigured && configuredHealRatio > 0f) healRatio = configuredHealRatio;
+        }
+
         public bool TryTrigger(float currentTime)
         {
             if (!IsConfigured || IsConsumed || health == null || health.IsDead || health.CurrentHealth <= 0f ||

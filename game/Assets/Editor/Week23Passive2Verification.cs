@@ -76,7 +76,7 @@ namespace TrickalFanGame.Editor
         {
             ItemDefinition potion = LoadPotion();
             Assert(potion.DisplayName == Week23Passive2Setup.PotionName && potion.Kind == ItemKind.Artifact &&
-                   potion.Rarity == ItemRarity.Epic && potion.IsActive && potion.MaxStacks == 2 &&
+                   potion.Rarity == ItemRarity.Epic && potion.IsActive && potion.MaxStacks == Week23Passive2Setup.PotionMaxStacks &&
                    potion.Effects.Count == 4 &&
                    potion.Effects[0].EffectType == ItemEffectType.PlayerSizePercent &&
                    Mathf.Approximately(potion.Effects[0].Magnitude, 0.3f) &&
@@ -86,8 +86,8 @@ namespace TrickalFanGame.Editor
                    Mathf.Approximately(potion.Effects[2].Magnitude, 6f) &&
                    potion.Effects[3].EffectType == ItemEffectType.MoveSpeedPenaltyPercent &&
                    Mathf.Approximately(potion.Effects[3].Magnitude, 0.2f),
-                "거대화 물약 must be an Epic artifact with two stacks of +30% size, +20% basic attack damage, " +
-                "+3 hearts and -20% movement.");
+                "거대화 물약 must be an Epic artifact without an effect cap (Stack-0) with +30% size (up to two), " +
+                "+20% basic attack damage, +3 hearts and -20% movement.");
             string description = ArtifactEffectDescription.Build(potion);
             Assert(description == "몸 크기 +30% · 기본 공격 피해 +20% · 최대 HP +3칸 · 이동속도 -20%",
                 $"거대화 물약 must describe its four effects, but reads '{description}'.");
@@ -147,16 +147,18 @@ namespace TrickalFanGame.Editor
                     "The first 거대화 물약 must add 3 hearts of maximum health and fill them.");
 
                 Assert(inventory.TryAcquire(potion), "The second 거대화 물약 must be accepted.");
-                AssertState(player, body, feet, stats, feetStart, 1.6f, 0.8f, baseAttack, 1.4f, baseSpeed * 0.6f);
+                // Stack-0: move speed penalties multiply (x0.8 each).
+                AssertState(player, body, feet, stats, feetStart, 1.6f, 0.8f, baseAttack, 1.4f, baseSpeed * 0.64f);
                 Assert(Mathf.Approximately(stats.MaxHealth, baseHealth + 12f),
                     "Two 거대화 물약 must add 6 hearts of maximum health.");
 
-                Assert(!inventory.TryAcquire(potion) && inventory.GetStackCount(Week23Passive2Setup.PotionId) == 2 &&
-                       inventory.AcquiredItems.Count == 2,
-                    "A third 거대화 물약 must be rejected without an acquisition record.");
-                AssertState(player, body, feet, stats, feetStart, 1.6f, 0.8f, baseAttack, 1.4f, baseSpeed * 0.6f);
-                Assert(Mathf.Approximately(stats.MaxHealth, baseHealth + 12f),
-                    "Two 거대화 물약 must add 6 hearts of maximum health.");
+                // Stack-0: a third is acquired; the body stays at its two-stack size (G8) and the stats keep growing.
+                Assert(inventory.TryAcquire(potion) && inventory.GetStackCount(Week23Passive2Setup.PotionId) == 3 &&
+                       inventory.AcquiredItems.Count == 3,
+                    "A third 거대화 물약 must be acquired and recorded.");
+                AssertState(player, body, feet, stats, feetStart, 1.6f, 0.8f, baseAttack, 1.6f, baseSpeed * 0.512f);
+                Assert(Mathf.Approximately(stats.MaxHealth, baseHealth + 18f),
+                    "Three 거대화 물약 must add 9 hearts of maximum health.");
             }
             finally
             {

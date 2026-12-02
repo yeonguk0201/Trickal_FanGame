@@ -180,7 +180,7 @@ describe('Item catalog', () => {
     ]);
     expect(new Set(active.map((item) => item.id)).size).toBe(85);
     expect(
-      // maxStacks 0 means no stack limit (Pool-1 pure-stat artifacts).
+      // Stack-0: for artifacts maxStacks is the effect cap (0 = some effect always grows).
       active.every((item) => item.maxStacks >= 0 && item.effects.length > 0),
     ).toBe(true);
   });
@@ -194,11 +194,15 @@ describe('Item catalog', () => {
     expect(ITEM_CATALOG.find((item) => item.id === 'item-15')).toMatchObject({
       name: '장난감 망원경',
       isActive: true,
-      maxStacks: 1,
+      maxStacks: 0,
     });
     expect(
       ITEM_CATALOG.find((item) => item.id === 'item-15')?.effects[2],
-    ).toEqual({ type: 'ProjectileLifetimePercent', magnitude: 0.3 });
+    ).toEqual({
+      type: 'ProjectileLifetimePercent',
+      magnitude: 0.3,
+      stack: { limit: 1 },
+    });
   });
 
   it('stores every required compound and conditional parameter explicitly', () => {
@@ -218,8 +222,13 @@ describe('Item catalog', () => {
         integerAmount: 4,
         maximumDistance: 3,
         scaleMultiplier: 0.5,
+        stack: { limit: 1 },
       },
-      { type: 'DirectDamagePercentVsDebuffed', magnitude: 0.2 },
+      {
+        type: 'DirectDamagePercentVsDebuffed',
+        magnitude: 0.2,
+        stack: { magnitudePerStack: 0.05 },
+      },
     ]);
   });
 
@@ -229,8 +238,12 @@ describe('Item catalog', () => {
     );
     expect(staff?.effects).toEqual([
       { type: 'AttackDamagePercent', magnitude: 0.05 },
-      { type: 'MaxSP', integerAmount: 1 },
-      { type: 'UltimateCooldownReductionPercent', magnitude: 0.08 },
+      { type: 'MaxSP', integerAmount: 1, stack: { limit: 1 } },
+      {
+        type: 'UltimateCooldownReductionPercent',
+        magnitude: 0.08,
+        stack: { limit: 30, magnitudePerStack: 0.03 },
+      },
     ]);
     expect(staff?.exclusiveCharacterId).toBe('erpin');
     expect(staff?.exclusiveEffects).toEqual([
@@ -238,6 +251,7 @@ describe('Item catalog', () => {
         type: 'SkillProjectileBonusAtSP',
         healthThreshold: 1,
         integerAmount: 2,
+        stack: { limit: 1 },
       },
     ]);
     const exclusive: readonly ItemCatalogEntry[] = (
@@ -258,7 +272,7 @@ describe('Item catalog', () => {
       effects: [{ type: 'HealOnKillEveryN', magnitude: 1, integerAmount: 2 }],
     });
     expect(ITEM_CATALOG.find((item) => item.id === 'item-14')).toMatchObject({
-      maxStacks: 3,
+      maxStacks: 0,
       effects: [
         {
           type: 'AttackDamageAura',
@@ -306,17 +320,17 @@ describe('Item catalog', () => {
       {
         id: 'artifact-life-gem',
         rarity: 'RARE',
-        maxStacks: 1,
+        maxStacks: 12,
       },
       {
         id: 'artifact-30kg-kettlebell',
         rarity: 'RARE',
-        maxStacks: 2,
+        maxStacks: 0,
       },
       {
         id: 'artifact-clear-weather-card',
         rarity: 'EPIC',
-        maxStacks: 1,
+        maxStacks: 0,
       },
       {
         id: 'artifact-sist-fake-wings',
@@ -331,22 +345,22 @@ describe('Item catalog', () => {
       {
         id: 'artifact-bibi-snot',
         rarity: 'RARE',
-        maxStacks: 2,
+        maxStacks: 0,
       },
       {
         id: 'artifact-giant-potion',
         rarity: 'EPIC',
-        maxStacks: 2,
+        maxStacks: 0,
       },
       {
         id: 'artifact-ner-eldr-flag',
         rarity: 'EPIC',
-        maxStacks: 2,
+        maxStacks: 0,
       },
       {
         id: 'artifact-emergency-protection-belt',
         rarity: 'RARE',
-        maxStacks: 1,
+        maxStacks: 7,
       },
       {
         id: 'artifact-pork-cutlet-hairpin',
@@ -356,42 +370,42 @@ describe('Item catalog', () => {
       {
         id: 'artifact-rim-scythe',
         rarity: 'EPIC',
-        maxStacks: 1,
+        maxStacks: 0,
       },
       {
         id: 'artifact-explosive-muffin',
         rarity: 'RARE',
-        maxStacks: 1,
+        maxStacks: 0,
       },
       {
         id: 'artifact-blazing-bow',
         rarity: 'UNCOMMON',
-        maxStacks: 2,
+        maxStacks: 0,
       },
       {
         id: 'artifact-attatta-gun',
         rarity: 'UNCOMMON',
-        maxStacks: 2,
+        maxStacks: 0,
       },
       {
         id: 'artifact-atta-sword',
         rarity: 'UNCOMMON',
-        maxStacks: 2,
+        maxStacks: 0,
       },
       {
         id: 'artifact-burning-branch',
         rarity: 'UNCOMMON',
-        maxStacks: 1,
+        maxStacks: 0,
       },
       {
         id: 'artifact-amelia-epad-classic',
         rarity: 'EPIC',
-        maxStacks: 1,
+        maxStacks: 0,
       },
       {
         id: 'artifact-greed-ring',
         rarity: 'UNCOMMON',
-        maxStacks: 2,
+        maxStacks: 0,
       },
       {
         id: 'artifact-sylla-wind-arrow',
@@ -401,12 +415,12 @@ describe('Item catalog', () => {
       {
         id: 'artifact-levi-dagger',
         rarity: 'EPIC',
-        maxStacks: 1,
+        maxStacks: 0,
       },
       {
         id: 'artifact-shushushushuk-glove',
         rarity: 'EPIC',
-        maxStacks: 1,
+        maxStacks: 0,
       },
       {
         id: 'artifact-aisia-wallet',
@@ -876,7 +890,7 @@ describe('Item catalog', () => {
       name: '비비의 수은',
       rarity: 'RARE',
       isActive: true,
-      maxStacks: 2,
+      maxStacks: 0,
       effects: [
         {
           type: 'BasicAttackPoison',
@@ -901,7 +915,7 @@ describe('Item catalog', () => {
       name: '거대화 물약',
       rarity: 'EPIC',
       isActive: true,
-      maxStacks: 2,
+      maxStacks: 0,
       effects: [
         { type: 'PlayerSizePercent', magnitude: 0.3 },
         { type: 'BasicAttackDamagePercent', magnitude: 0.2 },
@@ -915,21 +929,21 @@ describe('Item catalog', () => {
     const effectsOf = (id: string) =>
       ITEM_CATALOG.find((item) => item.id === id)?.effects;
 
-    expect(effectsOf('artifact-ner-eldr-flag')).toEqual([
+    expect(effectsOf('artifact-ner-eldr-flag')).toMatchObject([
       { type: 'MaxHealthFlat', magnitude: 2 },
       { type: 'HealOnLowerGradeSkillEveryN', magnitude: 1, integerAmount: 3 },
     ]);
-    expect(effectsOf('artifact-emergency-protection-belt')).toEqual([
+    expect(effectsOf('artifact-emergency-protection-belt')).toMatchObject([
       { type: 'ShieldOnCombatRoomEntry', magnitude: 1 },
     ]);
-    expect(effectsOf('artifact-pork-cutlet-hairpin')).toEqual([
+    expect(effectsOf('artifact-pork-cutlet-hairpin')).toMatchObject([
       { type: 'MaxHealthFlat', magnitude: 2 },
     ]);
-    expect(effectsOf('artifact-rim-scythe')).toEqual([
+    expect(effectsOf('artifact-rim-scythe')).toMatchObject([
       { type: 'AttackDamagePercent', magnitude: 0.08 },
       { type: 'ExecuteBelowHealth', magnitude: 0.2 },
     ]);
-    expect(effectsOf('artifact-explosive-muffin')).toEqual([
+    expect(effectsOf('artifact-explosive-muffin')).toMatchObject([
       { type: 'CriticalChance', magnitude: 0.05 },
       {
         type: 'BasicAttackHitExplosion',
@@ -944,11 +958,11 @@ describe('Item catalog', () => {
       intervalSeconds: 0.5,
       durationSeconds: 3,
     };
-    expect(effectsOf('artifact-blazing-bow')).toEqual([
+    expect(effectsOf('artifact-blazing-bow')).toMatchObject([
       { type: 'AttackDamagePercent', magnitude: 0.03 },
       { ...burn, magnitude: 0.2 },
     ]);
-    expect(effectsOf('artifact-attatta-gun')).toEqual([
+    expect(effectsOf('artifact-attatta-gun')).toMatchObject([
       { type: 'AttackDamagePercent', magnitude: 0.03 },
       {
         type: 'BasicAttackShock',
@@ -958,16 +972,16 @@ describe('Item catalog', () => {
         durationSeconds: 2.5,
       },
     ]);
-    expect(effectsOf('artifact-atta-sword')).toEqual([
+    expect(effectsOf('artifact-atta-sword')).toMatchObject([
       { type: 'StatusTickDamagePercent', magnitude: 0.1 },
       { type: 'AttackDamagePercent', magnitude: 0.05 },
     ]);
-    expect(effectsOf('artifact-burning-branch')).toEqual([
+    expect(effectsOf('artifact-burning-branch')).toMatchObject([
       { type: 'AttackDamagePercent', magnitude: 0.03 },
       { type: 'DirectDamagePercentVsBurning', magnitude: 0.25 },
       { ...burn, magnitude: 0.1 },
     ]);
-    expect(effectsOf('artifact-amelia-epad-classic')).toEqual([
+    expect(effectsOf('artifact-amelia-epad-classic')).toMatchObject([
       { type: 'SkillDamagePercent', magnitude: 0.08 },
       { type: 'SkillDamagePercentVsShocked', magnitude: 0.6 },
       {
@@ -976,21 +990,21 @@ describe('Item catalog', () => {
         secondaryMagnitude: 0.3361,
       },
     ]);
-    expect(effectsOf('artifact-greed-ring')).toEqual([
+    expect(effectsOf('artifact-greed-ring')).toMatchObject([
       { type: 'CriticalDamage', magnitude: 0.3 },
       { type: 'StatusTickDamagePercent', magnitude: 0.3 },
     ]);
-    expect(effectsOf('artifact-sylla-wind-arrow')).toEqual([
+    expect(effectsOf('artifact-sylla-wind-arrow')).toMatchObject([
       { type: 'AttackSpeedPercent', magnitude: 0.15 },
       { type: 'MoveSpeedPercent', magnitude: 0.05 },
       { type: 'ProjectileSpeedPercent', magnitude: 0.15 },
     ]);
-    expect(effectsOf('artifact-levi-dagger')).toEqual([
+    expect(effectsOf('artifact-levi-dagger')).toMatchObject([
       { type: 'AttackDamagePercent', magnitude: 0.08 },
       { type: 'MoveSpeedPercent', magnitude: 0.03 },
       { type: 'NegateLethalDamageOnce', durationSeconds: 5 },
     ]);
-    expect(effectsOf('artifact-shushushushuk-glove')).toEqual([
+    expect(effectsOf('artifact-shushushushuk-glove')).toMatchObject([
       { type: 'AttackDamagePercent', magnitude: 0.08 },
       {
         type: 'KillFrenzy',
@@ -1240,6 +1254,51 @@ describe('Item catalog', () => {
       rarity: 'UNCOMMON',
       isActive: true,
       effects: [{ type: 'NextCombatRoomAttackDamagePercent', magnitude: 0.1 }],
+    });
+  });
+  it('keeps the Stack-0 effect caps and stack rules consistent', () => {
+    const artifacts: readonly ItemCatalogEntry[] = (
+      ITEM_CATALOG as readonly ItemCatalogEntry[]
+    ).filter((item) => item.isActive && /^(item|artifact)-/.test(item.id));
+    for (const item of artifacts) {
+      // The effect cap is the largest effect limit when every effect stops, else 0.
+      const effects = [...item.effects, ...(item.exclusiveEffects ?? [])];
+      const limits = effects.map((effect) => effect.stack?.limit ?? 0);
+      const cap = limits.every((limit) => limit > 0) ? Math.max(...limits) : 0;
+      expect({ id: item.id, maxStacks: item.maxStacks }).toEqual({
+        id: item.id,
+        maxStacks: cap,
+      });
+    }
+
+    expect(
+      artifacts
+        .filter((item) => item.maxStacks > 0)
+        .map((item) => [item.id, item.maxStacks]),
+    ).toEqual([
+      ['item-08', 2],
+      ['artifact-life-gem', 12],
+      ['artifact-sist-fake-wings', 1],
+      ['artifact-emergency-protection-belt', 7],
+      ['artifact-aisia-wallet', 1],
+      ['artifact-shasha-jar', 1],
+      ['artifact-mari-dynamite', 1],
+      ['artifact-magitech-battery', 1],
+    ]);
+    expect(
+      ITEM_CATALOG.find((item) => item.id === 'artifact-clear-weather-card')
+        ?.effects[0],
+    ).toEqual({
+      type: 'BasicAttackHitLightning',
+      magnitude: 1.5,
+      integerAmount: 10,
+      stack: {
+        magnitudePerStack: 0.2,
+        stepStartStack: 2,
+        stepInterval: 2,
+        stepCount: 8,
+        integerAmountPerStep: -1,
+      },
     });
   });
 });

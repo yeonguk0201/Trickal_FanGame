@@ -57,7 +57,7 @@ MonoBehaviour:
   effectType: 6
   effectValue: 0.05
   stackMode: 0
-  maxStacks: 1
+  maxStacks: 0
   activeChargeRooms: 0
   poolSources: 3
   exclusiveCharacterId: erpin
@@ -74,3 +74,37 @@ MonoBehaviour:
     spreadAngleDegrees: 0
     scaleMultiplier: 0
     durationSeconds: 0
+  stackRules:
+  - effectType: 17
+    stackLimit: 1
+    magnitudePerStack: 0
+    secondaryMagnitudePerStack: 0
+    radiusPerStack: 0
+    stepStartStack: 0
+    stepInterval: 0
+    stepCount: 0
+    integerAmountPerStep: 0
+    magnitudePerStep: 0
+    healthThresholdPerStep: 0
+  - effectType: 91
+    stackLimit: 30
+    magnitudePerStack: 0.03
+    secondaryMagnitudePerStack: 0
+    radiusPerStack: 0
+    stepStartStack: 0
+    stepInterval: 0
+    stepCount: 0
+    integerAmountPerStep: 0
+    magnitudePerStep: 0
+    healthThresholdPerStep: 0
+  - effectType: 18
+    stackLimit: 1
+    magnitudePerStack: 0
+    secondaryMagnitudePerStack: 0
+    radiusPerStack: 0
+    stepStartStack: 0
+    stepInterval: 0
+    stepCount: 0
+    integerAmountPerStep: 0
+    magnitudePerStep: 0
+    healthThresholdPerStep: 0

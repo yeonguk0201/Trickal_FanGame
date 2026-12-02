@@ -99,9 +99,11 @@ namespace TrickalFanGame.Editor
                            progress.GetResourceCount(RunResourceType.Key) == 0,
                         $"With {held} gold the wallet must be acquired and leave {expected} gold, but left " +
                         $"{progress.GetResourceCount(RunResourceType.Gold)}.");
-                    Assert(!inventory.TryAcquire(wallet) &&
-                           progress.GetResourceCount(RunResourceType.Gold) == expected,
-                        "A second wallet must be rejected.");
+                    // Stack-0: rewards stop offering a second wallet, but one acquired anyway (마술도구) pays
+                    // again (G6) within the 99 gold limit.
+                    Assert(!ArtifactRewardSelector.IsEligible(wallet, inventory) && inventory.TryAcquire(wallet) &&
+                           progress.GetResourceCount(RunResourceType.Gold) == Mathf.Min(99, expected + 100),
+                        "A second wallet must leave the rewards and still pay its gold when acquired.");
                 }
                 finally
                 {

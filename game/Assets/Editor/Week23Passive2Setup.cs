@@ -22,7 +22,7 @@ namespace TrickalFanGame.Editor
         // Half-heart units: 6 = 3 hearts.
         public const float MaxHealthBonus = 6f;
         public const float MoveSpeedPenalty = 0.2f;
-        public const int PotionMaxStacks = 2;
+        public const int PotionMaxStacks = 0;
 
         public static string PotionPath => $"Assets/Items/{PotionId}.asset";
 

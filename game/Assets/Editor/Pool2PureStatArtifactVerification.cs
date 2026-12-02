@@ -126,7 +126,7 @@ namespace TrickalFanGame.Editor
                 "The selection reward pool must stay sorted by item ID.");
         }
 
-        // Each stack adds its full value: two stacks give twice the bonus.
+        // Each stack adds its full value: two stacks give twice the bonus (move speed penalties multiply, Stack-0).
         private static void VerifyStats()
         {
             foreach (Week23Artifact2Setup.ArtifactSpec spec in Pool2PureStatArtifactSetup.Artifacts)
@@ -142,7 +142,13 @@ namespace TrickalFanGame.Editor
 
                     Snapshot expected = before;
                     foreach (ItemEffectEntry effect in spec.Effects)
-                        expected = expected.With(effect.EffectType, effect.Magnitude * StacksChecked, before);
+                    {
+                        // Stack-0: move speed penalties multiply (two -5% keep 0.95 x 0.95).
+                        float amount = effect.EffectType == ItemEffectType.MoveSpeedPenaltyPercent
+                            ? 1f - Mathf.Pow(1f - effect.Magnitude, StacksChecked)
+                            : effect.Magnitude * StacksChecked;
+                        expected = expected.With(effect.EffectType, amount, before);
+                    }
                     Assert(after.Matches(expected),
                         $"{spec.ItemId} x{StacksChecked} must give {expected}, got {after} (from {before}).");
                     Assert(Near(health.CurrentHealth, stats.MaxHealth),

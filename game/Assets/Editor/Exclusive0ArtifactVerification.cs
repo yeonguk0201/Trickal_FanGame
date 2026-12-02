@@ -159,8 +159,7 @@ namespace TrickalFanGame.Editor
             float attack = stats.AttackDamage;
             int maxSP = playerSP.MaxSP;
             float cooldown = ultimate.Cooldown;
-            Assert(inventory.TryAcquire(staff) && !inventory.TryAcquire(staff),
-                $"에르핀의 지팡이 must be acquirable once by {who}.");
+            Assert(inventory.TryAcquire(staff), $"에르핀의 지팡이 must be acquirable by {who}.");
             Assert(Near(stats.AttackDamage, attack * 1.05f) && playerSP.MaxSP == maxSP + 1 &&
                    Near(stats.UltimateCooldownMultiplier, 0.92f) && Near(ultimate.Cooldown, cooldown * 0.92f),
                 $"에르핀의 지팡이 must give {who} attack +5%, maximum SP +1 and an 8% shorter high-grade cooldown.");

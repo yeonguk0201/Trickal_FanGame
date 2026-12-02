@@ -482,10 +482,14 @@ namespace TrickalFanGame.Run
             {
                 if (table.GoldenExclusiveArtifacts.Contains(item)) continue;
                 int stacks = inventory != null ? inventory.GetStackCount(item.ItemId) : 0;
-                string limit = item.MaxStacks > 0 ? item.MaxStacks.ToString() : "-";
-                // Pool-1: every stat this artifact raises is at its overall cap, so rewards stop offering it.
+                // Stack-0: no acquisition limit. "cap" is the effect cap and "w" the reward weight share left
+                // (0% past the cap). [CAP]: every stat it raises is at its overall cap (Pool-1).
+                string limit = item.MaxStacks > 0 ? $" cap {item.MaxStacks}" : string.Empty;
+                int weightShare = 100 * ArtifactRewardSelector.GetStackWeight(item, stacks) /
+                                  (ArtifactRewardSelector.GetWeight(item.Rarity) * ArtifactRewardSelector.StackWeightScale);
                 string capped = inventory != null && inventory.AreAllEffectsAtOverallCap(item) ? " [CAP]" : string.Empty;
-                if (!AssistedButton($"Drop {item.DisplayName} ({stacks}/{limit}){capped} {PoolTag(item)}")) continue;
+                if (!AssistedButton($"Drop {item.DisplayName} (x{stacks}{limit} w{weightShare}%){capped} {PoolTag(item)}"))
+                    continue;
                 RoomPrefab room = CurrentRoom(assembler);
                 ItemPickup pickup = Instantiate(table.ArtifactPickupPrefab,
                     player.position + Vector3.right * 1.2f, Quaternion.identity,

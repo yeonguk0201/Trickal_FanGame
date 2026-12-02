@@ -128,13 +128,13 @@ namespace TrickalFanGame.Editor
                    Mathf.Approximately(cannon.Effects[0].Magnitude, 0.5f),
                 "칸나의 대포 must be a Rare artifact with two stacks of +50% shot size.");
             Assert(snot.DisplayName == Week23Passive1Setup.SnotName && snot.Kind == ItemKind.Artifact &&
-                   snot.Rarity == ItemRarity.Rare && snot.IsActive && snot.MaxStacks == 2 &&
+                   snot.Rarity == ItemRarity.Rare && snot.IsActive && snot.MaxStacks == Week23Passive1Setup.SnotMaxStacks &&
                    snot.Effects.Count == 1 && snot.Effects[0].EffectType == ItemEffectType.BasicAttackPoison &&
                    Mathf.Approximately(snot.Effects[0].Magnitude, 0.15f) &&
                    Mathf.Approximately(snot.Effects[0].SecondaryMagnitude, 0.15f) &&
                    Mathf.Approximately(snot.Effects[0].DurationSeconds, 4f) &&
                    Mathf.Approximately(snot.Effects[0].IntervalSeconds, 1f) && snot.Effects[0].IntegerAmount == 3,
-                "비비의 수은 must be a Rare artifact with two stacks of a 15% poison chance (4s, 1s ticks, 15%, 3 stacks).");
+                "비비의 수은 must be a Rare artifact without an effect cap (Stack-0) and a 15% poison chance (4s, 1s ticks, 15%, 3 stacks).");
             Assert(ArtifactEffectDescription.Build(cannon) == "투사체 크기 +50%",
                 "칸나의 대포 must describe its shot size bonus.");
             Assert(ArtifactEffectDescription.Build(snot) ==
@@ -522,11 +522,13 @@ namespace TrickalFanGame.Editor
                        Mathf.Approximately(one.DurationSeconds, 4f) && Mathf.Approximately(one.IntervalSeconds, 1f) &&
                        one.MaximumStacks == 3,
                     "One 비비의 수은 must give a 15% poison chance (4s, 1s ticks, 15% per stack, 3 stacks).");
-                Assert(inventory.TryAcquire(snot) && Mathf.Approximately(stats.BasicAttackPoison.Chance, 0.3f) &&
+                // Stack-0: each later 비비의 수은 raises the chance by 3%p without a limit.
+                Assert(inventory.TryAcquire(snot) && Mathf.Approximately(stats.BasicAttackPoison.Chance, 0.18f) &&
                        stats.BasicAttackPoison.MaximumStacks == 3 &&
                        Mathf.Approximately(stats.BasicAttackPoison.TickDamageRatio, 0.15f),
-                    "A second 비비의 수은 must add its chance (30%) without changing the poison itself.");
-                Assert(!inventory.TryAcquire(snot), "비비의 수은 must stop at two stacks.");
+                    "A second 비비의 수은 must raise the chance by 3%p (18%) without changing the poison itself.");
+                Assert(inventory.TryAcquire(snot) && Mathf.Approximately(stats.BasicAttackPoison.Chance, 0.21f),
+                    "A third 비비의 수은 must be acquired and raise the chance to 21%.");
 
                 stats.AddBasicAttackPoison(5f, 0.15f, 4f, 1f, 3);
                 Assert(Mathf.Approximately(stats.BasicAttackPoison.Chance, 1f), "The poison chance must stop at 100%.");

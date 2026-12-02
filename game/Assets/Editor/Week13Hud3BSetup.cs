@@ -77,7 +77,7 @@ namespace TrickalFanGame.Editor
                 .Select(AssetDatabase.GUIDToAssetPath)
                 .Select(AssetDatabase.LoadAssetAtPath<ItemDefinition>)
                 .Where(definition => definition != null && definition.IsValid && !definition.IsSingleUse)
-                .Select(ArtifactEffectDescription.Build));
+                .Select(definition => ArtifactEffectDescription.Build(definition)));
             if (!font.HasCharacters(descriptions) && !font.TryAddCharacters(descriptions, out string missing))
                 throw new InvalidOperationException("Missing HUD-3B description glyphs: " + missing);
 

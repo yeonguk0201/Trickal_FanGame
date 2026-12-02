@@ -51,6 +51,19 @@ namespace TrickalFanGame.Item
             BindEvents();
         }
 
+        // Stack-0 (폭발 머핀): a later stack sets the grown hit count, damage and radius. The hit progress is kept.
+        public void SetStrength(int configuredRequiredHitCount, float configuredDamageMultiplier, float configuredRadius)
+        {
+            if (!IsConfigured || configuredRequiredHitCount <= 0 || configuredDamageMultiplier <= 0f ||
+                configuredRadius <= 0f) return;
+            requiredHitCount = configuredRequiredHitCount;
+            damageMultiplier = configuredDamageMultiplier;
+            radius = configuredRadius;
+        }
+
+        public int RequiredHitCount => requiredHitCount;
+        public float DamageMultiplier => damageMultiplier;
+
         private void HandleBasicAttackHit(PlayerBasicAttackHitEvent hitEvent)
         {
             if (!IsConfigured || hitEvent.Target == null) return;

@@ -15,9 +15,23 @@ namespace TrickalFanGame.Frontend
         public static string PlainText(string description) =>
             string.IsNullOrEmpty(description) ? string.Empty : Regex.Replace(description, "<[^>]+>", string.Empty);
 
-        public static string Build(ItemDefinition definition)
+        // Stack-0: an artifact has no acquisition limit. The line shows the held stacks and, for an artifact whose
+        // effects all stop growing, the effect cap after which rewards stop offering it.
+        public static string StackLine(ItemDefinition definition, int heldStacks)
+        {
+            int cap = definition != null ? definition.MaxStacks : 0;
+            return cap > 0 ? $"현재 스택 {heldStacks} / 효과 최대 {cap}" : $"현재 스택 {heldStacks}";
+        }
+
+        // Reward cards, the shop and pickups describe one copy (what taking it gives).
+        public static string Build(ItemDefinition definition) => Build(definition, 1);
+
+        // Stack-0: the ESC artifact list describes what the held stacks give together. A growing effect shows its
+        // grown value (ItemEffectStackRule), a limited one stops at its limit, and the rest add up per stack.
+        public static string Build(ItemDefinition definition, int heldStacks)
         {
             if (definition == null) return string.Empty;
+            int stacks = Mathf.Max(1, heldStacks);
 
             IReadOnlyList<ItemEffectEntry> effects = definition.Effects;
             if (effects.Count == 0)
@@ -28,7 +42,7 @@ namespace TrickalFanGame.Frontend
             List<string> parts = new();
             foreach (ItemEffectEntry effect in effects)
             {
-                string part = BuildEffect(effect);
+                string part = BuildEffect(Stacked(definition, effect, stacks));
                 if (!string.IsNullOrEmpty(part)) parts.Add(part);
             }
 
@@ -39,7 +53,7 @@ namespace TrickalFanGame.Frontend
                 List<string> exclusiveParts = new();
                 foreach (ItemEffectEntry effect in definition.ExclusiveEffects)
                 {
-                    string part = BuildEffect(effect);
+                    string part = BuildEffect(Stacked(definition, effect, stacks));
                     if (!string.IsNullOrEmpty(part)) exclusiveParts.Add(part);
                 }
 
@@ -50,6 +64,67 @@ namespace TrickalFanGame.Frontend
 
             return description;
         }
+
+        // The values one artifact's effect has with this many held, the way PlayerInventory applies them.
+        private static ItemEffectEntry Stacked(ItemDefinition definition, ItemEffectEntry effect, int stacks)
+        {
+            if (effect == null || stacks <= 1) return effect;
+            // Acquire effects (gold, shield, charge) act once per pickup, so the text stays per pickup.
+            if (ItemEffectStackRule.IsAcquireEffect(effect.EffectType)) return effect;
+            ItemEffectStackRule rule = definition.GetStackRule(effect.EffectType);
+            if (rule != null && rule.Grows) return rule.Resolve(effect, stacks);
+            int repeats = rule != null ? rule.EffectiveStacks(stacks) : stacks;
+            return Repeated(effect, repeats);
+        }
+
+        // An effect applied in full `repeats` times. Stats add up, move speed penalties multiply and 칸타의 팽이 adds
+        // one bounce per stack; effects that do not add up keep their one-copy text.
+        private static ItemEffectEntry Repeated(ItemEffectEntry effect, int repeats)
+        {
+            if (repeats <= 1) return effect;
+            switch (effect.EffectType)
+            {
+                case ItemEffectType.AttackDamage:
+                case ItemEffectType.AttackDamagePercent:
+                case ItemEffectType.SkillDamagePercent:
+                case ItemEffectType.CriticalChance:
+                case ItemEffectType.AttackSpeedPercent:
+                case ItemEffectType.MaxHealth:
+                case ItemEffectType.MaxHealthFlat:
+                case ItemEffectType.MoveSpeed:
+                case ItemEffectType.MoveSpeedPercent:
+                case ItemEffectType.ProjectileSpeedPercent:
+                case ItemEffectType.ProjectileLifetimePercent:
+                case ItemEffectType.ProjectileSizePercent:
+                case ItemEffectType.BasicAttackDamagePercent:
+                case ItemEffectType.PlayerSizePercent:
+                case ItemEffectType.CriticalDamage:
+                case ItemEffectType.StatusTickDamagePercent:
+                case ItemEffectType.UltimateDamagePercent:
+                case ItemEffectType.BasicAttackDamagePenaltyPercent:
+                case ItemEffectType.ShieldGainBonus:
+                case ItemEffectType.HealOnKill:
+                case ItemEffectType.HealOnKillMaxHealthPercent:
+                    return WithMagnitude(effect, effect.Magnitude * repeats);
+                case ItemEffectType.MoveSpeedPenaltyPercent:
+                    return WithMagnitude(effect, 1f - Mathf.Pow(1f - effect.Magnitude, repeats));
+                case ItemEffectType.MultiShot:
+                case ItemEffectType.Pierce:
+                case ItemEffectType.MaxSP:
+                case ItemEffectType.SkillProjectileBonusAtSP:
+                    return effect.WithStackValues(effect.Magnitude, effect.SecondaryMagnitude, effect.Radius,
+                        effect.IntegerAmount * repeats, effect.HealthThreshold);
+                case ItemEffectType.BounceBetweenEnemies:
+                    return effect.WithStackValues(effect.Magnitude * repeats, effect.SecondaryMagnitude, effect.Radius,
+                        effect.IntegerAmount + repeats - 1, effect.HealthThreshold);
+                default:
+                    return effect;
+            }
+        }
+
+        private static ItemEffectEntry WithMagnitude(ItemEffectEntry effect, float magnitude) =>
+            effect.WithStackValues(magnitude, effect.SecondaryMagnitude, effect.Radius, effect.IntegerAmount,
+                effect.HealthThreshold);
 
         // Playable characters are few, so their display names live here rather than in a lookup asset.
         private static string CharacterName(string characterId) => characterId switch

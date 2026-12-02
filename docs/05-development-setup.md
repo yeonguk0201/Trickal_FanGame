@@ -2823,6 +2823,23 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
   다시 뽑은 횟수와 대상(3택1·상점·바닥 아티팩트·스펠)을 보여준다. 보물방 3택1을 열어 카드를 본 뒤 닫고 `Shift`로 쓰면 카드가
   바뀌고 권능 카드는 권능으로 남아야 한다. 상점에서 쓰면 팔리지 않은 칸이 같은 종류의 새 상품·가격으로 바뀌어야 한다.
   빈 시작 방에서는 써지지 않고 슬롯에 남아야 한다.
+### 획득 상한 폐지·효과 상한 (Stack-0, 2026-12-02)
+
+- 33번 §3.7: 아티팩트는 몇 개든 얻는다. 효과마다 `ItemDefinition.stackRules`(`ItemEffectStackRule`)가 한계와 2개째부터의
+  증가량을 정하고, `maxStacks`는 효과 상한(그 뒤로 아무것도 안 변하면 보상 가중치 0)이다. 보상 가중치는 보유 스택마다 등급
+  배율을 곱한다(`ArtifactRewardSelector.GetStackWeight`).
+- Setup: `Trickal Fan Game > Stack-0 > Setup Artifact Stack Rules`(규칙 25종 기록, 규칙 없는 활성 아티팩트의 `maxStacks`를
+  효과 상한 0으로 맞춤. 다시 실행하면 0개 갱신).
+- 단독 검사: `Trickal Fan Game > Stack-0 > Verify Artifact Stack Rules`. 배치:
+  `TrickalFanGame.Editor.Stack0ArtifactStackVerification.SetupAndVerifyBatch`(Setup 2회 후 검사). 회귀 묶음
+  `VerifyWithRegressionsBatch`(Phase G 계약·효과·보상, Pool-0·1·2, Exclusive-0, Content-0, Reward-2·3, Range-0, Chest-2,
+  Flight-0, Shop-0, Artifact-2·3, Passive-1~4, Dynamite-0, Battery-0, Reroll-0, 개발 패널, Verify-0 계약, `-nographics` 없이).
+  2026-12-02 둘 다 종료 코드 0.
+- Play 확인: `F1 > — Artifact —`의 `Drop` 줄에 `(xN cap M wP%)`가 보인다. 예: 날씨는 맑음 카드를 3번 Drop해 주우면
+  번개가 9타마다(190%) 나오고, 시스트의 가짜 날개는 1개 뒤 `w0%`가 된다. ESC 획득 아티팩트 목록의 설명도
+  `기본 공격 9회 적중마다 공격력의 190% 번개 피해`로 바뀌어야 한다(다른 곳은 첫 개 수치). 보상 카드·상점은 `현재 스택 N`(효과 상한이
+  있으면 `/ 효과 최대 M`)을 보인다.
+
 ### NPC·아이템 UI 외형 보정
 
 - Edit Mode에서 `Trickal Fan Game > Menu > Setup NPC and Item UI Polish`: 기존 Game Scene과 상점 Prefab에 NPC 이름 숨김, 폭을 제한하고 대사 줄 수에 따라 세로로 늘어나는 기본 말풍선, 메뉴 원화 기반 재시작·나가기 확인창, 아이템 설명·획득 알림의 둥근 모서리를 적용한다. 기존 HUD를 재생성하지 않는다.

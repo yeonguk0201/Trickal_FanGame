@@ -38,6 +38,7 @@ namespace TrickalFanGame.Player
         private float moveSpeedBonus;
         private float moveSpeedPercentBonus;
         private float moveSpeedPenaltyPercent;
+        private float moveSpeedPenaltyKept = 1f;
         private float currentRoomMoveSpeedPercentBonus;
         private float moveSpeedPercentBelowHealthBonus;
         private float moveSpeedHealthThreshold;
@@ -273,9 +274,13 @@ namespace TrickalFanGame.Player
             moveSpeedPercentBonus = Mathf.Max(0f, moveSpeedPercentBonus + amount);
         }
 
+        // Stack-0: move speed penalties multiply (two x0.8 keep 64%), so one penalty is unchanged and more never reach
+        // zero. The total joins the other move speed percentages as 1 - kept share.
         public void AddMoveSpeedPenaltyPercent(float amount)
         {
-            moveSpeedPenaltyPercent = Mathf.Max(0f, moveSpeedPenaltyPercent + amount);
+            if (amount <= 0f) return;
+            moveSpeedPenaltyKept *= 1f - Mathf.Clamp01(amount);
+            moveSpeedPenaltyPercent = 1f - moveSpeedPenaltyKept;
         }
 
         public void SetCurrentRoomAttackDamagePercent(float amount)
@@ -449,6 +454,14 @@ namespace TrickalFanGame.Player
             periodicKillHealInterval = Mathf.Max(1, periodicKillHealInterval - 1);
         }
 
+        // Stack-0 (코미의 베개): a later stack sets the grown heal and kill interval. The kill progress is kept.
+        public void SetPeriodicKillHeal(float amount, int killInterval)
+        {
+            if (periodicKillHealInterval == 0 || amount <= 0f || killInterval <= 0) return;
+            periodicKillHealAmount = amount;
+            periodicKillHealInterval = killInterval;
+        }
+
         public float RegisterKillAndGetHealAmount()
         {
             float amount = HealOnKillAmount;
@@ -574,10 +587,21 @@ namespace TrickalFanGame.Player
             debuffedTargetDirectDamagePercent = Mathf.Max(0f, debuffedTargetDirectDamagePercent + amount);
         }
 
-        // Each source multiplies, so stacked reductions never reach a zero cooldown.
+        // Each source multiplies, so stacked reductions never reach a zero cooldown. One source stops at
+        // MaximumUltimateCooldownReduction (에르핀의 지팡이 at 30 stacks, G7).
+        public const float MaximumUltimateCooldownReduction = 0.95f;
+
         public void AddUltimateCooldownReduction(float amount)
         {
-            ultimateCooldownMultiplier *= 1f - Mathf.Clamp(amount, 0f, 0.9f);
+            ultimateCooldownMultiplier *= 1f - Mathf.Clamp(amount, 0f, MaximumUltimateCooldownReduction);
+        }
+
+        // Stack-0: one source grew from previous to current, so its share of the product changes.
+        public void ReplaceUltimateCooldownReduction(float previous, float current)
+        {
+            float before = 1f - Mathf.Clamp(previous, 0f, MaximumUltimateCooldownReduction);
+            float after = 1f - Mathf.Clamp(current, 0f, MaximumUltimateCooldownReduction);
+            if (before > 0f) ultimateCooldownMultiplier *= after / before;
         }
 
         public void AddShockedTargetSkillDamagePercent(float amount)

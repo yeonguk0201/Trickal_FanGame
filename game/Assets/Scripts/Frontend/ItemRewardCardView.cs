@@ -113,10 +113,9 @@ namespace TrickalFanGame.Frontend
                 SetText(nameText, definition.DisplayName);
                 SetText(rarityText, RewardRarityLabel(definition.Rarity));
                 SetText(effectText, ArtifactEffectDescription.Build(definition));
-                string maximum = definition.MaxStacks > 0 ? definition.MaxStacks.ToString() : "제한 없음";
                 SetText(stackText, definition.IsActivePower
                     ? BuildPowerChargeLabel(definition)
-                    : $"현재 스택 {candidate.CurrentStacks} / {maximum}");
+                    : ArtifactEffectDescription.StackLine(definition, candidate.CurrentStacks));
             }
             else
             {

@@ -38,13 +38,13 @@ namespace TrickalFanGame.Editor
             Spec("spell-afterimage", "그건 내 잔상", ItemKind.Spell, ItemRarity.Uncommon, 3,
                 Effect(ItemEffectType.MoveSpeedPercent, magnitude: 0.10f),
                 Effect(ItemEffectType.AttackSpeedPercent, magnitude: 0.05f)),
-            Spec("artifact-life-gem", "생명의 보석", ItemKind.Artifact, ItemRarity.Rare, 1,
+            Spec("artifact-life-gem", "생명의 보석", ItemKind.Artifact, ItemRarity.Rare, 12,
                 Effect(ItemEffectType.HealOverTimeBelowHealthOnce, magnitude: 0.45f,
                     healthThreshold: 0.30f, durationSeconds: 3f)),
-            Spec("artifact-30kg-kettlebell", "30KG 케틀벨", ItemKind.Artifact, ItemRarity.Rare, 2,
+            Spec("artifact-30kg-kettlebell", "30KG 케틀벨", ItemKind.Artifact, ItemRarity.Rare, 0,
                 Effect(ItemEffectType.SkillDamagePercent, magnitude: 0.25f),
                 Effect(ItemEffectType.MoveSpeedPenaltyPercent, magnitude: 0.10f)),
-            Spec("artifact-clear-weather-card", "날씨는 맑음 카드", ItemKind.Artifact, ItemRarity.Epic, 1,
+            Spec("artifact-clear-weather-card", "날씨는 맑음 카드", ItemKind.Artifact, ItemRarity.Epic, 0,
                 Effect(ItemEffectType.BasicAttackHitLightning, magnitude: 1.50f, integerAmount: 10)),
         };
 

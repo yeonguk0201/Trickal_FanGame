@@ -49,6 +49,14 @@ namespace TrickalFanGame.Item
             BindSkill();
         }
 
+        // Stack-0 (네르의 엘드르 깃발): a later stack sets the grown heal and cast count. The cast progress is kept.
+        public void SetStrength(float configuredHealAmount, int configuredCastCount)
+        {
+            if (!IsConfigured || configuredHealAmount <= 0f || configuredCastCount <= 0) return;
+            healAmount = configuredHealAmount;
+            RequiredCastCount = configuredCastCount;
+        }
+
         // Returns the health restored by this cast.
         public float RegisterCast()
         {

@@ -955,13 +955,12 @@ namespace TrickalFanGame.Frontend
                 ItemDefinition item = offer.Item;
                 SetText(detailKindText,
                     $"{ItemKindText.GetDisplayName(item.Kind)}  ·  {ItemRewardCardView.RarityLabel(item.Rarity)}");
-                string maximum = item.MaxStacks > 0 ? item.MaxStacks.ToString() : "제한 없음";
                 int stacks = session.Inventory != null ? session.Inventory.GetStackCount(item.ItemId) : 0;
                 string note = offer.IsElifPriced ? $"\n\n{ElifOfferNote}" : string.Empty;
                 if (status == ShopOfferStatus.ElifLocked) note += $"\n{ElifLockedMessage}";
                 SetText(detailEffectText, item.IsActivePower
                     ? $"{ArtifactEffectDescription.Build(item)}\n\n{GamePowerHudView.BuildOfferLine(item)}{note}"
-                    : $"{ArtifactEffectDescription.Build(item)}\n\n현재 스택 {stacks} / {maximum}{note}");
+                    : $"{ArtifactEffectDescription.Build(item)}\n\n{ArtifactEffectDescription.StackLine(item, stacks)}{note}");
             }
             else if (offer.Kind == ShopOfferKind.Spell)
             {
@@ -988,11 +987,10 @@ namespace TrickalFanGame.Frontend
             if (offer.Kind == ShopOfferKind.Item)
             {
                 ItemDefinition item = offer.Item;
-                string maximum = item.MaxStacks > 0 ? item.MaxStacks.ToString() : "제한 없음";
                 int stacks = session.Inventory != null ? session.Inventory.GetStackCount(item.ItemId) : 0;
                 SetText(confirmNoteText, item.IsActivePower
                     ? GamePowerHudView.BuildOfferLine(item)
-                    : $"현재 스택 {stacks} / {maximum}");
+                    : ArtifactEffectDescription.StackLine(item, stacks));
                 SetText(detailEffectText, ArtifactEffectDescription.Build(item));
                 // The tooltip's kind line names the rarity in Korean only, like the reward cards.
                 SetText(detailKindText, $"{ItemKindText.GetDisplayName(item.Kind)}  ·  {KoreanRarityLabel(item.Rarity)}");

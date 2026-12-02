@@ -46,6 +46,17 @@ namespace TrickalFanGame.Item
             BindEvents();
         }
 
+        // Stack-0 (날씨는 맑음 카드): a later stack sets the grown hit count and damage. The hit progress is kept.
+        public void SetStrength(int configuredRequiredHitCount, float configuredDamageMultiplier)
+        {
+            if (!IsConfigured || configuredRequiredHitCount <= 0 || configuredDamageMultiplier <= 0f) return;
+            requiredHitCount = configuredRequiredHitCount;
+            damageMultiplier = configuredDamageMultiplier;
+        }
+
+        public int RequiredHitCount => requiredHitCount;
+        public float DamageMultiplier => damageMultiplier;
+
         private void HandleBasicAttackHit(PlayerBasicAttackHitEvent hitEvent)
         {
             if (!IsConfigured || hitEvent.Target == null) return;

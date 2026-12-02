@@ -60,6 +60,17 @@ namespace TrickalFanGame.Item
             durationSeconds = configuredDurationSeconds;
         }
 
+        // Stack-0: a copy with the values ItemEffectStackRule grows; every other field stays.
+        public ItemEffectEntry WithStackValues(
+            float stackedMagnitude,
+            float stackedSecondaryMagnitude,
+            float stackedRadius,
+            int stackedIntegerAmount,
+            float stackedHealthThreshold) =>
+            new(effectType, stackedMagnitude, stackedHealthThreshold, stackedSecondaryMagnitude, stackedIntegerAmount,
+                minimumDistance, maximumDistance, stackedRadius, intervalSeconds, spreadAngleDegrees, scaleMultiplier,
+                durationSeconds);
+
         public bool TryValidate(out string error)
         {
             if (RequiresMagnitude(effectType) && magnitude <= 0f)

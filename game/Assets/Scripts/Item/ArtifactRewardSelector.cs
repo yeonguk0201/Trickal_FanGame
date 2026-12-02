@@ -136,7 +136,7 @@ namespace TrickalFanGame.Item
             while (result.Count < count && (candidates.Count > 0 || shared.Count > 0))
             {
                 List<ItemDefinition> drawFrom = candidates.Count > 0 ? candidates : shared;
-                ItemDefinition selected = ChooseWeighted(drawFrom, stateHash);
+                ItemDefinition selected = ChooseWeighted(drawFrom, inventory, stateHash);
                 int currentStacks = inventory != null ? inventory.GetStackCount(selected.ItemId) : 0;
                 result.Add(ItemRewardCandidate.ForItem(selected, currentStacks));
                 drawFrom.Remove(selected);
@@ -164,6 +164,34 @@ namespace TrickalFanGame.Item
             };
         }
 
+        // Stack-0 (plan 33 §3.7.2): each held stack multiplies the rarity weight by its factor, so duplicates grow rare
+        // without a hard limit. An artifact that keeps growing never falls below MinimumStackWeightShare of its base
+        // weight; one past its effect cap (maxStacks) weighs 0. Weights are in 1/StackWeightScale of the base.
+        public const int StackWeightScale = 1000;
+        public const double MinimumStackWeightShare = 0.05d;
+
+        public static double GetStackWeightFactor(ItemRarity rarity)
+        {
+            return rarity switch
+            {
+                ItemRarity.Common => 0.75d,
+                ItemRarity.Uncommon => 0.7d,
+                ItemRarity.Rare => 0.6d,
+                ItemRarity.Epic => 0.5d,
+                _ => throw new ArgumentOutOfRangeException(nameof(rarity), rarity, null),
+            };
+        }
+
+        public static int GetStackWeight(ItemDefinition definition, int heldStacks)
+        {
+            if (definition == null) return 0;
+            if (definition.MaxStacks > 0 && heldStacks >= definition.MaxStacks) return 0;
+            int baseWeight = GetWeight(definition.Rarity) * StackWeightScale;
+            int floor = (int)Math.Ceiling(baseWeight * MinimumStackWeightShare);
+            double weight = baseWeight * Math.Pow(GetStackWeightFactor(definition.Rarity), Math.Max(0, heldStacks));
+            return Math.Max(floor, (int)Math.Round(weight));
+        }
+
         public static bool IsEligible(ItemDefinition definition, PlayerInventory inventory)
         {
             if (definition == null || !definition.IsValid || !definition.IsActive)
@@ -172,7 +200,8 @@ namespace TrickalFanGame.Item
             }
 
             int currentStacks = inventory != null ? inventory.GetStackCount(definition.ItemId) : 0;
-            if (definition.MaxStacks > 0 && currentStacks >= definition.MaxStacks) return false;
+            // Stack-0: past its effect cap an artifact changes nothing, so it weighs 0.
+            if (GetStackWeight(definition, currentStacks) <= 0) return false;
             // Pool-1: an unlimited stat artifact whose every stat is at its overall cap would do nothing.
             return inventory == null || !inventory.AreAllEffectsAtOverallCap(definition);
         }
@@ -205,19 +234,25 @@ namespace TrickalFanGame.Item
             return foundActive;
         }
 
-        private static ItemDefinition ChooseWeighted(IReadOnlyList<ItemDefinition> candidates, uint stateHash)
+        private static ItemDefinition ChooseWeighted(
+            IReadOnlyList<ItemDefinition> candidates,
+            PlayerInventory inventory,
+            uint stateHash)
         {
+            int[] weights = new int[candidates.Count];
             int totalWeight = 0;
             for (int index = 0; index < candidates.Count; index++)
             {
-                totalWeight += GetWeight(candidates[index].Rarity);
+                int heldStacks = inventory != null ? inventory.GetStackCount(candidates[index].ItemId) : 0;
+                weights[index] = GetStackWeight(candidates[index], heldStacks);
+                totalWeight += weights[index];
             }
 
             int roll = (int)(stateHash % unchecked((uint)totalWeight));
             for (int index = 0; index < candidates.Count; index++)
             {
                 ItemDefinition candidate = candidates[index];
-                roll -= GetWeight(candidate.Rarity);
+                roll -= weights[index];
                 if (roll < 0)
                 {
                     return candidate;

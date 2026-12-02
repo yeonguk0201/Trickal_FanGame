@@ -30,7 +30,7 @@ namespace TrickalFanGame.Editor
         public const float PoisonDurationSeconds = 4f;
         public const float PoisonIntervalSeconds = 1f;
         public const int PoisonMaxStacks = 3;
-        public const int SnotMaxStacks = 2;
+        public const int SnotMaxStacks = 0;
 
         public const float BossKnockbackWeight = 4f;
 

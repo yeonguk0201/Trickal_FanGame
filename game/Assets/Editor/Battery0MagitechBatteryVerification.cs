@@ -112,9 +112,10 @@ namespace TrickalFanGame.Editor
                 Assert(rig.Inventory.TryAcquire(battery) && slot.HasOvercharge && slot.Charge == 1 &&
                        slot.ChargeCapacity == required * 2,
                     "Acquiring the battery must add one charge and double the capacity.");
-                Assert(!rig.Inventory.TryAcquire(battery) && rig.Inventory.GetStackCount(battery.ItemId) == 1 &&
+                // Stack-0: the battery's effect stops at one stack, so rewards stop offering another.
+                Assert(!ArtifactRewardSelector.IsEligible(battery, rig.Inventory) &&
                        slot.ChargeCapacity == required * 2,
-                    "The battery stacks once and a second one never adds another gauge.");
+                    "Rewards must stop offering the battery at its one-stack effect cap.");
 
                 // The base gauge fills first, then the overcharge; the rest is lost.
                 Assert(slot.AddCharge(required - 1) == required - 1 && slot.Overcharge == 0 && slot.IsFullyCharged,

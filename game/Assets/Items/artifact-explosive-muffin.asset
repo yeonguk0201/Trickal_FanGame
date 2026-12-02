@@ -45,6 +45,20 @@ MonoBehaviour:
   effectType: 8
   effectValue: 0.05
   stackMode: 0
-  maxStacks: 1
+  maxStacks: 0
   activeChargeRooms: 0
   poolSources: 2
+  exclusiveCharacterId: 
+  exclusiveEffects: []
+  stackRules:
+  - effectType: 50
+    stackLimit: 0
+    magnitudePerStack: 0.15
+    secondaryMagnitudePerStack: 0
+    radiusPerStack: 0
+    stepStartStack: 3
+    stepInterval: 2
+    stepCount: 7
+    integerAmountPerStep: -1
+    magnitudePerStep: 0
+    healthThresholdPerStep: 0
