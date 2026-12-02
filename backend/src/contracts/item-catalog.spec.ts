@@ -116,7 +116,7 @@ describe('Item catalog', () => {
       'UNCOMMON',
       'COMMON',
       'UNCOMMON',
-      'RARE',
+      'EPIC',
       'EPIC',
       'RARE',
       'RARE',
@@ -753,7 +753,7 @@ describe('Item catalog', () => {
       {
         id: 'single-spell-membership-card',
         name: '멤버십카드',
-        rarity: 'RARE',
+        rarity: 'EPIC',
         isActive: true,
         maxStacks: 1,
         effects: [{ type: 'FreeCurrentShopOffers' }],

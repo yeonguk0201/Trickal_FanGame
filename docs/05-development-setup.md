@@ -960,7 +960,7 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   쓰면 같은 결과가 나와야 한다. 시각 이펙트는 아직 없다.
 
 - Spell-4 멤버십카드: 메뉴 `Trickal Fan Game > Week 22 > Setup Spell-4 Membership Card`가
-  `Assets/Items/single-spell-membership-card.asset`(Rare 일회용 스펠, 효과 42 `FreeCurrentShopOffers`, 수치 필드 없음)을
+  `Assets/Items/single-spell-membership-card.asset`(Epic 일회용 스펠, 2026-12-02 Rare에서 상향, 효과 42 `FreeCurrentShopOffers`, 수치 필드 없음)을
   GUID를 보존하며 멱등 구성하고, 이름·설명과 상점 화면의 `무료`·`받기` 글리프를 추가한 뒤 Chest-1의 표 구성을 다시 실행해
   상자 스펠 풀에 넣는다. Scene과 Prefab은 바꾸지 않는다. Backend `ITEM_CATALOG`에도 추가했으므로 로컬 DB는 `backend/`에서
   `pnpm prisma:seed`를 다시 실행한다.

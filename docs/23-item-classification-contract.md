@@ -167,7 +167,7 @@ Slot-0, Spell-0~4, Chest-2, Flight-0, Jjangsem-0·1이 구현할 때 따르는 �
   (Rare, 최대 1스택)만 쓰며 현재 방의 미개봉 상자와 바닥 기본 소모품을 하나씩 복제한다. Backend 카탈로그에도 같은
   ID·등급·효과를 기록했다.
   Spell-4(2026-10-05)에서 `FreeCurrentShopOffers = 42`(수치 필드 없음)를 추가했다. `single-spell-membership-card`
-  (Rare, 최대 1스택)만 쓰며 플레이어가 있는 상점의 남은 상품을 모두 무료로 만든다. Backend 카탈로그에도 같은
+  (Epic — 2026-12-02 상점 효율을 반영해 Rare에서 상향, 최대 1스택)만 쓰며 플레이어가 있는 상점의 남은 상품을 모두 무료로 만든다. Backend 카탈로그에도 같은
   ID·등급·효과를 기록했다.
   Passive-1(2026-10-06)에서 `ProjectileSizePercent = 43`(`magnitude` = 기본 공격 탄 크기 증가율)과
   `BasicAttackPoison = 44`(`magnitude` = 적중당 부여 확률, `secondaryMagnitude` = 중독 스택당 틱 피해의 공격력 비율,
