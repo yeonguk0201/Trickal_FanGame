@@ -2756,6 +2756,18 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
 4. `게임에 저장`을 누르면 `Assets/Resources/PoppinStarTiming.asset`과 `Assets/Resources/PowerSoundTiming.asset`에 변경값을 반영한다. 다음 시전부터 저장값을 사용한다.
 5. Play 확인은 적이 있는 방에서 `F1 > — Power (R) — > Drop`으로 확인할 권능을 얻고, `Fill gauge` 후 `R`로 시전한다.
 
+### 권능 충전 (Charge-0, 2026-12-02)
+
+- 33번 §3.1·§3.2: 처음 슬롯에 들어오는 권능 인스턴스(바닥 픽업·3택1·상점)는 가득 찬 게이지로 시작하고, 교체로 배출했던
+  인스턴스는 배출 때 게이지로 돌아온다. 전투방 클리어 충전량은 `RoomProfile.powerClearCharge`(`large` 2, 나머지 1)이고 보스방은
+  크기와 무관하게 `PlayerPowerSlot.BossClearCharge` = 2다. 상한을 넘는 몫은 버린다. 새 방 모양은 `Charge0PowerChargeSetup`에
+  값만 추가한다.
+- Setup: `Trickal Fan Game > Power > Setup Charge-0 Room Clear Charge`(재실행 시 변경 없음).
+- 단독 검사: `Trickal Fan Game > Power > Verify Charge-0 Room Clear Charge`. 배치: `TrickalFanGame.Editor.Charge0PowerChargeVerification.SetupAndVerifyBatch`
+  (Setup 2회 후 검사, `-nographics` 가능). 2026-12-02 종료 코드 0, Power-1·Power-2 `Verify`도 통과.
+- Play 확인: `F1 > — Power (R) — > Drop`으로 권능을 주워 게이지가 가득 찼는지 본 뒤 `Empty gauge`로 비우고, 큰 방(`large`)
+  하나·일반 전투방 하나·보스를 클리어해 각각 2·1·2칸 차는지 본다. 다른 권능과 교체를 반복해도 게이지가 다시 차지 않아야 한다.
+
 
 ### NPC·아이템 UI 외형 보정
 

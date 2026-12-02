@@ -38,3 +38,4 @@ MonoBehaviour:
   - {x: 12, y: -6.75}
   - {x: 12, y: 6.75}
   - {x: -12, y: 6.75}
+  powerClearCharge: 2

@@ -6,15 +6,19 @@ using UnityEngine.InputSystem;
 
 namespace TrickalFanGame.Item
 {
-    // The 교주의 권능 slot (Power-1, contract 23 §9). It holds one 권능 and its gauge. Winning a combat or boss room's
-    // fight for the first time adds one charge up to the 권능's requirement; R uses a full gauge, empties it and keeps
-    // the 권능. Touching another 권능 swaps: the held one drops with its gauge, and a new 권능 starts empty.
+    // The 교주의 권능 slot (Power-1, contract 23 §9). It holds one 권능 and its gauge. Winning a combat room's fight for
+    // the first time adds its size profile's charge (Charge-0: 1, the large room 2) and defeating a boss adds 2, up to
+    // the 권능's requirement; R uses a full gauge, empties it and keeps the 권능. Touching another 권능 swaps: the held
+    // one drops with its gauge. Charge-0: a new 권능 instance starts full; a dropped instance comes back with its gauge,
+    // so swapping back and forth never refills it.
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Health), typeof(PlayerInventory), typeof(PlayerPowerEffects))]
     public sealed class PlayerPowerSlot : MonoBehaviour
     {
         public const string UseKeyLabel = "R";
         private const string GeneratedInstancePrefix = "runtime-power-";
+        // Charge-0 (doc 33 P8): a boss room charges this much whatever its size.
+        public const int BossClearCharge = 2;
 
         [SerializeField] private RunProgress runProgress;
         [SerializeField] private ActivePowerPickup pickupPrefab;
@@ -89,8 +93,8 @@ namespace TrickalFanGame.Item
             return true;
         }
 
-        // Power-2: a 권능 taken from a 3택1 or bought in a shop goes straight into the slot as a new instance with an
-        // empty gauge; a held one drops at dropPosition under dropParent (the room) with its gauge, as on a swap.
+        // Power-2: a 권능 taken from a 3택1 or bought in a shop goes straight into the slot as a new instance with a
+        // full gauge (Charge-0); a held one drops at dropPosition under dropParent (the room) with its gauge, as on a swap.
         public bool TryGrant(ItemDefinition definition, Vector3 dropPosition, Transform dropParent)
         {
             if (!CanGrant(definition)) return false;
@@ -108,7 +112,8 @@ namespace TrickalFanGame.Item
 
             heldDefinition = definition;
             heldInstanceId = instanceId;
-            charge = storedCharge >= 0 ? Mathf.Clamp(storedCharge, 0, RequiredCharge) : 0;
+            // Charge-0: only an instance that has never been held has no stored gauge, and it starts full.
+            charge = storedCharge >= 0 ? Mathf.Clamp(storedCharge, 0, RequiredCharge) : RequiredCharge;
             consumeSource?.Invoke();
             inventory.TryRecordSingleUseAcquisition(heldDefinition, heldInstanceId);
 
@@ -131,6 +136,14 @@ namespace TrickalFanGame.Item
             charge = Mathf.Min(RequiredCharge, charge + amount);
             Changed?.Invoke();
             return charge - previous;
+        }
+
+        // Development panel only: empties the gauge so room-clear charging can be checked by hand.
+        public void EmptyChargeForDevelopment()
+        {
+            if (!HasPower || charge == 0) return;
+            charge = 0;
+            Changed?.Invoke();
         }
 
         public PowerSlotUseResult GetUseState()
@@ -193,21 +206,26 @@ namespace TrickalFanGame.Item
         // Only combat and boss rooms charge the gauge; the start, treasure, shop and secret rooms have no fight.
         private void HandleRoomCleared(string roomId)
         {
-            if (!HasPower || health == null || health.IsDead || !IsCombatRoom(roomId)) return;
-            if (AddCharge(1) > 0)
+            if (!HasPower || health == null || health.IsDead) return;
+            if (AddCharge(GetClearCharge(roomId)) > 0)
                 Debug.Log($"[PlayerPowerSlot] {heldDefinition.DisplayName} charged {charge}/{RequiredCharge}.", this);
         }
 
-        private bool IsCombatRoom(string roomId)
+        // Charge-0: how much clearing this room adds. A combat room adds its size profile's value (the large room 2),
+        // a boss room BossClearCharge, any other room nothing. Charge past the gauge is lost in AddCharge.
+        public int GetClearCharge(string roomId)
         {
-            if (runProgress == null || runProgress.GeneratedGraph == null) return false;
+            if (runProgress == null || runProgress.GeneratedGraph == null) return 0;
             foreach (GeneratedRoomNode node in runProgress.GeneratedGraph.Nodes)
             {
-                if (node != null && string.Equals(node.RoomId, roomId, StringComparison.Ordinal))
-                    return node.IsCombatRoom || node.Role == GeneratedRoomRole.Boss;
+                if (node == null || !string.Equals(node.RoomId, roomId, StringComparison.Ordinal)) continue;
+                if (node.Role == GeneratedRoomRole.Boss) return BossClearCharge;
+                if (!node.IsCombatRoom) return 0;
+                RoomProfile profile = node.Template != null ? node.Template.Profile : null;
+                return profile != null ? profile.PowerClearCharge : RoomProfile.DefaultPowerClearCharge;
             }
 
-            return false;
+            return 0;
         }
 
         private void EnsureReferences()

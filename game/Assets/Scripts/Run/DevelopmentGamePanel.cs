@@ -342,7 +342,7 @@ namespace TrickalFanGame.Run
         }
 
         // Power-1: drops a 권능 next to the player, so it is picked up through the normal slot path (new 권능 start
-        // empty, swaps drop the held one with its gauge). The list collects every valid 권능 asset.
+        // full since Charge-0, swaps drop the held one with its gauge). The list collects every valid 권능 asset.
         private void DrawPowerSection(RoomGraphAssembler assembler)
         {
             GUILayout.Label("— Power (R) —");
@@ -383,6 +383,11 @@ namespace TrickalFanGame.Run
                 status = slot.AddCharge(1) > 0 ? $"Power gauge {slot.Charge}/{slot.RequiredCharge}." : "No charge added.";
             if (AssistedButton("Fill gauge"))
                 status = slot.AddCharge(slot.RequiredCharge) > 0 ? "Power gauge filled." : "No charge added.";
+            if (AssistedButton("Empty gauge"))
+            {
+                slot.EmptyChargeForDevelopment();
+                status = slot.HasPower ? "Power gauge emptied." : "No power held.";
+            }
             GUILayout.EndHorizontal();
 #if UNITY_EDITOR
             powerItems ??= UnityEditor.AssetDatabase.FindAssets("t:ItemDefinition")

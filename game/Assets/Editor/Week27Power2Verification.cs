@@ -265,10 +265,10 @@ namespace TrickalFanGame.Editor
                 ShopOffer bought = first.Offers.Single(IsPower);
                 Assert(shop.GetStatus(bought.SlotIndex, rig.Inventory) == ShopOfferStatus.Available &&
                        shop.TryPurchase(bought.SlotIndex, rig.Inventory) == ShopPurchaseResult.Purchased &&
-                       rig.Slot.HeldDefinition == bought.Item && rig.Slot.Charge == 0 &&
+                       rig.Slot.HeldDefinition == bought.Item && rig.Slot.Charge == bought.Item.ActiveChargeRooms &&
                        rig.Progress.GetResourceCount(RunResourceType.Gold) == price * 2 &&
                        shop.GetStatus(bought.SlotIndex, rig.Inventory) == ShopOfferStatus.SoldOut,
-                    "Buying a 권능 must spend its price and put it in the slot with an empty gauge.");
+                    "Buying a 권능 must spend its price and put it in the slot with a full gauge (Charge-0).");
                 Assert(rig.Inventory.AcquiredDefinitions.All(item => !item.IsActivePower),
                     "A bought 권능 must not join the artifact inventory.");
 
@@ -286,10 +286,11 @@ namespace TrickalFanGame.Editor
                 shop.Configure(rig.Progress, second, shopObject.transform);
                 ShopOffer swap = second.Offers.Single(IsPower);
                 Assert(swap.Item != bought.Item, "A shop must not roll the 권능 the player holds.");
+                rig.Slot.EmptyChargeForDevelopment();
                 rig.Slot.AddCharge(1);
                 Assert(shop.TryPurchase(swap.SlotIndex, rig.Inventory) == ShopPurchaseResult.Purchased &&
-                       rig.Slot.HeldDefinition == swap.Item && rig.Slot.Charge == 0,
-                    "Buying another 권능 must swap it in with an empty gauge.");
+                       rig.Slot.HeldDefinition == swap.Item && rig.Slot.Charge == swap.Item.ActiveChargeRooms,
+                    "Buying another 권능 must swap it in with a full gauge.");
                 ActivePowerPickup[] dropped = shopObject.GetComponentsInChildren<ActivePowerPickup>(true);
                 Assert(dropped.Length == 1 && dropped[0].Definition == bought.Item && dropped[0].StoredCharge == 1 &&
                        dropped[0].WaitsForPlayerExit &&
@@ -321,8 +322,10 @@ namespace TrickalFanGame.Editor
             PlayerPowerSlot powerSlot = runtime.PowerSlot;
             ItemDefinition shield = Load(Week27Power1Setup.FreeloaderShieldId);
             Assert(powerSlot.TryGrant(shield, Vector3.zero, runtime.Assembler.CurrentFloorRoot.transform) &&
-                   powerSlot.AddCharge(2) == 2,
+                   powerSlot.Charge == shield.ActiveChargeRooms,
                 "The player must hold a charged 날먹보호막 before the treasure room.");
+            powerSlot.EmptyChargeForDevelopment();
+            Assert(powerSlot.AddCharge(2) == 2, "날먹보호막 must charge back to 2.");
 
             reward.SetPlayerPresenceForVerification(true, runtime.Inventory);
             Assert(reward.TryInteract() && runtime.Session.IsOpen && runtime.Session.Candidates.Count == 3,
@@ -333,8 +336,8 @@ namespace TrickalFanGame.Editor
                    runtime.Session.Candidates.Count(candidate => candidate.Definition?.IsActivePower == true) == 1,
                 "Exactly one card must be a 권능 other than the held one.");
             Assert(runtime.Session.TrySelect(2) && reward.HasRewarded && powerSlot.HeldDefinition == offered.Definition &&
-                   powerSlot.Charge == 0,
-                "Taking the 권능 card must put it in the slot with an empty gauge.");
+                   powerSlot.Charge == offered.Definition.ActiveChargeRooms,
+                "Taking the 권능 card must put it in the slot with a full gauge (Charge-0).");
             ActivePowerPickup[] dropped = reward.transform.parent.GetComponentsInChildren<ActivePowerPickup>(true);
             Assert(dropped.Length == 1 && dropped[0].Definition == shield && dropped[0].StoredCharge == 2 &&
                    dropped[0].transform.position == reward.transform.position + ActivePowerOffers.RewardDropOffset,
