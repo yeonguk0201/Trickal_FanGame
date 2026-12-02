@@ -47,6 +47,8 @@ description: TrickalFanGame Unity 변경에 맞는 현재 Editor 검증기를 �
 | 여러 조각에 걸친 공용 기반·베타 전 전체 점검 | — | `BetaVerify0Runner.RunAllBatch`(전체 검증기, 약 15분) |
 | 주차 조각(`Week<NN><조각>Setup`과 그 런타임 코드) | 같은 이름의 `Week<NN><조각>Verification.Verify` | 같은 클래스의 `VerifyWithRegressionsBatch` (있을 때) |
 
+- Balance-0 진행 중(2026-12-01~)에는 `Drop0DropRateVerification`(과 이를 부르는 `Drop1KeyFreeFloorVerification`)의 층당 열쇠·폭탄·골드·엘리프 목표치가 예전 레이아웃 경제 기준이라 레이아웃·밸런스 조정에 돌리지 않는다. 드롭 테이블·보상 코드를 직접 고칠 때만 돌리고, 이 목표치 실패와 `BetaVerify0Runner.RunAllBatch` 안의 같은 실패는 코드 실패로 보지 않는다. 밸런스가 확정되면 `Drop0EconomyReport` 값으로 목표치를 갱신한 뒤 이 줄을 지운다.
+
 ## 검증기 선택
 
 1. `git status --short`와 diff, 사용자가 지정한 조각에서 변경된 동작과 공용 기반의 영향 범위를 확인한다.
