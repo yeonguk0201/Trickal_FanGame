@@ -82,6 +82,8 @@ namespace TrickalFanGame.Editor
                 ["item-08"] = Utility, // 코미의 베개: 처치 회복
                 ["artifact-life-gem"] = Utility, // 생명의 보석: 위기 회복
                 ["artifact-emergency-protection-belt"] = Utility, // 긴급 보호 벨트: 전투방 보호막
+                // 마도공학배터리: 권능 과충전 (Battery-0). A treasure find or a shop buy, like the drop battery.
+                ["artifact-magitech-battery"] = ItemPoolSource.Treasure | ItemPoolSource.Shop,
             };
 
         public static readonly IReadOnlyList<ItemPoolSource> DrawSources =

@@ -419,6 +419,14 @@ namespace TrickalFanGame.Item
                     }
 
                     break;
+                case ItemEffectType.PowerOvercharge:
+                    if (integerAmount < 0)
+                    {
+                        error = "PowerOvercharge requires a non-negative acquire charge.";
+                        return false;
+                    }
+
+                    break;
                 case ItemEffectType.UltimateCooldownReductionPercent:
                     if (magnitude >= 1f)
                     {
@@ -479,7 +487,8 @@ namespace TrickalFanGame.Item
                    type != ItemEffectType.TeleportToBossRoom &&
                    type != ItemEffectType.TeleportToGoldiShop &&
                    type != ItemEffectType.RandomStatShift &&
-                   type != ItemEffectType.GainPermanentElifRollOnAcquire;
+                   type != ItemEffectType.GainPermanentElifRollOnAcquire &&
+                   type != ItemEffectType.PowerOvercharge;
         }
     }
 }

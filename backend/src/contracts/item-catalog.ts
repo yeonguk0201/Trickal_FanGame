@@ -1182,6 +1182,16 @@ export const ITEM_CATALOG = [
     ],
   },
   {
+    id: 'artifact-magitech-battery',
+    name: '마도공학배터리',
+    description:
+      '교주의 권능 게이지를 한 번 더 채울 수 있습니다. 권능을 쓰면 한 번 분량만 쓰고 과충전은 다음 게이지로 남습니다. 획득 시 권능을 1칸 충전합니다.',
+    rarity: 'RARE',
+    isActive: true,
+    maxStacks: 1,
+    effects: [{ type: 'PowerOvercharge', integerAmount: 1 }],
+  },
+  {
     id: 'item-06',
     name: '다중 투사체',
     description:

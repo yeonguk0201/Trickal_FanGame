@@ -15,7 +15,7 @@ namespace TrickalFanGame.Frontend
         public const string KindLabel = "교주의 권능";
         public const string EmptyText = "없음";
         public const string KeyLabel = PlayerPowerSlot.UseKeyLabel;
-        public const string AllFixedText = KindLabel + EmptyText + KeyLabel + "/0123456789";
+        public const string AllFixedText = KindLabel + EmptyText + KeyLabel + "/+0123456789";
         // The key strip matches the spell and skill tiles: a dark band 24 high across the drawn artwork's bottom.
         public const float KeyStripHeight = 24f;
         public static readonly Color KeyBackingColor = new(0f, 0f, 0f, 0.55f);
@@ -33,6 +33,10 @@ namespace TrickalFanGame.Frontend
         public static readonly Color FullCellColor = new(1f, 0.78f, 0.22f, 1f);
         public static readonly Color FullGlowColor = new(1f, 0.95f, 0.6f, 1f);
         public const float FullGlowPeriod = 1.1f;
+        // Battery-0: the overcharge (마도공학배터리) draws over the same cells from the bottom, in red, so the gauge
+        // keeps its height. The red cells pulse toward OverchargeGlowColor with the full glow.
+        public static readonly Color OverchargeCellColor = new(0.93f, 0.22f, 0.2f, 1f);
+        public static readonly Color OverchargeGlowColor = new(1f, 0.55f, 0.5f, 1f);
 
         private static readonly Color EmptyIconColor = new(0.2f, 0.22f, 0.27f, 0.9f);
 
@@ -69,6 +73,8 @@ namespace TrickalFanGame.Frontend
         public Image KeyBacking => keyBacking;
         public bool IsShowingUsable => renderedState == PowerSlotUseResult.Used;
         public bool IsShowingFull { get; private set; }
+        // Battery-0: how many cells are drawn red as overcharge.
+        public int ShownOvercharge { get; private set; }
         // The colour a charged cell draws with: white over the cell artwork, the plain sky blue without it.
         public Color FilledColor => filledCellSprite != null ? Color.white : FilledCellColor;
         // The mouse resting on the 권능 icon shows its description (PickupDescriptionView).
@@ -137,7 +143,9 @@ namespace TrickalFanGame.Frontend
             int required = renderedDefinition != null ? renderedDefinition.ActiveChargeRooms : 0;
             for (int index = 0; index < gaugeCells.Length && index < required; index++)
                 if (gaugeCells[index] != null)
-                    gaugeCells[index].color = Color.Lerp(FullCellColor, FullGlowColor, glow * 0.6f);
+                    gaugeCells[index].color = index < ShownOvercharge
+                        ? Color.Lerp(OverchargeCellColor, OverchargeGlowColor, glow * 0.6f)
+                        : Color.Lerp(FullCellColor, FullGlowColor, glow * 0.6f);
             Image track = GaugeTrack;
             if (track != null) track.color = Color.Lerp(FullCellColor, FullGlowColor, glow);
         }
@@ -184,8 +192,13 @@ namespace TrickalFanGame.Frontend
             }
         }
 
-        public static string BuildGauge(int charge, int required) =>
-            required > 0 ? $"{Mathf.Clamp(charge, 0, required)}/{required}" : string.Empty;
+        // Battery-0: an overcharge follows as "+n" ("4/4+2").
+        public static string BuildGauge(int charge, int required)
+        {
+            if (required <= 0) return string.Empty;
+            string gauge = $"{Mathf.Clamp(charge, 0, required)}/{required}";
+            return charge > required ? gauge + $"+{Mathf.Min(charge - required, required)}" : gauge;
+        }
 
         public void RefreshNow()
         {
@@ -214,6 +227,7 @@ namespace TrickalFanGame.Frontend
             if (bar != null && bar.parent != null && bar.parent != transform)
                 bar.parent.gameObject.SetActive(required > 0);
             IsShowingFull = required > 0 && charge >= required;
+            ShownOvercharge = required > 0 ? Mathf.Clamp(charge - required, 0, required) : 0;
             for (int index = 0; index < gaugeCells.Length; index++)
             {
                 Image cell = gaugeCells[index];
@@ -221,7 +235,8 @@ namespace TrickalFanGame.Frontend
                 cell.gameObject.SetActive(index < required);
                 bool filled = index < charge;
                 cell.sprite = filled && !IsShowingFull ? filledCellSprite : null;
-                cell.color = IsShowingFull ? FullCellColor : filled ? FilledColor : EmptyCellColor;
+                cell.color = index < ShownOvercharge ? OverchargeCellColor
+                    : IsShowingFull ? FullCellColor : filled ? FilledColor : EmptyCellColor;
             }
             Image track = GaugeTrack;
             if (track != null) track.color = IsShowingFull ? FullCellColor : gaugeTrackColor;

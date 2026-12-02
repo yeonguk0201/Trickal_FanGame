@@ -230,6 +230,9 @@ namespace TrickalFanGame.Frontend
                     $"{Number(effect.DurationSeconds)}초간 공격속도 +{Percent(effect.Magnitude)}·이동속도 " +
                     $"+{Percent(effect.SecondaryMagnitude)}·고학년 스킬 쿨타임 {Percent(effect.ScaleMultiplier)} 감소",
                 ItemEffectType.PowerRestoreSP => $"SP {effect.IntegerAmount}칸 즉시 회복",
+                ItemEffectType.PowerOvercharge =>
+                    "권능 게이지를 한 번 더 채울 수 있음" +
+                    (effect.IntegerAmount > 0 ? $" · 획득 시 권능 {effect.IntegerAmount}칸 충전" : string.Empty),
                 ItemEffectType.CurrentRoomPulseDamage =>
                     $"현재 방에서 {Number(effect.DurationSeconds)}초 동안 {Number(effect.IntervalSeconds)}초마다 모든 적에게 " +
                     $"공격력 {Percent(effect.Magnitude)} 피해",

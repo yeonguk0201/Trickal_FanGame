@@ -329,6 +329,7 @@ Slot-0, Spell-0~4, Chest-2, Flight-0, Jjangsem-0·1이 구현할 때 따르는 �
 | Pool-1 | 순수 스탯 6종(`item-01`·`item-12`·`item-04`·`artifact-pork-cutlet-hairpin`·`artifact-sylla-wind-arrow`·`artifact-kanna-cannon`)은 스택 제한 없음(Unity·Backend `maxStacks` 0). 무한 누적 스탯의 전체 상한·하한은 `PlayerStats`(Unity 전용, 계약 변경 없음) |
 | Pool-2 | 순수 스탯 아티팩트 18종(§2.3, 설계는 [29번](./29-pure-stat-artifacts.md)), 효과 87~89는 뒤에 추가(`ShieldGainBonus`·`UltimateDamagePercent`·`BasicAttackDamagePenaltyPercent`), 나머지는 기존 6·7·8·9·11·19·20·46·57, 보스·상점 풀(Pool-0 분류표)·스택 제한 없음(`maxStacks` 0, Pool-1 목록), Backend 카탈로그·테스트·seed 동시 반영(Backend `maxStacks` 0 = 제한 없음) |
 | Dynamite-0 | 효과 90(`MariDynamite`)은 뒤에 추가, `artifact-mari-dynamite`만 사용. 희귀·1스택·보물방 풀(Pool-0 분류표 Build), 선택 보상 풀 소속, 상점 돈 아이템 아님. Backend 카탈로그·테스트·seed 동시 반영. DTO 형태 변경 없음 |
+| Battery-0 | 효과 93(`PowerOvercharge`, `integerAmount` = 획득 시 충전량)은 뒤에 추가, `artifact-magitech-battery`(마도공학배터리)만 사용. 희귀·1스택·보물방+상점 풀(Pool-0 분류표), 선택 보상 풀 소속, 상점 돈 아이템 아님. Backend 카탈로그·테스트·seed 동시 반영. 과충전 게이지는 Run 진행 상태라 저장하지 않음(§9.4). DTO 형태 변경 없음 |
 | Power-0 | §9 문서화만. 코드·에셋·Prisma·DTO·Backend 카탈로그 변경 없음 |
 | Power-1 | `ItemKind.Active = 5`·`active-` 접두사 검증 추가, §9.2 ID 6종 에셋과 Backend 카탈로그·테스트·seed 동시 반영, 효과는 65부터 뒤에 추가, 인스턴스 1회 기록, 새 인스턴스 빈 게이지(Charge-0에서 가득 참으로 변경)·배출 시 게이지 유지(§9.4), 기존 풀 6곳에 `Active` 없음(검증기가 확인) |
 | Power-2 | 1층 보장 칸·비밀방·상점 확률 칸은 권능 전용 목록(6종)에서 추첨, 공용 풀에 `Active`를 넣지 않음, seed 재현과 재방문 시 같은 후보 |
@@ -377,6 +378,9 @@ Slot-0, Spell-0~4, Chest-2, Flight-0, Jjangsem-0·1이 구현할 때 따르는 �
   유지하며 다시 주워도 기록하지 않는다. `floor`·`acquiredAt`·`order` 규칙도 §4.1과 같다.
 - **게이지**(사용자 결정 2026-12-02, 33번 Charge-0. 2026-10-15의 "빈 게이지(0칸) 시작"을 대체): 인스턴스가 처음 슬롯에
   들어오면 **가득 찬 게이지**로 시작한다. 배출된 인스턴스는 **그 시점의 게이지를 유지**하고, 다시 주우면 유지한 값으로 돌아온다. 게이지는 Run 진행 상태이며 서버에 저장하지 않는다.
+- **과충전**(33번 Battery-0, 2026-12-02): 마도공학배터리를 가진 동안 게이지 상한은 필요 칸 × 2다. 사용하면 필요 칸만큼만
+  빠지고 과충전은 다음 게이지로 남는다. 배출된 인스턴스는 과충전까지 유지하며, 배터리가 없을 때 다시 주우면 필요 칸으로
+  잘린다. 배터리를 잃으면 들고 있는 게이지도 필요 칸으로 잘린다.
 - **사용 기록**: 서버에 저장하지 않는다(§4.2). 사용 횟수는 Unity 로컬 개발 기록(`DevelopmentPlaytestRecord`의
   `item-uses`)에만 남는다.
 - Prisma·Run 저장 DTO·API·Unity 저장 DTO는 바뀌지 않는다. 권능도 `items[]`의 한 항목으로 전송된다.

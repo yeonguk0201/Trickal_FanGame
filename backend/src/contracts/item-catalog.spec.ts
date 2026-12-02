@@ -88,6 +88,7 @@ describe('Item catalog', () => {
       'artifact-priest-censer',
       'artifact-blanchet-glass-bluebird',
       'artifact-mari-dynamite',
+      'artifact-magitech-battery',
     ]);
     expect(active.map((item) => item.rarity)).toEqual([
       'COMMON',
@@ -173,8 +174,9 @@ describe('Item catalog', () => {
       'RARE',
       'EPIC',
       'RARE',
+      'RARE',
     ]);
-    expect(new Set(active.map((item) => item.id)).size).toBe(83);
+    expect(new Set(active.map((item) => item.id)).size).toBe(84);
     expect(
       // maxStacks 0 means no stack limit (Pool-1 pure-stat artifacts).
       active.every((item) => item.maxStacks >= 0 && item.effects.length > 0),
@@ -511,6 +513,11 @@ describe('Item catalog', () => {
       },
       {
         id: 'artifact-mari-dynamite',
+        rarity: 'RARE',
+        maxStacks: 1,
+      },
+      {
+        id: 'artifact-magitech-battery',
         rarity: 'RARE',
         maxStacks: 1,
       },
@@ -1157,6 +1164,18 @@ describe('Item catalog', () => {
           radius: 2.75,
         },
       ],
+    });
+  });
+
+  it('adds the Battery-0 magitech battery as a one-stack Rare artifact', () => {
+    expect(
+      ITEM_CATALOG.find((item) => item.id === 'artifact-magitech-battery'),
+    ).toMatchObject({
+      name: '마도공학배터리',
+      rarity: 'RARE',
+      isActive: true,
+      maxStacks: 1,
+      effects: [{ type: 'PowerOvercharge', integerAmount: 1 }],
     });
   });
 

@@ -2768,6 +2768,21 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
 - Play 확인: `F1 > — Power (R) — > Drop`으로 권능을 주워 게이지가 가득 찼는지 본 뒤 `Empty gauge`로 비우고, 큰 방(`large`)
   하나·일반 전투방 하나·보스를 클리어해 각각 2·1·2칸 차는지 본다. 다른 권능과 교체를 반복해도 게이지가 다시 차지 않아야 한다.
 
+### 마도공학배터리·과충전 (Battery-0, 2026-12-02)
+
+- 33번 §3.4: `artifact-magitech-battery`(희귀·1스택·보물방+상점 풀, 효과 93 `PowerOvercharge`). 가진 동안
+  `PlayerPowerSlot.ChargeCapacity`가 필요 칸 × 2가 되고, 획득 시 1칸 충전(기본 게이지 먼저)한다. `R`은 필요 칸만큼만 쓰고
+  과충전은 다음 게이지로 남는다. HUD(`GamePowerHudView`)는 같은 칸 위에 과충전을 아래부터 빨간색으로 그려 게이지 높이가
+  그대로다. 배터리를 잃는 경로(Magic-1)는 `PlayerPowerSlot.RemoveOverchargeSource`로 들고 있는 게이지를 필요 칸으로 자른다.
+- Setup: `Trickal Fan Game > Power > Setup Battery-0 Magitech Battery`(에셋 GUID 유지, 선택 보상 풀에 한 번만 추가, 글리프 보강).
+- 단독 검사: `Trickal Fan Game > Power > Verify Battery-0 Magitech Battery`. 배치:
+  `TrickalFanGame.Editor.Battery0MagitechBatteryVerification.SetupAndVerifyBatch`(Setup 2회 후 검사). 회귀 묶음:
+  `VerifyWithRegressionsBatch`(Charge-0·Power-1·Power-2·Pool-0·Reward-3·개발 패널·Verify-0 계약). 2026-12-02 둘 다 종료 코드 0.
+- Play 확인: `F1 > — Power (R) — > Drop`으로 권능을 줍고 `Empty gauge`로 비운 뒤 `F1 > — Artifact — > Drop 마도공학배터리`를
+  주워 1칸 찼는지 본다. `Fill gauge`로 상한까지 채우면 모든 칸이 빨간색(`gauge n/n (overcharge n, max 2n)`)이어야 하고, `R`을
+  쓰면 금색 가득 찬 게이지로 돌아와 한 번 더 쓸 수 있어야 한다. 과충전 상태로 다른 권능과 교체했다 다시 주우면 빨간 칸이
+  돌아와야 한다.
+
 
 ### NPC·아이템 UI 외형 보정
 

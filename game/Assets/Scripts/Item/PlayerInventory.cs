@@ -419,6 +419,15 @@ namespace TrickalFanGame.Item
                             effect.IntegerAmount,
                             effect.SecondaryMagnitude);
                         break;
+                    case ItemEffectType.PowerOvercharge:
+                        // Battery-0: the slot stores one more gauge, and acquiring adds charge (base gauge first).
+                        PlayerPowerSlot powerSlot = GetComponent<PlayerPowerSlot>();
+                        if (powerSlot != null)
+                        {
+                            powerSlot.AddOverchargeSource();
+                            powerSlot.AddCharge(effect.IntegerAmount);
+                        }
+                        break;
                     case ItemEffectType.BasicAttackBurn:
                         stats.AddBasicAttackBurn(
                             effect.Magnitude,

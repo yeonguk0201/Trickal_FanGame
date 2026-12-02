@@ -11,6 +11,10 @@ namespace TrickalFanGame.Item
     // the 권능's requirement; R uses a full gauge, empties it and keeps the 권능. Touching another 권능 swaps: the held
     // one drops with its gauge. Charge-0: a new 권능 instance starts full; a dropped instance comes back with its gauge,
     // so swapping back and forth never refills it.
+    // Battery-0 (plan 33 §3.4): while an overcharge source (마도공학배터리) is held the gauge stores up to twice the
+    // requirement; R spends one requirement's worth and keeps the rest. A swapped-out 권능 keeps its overcharge on
+    // the floor, and losing the last source cuts the held gauge back to the requirement (a dropped one is cut when
+    // it is picked up again).
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Health), typeof(PlayerInventory), typeof(PlayerPowerEffects))]
     public sealed class PlayerPowerSlot : MonoBehaviour
@@ -32,6 +36,7 @@ namespace TrickalFanGame.Item
         private int charge;
         private bool isUsing;
         private int generatedInstanceCount;
+        private int overchargeSources;
 
         public RunProgress Progress => runProgress;
         public ActivePowerPickup PickupPrefab => pickupPrefab;
@@ -41,6 +46,11 @@ namespace TrickalFanGame.Item
         public int Charge => charge;
         public int RequiredCharge => heldDefinition != null ? heldDefinition.ActiveChargeRooms : 0;
         public bool IsFullyCharged => HasPower && charge >= RequiredCharge;
+        // Battery-0: the gauge can hold one more requirement's worth while an overcharge source is held.
+        public bool HasOvercharge => overchargeSources > 0;
+        public int ChargeCapacity => HasOvercharge ? RequiredCharge * 2 : RequiredCharge;
+        public int Overcharge => Mathf.Max(0, charge - RequiredCharge);
+        public bool IsAtCapacity => HasPower && charge >= ChargeCapacity;
         public event Action Changed;
         public event Action<ItemDefinition> PowerUsed;
 
@@ -113,7 +123,8 @@ namespace TrickalFanGame.Item
             heldDefinition = definition;
             heldInstanceId = instanceId;
             // Charge-0: only an instance that has never been held has no stored gauge, and it starts full.
-            charge = storedCharge >= 0 ? Mathf.Clamp(storedCharge, 0, RequiredCharge) : RequiredCharge;
+            // Battery-0: a stored overcharge comes back only while an overcharge source is still held.
+            charge = storedCharge >= 0 ? Mathf.Clamp(storedCharge, 0, ChargeCapacity) : RequiredCharge;
             consumeSource?.Invoke();
             inventory.TryRecordSingleUseAcquisition(heldDefinition, heldInstanceId);
 
@@ -128,14 +139,33 @@ namespace TrickalFanGame.Item
             Changed?.Invoke();
         }
 
-        // Adds charge as if that many rooms had been cleared. Returns the charge actually added.
+        // Adds charge as if that many rooms had been cleared: the base gauge fills first, then the overcharge.
+        // Returns the charge actually added; anything past the capacity is lost.
         public int AddCharge(int amount)
         {
-            if (!HasPower || amount <= 0 || charge >= RequiredCharge) return 0;
+            if (!HasPower || amount <= 0 || charge >= ChargeCapacity) return 0;
             int previous = charge;
-            charge = Mathf.Min(RequiredCharge, charge + amount);
+            charge = Mathf.Min(ChargeCapacity, charge + amount);
             Changed?.Invoke();
             return charge - previous;
+        }
+
+        // Battery-0: an overcharge source (마도공학배터리) entered the inventory. Any number of sources still stores
+        // only one extra gauge.
+        public void AddOverchargeSource()
+        {
+            overchargeSources++;
+            Changed?.Invoke();
+        }
+
+        // Battery-0 (plan 33 P7): an overcharge source left the inventory. Losing the last one cuts the held gauge
+        // back to the requirement; a dropped 권능 is cut when it is picked up again (Hold).
+        public void RemoveOverchargeSource()
+        {
+            if (overchargeSources <= 0) return;
+            overchargeSources--;
+            if (!HasOvercharge && HasPower) charge = Mathf.Min(charge, RequiredCharge);
+            Changed?.Invoke();
         }
 
         // Development panel only: empties the gauge so room-clear charging can be checked by hand.
@@ -176,9 +206,10 @@ namespace TrickalFanGame.Item
                 return state;
             }
 
-            // Empty the gauge before running the effect, so a re-entrant press never yields a second use.
+            // Spend the gauge before running the effect, so a re-entrant press never yields a second use. An
+            // overcharge (Battery-0) stays as the next full gauge.
             ItemDefinition used = heldDefinition;
-            charge = 0;
+            charge = Mathf.Max(0, charge - RequiredCharge);
             isUsing = true;
             try
             {

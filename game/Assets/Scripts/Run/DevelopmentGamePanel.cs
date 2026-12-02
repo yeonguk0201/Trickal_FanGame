@@ -357,7 +357,10 @@ namespace TrickalFanGame.Run
 
             PlayerPowerEffects effects = slot.GetComponent<PlayerPowerEffects>();
             GUILayout.Label($"Held: {(slot.HasPower ? slot.HeldDefinition.DisplayName : "-")}" +
-                            (slot.HasPower ? $"   gauge {slot.Charge}/{slot.RequiredCharge}   {slot.GetUseState()}" : string.Empty));
+                            (slot.HasPower ? $"   gauge {slot.Charge}/{slot.RequiredCharge}" +
+                                             (slot.HasOvercharge ? $" (overcharge {slot.Overcharge}, max {slot.ChargeCapacity})" : string.Empty) +
+                                             $"   {slot.GetUseState()}" : string.Empty) +
+                            (!slot.HasPower && slot.HasOvercharge ? "   overcharge on" : string.Empty));
             if (effects != null)
             {
                 string active = (effects.BlastDamageBonus > 0f
@@ -381,8 +384,9 @@ namespace TrickalFanGame.Run
             GUILayout.BeginHorizontal();
             if (AssistedButton("+1 charge"))
                 status = slot.AddCharge(1) > 0 ? $"Power gauge {slot.Charge}/{slot.RequiredCharge}." : "No charge added.";
+            // With 마도공학배터리 (Battery-0) this fills the red overcharge too.
             if (AssistedButton("Fill gauge"))
-                status = slot.AddCharge(slot.RequiredCharge) > 0 ? "Power gauge filled." : "No charge added.";
+                status = slot.AddCharge(slot.ChargeCapacity) > 0 ? "Power gauge filled." : "No charge added.";
             if (AssistedButton("Empty gauge"))
             {
                 slot.EmptyChargeForDevelopment();

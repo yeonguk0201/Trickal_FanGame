@@ -226,5 +226,9 @@ namespace TrickalFanGame.Item
         // Exclusive-0 (다야의 다이아몬드 커터): Magnitude = direct damage bonus against an enemy that is poisoned, burning
         // or shocked. Status ticks do not gain it (the same rule as DirectDamagePercentVsBurning).
         DirectDamagePercentVsDebuffed = 92,
+        // Battery-0 (마도공학배터리, plan 33 §3.4): the 권능 slot stores one more full gauge on top of the base one (the
+        // overcharge, drawn red). More sources never add a third gauge. IntegerAmount = charge added when the item is
+        // acquired (the base gauge first, then the overcharge).
+        PowerOvercharge = 93,
     }
 }
