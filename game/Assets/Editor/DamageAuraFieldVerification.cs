@@ -52,8 +52,9 @@ namespace TrickalFanGame.Editor
                 Require(!aura.Field.enabled, "The field must stay hidden until it is rendered.");
                 aura.RenderAt(1f, Radius, 1, 1f, -1f);
                 Require(aura.Field.enabled && aura.Field.sortingOrder == DamageAuraField.SortingOrder &&
-                        DamageAuraField.SortingOrder > -100 && DamageAuraField.SortingOrder < GroundShadowOrder(),
-                    "The field must draw over the room floor and under ground shadows and bodies.");
+                        DamageAuraField.SortingOrder > Week22Terrain0Setup.PitSortingOrder + 1 &&
+                        DamageAuraField.SortingOrder > GroundShadowOrder() && DamageAuraField.SortingOrder < 0,
+                    "The field must draw over the room floor, ground shadows and pits, and under bodies.");
                 Bounds bounds = aura.Field.bounds;
                 Require(Mathf.Abs(bounds.extents.x - Radius) < 1e-3f && Mathf.Abs(bounds.extents.y - Radius) < 1e-3f &&
                         Vector2.Distance(bounds.center, owner.transform.position) < 1e-4f,

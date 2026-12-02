@@ -8,8 +8,9 @@ namespace TrickalFanGame.Combat
     [DisallowMultipleComponent]
     public sealed class DashedRadiusIndicator : MonoBehaviour
     {
-        // On the floor with the bomb scorch (-60) and aura field (-55), under every actor.
-        public const int SortingOrder = -54;
+        // Over the bomb scorch (-60), pits (-10/-9) and the aura field (-7), under every actor (0). Under the pits
+        // the circle vanished wherever it reached over a pit.
+        public const int SortingOrder = -6;
         public const float LineWidth = 0.07f;
         // Arc length of one dash plus its gap; DashShare of it is drawn.
         public const float DashPeriod = 0.34f;

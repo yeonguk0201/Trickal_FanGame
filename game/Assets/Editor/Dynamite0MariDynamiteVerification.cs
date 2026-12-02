@@ -101,6 +101,9 @@ namespace TrickalFanGame.Editor
                 Assert(indicator.DashCount == DashedRadiusIndicator.DashCountFor(2.75f) && indicator.DashCount >= 40 &&
                        Mathf.Abs(bounds.extents.x - 2.75f) < 0.01f && Mathf.Abs(bounds.extents.y - 2.75f) < 0.01f &&
                        indicator.Renderer.sortingOrder == DashedRadiusIndicator.SortingOrder &&
+                       DashedRadiusIndicator.SortingOrder > Week22Terrain0Setup.PitSortingOrder + 1 &&
+                       DashedRadiusIndicator.SortingOrder > DamageAuraField.SortingOrder &&
+                       DashedRadiusIndicator.SortingOrder < 0 &&
                        indicator.Renderer.sharedMaterial != null,
                     "The warning circle must be a floor-level ring of dashes whose outer edge is the damage radius.");
                 Assert(DashedRadiusIndicator.WarningRed.r > 0.9f && DashedRadiusIndicator.WarningRed.g < 0.2f,
