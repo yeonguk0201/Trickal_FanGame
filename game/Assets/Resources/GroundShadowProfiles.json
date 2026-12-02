@@ -881,6 +881,24 @@
       "offsetX": 0.0,
       "offsetY": -0.05,
       "opacity": 0.57
+    },
+    {
+      "number": 157,
+      "id": "artifact-magitech-battery",
+      "widthMultiplier": 1.82,
+      "thickness": 0.33,
+      "offsetX": 0.0,
+      "offsetY": -0.2,
+      "opacity": 0.41
+    },
+    {
+      "number": 158,
+      "id": "PowerBatteryPickup",
+      "widthMultiplier": 1.71,
+      "thickness": 0.34,
+      "offsetX": 0.06,
+      "offsetY": -0.25,
+      "opacity": 0.34
     }
   ]
 }

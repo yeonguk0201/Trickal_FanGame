@@ -74,8 +74,9 @@ namespace TrickalFanGame.Editor
             Assert(catalog.Consumables.Select(entry => (entry.ConsumableId, entry.Price)).SequenceEqual(new[]
                    {
                        ("heart", 3), ("key", 5), ("bomb", 5), ("sp", 3),
+                       ("battery", Battery1PowerBatterySetup.ShopPrice),
                    }),
-                "Consumable prices must be heart 3, key 5, bomb 5, sp 3 gold.");
+                "Consumable prices must be heart 3, key 5, bomb 5, sp 3, battery 5 gold.");
             Assert(catalog.Consumables[0].DisplayName == "딸기맛 캡슐" && catalog.Consumables[3].DisplayName == "소다맛 캡슐",
                 "The heart and SP pickups must be sold as 딸기맛 캡슐 and 소다맛 캡슐.");
             Assert(catalog.Consumables[0].PickupPrefab.GetComponent<HealthPickup>() != null &&
@@ -331,6 +332,7 @@ namespace TrickalFanGame.Editor
                     "sp" => drop != null && drop.GetComponent<SPPickup>() != null,
                     "key" => drop != null && drop.GetComponent<RunResourcePickup>()?.ResourceType == RunResourceType.Key,
                     "bomb" => drop != null && drop.GetComponent<RunResourcePickup>()?.ResourceType == RunResourceType.Bomb,
+                    "battery" => drop != null && drop.GetComponent<TrickalFanGame.Item.PowerBatteryPickup>() != null,
                     _ => false,
                 };
                 Assert(rightPickup && drop.transform.parent == shopRoom.Node.ContentRoot.transform &&

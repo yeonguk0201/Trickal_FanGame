@@ -22,7 +22,7 @@ namespace TrickalFanGame.Editor
 
         // Always one pickup. Drop-0 (2026-11-06) owns the candidates and weights (was heart 25 / SP 25 / key 10 /
         // bomb 8 / elif 30).
-        public static readonly (string DropId, int Weight)[] EliteDropWeights = Drop0DropRateSetup.KillDropWeights;
+        public static readonly (string DropId, int Weight)[] EliteDropWeights = Drop0DropRateSetup.EliteKillDropWeights;
 
         [MenuItem("Trickal Fan Game/Week 27/Setup Variant-0 Elite Enemies")]
         public static void Setup()

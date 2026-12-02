@@ -2783,6 +2783,25 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
   쓰면 금색 가득 찬 게이지로 돌아와 한 번 더 쓸 수 있어야 한다. 과충전 상태로 다른 권능과 교체했다 다시 주우면 빨간 칸이
   돌아와야 한다.
 
+### 배터리 드롭 (Battery-1, 2026-12-02)
+
+- 33번 §3.3: `Assets/Prefabs/PowerBatteryPickup.prefab`(`PowerBatteryPickup`, 드롭·소모품 ID `battery`, 사용자 원화
+  배터리팩 `Resources/UserArtwork/power-battery.png`, PPU 2000). 하트처럼 밀리는 바닥 픽업이고, 닿으면 권능 게이지 1칸(기본 → 과충전 순)을 채운다.
+  권능이 없거나 게이지(과충전 포함)가 가득 차 있으면 바닥에 남고, `R`로 자리가 생기면 다시 닿을 때 주워진다.
+- 출처(초기값): 일반 상자 10%(`ChestContentTable.normalBatteryChance`, 소모품 가중치와 별도로 마지막에 굴려 같은 seed의 나머지
+  내용은 그대로), 기본 장애물 2.4%(`obstacle-basic-drop-table` 3% → 5.4%, `battery` 가중치 80. 다른 후보는 3% 유지, 상점
+  장식 표는 배터리 제외), 엘리트 처치 후보(`elite-kill-drop-table` 가중치 10, 약 9%. 챔피언 표는 그대로), 상점 소모품
+  `배터리팩` 5골드.
+- Setup: `Trickal Fan Game > Power > Setup Battery-1 Power Battery Drops`(Prefab·표·카탈로그 GUID 유지, 글리프 보강). 수치는
+  `Battery1PowerBatterySetup`에 있고 Obstacle-1·Drop-0·Variant-0·Special-4 Setup이 같은 값을 읽는다.
+- 단독 검사: `Trickal Fan Game > Power > Verify Battery-1 Power Battery Drops`. 배치:
+  `TrickalFanGame.Editor.Battery1PowerBatteryVerification.SetupAndVerifyBatch`. 회귀 묶음 `VerifyWithRegressionsBatch`
+  (Battery-0·Charge-0·Obstacle-1·상점 장식·Drop-0·Variant-0·Chest-1·Chest-2·Balance-1·Drop-1·Special-4·개발 패널).
+  2026-12-02: 단독 종료 코드 0. 회귀 묶음은 Drop-0의 "1·2층 열쇠 약 3개"(2.17)에서 멈췄고 배터리 유무와 무관(A/B 모두
+  2.166, 진행 중인 Layout 변경 영향)했으며, 나머지 회귀는 따로 실행해 모두 통과했다.
+- Play 확인: `F1 > — Power (R) — > Drop battery (+1 charge)`. 권능 없이 떨어뜨리면 밀리기만 하고, 권능을 줍고
+  `Empty gauge` 뒤 닿으면 1칸 차야 한다. 마도공학배터리를 가진 채 기본 게이지가 찬 상태면 빨간 칸이 1칸 늘어야 한다.
+
 
 ### NPC·아이템 UI 외형 보정
 

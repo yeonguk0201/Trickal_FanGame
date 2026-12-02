@@ -85,3 +85,5 @@ MonoBehaviour:
     normalArtifactChance: 0.2
     normalSpellChance: 0.2
     itemPityClears: 3
+  powerBatteryPrefab: {fileID: 3287124051743439314, guid: baa43f53fdc1f73468c6d7b77befb8aa, type: 3}
+  normalBatteryChance: 0.1

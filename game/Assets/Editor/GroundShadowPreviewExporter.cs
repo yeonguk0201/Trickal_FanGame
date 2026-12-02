@@ -131,6 +131,8 @@ namespace TrickalFanGame.Editor
                 {
                     var item = AssetDatabase.LoadAssetAtPath<ItemDefinition>(AssetDatabase.GUIDToAssetPath(guid));
                     if (UserArtwork.Load(item.ItemId) == null) continue;
+                    // Appended at the end below, so the numbers reviewed before it stay stable.
+                    if (item.ItemId == Battery0MagitechBatterySetup.ItemId) continue;
                     GameObject owner = Prefab(item.IsSingleUse ? "SingleUseItemPickup" : "ItemPickup");
                     if (item.IsSingleUse) owner.GetComponent<SingleUseItemPickup>().Configure(item, "shadow-review", false);
                     else owner.GetComponent<ItemPickup>().Configure(item);
@@ -227,6 +229,18 @@ namespace TrickalFanGame.Editor
                         "교단 NPC", "ChapelRoom / Chapel Keeper");
                 }
                 Object.DestroyImmediate(chapel);
+                // Battery-0·Battery-1 (2026-12-02): 마도공학배터리 and the battery pack, appended.
+                ItemDefinition magitech = AssetDatabase.LoadAssetAtPath<ItemDefinition>(
+                    $"Assets/Items/{Battery0MagitechBatterySetup.ItemId}.asset");
+                if (magitech == null) throw new InvalidOperationException("Missing 마도공학배터리.");
+                GameObject magitechOwner = Prefab("ItemPickup");
+                magitechOwner.GetComponent<ItemPickup>().Configure(magitech);
+                Capture(magitechOwner, magitech.ItemId, magitech.DisplayName, "아이템", magitech.ItemId);
+                GameObject batteryOwner = Prefab("PowerBatteryPickup");
+                UserArtwork.ApplyResourcePickup(batteryOwner.GetComponentInChildren<SpriteRenderer>(),
+                    PowerBatteryPickup.ArtworkKey);
+                Capture(batteryOwner, "PowerBatteryPickup", Battery1PowerBatterySetup.ShopDisplayName, "픽업·폭탄",
+                    "PowerBatteryPickup.prefab");
                 File.WriteAllText(Path.Combine(folder, "manifest.json"), JsonUtility.ToJson(manifest, true),
                     new System.Text.UTF8Encoding(false));
                 Debug.Log($"Ground shadow review exported: {manifest.entries.Count} actual gameplay appearances, " +

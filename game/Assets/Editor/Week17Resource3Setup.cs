@@ -129,6 +129,9 @@ namespace TrickalFanGame.Editor
                     return Week17Resource1Setup.LoadPrefab(type).gameObject;
                 case "pit":
                     return Week20Special3Setup.EnsureSecretPitPrefab().gameObject;
+                // Battery-1: the 권능 battery (one charge).
+                case "battery":
+                    return Battery1PowerBatterySetup.EnsurePrefab().gameObject;
                 default:
                     throw new InvalidOperationException($"Unknown drop '{dropId}'.");
             }

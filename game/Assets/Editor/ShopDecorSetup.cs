@@ -34,6 +34,12 @@ namespace TrickalFanGame.Editor
             ["goldi-stall"] = 1f,
         };
         public const string ExcludedDropId = "pit";
+        // Battery-1: the basic obstacle's battery weight is sized for its 3% table; at shop decor chances it would
+        // fill almost half the drops, so shop decor leaves it out too.
+        public static readonly string[] ExcludedDropIds =
+        {
+            ExcludedDropId, TrickalFanGame.Item.PowerBatteryPickup.DropId,
+        };
 
         public static string DropTablePath(string art) => $"Assets/Items/Drops/obstacle-shop-decor-{art}-drop-table.asset";
 
@@ -213,7 +219,7 @@ namespace TrickalFanGame.Editor
                 }
 
                 Undo.RecordObject(table, "Configure shop decor drops");
-                table.Configure(chance, basic.Entries.Where(entry => entry.DropId != ExcludedDropId)
+                table.Configure(chance, basic.Entries.Where(entry => !ExcludedDropIds.Contains(entry.DropId))
                     .Select(entry => new ResourceDropEntry(entry.DropId, entry.Prefab, entry.Weight)).ToArray());
                 EditorUtility.SetDirty(table);
                 tables[art] = table;

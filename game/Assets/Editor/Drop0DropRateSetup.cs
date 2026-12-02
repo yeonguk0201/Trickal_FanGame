@@ -43,6 +43,10 @@ namespace TrickalFanGame.Editor
             ("elif", 24),
         };
 
+        // Battery-1 (plan 33 §3.3): an elite's guaranteed drop may also be a 권능 battery. Champions keep the list above.
+        public static readonly (string DropId, int Weight)[] EliteKillDropWeights = KillDropWeights
+            .Append(("battery", Battery1PowerBatterySetup.EliteBatteryWeight)).ToArray();
+
         // One floor gold pickup (ElifPickup.prefab) is worth this much gold (was 1).
         public const int GoldPickupAmount = 3;
 
@@ -66,7 +70,7 @@ namespace TrickalFanGame.Editor
             ConfigureChestTable(chests);
 
             ResourceDropTable elite = Week17Resource3Setup.EnsureTable(Week27Variant0Setup.EliteDropTablePath, 1f,
-                KillDropWeights.Select(entry => (entry.DropId, entry.Weight)).ToArray(),
+                EliteKillDropWeights.Select(entry => (entry.DropId, entry.Weight)).ToArray(),
                 "Configure Drop-0 elite drop table");
             // The champion table's own chance is unused: ChampionKillReward.DropPercent rolls by floor first.
             ResourceDropTable champion = Week17Resource3Setup.EnsureTable(ChampionDropTablePath, 1f,

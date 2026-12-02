@@ -96,8 +96,9 @@ namespace TrickalFanGame.Room
     {
         public ChestContents(ChestKind kind, IReadOnlyList<ResourceDropEntry> consumables, ItemDefinition spell,
             bool hasSpecialReward = false, float specialRewardPick = 0f, bool hasArtifact = false,
-            ItemDefinition fallbackSpell = null)
+            ItemDefinition fallbackSpell = null, GameObject battery = null)
         {
+            Battery = battery;
             Kind = kind;
             Consumables = consumables ?? Array.Empty<ResourceDropEntry>();
             Spell = spell;
@@ -112,6 +113,10 @@ namespace TrickalFanGame.Room
         public bool HasArtifact { get; }
         public ItemDefinition FallbackSpell { get; }
         public bool HasItem => Spell != null || HasSpecialReward || HasArtifact;
+        // Battery-1: a normal chest's 권능 battery pickup Prefab, kept apart from the consumables (their count and
+        // weights are Chest-1 rules). Null when the chest holds none.
+        public GameObject Battery { get; }
+        public bool HasBattery => Battery != null;
 
         public ChestKind Kind { get; }
         public IReadOnlyList<ResourceDropEntry> Consumables { get; }
@@ -144,10 +149,17 @@ namespace TrickalFanGame.Room
         [SerializeField] private ItemDefinition[] jjangsemSpells = Array.Empty<ItemDefinition>();
         // Balance-1: per Run length. Empty keeps the pre-Balance-1 rule chances and no item pity.
         [SerializeField] private ChestRewardRates[] rewardRates = Array.Empty<ChestRewardRates>();
+        // Battery-1 (plan 33 §3.3): a normal chest also holds one 권능 battery at this chance, rolled after every
+        // other draw so a seed keeps the rest of its contents. Not a consumable weight, so the other consumables keep
+        // their rates.
+        [SerializeField] private GameObject powerBatteryPrefab;
+        [SerializeField, Range(0f, 1f)] private float normalBatteryChance;
 
         public float ChestChance => chestChance;
         public IReadOnlyList<ChestRewardRates> RewardRates => rewardRates ?? Array.Empty<ChestRewardRates>();
         public IReadOnlyList<ChestKindRule> Kinds => kinds;
+        public GameObject PowerBatteryPrefab => powerBatteryPrefab;
+        public float NormalBatteryChance => normalBatteryChance;
         public IReadOnlyList<ResourceDropEntry> Consumables => consumables;
         public IReadOnlyList<ItemDefinition> Spells => spells;
         public TreasureChest ChestPrefab => chestPrefab;
@@ -179,6 +191,12 @@ namespace TrickalFanGame.Room
         public void ConfigureJjangsemSpells(ItemDefinition[] configuredJjangsemSpells)
         {
             jjangsemSpells = configuredJjangsemSpells ?? Array.Empty<ItemDefinition>();
+        }
+
+        public void ConfigurePowerBattery(GameObject configuredPrefab, float configuredNormalChance)
+        {
+            powerBatteryPrefab = configuredPrefab;
+            normalBatteryChance = Mathf.Clamp01(configuredNormalChance);
         }
 
         public void ConfigureRewardRates(ChestRewardRates[] configuredRates)
@@ -351,6 +369,13 @@ namespace TrickalFanGame.Room
                 }
             }
 
+            if (normalBatteryChance > 0f &&
+                (powerBatteryPrefab == null || powerBatteryPrefab.GetComponent<PowerBatteryPickup>() == null))
+            {
+                error = $"{name} gives normal chest batteries but has no 권능 battery pickup Prefab.";
+                return false;
+            }
+
             if (chestPrefab == null)
             {
                 error = $"{name} needs the chest Prefab.";
@@ -503,8 +528,14 @@ namespace TrickalFanGame.Room
                 specialRewardPick = NextUnit(ref state);
             }
 
+            // Battery-1: the last draw, so adding it changed nothing above for the same seed.
+            GameObject battery = kind == ChestKind.Normal && normalBatteryChance > 0f &&
+                                 NextUnit(ref state) < normalBatteryChance
+                ? powerBatteryPrefab
+                : null;
+
             return new ChestContents(kind, picked, spell, hasSpecialReward, specialRewardPick, hasArtifact,
-                fallbackSpell);
+                fallbackSpell, battery);
         }
 
         // Balance-1: the artifact a chest gives when it opens. A golden chest's special reward takes a golden

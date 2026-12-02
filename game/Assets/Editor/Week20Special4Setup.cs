@@ -34,13 +34,15 @@ namespace TrickalFanGame.Editor
         public const int RarePrice = 20;
         public const int EpicPrice = 25;
         // User decision (2026-11-13): the heart pickup is sold as 딸기맛 캡슐 and the SP pickup joins as 소다맛 캡슐.
-        // The shop rolls three of these four for its consumable slots. The IDs stay stable keys.
+        // The shop rolls three of these for its consumable slots. The IDs stay stable keys.
         public static readonly (string Id, string Name, string PrefabPath, int Price)[] Consumables =
         {
             ("heart", "딸기맛 캡슐", HeartPrefabPath, 3),
             ("key", "열쇠", Week17Resource1Setup.KeyPrefabPath, 5),
             ("bomb", "폭탄", Week17Resource1Setup.BombPrefabPath, 5),
             ("sp", "소다맛 캡슐", Week17Resource3Setup.SpPickupPrefabPath, 3),
+            // Battery-1 (plan 33 §3.3): one 권능 charge. Not a money item, so the shop may sell it.
+            ("battery", Battery1PowerBatterySetup.ShopDisplayName, Battery1PowerBatterySetup.PrefabPath, Battery1PowerBatterySetup.ShopPrice),
         };
 
         // Shop-0: the shopkeeper stands in the room center and replaces the four world stalls.
@@ -121,6 +123,7 @@ namespace TrickalFanGame.Editor
                 AssetDatabase.CreateAsset(catalog, CatalogPath);
             }
 
+            Battery1PowerBatterySetup.EnsurePrefab();
             ShopConsumable[] consumables = Consumables.Select(spec =>
             {
                 GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(spec.PrefabPath);

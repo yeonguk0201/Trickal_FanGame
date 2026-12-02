@@ -138,7 +138,7 @@ namespace TrickalFanGame.Editor
                 ChestContents normal = table.RollContents(spawner.ChestSeed, ChestKind.Normal,
                     table.RatesFor(assembler.Generator.FloorCount),
                     state.GetChest(RoomClearRewardSpawner.ClearChestId).ForcesItem);
-                int expected = normal.Consumables.Count + (normal.HasItem ? 1 : 0);
+                int expected = normal.Consumables.Count + (normal.HasItem ? 1 : 0) + (normal.HasBattery ? 1 : 0);
                 Room(assembler, floorOneRoom).Node.SetVisible(true);
                 int before = ContentChildren(assembler, floorOneRoom);
                 Assert(progress.GetResourceCount(RunResourceType.Key) == 0 && chest.TryOpenByTouch(player) &&

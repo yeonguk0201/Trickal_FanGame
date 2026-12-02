@@ -214,7 +214,9 @@ namespace TrickalFanGame.Room
                 site.Progress.RunSeed, $"{site.State.RoomId}:{chest.ChestId}:chest");
             ItemDefinition spellItem = contents.Spell ??
                                        (contents.HasArtifact && special == null ? contents.FallbackSpell : null);
-            int total = contents.Consumables.Count + (spellItem != null ? 1 : 0) + (special != null ? 1 : 0);
+            int batteryIndex = contents.HasBattery ? contents.Consumables.Count : -1;
+            int total = contents.Consumables.Count + (contents.HasBattery ? 1 : 0) + (spellItem != null ? 1 : 0) +
+                        (special != null ? 1 : 0);
             Transform room = site.Room.transform;
             RoomObstacleLayout.TryCollectFootprints(site.Room.gameObject, out List<RoomObstacleFootprint> footprints,
                 out _);
@@ -240,6 +242,15 @@ namespace TrickalFanGame.Room
                         PermanentElif.TryConvertSpawnedGold(pickup, site.Progress.RunSeed, site.Progress.HasRunSeed,
                             site.State.RoomId, chest.ChestId, index);
                     spawned.Add(pickup);
+                    continue;
+                }
+
+                if (index == batteryIndex)
+                {
+                    GameObject battery = UnityEngine.Object.Instantiate(contents.Battery, position,
+                        Quaternion.identity, site.Parent);
+                    battery.name = $"Chest Battery - {site.State.RoomId} {chest.ChestId}";
+                    spawned.Add(battery);
                     continue;
                 }
 

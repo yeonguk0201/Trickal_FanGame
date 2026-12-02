@@ -54,6 +54,8 @@ namespace TrickalFanGame.Frontend
             };
             if (owner.GetComponent<HealthPickup>() != null) return "HealthPickup";
             if (owner.GetComponent<SPPickup>() != null) return "SPPickup";
+            // Battery-1: the 권능 battery pack.
+            if (owner.GetComponent<PowerBatteryPickup>() != null) return "PowerBatteryPickup";
             if (owner.GetComponent<PlacedBomb>() != null) return "PlacedBomb";
             var chest = owner.GetComponent<TreasureChest>();
             if (chest != null) return "chest-" + chest.Kind + "-" + chest.IsOpened;

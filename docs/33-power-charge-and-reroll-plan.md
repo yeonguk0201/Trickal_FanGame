@@ -56,6 +56,9 @@
 - 1칸을 채운다. 기본 게이지를 먼저 채우고, 가득 차 있으면 과충전 칸을 채운다(아이작 Lil' Battery와 같은 순서).
 - 권능이 없거나 게이지(과충전 포함)가 가득 차 있으면 줍지 못하고 바닥에 남는다.
 - 기존 드롭 표와 상점 소모품 풀은 28번 Drop 조각 규칙을 따른다. 확률은 플레이 뒤 조정한다.
+- 구현(Battery-1): 일반 상자는 소모품 가중치와 별도로 10%를 굴린다. 장애물은 기본 장애물 표(`obstacle-basic-drop-table`)에만
+  넣어 2.4%이고 기존 후보는 3%를 유지한다(상점 장식·특수 장애물 표 제외). 엘리트는 가중치 10(약 9%), 챔피언은 제외.
+  상점 가격 5골드(열쇠·폭탄과 같음). 드롭·소모품 ID는 `battery`.
 
 ### 3.4 마도공학배터리(P3)
 
@@ -179,14 +182,24 @@
 | 조각 | 작업 | 선행 | 완료 기준 | 상태 |
 | ---- | ---- | ---- | --------- | ---- |
 | Charge-0 | 처음 줍기 가득 참·큰 방 2칸 | — | §3.1·§3.2. 처음 줍기 가득 참, 배출 인스턴스 재획득 시 게이지 유지, 교체 반복으로 재충전 불가, `large` 클리어 2칸·상한 처리, 26번·23번 문서의 "0칸 시작" 갱신 | 완료(2026-12-02, `Charge0PowerChargeVerification` 자동 검증, 사용자 Play 확인) |
-| Battery-0 | 마도공학배터리·과충전 HUD | Charge-0 | §3.4. 저장 상한 2배, 획득 시 1칸, 빨간 과충전 칸 HUD, 최대 스택, 개발 패널 `— Artifact —` 목록에 표시 | 완료(2026-12-02, `Battery0MagitechBatteryVerification` 회귀 묶음, 사용자 Play 확인). `artifact-magitech-battery`, 희귀·보물방+상점 풀(초기값). 설명의 "(과충전 칸은 빨간색)" 문구는 길어서 뺐다 |
-| Battery-1 | 배터리 드롭 | Battery-0 | §3.3. 드롭률, 충전 순서(기본 → 과충전), 줍지 못하는 조건, 상점 판매, 개발 패널로 생성 | 예정 |
+| Battery-0 | 마도공학배터리·과충전 HUD | Charge-0 | §3.4. 저장 상한 2배, 획득 시 1칸, 빨간 과충전 칸 HUD, 최대 스택, 개발 패널 `— Artifact —` 목록에 표시 | 완료(2026-12-02, `Battery0MagitechBatteryVerification` 회귀 묶음, 사용자 Play 확인). `artifact-magitech-battery`, 희귀·보물방+상점 풀(초기값). 사용자 원화 연결(§4.1). 설명의 "(과충전 칸은 빨간색)" 문구는 길어서 뺐다 |
+| Battery-1 | 배터리 드롭 | Battery-0 | §3.3. 드롭률, 충전 순서(기본 → 과충전), 줍지 못하는 조건, 상점 판매, 개발 패널로 생성 | 완료(2026-12-02, `Battery1PowerBatteryVerification` 자동 검증, 사용자 Play 확인). 일반 상자 10%·기본 장애물 2.4%·엘리트 가중치 10·상점 5골드(초기값). 사용자 원화 배터리팩(§4.1) |
 | Reroll-0 | 리스티의 게임 컨트롤러 | — | §3.5. 보상 종류별 다시 뽑기, seed 재현과 재방문 유지, 상점 가격 갱신, 권능 칸 처리, 개발 패널 `— Spell slot —` 목록에 표시 | 예정 |
 | Stack-0 | 획득 상한 폐지·효과 상한·가중치 감소 | — | §3.7. 획득 무제한, 효과별 상한 반영, 가중치 감소와 효과 전용 아티팩트 0, 표시 문구, 계약 문서·카탈로그 갱신 | 예정 |
 | Magic-0 | 마술도구 계약 | Stack-0 | §5. 아티팩트 교체를 Run 저장·경험치·Web에 어떻게 기록할지 23번 계약 문서화, contract-drift-check | 예정 |
 | Magic-1 | 롤렛의 마술도구 | Magic-0 | §3.6. 선택한 효과, 최대 스택, seed 재현, 개발 패널 `— Spell slot —` 목록에 표시 | 예정 |
 
 - 각 조각은 아티팩트·스펠·권능을 개발 패널(`DevelopmentGamePanel`, `F1`)로 바로 얻을 수 있게 한다(AGENTS.md).
+
+### 4.1 원화(사용자 제공, 2026-12-02)
+
+| 원화 | 받은 파일 | 연결 위치 | 상태 |
+| ---- | --------- | --------- | ---- |
+| 배터리팩(배터리 드롭·상점 `배터리팩`) | `배터리팩.png` | `game/Assets/Resources/UserArtwork/power-battery.png`(`PowerBatteryPickup.ArtworkKey`) | Battery-1에 연결 |
+| 마도공학배터리 | `마도 공학 배터리.png` | `game/Assets/Resources/UserArtwork/artifact-magitech-battery.png`(Item ID 키) | Battery-0에 연결 |
+| 롤렛의 마술도구 | `롤렛의 마술도구.png` | 원본 보관 `docs/art-prompts/power-items/rolet-magic-tool.png`. Magic-1에서 Item ID가 정해지면 `Resources/UserArtwork/<Item ID>.png`로 옮긴다 | Magic-1 대기 |
+
+- 세 파일 모두 1254 px 정사각 투명 PNG다. 사용자 원화는 PPU 2000 Sprite로 들여온다(하트·SP 캡슐과 같음).
 - 새 안정 ID는 구현 조각에서 23번 계약에 추가한다. 기존 ID의 의미는 바꾸지 않는다.
 
 ## 5. 계약 영향

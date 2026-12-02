@@ -40,6 +40,7 @@ description: TrickalFanGame Unity 변경에 맞는 현재 Editor 검증기를 �
 | 인게임 연출 에셋(`InGamePresentationSetup`: 배너·보상 제단·권능 슬롯·스탯 아이콘·ESC 창) | `InGamePresentationVerification.Verify` | `InGamePresentationVerification.VerifyWithRegressionsBatch` |
 | 권능 충전(Charge-0: 처음 줍기 가득 참, 방 크기·보스 충전량) | `Charge0PowerChargeVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`) | Power-1·Power-2 `Verify` |
 | 권능 과충전·마도공학배터리(Battery-0: `PlayerPowerSlot` 상한·사용, 권능 HUD 빨간 칸) | `Battery0MagitechBatteryVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`, Scene 저장함) | `Battery0MagitechBatteryVerification.VerifyWithRegressionsBatch` |
+| 배터리 드롭(Battery-1: `PowerBatteryPickup`, 상자·기본 장애물·엘리트·상점 배터리) | `Battery1PowerBatteryVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`) | `Battery1PowerBatteryVerification.VerifyWithRegressionsBatch` |
 | 사용자 제공 원화 연결 | `UserArtworkVerification.Verify` | — |
 | 아이템 에셋 추가·수정(Backend 카탈로그와 대조) | `BetaVerify0ContractVerification.Verify` | — |
 | Setup 코드를 고치거나 새로 만듦(재실행이 다른 값을 되돌리는지) | `BetaVerify0SetupRunner.RunAllBatch -verify0Filter <Setup 이름>` | 전체: `BetaVerify0SetupRunner.RunAllBatch` |

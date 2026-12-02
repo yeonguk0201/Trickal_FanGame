@@ -29,3 +29,6 @@ MonoBehaviour:
   - dropId: elif
     prefab: {fileID: 1421089735375027616, guid: 615b40b3d6223ad4a9363c3e586e6072, type: 3}
     weight: 24
+  - dropId: battery
+    prefab: {fileID: 3287124051743439314, guid: baa43f53fdc1f73468c6d7b77befb8aa, type: 3}
+    weight: 10

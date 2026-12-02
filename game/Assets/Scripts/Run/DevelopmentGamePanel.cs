@@ -31,6 +31,8 @@ namespace TrickalFanGame.Run
         private ItemDefinition[] singleUseItems;
         private ItemDefinition[] artifactItems;
         private ItemDefinition[] powerItems;
+        public const string PowerBatteryPrefabPath = "Assets/Prefabs/PowerBatteryPickup.prefab";
+        private PowerBatteryPickup powerBatteryPrefab;
         private bool showArtifacts;
         private bool showLayouts;
         private RoomTrap[] trapPrefabs;
@@ -394,6 +396,22 @@ namespace TrickalFanGame.Run
             }
             GUILayout.EndHorizontal();
 #if UNITY_EDITOR
+            // Battery-1: a floor battery next to the player, collected through the normal pickup path (stays on the
+            // floor without a 권능 or at a full gauge).
+            if (powerBatteryPrefab == null)
+                powerBatteryPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<PowerBatteryPickup>(PowerBatteryPrefabPath);
+            if (powerBatteryPrefab != null && AssistedButton("Drop battery (+1 charge)"))
+            {
+                RoomPrefab room = CurrentRoom(assembler);
+                PowerBatteryPickup battery = Instantiate(powerBatteryPrefab,
+                    slot.transform.position + Vector3.right * 1.2f, Quaternion.identity,
+                    room != null ? room.transform : null);
+                battery.name = "Development Battery";
+                status = slot.HasPower && !slot.IsAtCapacity
+                    ? "Dropped a battery next to the player."
+                    : "Dropped a battery; it stays on the floor until the gauge has room.";
+            }
+
             powerItems ??= UnityEditor.AssetDatabase.FindAssets("t:ItemDefinition")
                 .Select(guid => UnityEditor.AssetDatabase.LoadAssetAtPath<ItemDefinition>(
                     UnityEditor.AssetDatabase.GUIDToAssetPath(guid)))
