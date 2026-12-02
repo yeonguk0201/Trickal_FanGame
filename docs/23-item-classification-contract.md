@@ -133,6 +133,7 @@ Slot-0, Spell-0~4, Chest-2, Flight-0, Jjangsem-0·1이 구현할 때 따르는 �
 | 골디의 초대장 | 스펠 | `single-spell-goldi-invitation` | Spell-6 |
 | 앨리스의 타로카드 | 스펠 | `single-spell-ellis-tarot-card` | Spell-6 |
 | 리스티의 게임 컨트롤러 | 스펠 | `single-spell-listy-game-controller` | Reroll-0 |
+| 롤렛의 마술도구 | 짱셈스펠 | `jjangsem-rolet-magic-tool` | Magic-0(ID 확정), Magic-1(구현) |
 
 ### 2.4 등급·효과·스택
 
@@ -333,6 +334,7 @@ Slot-0, Spell-0~4, Chest-2, Flight-0, Jjangsem-0·1이 구현할 때 따르는 �
 | Battery-0 | 효과 93(`PowerOvercharge`, `integerAmount` = 획득 시 충전량)은 뒤에 추가, `artifact-magitech-battery`(마도공학배터리)만 사용. 희귀·1스택·보물방+상점 풀(Pool-0 분류표), 선택 보상 풀 소속, 상점 돈 아이템 아님. Backend 카탈로그·테스트·seed 동시 반영. 과충전 게이지는 Run 진행 상태라 저장하지 않음(§9.4). DTO 형태 변경 없음 |
 | Stack-0 | 아티팩트의 `maxStacks` 의미가 **획득 상한 → 효과 상한**으로 바뀐다(33번 §3.7). 아티팩트는 몇 개든 얻을 수 있고, `maxStacks`는 "이 스택 수 뒤로는 아무 효과도 변하지 않는다"는 값이다(0 = 계속 자라는 효과가 있음). 모든 효과(전용 효과 포함)에 한계가 있을 때만 그중 가장 큰 한계이고, 지금은 효과 전용 8종만 0보다 크다(가짜 날개·샤샤의 항아리·마리의 다이너마이트·아이시아의 지갑·마도공학배터리 1, 코미의 베개 2, 긴급 보호 벨트 7, 생명의 보석 12). 레거시 `spell-`·일회용·권능은 기존처럼 획득 상한 1(또는 레거시 값)이다. 효과마다 스택 규칙을 Backend `effectData[].stack`(`limit`, `magnitudePerStack`·`secondaryMagnitudePerStack`·`radiusPerStack`, `stepStartStack`·`stepInterval`·`stepCount`와 `integerAmountPerStep`(부호 있음, 최소 1)·`magnitudePerStep`·`healthThresholdPerStep`)과 Unity `ItemDefinition.stackRules`(효과 타입별)에 같은 값으로 둔다. 규칙이 없는 효과는 스택마다 그대로 반복된다. 획득 시 효과(61·86·12·93)는 한계와 무관하게 획득마다 발동한다(G6). 보상 가중치는 보유 스택마다 등급 배율(COMMON 0.75·UNCOMMON 0.7·RARE 0.6·EPIC 0.5)을 곱하고, 계속 자라는 아티팩트는 기본의 5%가 바닥, 효과 상한에 닿으면 0(Unity 전용). Prisma 컬럼·DTO 형태·Run 저장 변경 없음(Backend는 스택 수를 검사하지 않는다). Verify-0 계약 검사가 `stack`까지 대조한다 |
 | Reroll-0 | 효과 94(`RerollCurrentRoomRewards`, 수치 필드 없음)는 뒤에 추가, `single-spell-listy-game-controller`(리스티의 게임 컨트롤러)만 사용. 희귀·1스택 일회용 스펠, 상자 스펠 목록·희귀 스펠 장애물 변형 소속(상점 스펠 칸도 같은 목록), 선택 보상 풀 아님, 돈 아이템 아님. Backend 카탈로그·테스트·seed 동시 반영. 다시 뽑은 횟수는 Run 진행 상태(`RoomRunState.RerollCount`)라 저장하지 않고 얻기 전 보상만 바꾼다. DTO 형태 변경 없음 |
+| Magic-0 | §10 문서화만. `jjangsem-rolet-magic-tool` ID 확정. 코드·에셋·Prisma·DTO·Backend 카탈로그·Web 변경 없음 |
 | Power-0 | §9 문서화만. 코드·에셋·Prisma·DTO·Backend 카탈로그 변경 없음 |
 | Power-1 | `ItemKind.Active = 5`·`active-` 접두사 검증 추가, §9.2 ID 6종 에셋과 Backend 카탈로그·테스트·seed 동시 반영, 효과는 65부터 뒤에 추가, 인스턴스 1회 기록, 새 인스턴스 빈 게이지(Charge-0에서 가득 참으로 변경)·배출 시 게이지 유지(§9.4), 기존 풀 6곳에 `Active` 없음(검증기가 확인) |
 | Power-2 | 1층 보장 칸·비밀방·상점 확률 칸은 권능 전용 목록(6종)에서 추첨, 공용 풀에 `Active`를 넣지 않음, seed 재현과 재방문 시 같은 후보 |
@@ -399,3 +401,36 @@ Slot-0, Spell-0~4, Chest-2, Flight-0, Jjangsem-0·1이 구현할 때 따르는 �
 - 효과 타입은 Power-1에서 `ItemEffectType` 64 뒤(65~)에 추가한다. 감전(52)·피해 감소(36)·방어막(37) 등 기존 효과를
   런타임에서 재사용하더라도 권능 효과는 권능 전용 효과 타입으로 기록해 기존 아이템 검증 불변조건("이 효과는 이 아이템만
   사용")을 깨지 않는다.
+
+## 10. 롤렛의 마술도구 — 아티팩트 교체 기록(Magic-0, 2026-12-02)
+
+효과(전부 다시 뽑기·하나로 중첩, 50%)와 스택 규칙은 [33번 §3.6·§3.7](./33-power-charge-and-reroll-plan.md)이 기준이다.
+이 절은 **이미 가진 아티팩트가 바뀔 때의 저장·경험치·표시**만 정한다. 작성 시점에 코드·에셋·API는 바뀌지 않았다.
+
+### 10.1 결정(사용자 결정 2026-12-02: 기록 안 함)
+
+- `RunItem`은 **직접 얻은 것의 획득 로그**로 유지한다. 최종 보유 상태를 나타내지 않는다.
+- 마술도구 **자체**는 다른 짱셈스펠처럼 인스턴스가 처음 슬롯에 들어올 때 1건 기록하고 등급별 경험치를 받는다(§4.1).
+- 마술도구로 **바뀐 결과 아티팩트는 기록하지 않는다.** `RunItem`을 추가하지 않으므로 경험치·Web 통계에 들어가지 않는다.
+- 바뀌어 **사라진 아티팩트의 기존 기록은 지우지 않는다.** 사용한 일회용 아이템 기록을 지우지 않는 것(§4.1)과 같다.
+- 따라서 마술도구를 몇 번 써도 `items[]` 건수·`order`·경험치는 마술도구 획득 1건 외에는 변하지 않는다. `ArrayMaxSize(100)`에도
+  영향이 없다.
+
+### 10.2 계층별 영향
+
+| 계층 | 영향 |
+|---|---|
+| Prisma `RunItem`·`Run` | 변경 없음. 출처 컬럼·최종 인벤토리 스냅샷을 추가하지 않는다 |
+| Backend DTO·서비스·경험치 | 변경 없음. `calculateRunExperience`는 받은 `items[]`만 센다. 재전송 멱등성(`clientRunId`)도 그대로 |
+| Backend 카탈로그·seed | Magic-1에서 `jjangsem-rolet-magic-tool` 1건 추가(Unity 에셋과 같은 커밋, §4.3) |
+| Unity 저장 DTO(`RunItemDto`) | 변경 없음. `RunSession.BuildRunItems`는 `PlayerInventory.AcquiredItems`를 그대로 보낸다 |
+| Unity `PlayerInventory` | 교체는 `TryAcquire`(내부에서 `RecordAcquisition` 호출)를 쓰지 않는 별도 경로로 한다. `acquiredItems`·`recordedRarities`(Offline-1 로컬 경험치)를 바꾸지 않는다. 스택 수·효과 적용·`ItemAcquired` 이벤트는 런타임 상태이므로 바뀐다 |
+| 획득 시 효과(G6) | 기록과 별개로 발동한다(아이시아의 지갑 골드·엘리프, 풍선 갑옷 방어막, 마도공학배터리 충전). 엘리프는 영구 엘리프 계약([27번](./27-permanent-elif-contract.md))의 `elif.gained`로 서버에 가며 `RunItem`과 무관하다. 중첩으로 지갑이 늘어도 `RunSession`이 `PermanentElif.RunGainMax`(50, Backend `ELIF_RUN_GAIN_MAX`)로 잘라 보내므로 저장이 거부되지 않는다 |
+| Web 전적 상세 | 변경 없음. 화면 제목이 이미 "아티팩트 획득 순서"(ACQUISITION LOG)라 획득 로그 의미와 맞는다. 바뀐 결과·최종 빌드는 표시하지 않는다 |
+| Web·Backend 통계 | 변경 없음. 아티팩트 "선택률"·"획득 후 클리어율"은 직접 얻은 아티팩트만 센다 |
+
+### 10.3 남는 것
+
+- Run 중간 저장(이어하기)이 없으므로 교체 결과를 서버에 남길 곳이 없다. 최종 빌드 표시가 필요해지면 `Run`에 보유 스냅샷을
+  추가하는 별도 계약 조각으로 Prisma·DTO·Web을 함께 설계한다(§4.3과 같은 방식).
+- 앨리스의 가짜마법(33번 §3.8)처럼 아티팩트가 아닌 Run 상태만 바꾸는 짱셈스펠도 마술도구 자체 기록 외에는 저장하지 않는다.

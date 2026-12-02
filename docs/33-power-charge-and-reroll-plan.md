@@ -211,7 +211,7 @@
 | Battery-1 | 배터리 드롭 | Battery-0 | §3.3. 드롭률, 충전 순서(기본 → 과충전), 줍지 못하는 조건, 상점 판매, 개발 패널로 생성 | 완료(2026-12-02, `Battery1PowerBatteryVerification` 자동 검증, 사용자 Play 확인). 일반 상자 10%·기본 장애물 2.4%·엘리트 가중치 10·상점 5골드(초기값). 사용자 원화 배터리팩(§4.1) |
 | Reroll-0 | 리스티의 게임 컨트롤러 | — | §3.5. 보상 종류별 다시 뽑기, seed 재현과 재방문 유지, 상점 가격 갱신, 권능 칸 처리, 개발 패널 `— Spell slot —` 목록에 표시 | 완료(2026-12-02, `Reroll0GameControllerVerification` 회귀 묶음, 사용자 Play 확인). `single-spell-listy-game-controller`, 희귀. 사용자 원화 연결(§4.1) |
 | Stack-0 | 획득 상한 폐지·효과 상한·가중치 감소 | — | §3.7. 획득 무제한, 효과별 상한 반영, 가중치 감소와 효과 전용 아티팩트 0, 표시 문구, 계약 문서·카탈로그 갱신 | 구현(2026-12-02, `Stack0ArtifactStackVerification` 회귀 묶음·Backend Jest 통과). 사용자 Play 확인 전. 구현 메모 §3.7.3 |
-| Magic-0 | 마술도구 계약 | Stack-0 | §5. 아티팩트 교체를 Run 저장·경험치·Web에 어떻게 기록할지 23번 계약 문서화, contract-drift-check | 예정 |
+| Magic-0 | 마술도구 계약 | Stack-0 | §5. 아티팩트 교체를 Run 저장·경험치·Web에 어떻게 기록할지 23번 계약 문서화, contract-drift-check | 완료(2026-12-02, 23번 §10). 바뀐 결과는 기록하지 않음(사용자 결정). ID `jjangsem-rolet-magic-tool` 확정. 코드·Prisma·DTO 변경 없음 |
 | Magic-1 | 롤렛의 마술도구 | Magic-0 | §3.6. 선택한 효과, 최대 스택, seed 재현, 개발 패널 `— Spell slot —` 목록에 표시 | 예정 |
 
 - 각 조각은 아티팩트·스펠·권능을 개발 패널(`DevelopmentGamePanel`, `F1`)로 바로 얻을 수 있게 한다(AGENTS.md).
@@ -223,7 +223,7 @@
 | 배터리팩(배터리 드롭·상점 `배터리팩`) | `배터리팩.png` | `game/Assets/Resources/UserArtwork/power-battery.png`(`PowerBatteryPickup.ArtworkKey`) | Battery-1에 연결 |
 | 마도공학배터리 | `마도 공학 배터리.png` | `game/Assets/Resources/UserArtwork/artifact-magitech-battery.png`(Item ID 키) | Battery-0에 연결 |
 | 리스티의 게임 컨트롤러 | `리스티의 게임컨트롤러.png` | `game/Assets/Resources/UserArtwork/single-spell-listy-game-controller.png`(Item ID 키) | Reroll-0에 연결 |
-| 롤렛의 마술도구 | `롤렛의 마술도구.png` | 원본 보관 `docs/art-prompts/power-items/rolet-magic-tool.png`. Magic-1에서 Item ID가 정해지면 `Resources/UserArtwork/<Item ID>.png`로 옮긴다 | Magic-1 대기 |
+| 롤렛의 마술도구 | `롤렛의 마술도구.png` | 원본 보관 `docs/art-prompts/power-items/rolet-magic-tool.png`. Magic-1에서 `Resources/UserArtwork/jjangsem-rolet-magic-tool.png`(Item ID 키, Magic-0 확정)로 옮긴다 | Magic-1 대기 |
 
 - 네 파일 모두 1254 px 정사각 투명 PNG다. 사용자 원화는 PPU 2000 Sprite로 들여온다(하트·SP 캡슐과 같음).
 - 새 안정 ID는 구현 조각에서 23번 계약에 추가한다. 기존 ID의 의미는 바꾸지 않는다.
@@ -237,6 +237,10 @@
   - 경험치: `RunItem` 1건마다 등급별 경험치를 주므로 다시 뽑기로 경험치가 늘거나 줄지 않게 할 것
   - Web 전적 상세·아이템 통계에서 바뀐 아티팩트를 어떻게 보일지
   - Unity DTO, Backend DTO·서비스, seed, 23번 문서
+  - **결정(사용자 결정 2026-12-02, 23번 §10)**: `RunItem`은 직접 얻은 것의 획득 로그로 유지한다. 마술도구 자체만 1건
+    기록하고, 바뀐 결과는 기록하지 않으며 사라진 아티팩트의 기록도 지우지 않는다. 경험치·Web 전적("아티팩트 획득 순서")·
+    통계(선택률)는 변하지 않는다. Prisma·Backend/Unity DTO·Web 변경 없음. Magic-1은 `TryAcquire`(기록 포함)를 쓰지 않는
+    교체 경로로 구현한다
 
 ## 6. 미결 게이트
 
