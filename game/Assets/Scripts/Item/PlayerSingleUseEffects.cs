@@ -115,6 +115,8 @@ namespace TrickalFanGame.Item
         public HealthPickup HeartPickupPrefab => heartPickupPrefab;
         public ChestContentTable ChestContentTable => chestContentTable;
         public RoomDuplicationResult LastDuplication { get; private set; }
+        // Reroll-0 (리스티의 게임 컨트롤러): what the last use rerolled.
+        public RoomRewardRerollResult LastReroll { get; private set; }
         public int LastGoldGained { get; private set; }
         public float RoomCriticalDamagePercent => IsRoomBoostActive ? roomCriticalDamagePercent : 0f;
         public float RoomCriticalChancePercent => IsRoomBoostActive ? roomCriticalChancePercent : 0f;
@@ -482,6 +484,18 @@ namespace TrickalFanGame.Item
                 case ItemEffectType.FreeCurrentShopOffers:
                     // Usable in any shop, even a sold-out or already free one (D5): the card is then simply spent.
                     return TryResolveCurrentShop(out _, out reason);
+                case ItemEffectType.RerollCurrentRoomRewards:
+                    if (!TryResolveRerollRoom(out string rerollRoomId, out _, out Transform rerollRoot, out reason))
+                        return false;
+                    // A room with nothing left to reroll would waste the controller.
+                    if (RoomRewardReroll.CollectTargets(spellSlot.Progress, rerollRoomId, rerollRoot).IsEmpty)
+                    {
+                        reason = "There is no reward left to reroll in this room.";
+                        return false;
+                    }
+
+                    reason = string.Empty;
+                    return true;
                 case ItemEffectType.CurrentRoomPulseDamage:
                 case ItemEffectType.CurrentRoomPulseHeal:
                 case ItemEffectType.CurrentRoomPulseSP:
@@ -640,6 +654,9 @@ namespace TrickalFanGame.Item
                     break;
                 case ItemEffectType.DuplicateRoomChestsAndPickups:
                     DuplicateCurrentRoom();
+                    break;
+                case ItemEffectType.RerollCurrentRoomRewards:
+                    RerollCurrentRoom();
                     break;
                 case ItemEffectType.FreeCurrentShopOffers:
                     if (!TryResolveCurrentShop(out ShopStockState shop, out string shopReason))
@@ -991,6 +1008,58 @@ namespace TrickalFanGame.Item
                 }
             }
 
+            reason = string.Empty;
+            return true;
+        }
+
+        // 리스티의 게임 컨트롤러: rerolls from the treasure pool (floor artifacts) and every spell (floor spells).
+        private void RerollCurrentRoom()
+        {
+            if (!TryResolveRerollRoom(out string roomId, out int roomSeed, out Transform contentRoot,
+                    out string reason))
+                throw new InvalidOperationException("[PlayerSingleUseEffects] Reroll refused: " + reason);
+
+            RoomGraphAssembler assembler = ResolveRoomAssembler();
+            List<ItemDefinition> spells = new();
+            if (chestContentTable != null)
+            {
+                spells.AddRange(chestContentTable.Spells);
+                spells.AddRange(chestContentTable.JjangsemSpells);
+            }
+
+            LastReroll = RoomRewardReroll.Reroll(spellSlot.Progress, roomId, roomSeed, contentRoot,
+                GetComponent<PlayerInventory>(), assembler != null ? assembler.SelectionRewardPool : null, spells);
+            TrickalFanGame.Audio.CombatSfx.Play(TrickalFanGame.Audio.CombatSfxCue.ItemDrop);
+            Debug.Log($"[PlayerSingleUseEffects] Game controller reroll #{LastReroll.RerollIndex + 1} in {roomId}: " +
+                      $"{LastReroll.Selections} 3택1, {LastReroll.Unopened} unopened, shop {LastReroll.Shop}, " +
+                      $"{LastReroll.Artifacts} artifact(s), {LastReroll.Spells} spell(s).", this);
+        }
+
+        // The room the graph shows the player in, with its Run state. Without a generated node (Editor fixtures) the
+        // Run seed stands in for the room content seed.
+        private bool TryResolveRerollRoom(out string roomId, out int roomSeed, out Transform contentRoot,
+            out string reason)
+        {
+            roomId = null;
+            roomSeed = 0;
+            contentRoot = null;
+            RunProgress progress = spellSlot != null ? spellSlot.Progress : null;
+            RoomGraphController graph = ResolveRoomGraph();
+            RoomNode node = graph != null ? graph.CurrentNode : null;
+            if (progress == null || node == null || node.ContentRoot == null ||
+                (graph.Progress != null && graph.Progress != progress) || progress.GetRoomState(node.RoomId) == null)
+            {
+                reason = "The player is not in a room.";
+                return false;
+            }
+
+            roomId = node.RoomId;
+            // The whole room: development drops sit beside the content root.
+            contentRoot = node.transform;
+            GeneratedRoomNode generated = FindCurrentNode(progress);
+            roomSeed = generated != null && string.Equals(generated.RoomId, roomId, StringComparison.Ordinal)
+                ? generated.ContentSeed
+                : progress.RunSeed;
             reason = string.Empty;
             return true;
         }

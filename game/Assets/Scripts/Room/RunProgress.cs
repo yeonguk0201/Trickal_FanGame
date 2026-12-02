@@ -399,6 +399,33 @@ namespace TrickalFanGame.Room
         // Returns the index of this draw and counts it.
         public int RecordTarotDraw() => TarotDrawCount++;
 
+        // Reroll-0: a reward ID starts with its room ID ("F1-R3:treasure", "F1-R8:boss", "F1-R5:chapel").
+        public static string RoomIdOfReward(string rewardId)
+        {
+            if (string.IsNullOrWhiteSpace(rewardId)) return null;
+            int separator = rewardId.IndexOf(':');
+            return separator > 0 ? rewardId.Substring(0, separator) : rewardId;
+        }
+
+        public int GetRoomRerollCount(string roomId) => GetRoomState(roomId)?.RerollCount ?? 0;
+
+        // The key a reward rolls from: the reward ID itself until its room is rerolled, so a Run without the
+        // controller rolls exactly what it rolled before.
+        public static string RerollSeedKey(string rewardId, int rerollCount) =>
+            rerollCount > 0 ? $"{rewardId}:reroll-{rerollCount}" : rewardId;
+
+        public string GetRewardSeedKey(string rewardId) =>
+            RerollSeedKey(rewardId, GetRoomRerollCount(RoomIdOfReward(rewardId)));
+
+        // Reroll-0: 리스티의 게임 컨트롤러 changed what a room offers (its room ID).
+        public event Action<string> RoomRewardsRerolled;
+
+        public void NotifyRoomRewardsRerolled(string roomId)
+        {
+            RoomRewardsRerolled?.Invoke(roomId);
+            RewardSelectionStateChanged?.Invoke();
+        }
+
         public void RecordRoomCleared(string roomId)
         {
             if (IsProgressionStopped || string.IsNullOrWhiteSpace(roomId) || !clearedRoomIds.Add(roomId)) return;

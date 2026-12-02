@@ -488,7 +488,8 @@ namespace TrickalFanGame.Item
                    type != ItemEffectType.TeleportToGoldiShop &&
                    type != ItemEffectType.RandomStatShift &&
                    type != ItemEffectType.GainPermanentElifRollOnAcquire &&
-                   type != ItemEffectType.PowerOvercharge;
+                   type != ItemEffectType.PowerOvercharge &&
+                   type != ItemEffectType.RerollCurrentRoomRewards;
         }
     }
 }

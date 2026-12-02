@@ -263,6 +263,8 @@ namespace TrickalFanGame.Frontend
                 ItemEffectType.TeleportToGoldiShop =>
                     "현재 층 비밀방을 골디 상점으로 바꾸고 그 안으로 이동 (전투 중·비밀방이 없거나 보상을 받았으면 사용 불가)",
                 ItemEffectType.RandomStatShift => TarotDescription(),
+                ItemEffectType.RerollCurrentRoomRewards =>
+                    "현재 방의 받지 않은 보상을 모두 다시 뽑음",
                 _ => effect.EffectType.ToString(),
             };
         }

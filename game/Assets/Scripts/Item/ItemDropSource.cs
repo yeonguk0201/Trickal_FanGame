@@ -69,6 +69,8 @@ namespace TrickalFanGame.Item
 
             int runSeed = runProgress != null && runProgress.HasRunSeed ? runProgress.RunSeed : 0;
             string stableRewardId = string.IsNullOrWhiteSpace(rewardId) ? name : rewardId;
+            // Reroll-0: a room rerolled before its reward dropped rolls from its reroll count.
+            if (runProgress != null) stableRewardId = runProgress.GetRewardSeedKey(stableRewardId);
             if (!ArtifactRewardSelector.TryChoose(
                     itemPool,
                     inventory,

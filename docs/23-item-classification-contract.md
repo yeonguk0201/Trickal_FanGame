@@ -132,6 +132,7 @@ Slot-0, Spell-0~4, Chest-2, Flight-0, Jjangsem-0·1이 구현할 때 따르는 �
 | 티그의 도전장 | 스펠 | `single-spell-tig-challenge` | Spell-6 |
 | 골디의 초대장 | 스펠 | `single-spell-goldi-invitation` | Spell-6 |
 | 앨리스의 타로카드 | 스펠 | `single-spell-ellis-tarot-card` | Spell-6 |
+| 리스티의 게임 컨트롤러 | 스펠 | `single-spell-listy-game-controller` | Reroll-0 |
 
 ### 2.4 등급·효과·스택
 
@@ -330,6 +331,7 @@ Slot-0, Spell-0~4, Chest-2, Flight-0, Jjangsem-0·1이 구현할 때 따르는 �
 | Pool-2 | 순수 스탯 아티팩트 18종(§2.3, 설계는 [29번](./29-pure-stat-artifacts.md)), 효과 87~89는 뒤에 추가(`ShieldGainBonus`·`UltimateDamagePercent`·`BasicAttackDamagePenaltyPercent`), 나머지는 기존 6·7·8·9·11·19·20·46·57, 보스·상점 풀(Pool-0 분류표)·스택 제한 없음(`maxStacks` 0, Pool-1 목록), Backend 카탈로그·테스트·seed 동시 반영(Backend `maxStacks` 0 = 제한 없음) |
 | Dynamite-0 | 효과 90(`MariDynamite`)은 뒤에 추가, `artifact-mari-dynamite`만 사용. 희귀·1스택·보물방 풀(Pool-0 분류표 Build), 선택 보상 풀 소속, 상점 돈 아이템 아님. Backend 카탈로그·테스트·seed 동시 반영. DTO 형태 변경 없음 |
 | Battery-0 | 효과 93(`PowerOvercharge`, `integerAmount` = 획득 시 충전량)은 뒤에 추가, `artifact-magitech-battery`(마도공학배터리)만 사용. 희귀·1스택·보물방+상점 풀(Pool-0 분류표), 선택 보상 풀 소속, 상점 돈 아이템 아님. Backend 카탈로그·테스트·seed 동시 반영. 과충전 게이지는 Run 진행 상태라 저장하지 않음(§9.4). DTO 형태 변경 없음 |
+| Reroll-0 | 효과 94(`RerollCurrentRoomRewards`, 수치 필드 없음)는 뒤에 추가, `single-spell-listy-game-controller`(리스티의 게임 컨트롤러)만 사용. 희귀·1스택 일회용 스펠, 상자 스펠 목록·희귀 스펠 장애물 변형 소속(상점 스펠 칸도 같은 목록), 선택 보상 풀 아님, 돈 아이템 아님. Backend 카탈로그·테스트·seed 동시 반영. 다시 뽑은 횟수는 Run 진행 상태(`RoomRunState.RerollCount`)라 저장하지 않고 얻기 전 보상만 바꾼다. DTO 형태 변경 없음 |
 | Power-0 | §9 문서화만. 코드·에셋·Prisma·DTO·Backend 카탈로그 변경 없음 |
 | Power-1 | `ItemKind.Active = 5`·`active-` 접두사 검증 추가, §9.2 ID 6종 에셋과 Backend 카탈로그·테스트·seed 동시 반영, 효과는 65부터 뒤에 추가, 인스턴스 1회 기록, 새 인스턴스 빈 게이지(Charge-0에서 가득 참으로 변경)·배출 시 게이지 유지(§9.4), 기존 풀 6곳에 `Active` 없음(검증기가 확인) |
 | Power-2 | 1층 보장 칸·비밀방·상점 확률 칸은 권능 전용 목록(6종)에서 추첨, 공용 풀에 `Active`를 넣지 않음, seed 재현과 재방문 시 같은 후보 |

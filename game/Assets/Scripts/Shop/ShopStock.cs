@@ -76,6 +76,8 @@ namespace TrickalFanGame.Shop
         private readonly List<ShopOffer> offers;
         private readonly bool[] purchased = new bool[ShopCatalog.GridSlotCount];
         private readonly Func<int, ShopOffer> extraOfferFactory;
+        // Reroll-0: new offers for the unsold slots from a reroll index (ShopStockBuilder.RerollOffers).
+        private Func<int, ShopStockState, IReadOnlyList<ShopOffer>> rerollFactory;
 
         public ShopStockState(string shopId, ShopOffer[] configuredOffers, ShopKind kind = ShopKind.General,
             Func<int, ShopOffer> configuredExtraOfferFactory = null)
@@ -155,6 +157,35 @@ namespace TrickalFanGame.Shop
             return true;
         }
 
+        public bool HasUnsoldOffers => offers.Exists(offer => !IsPurchased(offer.SlotIndex));
+        public bool CanReroll => rerollFactory != null && HasUnsoldOffers;
+
+        public void ConfigureReroll(Func<int, ShopStockState, IReadOnlyList<ShopOffer>> configuredFactory)
+        {
+            rerollFactory = configuredFactory;
+        }
+
+        // Reroll-0 (리스티의 게임 컨트롤러): replaces every unsold offer with the one the reroll rolled for its slot. Sold
+        // slots stay sold, a free shop stays free, and extra slots opened later still roll their usual offers.
+        public bool TryReroll(int rerollIndex)
+        {
+            if (!CanReroll) return false;
+            bool changed = false;
+            foreach (ShopOffer replacement in rerollFactory(rerollIndex, this) ?? Array.Empty<ShopOffer>())
+            {
+                if (replacement == null || IsPurchased(replacement.SlotIndex)) continue;
+                int index = offers.FindIndex(offer => offer.SlotIndex == replacement.SlotIndex);
+                if (index < 0) continue;
+                offers[index] = replacement;
+                changed = true;
+            }
+
+            if (!changed) return false;
+            OffersChanged?.Invoke();
+            PricesChanged?.Invoke();
+            return true;
+        }
+
         public bool IsPurchased(int slotIndex) => slotIndex >= 0 && slotIndex < purchased.Length && purchased[slotIndex];
 
         public bool TryMarkPurchased(int slotIndex)
@@ -176,6 +207,8 @@ namespace TrickalFanGame.Shop
         public const uint ExtraSlotSalt = 0x45585452u;
         // Shop-2: spell rolls hash apart too, so the Items and the consumable draw order do not depend on them.
         public const uint SpellSlotSalt = 0x5350454Cu;
+        // Reroll-0: each reroll of a shop seeds its offers from the stock seed and the reroll index.
+        public const uint RerollSalt = 0x52524C53u;
         private const int SpellPickSeedOffset = 16;
         // Shop-1: 골디 sells Items of this rarity or better.
         public const ItemRarity GoldiMinimumRarity = ItemRarity.Rare;
@@ -246,8 +279,109 @@ namespace TrickalFanGame.Shop
 
             ShopOffer[] baseOffers = offers.ToArray();
             IReadOnlyList<ItemDefinition> extraPool = kind == ShopKind.Goldi && better.Count > 0 ? better : itemPool;
-            return new ShopStockState(shopId, baseOffers, kind,
+            ShopStockState stock = new(shopId, baseOffers, kind,
                 slot => BuildExtraOffer(slot, baseOffers, extraPool, stockSeed, shopId, catalog));
+            List<ItemDefinition> sellableSpells = SellableSpells(spellPool, spellPickupPrefab);
+            stock.ConfigureReroll((rerollIndex, current) => RerollOffers(current, rerollIndex, stockSeed, catalog,
+                itemPool, better, rest, inventory, powerPool, sellableSpells, spellPickupPrefab));
+            return stock;
+        }
+
+        // Reroll-0 (plan 33 §3.5, 사용자 결정 2026-12-02): every unsold slot rolls again and keeps its kind. Artifact
+        // slots draw distinct artifacts the way the stock did (골디 better rarities first) and keep an elif price, the
+        // 권능 slot draws from the 권능 list, and the consumable slots roll spell or consumable again with the shop's
+        // spell chance. Prices follow the new offers.
+        public static List<ShopOffer> RerollOffers(ShopStockState stock, int rerollIndex, int stockSeed,
+            ShopCatalog catalog, IReadOnlyList<ItemDefinition> itemPool, IReadOnlyList<ItemDefinition> better,
+            IReadOnlyList<ItemDefinition> rest, PlayerInventory inventory, IReadOnlyList<ItemDefinition> powerPool,
+            IReadOnlyList<ItemDefinition> spells, SingleUseItemPickup spellPickupPrefab)
+        {
+            List<ShopOffer> result = new();
+            if (stock == null || catalog == null) return result;
+            int seed = FloorGenerator.DeriveSeed(stockSeed, rerollIndex, RerollSalt);
+            string key = $"{stock.ShopId}:reroll-{rerollIndex}";
+
+            List<ShopOffer> artifactSlots = new();
+            List<ShopOffer> powerSlots = new();
+            List<ShopOffer> consumableSlots = new();
+            foreach (ShopOffer offer in stock.Offers)
+            {
+                if (stock.IsPurchased(offer.SlotIndex)) continue;
+                if (offer.Kind != ShopOfferKind.Item) consumableSlots.Add(offer);
+                else if (offer.Item.IsActivePower) powerSlots.Add(offer);
+                else artifactSlots.Add(offer);
+            }
+
+            if (artifactSlots.Count > 0)
+            {
+                List<ItemDefinition> picks = new();
+                if (stock.Kind == ShopKind.Goldi)
+                {
+                    AddArtifactPicks(picks, better, inventory, seed, key, artifactSlots.Count);
+                    AddArtifactPicks(picks, rest, inventory, seed, key + ":fill", artifactSlots.Count);
+                }
+                else
+                {
+                    AddArtifactPicks(picks, itemPool, inventory, seed, key, artifactSlots.Count);
+                }
+
+                for (int index = 0; index < artifactSlots.Count && index < picks.Count; index++)
+                {
+                    ShopOffer old = artifactSlots[index];
+                    ShopOffer offer = ShopOffer.ForItem(old.SlotIndex, picks[index],
+                        catalog.GetItemPrice(picks[index].Rarity));
+                    result.Add(old.IsElifPriced ? offer.WithElifPrice() : offer);
+                }
+            }
+
+            foreach (ShopOffer old in powerSlots)
+            {
+                ItemDefinition power = ActivePowerOffers.Choose(powerPool, ActivePowerOffers.HeldPower(inventory),
+                    unchecked((uint)FloorGenerator.DeriveSeed(seed, old.SlotIndex, ActivePowerOffers.ShopSalt)));
+                if (power != null)
+                    result.Add(ShopOffer.ForItem(old.SlotIndex, power, catalog.GetItemPrice(power.Rarity)));
+            }
+
+            List<ShopConsumable> allConsumables = new(catalog.Consumables);
+            allConsumables.Sort((left, right) => string.CompareOrdinal(left.ConsumableId, right.ConsumableId));
+            List<ShopConsumable> consumables = new(allConsumables);
+            List<ItemDefinition> spellsLeft = spellPickupPrefab != null && spells != null
+                ? new List<ItemDefinition>(spells)
+                : new List<ItemDefinition>();
+            uint state = unchecked((uint)FloorGenerator.DeriveSeed(seed, 1, StockSalt));
+            foreach (ShopOffer old in consumableSlots)
+            {
+                if (TryRollSpell(old.SlotIndex, seed, catalog, spellsLeft, out ItemDefinition spell))
+                {
+                    result.Add(ShopOffer.ForSpell(old.SlotIndex, spell, catalog.SpellPrice, spellPickupPrefab));
+                    continue;
+                }
+
+                if (consumables.Count == 0) consumables.AddRange(allConsumables);
+                if (consumables.Count == 0) continue;
+                state = state == 0u ? 0x6D2B79F5u : state;
+                state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+                int pick = (int)(state % (uint)consumables.Count);
+                result.Add(ShopOffer.ForConsumable(old.SlotIndex, consumables[pick]));
+                consumables.RemoveAt(pick);
+            }
+
+            return result;
+        }
+
+        private static void AddArtifactPicks(List<ItemDefinition> picks, IReadOnlyList<ItemDefinition> pool,
+            PlayerInventory inventory, int seed, string key, int count)
+        {
+            if (picks.Count >= count || pool == null) return;
+            List<ItemDefinition> remaining = new();
+            foreach (ItemDefinition item in pool)
+                if (item != null && !picks.Contains(item)) remaining.Add(item);
+            foreach (ItemRewardCandidate candidate in ArtifactRewardSelector.BuildCandidates(remaining, inventory,
+                         seed, key, null, RewardPoolSource))
+            {
+                if (picks.Count >= count) break;
+                if (candidate.IsItem) picks.Add(candidate.Definition);
+            }
         }
 
         public static int StockSeedOf(int roomContentSeed) => FloorGenerator.DeriveSeed(roomContentSeed, 0, StockSalt);

@@ -2803,6 +2803,26 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
   `Empty gauge` 뒤 닿으면 1칸 차야 한다. 마도공학배터리를 가진 채 기본 게이지가 찬 상태면 빨간 칸이 1칸 늘어야 한다.
 
 
+### 리스티의 게임 컨트롤러 (Reroll-0, 2026-12-02)
+
+- 33번 §3.5: `single-spell-listy-game-controller`(희귀 일회용 스펠, 효과 94 `RerollCurrentRoomRewards`, 사용자 원화
+  `Resources/UserArtwork/single-spell-listy-game-controller.png`). 현재 방에서 아직 얻지 않은 보상을 다시 뽑는다
+  (`RoomRewardReroll`): 3택1(열기 전이든 열었다 닫았든, 권능 카드는 권능으로), 상점의 팔리지 않은 칸(칸 종류 유지·새 가격),
+  바닥 아티팩트(보물방 풀)와 바닥 스펠(모든 스펠, 등급 가중치). 방마다 `RoomRunState.RerollCount`를 세고 3택1 seed 키는
+  `<보상 ID>:reroll-<횟수>`(0회면 보상 ID 그대로라 컨트롤러를 안 쓴 Run은 예전과 같다), 상점은 재고 seed와 다시 뽑은 순번,
+  바닥 픽업은 방 콘텐츠 seed와 순번으로 굴린다. 대상이 없으면 거부되고 슬롯에 남는다.
+- Setup: `Trickal Fan Game > Power > Setup Reroll-0 Game Controller`(에셋 GUID 유지, 상자 표는 스펠 목록만 갱신, 희귀 스펠
+  장애물 변형 갱신, 글리프 보강).
+- 단독 검사: `Trickal Fan Game > Power > Verify Reroll-0 Game Controller`. 배치:
+  `TrickalFanGame.Editor.Reroll0GameControllerVerification.SetupAndVerifyBatch`(Setup 2회 후 검사). 회귀 묶음
+  `VerifyWithRegressionsBatch`(Reward-1·Reward-3·Power-2·Drop-2/Shop-2·Spell-4·Chest-1·개발 패널·원화·Verify-0 계약·
+  Spell-6·Shop-1, 원화 렌더 때문에 `-nographics` 없이 실행). 2026-12-02 둘 다 종료 코드 0.
+- 글리프: `DefaultFontSetup`(`Trickal Fan Game > Fonts > Setup Default Font`)이 모든 아이템 이름·설명 글자를 TMP 글꼴에
+  넣는다(이름만 바꾼 경우, 예: 앨리스의 타로카드).
+- Play 확인: `F1 > — Spell slot — > Drop 리스티의 게임 컨트롤러`로 얻는다. 패널의 `Reroll xN   targets: ...` 줄이 현재 방의
+  다시 뽑은 횟수와 대상(3택1·상점·바닥 아티팩트·스펠)을 보여준다. 보물방 3택1을 열어 카드를 본 뒤 닫고 `Shift`로 쓰면 카드가
+  바뀌고 권능 카드는 권능으로 남아야 한다. 상점에서 쓰면 팔리지 않은 칸이 같은 종류의 새 상품·가격으로 바뀌어야 한다.
+  빈 시작 방에서는 써지지 않고 슬롯에 남아야 한다.
 ### NPC·아이템 UI 외형 보정
 
 - Edit Mode에서 `Trickal Fan Game > Menu > Setup NPC and Item UI Polish`: 기존 Game Scene과 상점 Prefab에 NPC 이름 숨김, 폭을 제한하고 대사 줄 수에 따라 세로로 늘어나는 기본 말풍선, 메뉴 원화 기반 재시작·나가기 확인창, 아이템 설명·획득 알림의 둥근 모서리를 적용한다. 기존 HUD를 재생성하지 않는다.

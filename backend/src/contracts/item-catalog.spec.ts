@@ -89,6 +89,7 @@ describe('Item catalog', () => {
       'artifact-blanchet-glass-bluebird',
       'artifact-mari-dynamite',
       'artifact-magitech-battery',
+      'single-spell-listy-game-controller',
     ]);
     expect(active.map((item) => item.rarity)).toEqual([
       'COMMON',
@@ -175,8 +176,9 @@ describe('Item catalog', () => {
       'EPIC',
       'RARE',
       'RARE',
+      'RARE',
     ]);
-    expect(new Set(active.map((item) => item.id)).size).toBe(84);
+    expect(new Set(active.map((item) => item.id)).size).toBe(85);
     expect(
       // maxStacks 0 means no stack limit (Pool-1 pure-stat artifacts).
       active.every((item) => item.maxStacks >= 0 && item.effects.length > 0),
@@ -803,6 +805,14 @@ describe('Item catalog', () => {
         maxStacks: 1,
         effects: [{ type: 'RandomStatShift' }],
       },
+      {
+        id: 'single-spell-listy-game-controller',
+        name: '리스티의 게임 컨트롤러',
+        rarity: 'RARE',
+        isActive: true,
+        maxStacks: 1,
+        effects: [{ type: 'RerollCurrentRoomRewards' }],
+      },
     ]);
   });
 
@@ -1176,6 +1186,20 @@ describe('Item catalog', () => {
       isActive: true,
       maxStacks: 1,
       effects: [{ type: 'PowerOvercharge', integerAmount: 1 }],
+    });
+  });
+
+  it('adds the Reroll-0 Listy game controller as a Rare single-use spell', () => {
+    expect(
+      ITEM_CATALOG.find(
+        (item) => item.id === 'single-spell-listy-game-controller',
+      ),
+    ).toMatchObject({
+      name: '리스티의 게임 컨트롤러',
+      rarity: 'RARE',
+      isActive: true,
+      maxStacks: 1,
+      effects: [{ type: 'RerollCurrentRoomRewards' }],
     });
   });
 

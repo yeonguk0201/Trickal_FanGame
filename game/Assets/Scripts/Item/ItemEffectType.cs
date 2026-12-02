@@ -230,5 +230,9 @@ namespace TrickalFanGame.Item
         // overcharge, drawn red). More sources never add a third gauge. IntegerAmount = charge added when the item is
         // acquired (the base gauge first, then the overcharge).
         PowerOvercharge = 93,
+        // Reroll-0 (리스티의 게임 컨트롤러, plan 33 §3.5): rerolls every reward of the current room the player has not
+        // taken yet (3택1 cards, shop offers, floor artifacts and spells) from the room content seed and the room's
+        // reroll count (RoomRewardReroll). Refused where nothing can be rerolled. No value fields are used.
+        RerollCurrentRoomRewards = 94,
     }
 }

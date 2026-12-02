@@ -319,6 +319,17 @@ namespace TrickalFanGame.Run
                 GUILayout.Label($"Map {(progress.IsFloorMapRevealed(progress.CurrentFloor) ? "revealed" : "hidden")}" +
                                 $"   Tarot x{progress.TarotDrawCount}" +
                                 (tarot.Length > 0 ? $"   {tarot}" : string.Empty));
+                // Reroll-0 (리스티의 게임 컨트롤러): this room's reroll count and what a use would reroll now.
+                RoomPrefab rerollRoom = CurrentRoom(assembler);
+                if (rerollRoom != null && rerollRoom.Node != null)
+                {
+                    RoomRewardRerollTargets targets = RoomRewardReroll.CollectTargets(progress,
+                        rerollRoom.Node.RoomId, rerollRoom.Node.transform);
+                    GUILayout.Label($"Reroll x{progress.GetRoomRerollCount(rerollRoom.Node.RoomId)}   targets: " +
+                                    $"3택1 {targets.Selections.Count + targets.UnopenedRewardIds.Count}  " +
+                                    $"shop {(targets.Shop != null ? "on sale" : "-")}  " +
+                                    $"artifact {targets.Artifacts.Count}  spell {targets.Spells.Count}");
+                }
             }
 #if UNITY_EDITOR
             singleUseItems ??= UnityEditor.AssetDatabase.FindAssets("t:ItemDefinition")

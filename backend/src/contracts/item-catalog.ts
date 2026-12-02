@@ -1191,6 +1191,17 @@ export const ITEM_CATALOG = [
     maxStacks: 1,
     effects: [{ type: 'PowerOvercharge', integerAmount: 1 }],
   },
+  // Reroll-0 (plan 33 §3.5): rerolls the current room's rewards not yet taken.
+  {
+    id: 'single-spell-listy-game-controller',
+    name: '리스티의 게임 컨트롤러',
+    description:
+      '현재 방에서 받지 않은 보상(3택1·상점 상품·바닥 아이템)을 모두 다시 뽑습니다.',
+    rarity: 'RARE',
+    isActive: true,
+    maxStacks: 1,
+    effects: [{ type: 'RerollCurrentRoomRewards' }],
+  },
   {
     id: 'item-06',
     name: '다중 투사체',

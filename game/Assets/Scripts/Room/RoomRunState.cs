@@ -18,6 +18,9 @@ namespace TrickalFanGame.Room
         public IReadOnlyCollection<int> RewardedChampionSlots => rewardedChampionSlots;
         private readonly HashSet<int> rewardedChampionSlots = new();
         public bool IsKeyLockOpen { get; private set; }
+        // Reroll-0 (리스티의 게임 컨트롤러): how many times this room's rewards were rerolled. Every reroll of the room
+        // seeds from it, so a revisit or a floor rebuild shows the same rerolled rewards.
+        public int RerollCount { get; private set; }
         public IReadOnlyCollection<string> DestroyedObstacleIds => destroyedObstacleIds;
         private readonly HashSet<string> destroyedObstacleIds = new(StringComparer.Ordinal);
         public IReadOnlyCollection<string> RemovedTrapIds => removedTrapIds;
@@ -239,6 +242,15 @@ namespace TrickalFanGame.Room
             HasVisited = true;
             Changed?.Invoke();
             return true;
+        }
+
+        // Returns the index of this reroll (0 for the first) and counts it.
+        public int RecordReroll()
+        {
+            HasVisited = true;
+            int index = RerollCount++;
+            Changed?.Invoke();
+            return index;
         }
 
         public bool TryOpenKeyLock()

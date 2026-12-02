@@ -378,5 +378,10 @@
     "source": "마리의 다이너마이트.png",
     "resource": "artifact-mari-dynamite",
     "connected": true
+  },
+  {
+    "source": "리스티의 게임컨트롤러.png",
+    "resource": "single-spell-listy-game-controller",
+    "connected": true
   }
 ]
