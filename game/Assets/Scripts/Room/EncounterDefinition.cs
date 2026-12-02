@@ -550,11 +550,18 @@ namespace TrickalFanGame.Room
                     farthest = combatRooms.Max(node => distances[node.RoomId]);
                 }
 
+                Dictionary<string, GeneratedRoomNode> byId = floor.Nodes.ToDictionary(node => node.RoomId,
+                    StringComparer.Ordinal);
                 foreach (GeneratedRoomNode node in combatRooms)
                 {
                     int distance = distances != null ? distances[node.RoomId] : 0;
+                    // Jyubi-Adjacent (2026-12-02): a room next to one that already fights 쥬비 picks a non-쥬비
+                    // Encounter whenever one fits, so 쥬비 rooms never come back to back.
+                    bool avoidJyubi = node.ConnectedRoomIds.Any(id =>
+                        byId.TryGetValue(id, out GeneratedRoomNode neighbour) &&
+                        FightsJyubi(neighbour.ResolvedEncounterWaves));
                     if (!TryAssignRoom(node, ordered, contentVersion, difficultyTable, distance,
-                            distance - nearest, farthest - nearest, out error))
+                            distance - nearest, farthest - nearest, avoidJyubi, out error))
                         return false;
                 }
             }
@@ -578,9 +585,14 @@ namespace TrickalFanGame.Room
             throw new InvalidOperationException("A positive tier weight list must select a tier.");
         }
 
+        // The rooms whose waves hold a flying 쥬비 (쥬비 swarms and 대왕쥬비 nests).
+        public static bool FightsJyubi(IEnumerable<ResolvedEncounterSpawn[]> waves) =>
+            waves != null && waves.Any(wave => wave != null && wave.Any(spawn =>
+                spawn.Role is EncounterEnemyRole.Jyubi or EncounterEnemyRole.JyubiKing));
+
         private static bool TryAssignRoom(GeneratedRoomNode node, IReadOnlyList<EncounterDefinition> ordered,
             int contentVersion, RoomDifficultyTable table, int distance, int distanceStep, int distanceSpan,
-            out string error)
+            bool avoidJyubi, out string error)
         {
             if (node.Template == null)
             { error = $"Room {node.RoomId} requires a selected Room Template before Encounter selection."; return false; }
@@ -606,6 +618,12 @@ namespace TrickalFanGame.Room
             string sizeId = node.Template.Profile.ProfileId;
             if (table != null && !table.TryGetFloorRange(node.FloorNumber, sizeId, out range))
             { error = $"Room {node.RoomId} has no difficulty range for floor {node.FloorNumber}."; return false; }
+            // Jyubi-Adjacent: without a table the Encounters that can only bring 쥬비 sit out beside a 쥬비 room.
+            if (table == null && avoidJyubi)
+            {
+                List<EncounterDefinition> calm = candidates.Where(definition => !OnlyJyubi(definition)).ToList();
+                if (calm.Count > 0) candidates = calm;
+            }
             IEnumerable<EncounterDefinition> resolving = table != null
                 ? candidates
                 : new[] { candidates[(int)(unchecked((uint)seed) % (uint)candidates.Count)] };
@@ -669,6 +687,11 @@ namespace TrickalFanGame.Room
                 return false;
             }
 
+            // Jyubi-Adjacent: beside a 쥬비 room the waves that really hold 쥬비 drop out while another fits. The
+            // available tier mask below then reads the Encounters this room could really take.
+            if (avoidJyubi && scored.Any(entry => !FightsJyubi(entry.Waves)))
+                scored = scored.Where(entry => !FightsJyubi(entry.Waves)).ToList();
+
             RoomDifficultyTier target = RollTargetTier(table, node.ContentSeed, contentVersion,
                 distanceStep, distanceSpan);
             int closestGap = scored.Min(entry => Math.Abs((int)entry.Tier - (int)target));
@@ -688,6 +711,10 @@ namespace TrickalFanGame.Room
             error = null;
             return true;
         }
+
+        private static bool OnlyJyubi(EncounterDefinition definition) =>
+            definition.Waves.Any(wave => wave.SpawnRules.Any(rule => rule.Candidates.All(candidate =>
+                candidate.EnemyRole is EncounterEnemyRole.Jyubi or EncounterEnemyRole.JyubiKing)));
 
         // Layout-Fixed (2026-11-28): a room whose waves are all written out fights exactly them, so no Encounter is
         // rolled (its SpawnPoints need not fit any Encounter). The waves keep the default spacing; the score and tier
