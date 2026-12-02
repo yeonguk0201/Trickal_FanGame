@@ -267,7 +267,7 @@ namespace TrickalFanGame.Frontend
             };
         }
 
-        // 엘리스의 타로카드: the draw table lives in TarotCardDraw, so the text follows it.
+        // 앨리스의 타로카드: the draw table lives in TarotCardDraw, so the text follows it.
         private static string TarotDescription()
         {
             string steps = string.Join(", ", System.Array.ConvertAll(TarotCardDraw.Stats, stat =>

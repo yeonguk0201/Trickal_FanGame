@@ -1247,7 +1247,7 @@ namespace TrickalFanGame.Item
             return null;
         }
 
-        // 엘리스의 타로카드: the draw index counts every card of the Run, so a seed replays the same cards in order.
+        // 앨리스의 타로카드: the draw index counts every card of the Run, so a seed replays the same cards in order.
         private void DrawTarotCard()
         {
             RunProgress progress = spellSlot.Progress;

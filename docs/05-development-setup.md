@@ -945,17 +945,17 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   미소비·보스방 문 진입점 도착·즉시 보스전·떠난 전투방 초기화(처치 미집계)·보스방 안 미소비·클리어한 보스방 이동, 골디의 초대장의
   전투 중·비밀방 없는 층·보상 받은 비밀방 미소비·골디 상점 변환(골디 재고, 보물 보상 비활성, 깨어난 뒤에도 골디 상점지기 그림·이름)·숨은
   통로 개방·안에서 미소비·
-  두 번째 사용은 이동만, 엘리스의 타로카드의 순번별 추첨과 누적·Run 초기화, 유도 조향(계수당 초당 360°, 속력 유지, 앞쪽 180°,
+  두 번째 사용은 이동만, 앨리스의 타로카드의 순번별 추첨과 누적·Run 초기화, 유도 조향(계수당 초당 360°, 속력 유지, 앞쪽 180°,
   범위 밖·뒤쪽·이미 맞힌 적 제외)과 타로 능력치 증감·탄속·사거리 하한 0.1을 검사한다. 관련 회귀는 `VerifyWithRegressionsBatch`
   (Spell-1·2·5, Jjangsem-2, Special-3, Shop-1, Room-5 미니맵, Range-0, Passive-3, Obstacle-5, Chest-2·1, 개발 패널)다.
   2026-10-16 `SetupAndVerifyBatch`가 종료 코드 0으로 통과했고 Backend Jest(140개)도 통과했다. 같은 날 `VerifyWithRegressionsBatch`도 종료 코드 0으로 통과했다.
   수동 확인: Game Scene Play → `F1` → `— Spell slot —`의 `Drop 네티의 지도`·`Drop 에슈르의 마도서`·`Drop 티그의 도전장`·
-  `Drop 골디의 초대장`·`Drop 엘리스의 타로카드`로 주워 Left Shift로 쓴다. 네티의 지도는 미니맵에 층 전체가 나타나고 비밀방은
+  `Drop 골디의 초대장`·`Drop 앨리스의 타로카드`로 주워 Left Shift로 쓴다. 네티의 지도는 미니맵에 층 전체가 나타나고 비밀방은
   `H`(또는 `G`) 칸만 선 없이 보이며 골드가 5 오른다(99에서도 사용되고 99 유지). 에슈르의 마도서는 시작방에서 사용되지 않고,
   전투방에서 패널에 `Homing 0.5 r4`가 보이며 기본 공격이 앞쪽 적 쪽으로 휘고, 방을 나가면 표시가 사라진다. 티그의 도전장은
   전투 중에 쓰면 보스방 문 앞으로 이동해 바로 보스전이 시작되고, 떠난 방에 다시 들어가면 첫 웨이브부터 나온다. 보스방
   안에서는 사용되지 않는다. 골디의 초대장은 비밀방이 있는 층(`F1`의 `Find secret F1`으로 seed를 찾는다)에서 그 방으로 이동하며 골디가
-  서 있는 상점이 되고 미니맵에 `G`로 보인다. 전투 중, 비밀방이 없는 층, 보상을 이미 받은 비밀방에서는 사용되지 않는다. 엘리스의
+  서 있는 상점이 되고 미니맵에 `G`로 보인다. 전투 중, 비밀방이 없는 층, 보상을 이미 받은 비밀방에서는 사용되지 않는다. 앨리스의
   타로카드는 패널 아래 줄에 `Tarot x1`과 바뀐 능력치(예: `AttackDamage +0.08`)가 보이고 같은 seed로 다시 시작해 같은 순서로
   쓰면 같은 결과가 나와야 한다. 시각 이펙트는 아직 없다.
 
@@ -2201,11 +2201,11 @@ Play 화면 검수:
 
 ### 아티팩트·스펠 아트워크 4종 — 2026-10-19
 
-- 사용자가 제공한 원본을 아이템 ID 이름으로 `Assets/Resources/UserArtwork/`에 넣었다: 칸타의 팽이(`artifact-kanta-top`), 칸나의 대포(`artifact-kanna-cannon`)는 투명 배경 아티팩트, 에슈르의 마도서(`single-spell-eshur-grimoire`), 엘리스의 타로카드(`single-spell-ellis-tarot-card`)는 정사각 카드 스펠 그림이다. 코드 변경 없이 `UserArtwork.Load(ItemId)`가 HUD·일시정지 목록·보상 카드·상점·스펠 슬롯·바닥 픽업에 쓴다.
+- 사용자가 제공한 원본을 아이템 ID 이름으로 `Assets/Resources/UserArtwork/`에 넣었다: 칸타의 팽이(`artifact-kanta-top`), 칸나의 대포(`artifact-kanna-cannon`)는 투명 배경 아티팩트, 에슈르의 마도서(`single-spell-eshur-grimoire`), 앨리스의 타로카드(`single-spell-ellis-tarot-card`)는 정사각 카드 스펠 그림이다. 코드 변경 없이 `UserArtwork.Load(ItemId)`가 HUD·일시정지 목록·보상 카드·상점·스펠 슬롯·바닥 픽업에 쓴다.
 - 이에 따라 `Verify User Artwork`의 기대 PNG 수는 49개, 그림이 연결된 아이템 정의는 34개다.
 - 스펠 카드 모서리 반경을 한 변의 5.5%에서 12%로 키웠다(`ItemArtwork.shader`의 `radius`, 2026-10-20). 흰 테두리도 같은 곡선을 따르며 모든 스펠 카드에 적용된다. 미리보기: `game/Logs/user-artwork-preview.png`.
 - 자동 검증: `UserArtworkVerification.Verify` 배치 통과(종료 코드 0, 2026-10-19).
-- 수동 확인: Game Scene Play에서 `F1` 개발 패널 `— Artifact —`의 `Drop`으로 칸타의 팽이·칸나의 대포를, `— Spell slot —`의 `Drop`으로 에슈르의 마도서·엘리스의 타로카드를 떨어뜨려 바닥 그림, 획득 후 HUD·스펠 슬롯 그림과 흰 테두리를 확인한다.
+- 수동 확인: Game Scene Play에서 `F1` 개발 패널 `— Artifact —`의 `Drop`으로 칸타의 팽이·칸나의 대포를, `— Spell slot —`의 `Drop`으로 에슈르의 마도서·앨리스의 타로카드를 떨어뜨려 바닥 그림, 획득 후 HUD·스펠 슬롯 그림과 흰 테두리를 확인한다.
 
 ## 요정왕국 신규 에셋 45장 연결 (2026-10-10)
 

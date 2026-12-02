@@ -83,7 +83,7 @@ namespace TrickalFanGame.Player
         private float powerAttackDamagePercentBonus;
         private float powerAttackSpeedPercentBonus;
         private float powerMoveSpeedPercentBonus;
-        // Spell-6 (엘리스의 타로카드): Run-long signed steps. Unlike item bonuses they may be negative.
+        // Spell-6 (앨리스의 타로카드): Run-long signed steps. Unlike item bonuses they may be negative.
         private float tarotAttackDamagePercent;
         private float tarotAttackSpeedPercent;
         private float tarotMoveSpeedPercent;
@@ -188,7 +188,7 @@ namespace TrickalFanGame.Player
         public int PeriodicKillHealProgress => periodicKillHealProgress;
         public ProjectileSplitSettings ProjectileSplitSettings => projectileSplitSettings;
         // Range-0: basic attack travel distance = flight time × shot speed.
-        // 엘리스의 타로카드 may lower range, never below MinimumTarotMultiplier. Shot speed stays between
+        // 앨리스의 타로카드 may lower range, never below MinimumTarotMultiplier. Shot speed stays between
         // MinimumProjectileSpeedMultiplier and MaximumProjectileSpeedMultiplier (Pool-1).
         public float ProjectileSpeedMultiplier =>
             Mathf.Clamp(1f + projectileSpeedPercentBonus + tarotShotSpeedPercent,
@@ -327,7 +327,7 @@ namespace TrickalFanGame.Player
             singleUseRoomHoming = new ProjectileHomingSettings(coefficient, detectionRange);
         }
 
-        // 엘리스의 타로카드: adds one signed step for the rest of the Run.
+        // 앨리스의 타로카드: adds one signed step for the rest of the Run.
         public void AddTarotStep(TarotStat stat, float amount)
         {
             switch (stat)

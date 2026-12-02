@@ -4,7 +4,7 @@ using TrickalFanGame.Room;
 
 namespace TrickalFanGame.Item
 {
-    // The stats 엘리스의 타로카드 can move. HP and SP are never drawn.
+    // The stats 앨리스의 타로카드 can move. HP and SP are never drawn.
     public enum TarotStat
     {
         AttackDamage = 0,

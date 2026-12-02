@@ -131,7 +131,7 @@ Slot-0, Spell-0~4, Chest-2, Flight-0, Jjangsem-0·1이 구현할 때 따르는 �
 | 에슈르의 마도서 | 스펠 | `single-spell-eshur-grimoire` | Spell-6 |
 | 티그의 도전장 | 스펠 | `single-spell-tig-challenge` | Spell-6 |
 | 골디의 초대장 | 스펠 | `single-spell-goldi-invitation` | Spell-6 |
-| 엘리스의 타로카드 | 스펠 | `single-spell-ellis-tarot-card` | Spell-6 |
+| 앨리스의 타로카드 | 스펠 | `single-spell-ellis-tarot-card` | Spell-6 |
 
 ### 2.4 등급·효과·스택
 
@@ -223,7 +223,7 @@ Slot-0, Spell-0~4, Chest-2, Flight-0, Jjangsem-0·1이 구현할 때 따르는 �
   Spell-6(2026-10-16)에서 스펠 5종의 80~85를 추가했다: `RevealCurrentFloorMap = 80`(수치 필드 없음)과 `GainGold = 81`
   (`integerAmount` = 골드, 지갑이 가득해도 사용)은 네티의 지도, `CurrentRoomBasicAttackHoming = 82`(`magnitude` = 유도 계수,
   `radius` = 감지 범위)는 에슈르의 마도서, `TeleportToBossRoom = 83`은 티그의 도전장, `TeleportToGoldiShop = 84`는 골디의 초대장,
-  `RandomStatShift = 85`는 엘리스의 타로카드가 쓴다(83~85는 수치 필드 없음, 타로카드의 확률과 능력치별 증감은 Unity
+  `RandomStatShift = 85`는 앨리스의 타로카드가 쓴다(83~85는 수치 필드 없음, 타로카드의 확률과 능력치별 증감은 Unity
   `TarotCardDraw`에 있다). 랜덤코인의 `GainRandomGold`(39)는 골드가 가득하면 거부되므로 재사용하지 않았다. 다섯 ID(최대 1스택,
   등급은 26번 §4.3)를 Backend 카탈로그에도 같은 값으로 기록했다.
 - 일회용 아이템(`SingleUseSpell`, `JjangsemSpell`)은 `maxStacks = 1`이다. 보유 중에는 **효과가 적용되지

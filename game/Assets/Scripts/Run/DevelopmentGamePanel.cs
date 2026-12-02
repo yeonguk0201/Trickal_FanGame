@@ -308,7 +308,7 @@ namespace TrickalFanGame.Run
                             (effects != null && effects.RoomHomingCoefficient > 0f
                                 ? $"   Homing {effects.RoomHomingCoefficient:0.##} r{effects.RoomHomingRange:0.#}"
                                 : string.Empty));
-            // Spell-6: the floor map state and the Run's tarot steps (엘리스의 타로카드).
+            // Spell-6: the floor map state and the Run's tarot steps (앨리스의 타로카드).
             RunProgress progress = assembler.Progress;
             PlayerStats stats = slot.GetComponent<PlayerStats>();
             if (progress != null && stats != null)

@@ -797,7 +797,7 @@ describe('Item catalog', () => {
       },
       {
         id: 'single-spell-ellis-tarot-card',
-        name: '엘리스의 타로카드',
+        name: '앨리스의 타로카드',
         rarity: 'RARE',
         isActive: true,
         maxStacks: 1,

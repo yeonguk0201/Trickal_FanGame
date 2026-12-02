@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using TMPro;
+using TrickalFanGame.Item;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TextCore;
@@ -41,6 +42,12 @@ namespace TrickalFanGame.Editor
                     "Frontend setup first), and the TMP Settings.");
 
             if (font.sourceFontFile != source) ReplaceSourceFont(font, source);
+            // An item rename (앨리스의 타로카드) can need a glyph no Setup added, so every item's name and description
+            // stays in the atlas.
+            ItemDefinition[] items = AssetDatabase.FindAssets("t:ItemDefinition")
+                .Select(guid => AssetDatabase.LoadAssetAtPath<ItemDefinition>(AssetDatabase.GUIDToAssetPath(guid)))
+                .Where(item => item != null && item.IsValid).ToArray();
+            ArtifactSetupUtility.EnsureGlyphs("Default font", items);
 
             // New TMP texts made without a Setup also start with the default font.
             SerializedObject serializedSettings = new(settings);

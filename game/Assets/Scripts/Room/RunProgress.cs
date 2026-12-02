@@ -35,7 +35,7 @@ namespace TrickalFanGame.Room
         public bool IsProgressionStopped { get; private set; }
         public bool HasClearedFinalBoss { get; private set; }
         public GeneratedFloorGraph GeneratedGraph { get; private set; }
-        // Spell-6 (엘리스의 타로카드): cards drawn so far in this Run; the next draw uses this index.
+        // Spell-6 (앨리스의 타로카드): cards drawn so far in this Run; the next draw uses this index.
         public int TarotDrawCount { get; private set; }
         public IReadOnlyDictionary<string, RoomRunState> RoomStates => roomStates;
         public IReadOnlyDictionary<string, ItemRewardSelectionState> RewardSelections => rewardSelections;

@@ -200,7 +200,7 @@ namespace TrickalFanGame.Item
         // the player inside. Refused during combat, on a floor without a secret room or when its reward was taken.
         // No value fields.
         TeleportToGoldiShop = 84,
-        // 엘리스의 타로카드: raises one or two random stats and sometimes lowers others for the rest of the Run
+        // 앨리스의 타로카드: raises one or two random stats and sometimes lowers others for the rest of the Run
         // (TarotCardDraw holds the odds and amounts). The draw comes from the Run seed and the use count.
         // No value fields are used.
         RandomStatShift = 85,

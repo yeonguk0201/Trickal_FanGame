@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: single-spell-ellis-tarot-card
   m_EditorClassIdentifier: Assembly-CSharp::TrickalFanGame.Item.ItemDefinition
   itemId: single-spell-ellis-tarot-card
-  displayName: "\uC5D8\uB9AC\uC2A4\uC758 \uD0C0\uB85C\uCE74\uB4DC"
+  displayName: "\uC568\uB9AC\uC2A4\uC758 \uD0C0\uB85C\uCE74\uB4DC"
   kind: 2
   rarity: 2
   isActive: 1
