@@ -383,5 +383,10 @@
     "source": "리스티의 게임컨트롤러.png",
     "resource": "single-spell-listy-game-controller",
     "connected": true
+  },
+  {
+    "source": "롤렛의 마술도구.png",
+    "resource": "jjangsem-rolet-magic-tool",
+    "connected": true
   }
 ]

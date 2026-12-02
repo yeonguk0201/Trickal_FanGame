@@ -251,7 +251,75 @@ namespace TrickalFanGame.Player
             }
 
             maxHealthBonus += amount;
-            health.SetMaxHealth(MaxHealth, healAddedAmount);
+            if (!IsRebuildingArtifacts) health.SetMaxHealth(MaxHealth, healAddedAmount);
+        }
+
+        // Magic-1 (롤렛의 마술도구): only PlayerInventory adds artifact bonuses here, so replacing the held artifacts
+        // clears every artifact share and PlayerInventory applies the new stacks again. Tarot, 권능, room and spell
+        // bonuses are not artifact shares and stay. Health is not touched until the end, so the current health is
+        // only cut when the new maximum is lower, and a higher maximum heals the difference like an acquisition.
+        public bool IsRebuildingArtifacts { get; private set; }
+
+        public void BeginArtifactRebuild()
+        {
+            IsRebuildingArtifacts = true;
+            maxHealthBonus = 0f;
+            flatAttackDamageBonus = 0f;
+            attackDamagePercentBonus = 0f;
+            attackSpeedPercentBonus = 0f;
+            criticalChanceBonus = 0f;
+            skillDamagePercentBonus = 0f;
+            moveSpeedBonus = 0f;
+            moveSpeedPercentBonus = 0f;
+            moveSpeedPenaltyPercent = 0f;
+            moveSpeedPenaltyKept = 1f;
+            moveSpeedPercentBelowHealthBonus = 0f;
+            moveSpeedHealthThreshold = 0f;
+            additionalProjectileCount = 0;
+            lowerGradeSkillProjectileBonus = 0;
+            lowerGradeSkillSPThreshold = 0;
+            pierceCount = 0;
+            healOnKill = 0f;
+            healOnKillMaxHealthPercent = 0f;
+            periodicKillHealAmount = 0f;
+            periodicKillHealInterval = 0;
+            distanceDamageBonus = 0f;
+            distanceDamageMinimum = 0f;
+            distanceDamageMaximum = 0f;
+            projectileSplitSettings = default;
+            projectileSpeedPercentBonus = 0f;
+            playerSizePercentBonus = 0f;
+            basicAttackDamagePercentBonus = 0f;
+            basicAttackDamagePenaltyPercent = 0f;
+            ultimateDamagePercentBonus = 0f;
+            projectileLifetimePercentBonus = 0f;
+            projectileSizePercentBonus = 0f;
+            basicAttackPoison = default;
+            projectileBounce = default;
+            basicAttackBurn = default;
+            basicAttackShock = default;
+            burnSourceCount = 0;
+            criticalDamageBonus = 0f;
+            statusTickDamagePercentBonus = 0f;
+            executeHealthThreshold = 0f;
+            burningTargetDirectDamagePercent = 0f;
+            debuffedTargetDirectDamagePercent = 0f;
+            ultimateCooldownMultiplier = 1f;
+            shockedTargetSkillDamagePercent = 0f;
+            shockedTargetCriticalDamageBonus = 0f;
+            shockedTargetCriticalChanceBonus = 0f;
+            killFrenzyBasicAttackDamagePercent = 0f;
+            killFrenzyAttackSpeedPercent = 0f;
+            killFrenzyKnockbackPercent = 0f;
+            HasWaterStream = false;
+            if (health != null) health.SetShieldGainBonus(0f);
+        }
+
+        public void EndArtifactRebuild()
+        {
+            if (!IsRebuildingArtifacts) return;
+            IsRebuildingArtifacts = false;
+            if (health != null) health.SetMaxHealth(MaxHealth, true);
         }
 
         public void AddAttackDamage(float amount)

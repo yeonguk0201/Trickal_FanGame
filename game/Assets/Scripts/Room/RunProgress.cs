@@ -399,6 +399,12 @@ namespace TrickalFanGame.Room
         // Returns the index of this draw and counts it.
         public int RecordTarotDraw() => TarotDrawCount++;
 
+        // Magic-1 (롤렛의 마술도구): tools used so far in this Run; the next use rolls from this index.
+        public int MagicToolUseCount { get; private set; }
+
+        // Returns the index of this use and counts it.
+        public int RecordMagicToolUse() => MagicToolUseCount++;
+
         // Reroll-0: a reward ID starts with its room ID ("F1-R3:treasure", "F1-R8:boss", "F1-R5:chapel").
         public static string RoomIdOfReward(string rewardId)
         {
@@ -521,6 +527,7 @@ namespace TrickalFanGame.Room
             clearedRoomIds.Clear();
             revealedMapFloors.Clear();
             TarotDrawCount = 0;
+            MagicToolUseCount = 0;
             ChapelExpulsionRoomId = null;
             rewardSelections.Clear();
             shopStocks.Clear();

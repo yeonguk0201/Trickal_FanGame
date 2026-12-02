@@ -117,6 +117,8 @@ namespace TrickalFanGame.Item
         public RoomDuplicationResult LastDuplication { get; private set; }
         // Reroll-0 (리스티의 게임 컨트롤러): what the last use rerolled.
         public RoomRewardRerollResult LastReroll { get; private set; }
+        // Magic-1 (롤렛의 마술도구): what the last use did to the held artifacts.
+        public MagicToolResult LastMagicTool { get; private set; }
         public int LastGoldGained { get; private set; }
         public float RoomCriticalDamagePercent => IsRoomBoostActive ? roomCriticalDamagePercent : 0f;
         public float RoomCriticalChancePercent => IsRoomBoostActive ? roomCriticalChancePercent : 0f;
@@ -484,6 +486,18 @@ namespace TrickalFanGame.Item
                 case ItemEffectType.FreeCurrentShopOffers:
                     // Usable in any shop, even a sold-out or already free one (D5): the card is then simply spent.
                     return TryResolveCurrentShop(out _, out reason);
+                case ItemEffectType.ReplaceHeldArtifacts:
+                    // Without an artifact the tool would change nothing, so it stays in the slot.
+                    PlayerInventory heldInventory = GetComponent<PlayerInventory>();
+                    if (spellSlot == null || spellSlot.Progress == null || heldInventory == null ||
+                        heldInventory.GetHeldArtifactStacks().Count == 0)
+                    {
+                        reason = "There is no artifact to change.";
+                        return false;
+                    }
+
+                    reason = string.Empty;
+                    return true;
                 case ItemEffectType.RerollCurrentRoomRewards:
                     if (!TryResolveRerollRoom(out string rerollRoomId, out _, out Transform rerollRoot, out reason))
                         return false;
@@ -657,6 +671,9 @@ namespace TrickalFanGame.Item
                     break;
                 case ItemEffectType.RerollCurrentRoomRewards:
                     RerollCurrentRoom();
+                    break;
+                case ItemEffectType.ReplaceHeldArtifacts:
+                    UseMagicTool();
                     break;
                 case ItemEffectType.FreeCurrentShopOffers:
                     if (!TryResolveCurrentShop(out ShopStockState shop, out string shopReason))
@@ -1033,6 +1050,33 @@ namespace TrickalFanGame.Item
             Debug.Log($"[PlayerSingleUseEffects] Game controller reroll #{LastReroll.RerollIndex + 1} in {roomId}: " +
                       $"{LastReroll.Selections} 3택1, {LastReroll.Unopened} unopened, shop {LastReroll.Shop}, " +
                       $"{LastReroll.Artifacts} artifact(s), {LastReroll.Spells} spell(s).", this);
+        }
+
+        // Magic-1 (롤렛의 마술도구): every artifact the tool can draw is the shared reward pool plus the golden chest
+        // exclusives (user decision 2026-12-02: all artifacts).
+        public List<ItemDefinition> CollectMagicToolArtifactPool()
+        {
+            List<ItemDefinition> pool = new();
+            RoomGraphAssembler assembler = ResolveRoomAssembler();
+            if (assembler != null && assembler.SelectionRewardPool != null) pool.AddRange(assembler.SelectionRewardPool);
+            if (chestContentTable != null) pool.AddRange(chestContentTable.GoldenExclusiveArtifacts);
+            return RoletMagicTool.BuildPool(pool);
+        }
+
+        private void UseMagicTool()
+        {
+            PlayerInventory inventory = GetComponent<PlayerInventory>();
+            RunProgress progress = spellSlot.Progress;
+            int useIndex = progress.RecordMagicToolUse();
+            MagicToolResult result = RoletMagicTool.Roll(progress.RunSeed, useIndex, inventory.GetHeldArtifactStacks(),
+                CollectMagicToolArtifactPool());
+            if (!inventory.ReplaceArtifacts(result.After))
+                throw new InvalidOperationException("[PlayerSingleUseEffects] The magic tool could not replace artifacts.");
+            LastMagicTool = result;
+            TrickalFanGame.Audio.CombatSfx.Play(TrickalFanGame.Audio.CombatSfxCue.ItemDrop);
+            Debug.Log($"[PlayerSingleUseEffects] Magic tool #{useIndex + 1}: {result.Outcome}" +
+                      (result.StackedOn != null ? $" on {result.StackedOn.ItemId}" : string.Empty) +
+                      $", {result.Before.Count} stack(s).", this);
         }
 
         // The room the graph shows the player in, with its Run state. Without a generated node (Editor fixtures) the

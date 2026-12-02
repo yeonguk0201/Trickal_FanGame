@@ -62,8 +62,9 @@ namespace TrickalFanGame.Editor
                     linked++;
                     if (item.Kind == ItemKind.Active) powers++;
                 }
-                // Battery-0 (2026-12-02): 마도공학배터리 joined as the 81st, Reroll-0 리스티의 게임 컨트롤러 as the 82nd.
-                Require(linked == 82, "Expected 82 existing item definitions with supplied artwork; got " + linked);
+                // Battery-0 (2026-12-02): 마도공학배터리 joined as the 81st, Reroll-0 리스티의 게임 컨트롤러 as the 82nd,
+                // Magic-1 롤렛의 마술도구 as the 83rd.
+                Require(linked == 83, "Expected 83 existing item definitions with supplied artwork; got " + linked);
                 // Every 교주의 권능 has its own rectangular card artwork.
                 Require(powers == 6, "Expected all six 권능 to have supplied artwork; got " + powers);
                 Require(!UserArtwork.Apply(image, (ItemDefinition)null) && image.sprite == null && image.material == Graphic.defaultGraphicMaterial,
@@ -76,7 +77,7 @@ namespace TrickalFanGame.Editor
                     Require(display.sprite == UserArtwork.Load(key) && display.color == Color.white,
                         name + " must use the supplied capsule, including in the shop.");
                 }
-                Debug.Log("User artwork verification passed: " + paths.Length + " PNGs, menu backgrounds, Goldi shopkeeper, gold pickup, permanent elif, 82 item illustrations (six 권능 cards), four HUD icons including Erpin high grade, capsule prefabs and frame shader.");
+                Debug.Log("User artwork verification passed: " + paths.Length + " PNGs, menu backgrounds, Goldi shopkeeper, gold pickup, permanent elif, 83 item illustrations (six 권능 cards), four HUD icons including Erpin high grade, capsule prefabs and frame shader.");
                 CapturePreview();
             }
             finally { UnityEngine.Object.DestroyImmediate(root); }

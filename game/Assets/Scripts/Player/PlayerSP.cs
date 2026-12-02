@@ -99,6 +99,20 @@ namespace TrickalFanGame.Player
             return true;
         }
 
+        // Magic-1 (롤렛의 마술도구): an artifact that raised the maximum left the inventory. SP above the new maximum
+        // is lost unless it was overcharge already; the maximum never drops below one.
+        public bool RemoveMaxSP(int amount = 1)
+        {
+            if (amount <= 0) return false;
+            int next = Mathf.Max(1, maxSP - amount);
+            if (next == maxSP) return false;
+            if (currentSP <= maxSP) currentSP = Mathf.Min(currentSP, next);
+            maxSP = next;
+            Changed?.Invoke(currentSP, maxSP);
+            Debug.Log($"[PlayerSP] Maximum SP decreased to {maxSP}; current SP {currentSP}.", this);
+            return true;
+        }
+
         public bool AddMaxSP(int amount = 1)
         {
             if (amount <= 0)

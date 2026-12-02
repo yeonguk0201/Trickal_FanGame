@@ -60,6 +60,19 @@ namespace TrickalFanGame.Item
             BindEvents();
         }
 
+        // Magic-1: the held artifacts are being replaced. The frenzy ends; a held glove configures it again.
+        public void ClearArtifactConfiguration()
+        {
+            basicAttackDamagePerStack = 0f;
+            attackSpeedPerStack = 0f;
+            knockbackPerStack = 0f;
+            maximumStacks = 0;
+            durationSeconds = 0f;
+            cooldownSeconds = 0f;
+            Stacks = 0;
+            ApplyBonus();
+        }
+
         // Stack-0 (슈슈슈슉 글러브): a later artifact stack sets the grown bonus per frenzy stack.
         public void SetBonusPerStack(float configuredBasicAttackDamagePerStack, float configuredAttackSpeedPerStack)
         {

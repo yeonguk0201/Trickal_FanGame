@@ -51,6 +51,14 @@ namespace TrickalFanGame.Item
             BindEvents();
         }
 
+        // Magic-1: the held artifacts are being replaced. The hit progress is kept for a muffin that stays.
+        public void ClearArtifactConfiguration()
+        {
+            requiredHitCount = 0;
+            damageMultiplier = 0f;
+            radius = 0f;
+        }
+
         // Stack-0 (폭발 머핀): a later stack sets the grown hit count, damage and radius. The hit progress is kept.
         public void SetStrength(int configuredRequiredHitCount, float configuredDamageMultiplier, float configuredRadius)
         {

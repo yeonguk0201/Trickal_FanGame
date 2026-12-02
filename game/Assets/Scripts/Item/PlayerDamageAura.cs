@@ -82,6 +82,16 @@ namespace TrickalFanGame.Item
             field.RenderAt(currentTime, radius, StackCount, fieldVisibility, currentTime - lastTickTime);
         }
 
+        // Magic-1: the held artifacts are being replaced; the masks still held add their stacks again.
+        public void ClearArtifactConfiguration()
+        {
+            maxHealthDamagePercent = 0f;
+            attackDamagePercent = 0f;
+            radius = 0f;
+            intervalSeconds = 0f;
+            StackCount = 0;
+        }
+
         public bool AddStack(float damagePercent, float configuredRadius, float configuredIntervalSeconds)
         {
             return AddStack(damagePercent, 0f, configuredRadius, configuredIntervalSeconds);

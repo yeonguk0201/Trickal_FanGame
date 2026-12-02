@@ -1336,6 +1336,18 @@ export const ITEM_CATALOG = [
     maxStacks: 1,
     effects: [{ type: 'RerollCurrentRoomRewards' }],
   },
+  // Magic-1 (plan 33 §3.6): rerolls or stacks the held artifacts. The changed artifacts are not Run records
+  // (contract 23 §10).
+  {
+    id: 'jjangsem-rolet-magic-tool',
+    name: '롤렛의 마술도구',
+    description:
+      '사용하면 50% 확률로 가진 아티팩트를 모두 새로 뽑거나, 모두 그중 무작위 하나로 바꿉니다. 아티팩트가 없으면 사용할 수 없습니다.',
+    rarity: 'RARE',
+    isActive: true,
+    maxStacks: 1,
+    effects: [{ type: 'ReplaceHeldArtifacts' }],
+  },
   {
     id: 'item-06',
     name: '다중 투사체',

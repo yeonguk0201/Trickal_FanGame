@@ -90,6 +90,7 @@ describe('Item catalog', () => {
       'artifact-mari-dynamite',
       'artifact-magitech-battery',
       'single-spell-listy-game-controller',
+      'jjangsem-rolet-magic-tool',
     ]);
     expect(active.map((item) => item.rarity)).toEqual([
       'COMMON',
@@ -177,8 +178,9 @@ describe('Item catalog', () => {
       'RARE',
       'RARE',
       'RARE',
+      'RARE',
     ]);
-    expect(new Set(active.map((item) => item.id)).size).toBe(85);
+    expect(new Set(active.map((item) => item.id)).size).toBe(86);
     expect(
       // Stack-0: for artifacts maxStacks is the effect cap (0 = some effect always grows).
       active.every((item) => item.maxStacks >= 0 && item.effects.length > 0),
@@ -551,6 +553,8 @@ describe('Item catalog', () => {
       'jjangsem-suspicious-potion',
       'jjangsem-thread-of-reason',
       'jjangsem-surprise-box',
+      // Magic-1 (2026-12-02).
+      'jjangsem-rolet-magic-tool',
     ]);
     expect(
       jjangsem.every(
@@ -1214,6 +1218,18 @@ describe('Item catalog', () => {
       isActive: true,
       maxStacks: 1,
       effects: [{ type: 'RerollCurrentRoomRewards' }],
+    });
+  });
+
+  it('adds the Magic-1 Rolet magic tool as a Rare jjangsem spell', () => {
+    expect(
+      ITEM_CATALOG.find((item) => item.id === 'jjangsem-rolet-magic-tool'),
+    ).toMatchObject({
+      name: '롤렛의 마술도구',
+      rarity: 'RARE',
+      isActive: true,
+      maxStacks: 1,
+      effects: [{ type: 'ReplaceHeldArtifacts' }],
     });
   });
 

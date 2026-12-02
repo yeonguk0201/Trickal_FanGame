@@ -214,7 +214,8 @@ namespace TrickalFanGame.Editor
                 Assert(item.IsSingleUse && item.IsValid, $"{itemId} must appear in the F1 spell slot Drop list.");
             }
 
-            Assert(table.JjangsemSpells.Count == 6 &&
+            // Magic-1 (2026-12-02) added 롤렛의 마술도구 as the seventh; later slices may add more.
+            Assert(table.JjangsemSpells.Count >= 6 &&
                    table.JjangsemSpells.Contains(Load(Week22Jjangsem0Setup.BigwoodFruitId)) &&
                    table.JjangsemSpells.Contains(Load(Week22Jjangsem1Setup.MeluneCardId)),
                 "The diamond chest jjangsem list must hold the six implemented jjangsem spells.");

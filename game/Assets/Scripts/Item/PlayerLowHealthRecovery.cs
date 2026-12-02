@@ -76,6 +76,15 @@ namespace TrickalFanGame.Item
             }
         }
 
+        // Magic-1: the held artifacts are being replaced. A recovery already used or running this floor is kept.
+        public void ClearArtifactConfiguration()
+        {
+            IsConfigured = false;
+            healthThreshold = 0f;
+            healRatio = 0f;
+            durationSeconds = 0f;
+        }
+
         public bool Configure(float configuredThreshold, float configuredHealRatio, float configuredDuration)
         {
             if (IsConfigured || configuredThreshold <= 0f || configuredThreshold > 1f ||

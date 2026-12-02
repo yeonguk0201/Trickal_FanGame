@@ -234,5 +234,10 @@ namespace TrickalFanGame.Item
         // taken yet (3택1 cards, shop offers, floor artifacts and spells) from the room content seed and the room's
         // reroll count (RoomRewardReroll). Refused where nothing can be rerolled. No value fields are used.
         RerollCurrentRoomRewards = 94,
+        // Magic-1 (롤렛의 마술도구, plan 33 §3.6): 50% rerolls every held artifact stack from every artifact, otherwise
+        // turns every stack into one held artifact picked at random (RoletMagicTool). The result comes from the Run seed
+        // and the Run's tool use count. Nothing is recorded for the Run result (contract 23 §10). Refused without a
+        // held artifact. No value fields are used.
+        ReplaceHeldArtifacts = 95,
     }
 }

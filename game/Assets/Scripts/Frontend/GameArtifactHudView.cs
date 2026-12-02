@@ -139,6 +139,7 @@ namespace TrickalFanGame.Frontend
             if (subscribed || inventory == null) return;
             inventory.ItemAcquired += OnItemAcquired;
             inventory.ArtifactSpent += OnArtifactSpent;
+            inventory.ArtifactsReplaced += RefreshNow;
             subscribed = true;
         }
 
@@ -149,6 +150,7 @@ namespace TrickalFanGame.Frontend
             {
                 inventory.ItemAcquired -= OnItemAcquired;
                 inventory.ArtifactSpent -= OnArtifactSpent;
+                inventory.ArtifactsReplaced -= RefreshNow;
             }
             subscribed = false;
         }

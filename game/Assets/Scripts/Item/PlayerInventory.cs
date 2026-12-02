@@ -25,6 +25,14 @@ namespace TrickalFanGame.Item
         private Health health;
         private PlayerSP playerSP;
         private string characterId;
+        // Magic-1: what this inventory added to the SP maximum and to the 권능 overcharge sources, so a rebuild can
+        // apply only the difference instead of cutting what the player has and adding it back.
+        private int appliedMaxSP;
+        private int appliedOverchargeSources;
+        private bool isRebuilding;
+        private int rebuildMaxSP;
+        private int rebuildOverchargeSources;
+        private int rebuildPendingCharge;
 
         // Exclusive-0: the playable character this player body belongs to when no RunSession says otherwise
         // (item test rooms, verification harnesses). It matches RunSession's default character.
@@ -57,6 +65,8 @@ namespace TrickalFanGame.Item
         public event Action<string> SynergyActivated;
         // An artifact whose once-per-Run effect is used up (레비의 단도). Its stats stay; the HUD shows it grey.
         public event Action<string> ArtifactSpent;
+        // Magic-1 (롤렛의 마술도구): the held artifacts were replaced. Views that list them should rebuild.
+        public event Action ArtifactsReplaced;
 
         private void Awake()
         {
@@ -130,6 +140,129 @@ namespace TrickalFanGame.Item
             ItemAcquired?.Invoke(definition, newStackCount);
             Debug.Log($"[PlayerInventory] Acquired {definition.DisplayName} x{newStackCount}.", this);
             return true;
+        }
+
+        // Magic-1: every held artifact stack in acquisition order; an artifact held three times appears three times.
+        public List<ItemDefinition> GetHeldArtifactStacks()
+        {
+            List<ItemDefinition> result = new();
+            foreach (ItemDefinition definition in acquiredDefinitions)
+            {
+                if (definition == null || definition.Kind != ItemKind.Artifact) continue;
+                int count = GetStackCount(definition.ItemId);
+                for (int index = 0; index < count; index++) result.Add(definition);
+            }
+
+            return result;
+        }
+
+        // Magic-1 (롤렛의 마술도구, plan 33 §3.6, contract 23 §10): the held artifacts become exactly these stacks.
+        // Every artifact effect is cleared and the new stacks are applied again in order. Nothing is recorded for the
+        // Run result: the record stays the log of what was picked up. Acquire effects (gold, 엘리프, shield, 권능
+        // charge) fire only for stacks the player did not hold before (G6). Legacy held spells are not touched.
+        public bool ReplaceArtifacts(IReadOnlyList<ItemDefinition> stacks)
+        {
+            if (stacks == null)
+            {
+                Debug.LogError("[PlayerInventory] Replacing artifacts needs a stack list.", this);
+                return false;
+            }
+
+            foreach (ItemDefinition definition in stacks)
+            {
+                if (definition == null || !definition.IsValid || definition.Kind != ItemKind.Artifact)
+                {
+                    Debug.LogError("[PlayerInventory] Only valid artifacts can replace the held artifacts.", this);
+                    return false;
+                }
+            }
+
+            if (stats == null) Awake();
+            Dictionary<string, int> previous = new(StringComparer.Ordinal);
+            foreach (ItemDefinition definition in acquiredDefinitions)
+                if (definition != null && definition.Kind == ItemKind.Artifact)
+                    previous[definition.ItemId] = GetStackCount(definition.ItemId);
+
+            isRebuilding = true;
+            rebuildMaxSP = 0;
+            rebuildOverchargeSources = 0;
+            rebuildPendingCharge = 0;
+            stats.BeginArtifactRebuild();
+            ClearArtifactComponents();
+            foreach (string itemId in previous.Keys) stackCounts.Remove(itemId);
+            acquiredDefinitions.RemoveAll(definition => definition != null && definition.Kind == ItemKind.Artifact);
+
+            foreach (ItemDefinition definition in stacks)
+            {
+                stackCounts.TryGetValue(definition.ItemId, out int currentStacks);
+                int newStackCount = currentStacks + 1;
+                stackCounts[definition.ItemId] = newStackCount;
+                if (currentStacks == 0) acquiredDefinitions.Add(definition);
+                previous.TryGetValue(definition.ItemId, out int heldBefore);
+                ApplyEffect(definition, newStackCount, newStackCount > heldBefore);
+            }
+
+            FinishArtifactRebuild();
+            IsMultiShotPierceSynergyActive = false;
+            EvaluateSynergies();
+            ArtifactsReplaced?.Invoke();
+            Debug.Log($"[PlayerInventory] Artifacts replaced: {stacks.Count} stack(s) in " +
+                      $"{acquiredDefinitions.Count} kind(s).", this);
+            return true;
+        }
+
+        private void ClearArtifactComponents()
+        {
+            if (TryGetComponent(out PlayerDamageAura aura)) aura.ClearArtifactConfiguration();
+            if (TryGetComponent(out PlayerBasicAttackLightning lightning)) lightning.ClearArtifactConfiguration();
+            if (TryGetComponent(out PlayerLowHealthRecovery recovery)) recovery.ClearArtifactConfiguration();
+            if (TryGetComponent(out PlayerSkillCastHeal castHeal)) castHeal.ClearArtifactConfiguration();
+            if (TryGetComponent(out PlayerCombatRoomShield roomShield)) roomShield.ClearArtifactConfiguration();
+            if (TryGetComponent(out PlayerBasicAttackExplosion explosion)) explosion.ClearArtifactConfiguration();
+            if (TryGetComponent(out PlayerDynamite dynamite)) dynamite.ClearArtifactConfiguration();
+            if (TryGetComponent(out PlayerDeathWard deathWard)) deathWard.ClearArtifactConfiguration();
+            if (TryGetComponent(out PlayerKillFrenzy frenzy)) frenzy.ClearArtifactConfiguration();
+            if (TryGetComponent(out PlayerWaterStream water)) water.ClearArtifactConfiguration();
+        }
+
+        private void FinishArtifactRebuild()
+        {
+            isRebuilding = false;
+            if (playerSP != null)
+            {
+                if (rebuildMaxSP > appliedMaxSP) playerSP.AddMaxSP(rebuildMaxSP - appliedMaxSP);
+                else if (rebuildMaxSP < appliedMaxSP) playerSP.RemoveMaxSP(appliedMaxSP - rebuildMaxSP);
+            }
+
+            appliedMaxSP = rebuildMaxSP;
+            PlayerPowerSlot powerSlot = GetComponent<PlayerPowerSlot>();
+            if (powerSlot != null)
+            {
+                // Sources are added before any is removed, so a battery that stays never cuts the gauge.
+                for (int index = appliedOverchargeSources; index < rebuildOverchargeSources; index++)
+                    powerSlot.AddOverchargeSource();
+                for (int index = rebuildOverchargeSources; index < appliedOverchargeSources; index++)
+                    powerSlot.RemoveOverchargeSource();
+                if (rebuildPendingCharge > 0) powerSlot.AddCharge(rebuildPendingCharge);
+            }
+
+            appliedOverchargeSources = rebuildOverchargeSources;
+            stats.EndArtifactRebuild();
+            if (TryGetComponent(out PlayerBodySize bodySize)) bodySize.SetSizeMultiplier(stats.PlayerSizeMultiplier);
+            if (!HoldsArtifactEffect(ItemEffectType.Flight) && TryGetComponent(out PlayerFlight flight))
+                flight.StopFlying();
+        }
+
+        private bool HoldsArtifactEffect(ItemEffectType effectType)
+        {
+            foreach (ItemDefinition definition in acquiredDefinitions)
+            {
+                if (definition == null || definition.Kind != ItemKind.Artifact) continue;
+                foreach (ItemEffectEntry effect in definition.Effects)
+                    if (effect != null && effect.EffectType == effectType) return true;
+            }
+
+            return false;
         }
 
         public bool TryGetRecordedRarity(string itemId, out ItemRarity rarity)
@@ -206,7 +339,7 @@ namespace TrickalFanGame.Item
             return hasBenefit;
         }
 
-        private void ApplyEffect(ItemDefinition definition, int stacks)
+        private void ApplyEffect(ItemDefinition definition, int stacks, bool acquire = true)
         {
             if (definition.Effects.Count == 0)
             {
@@ -214,20 +347,29 @@ namespace TrickalFanGame.Item
                 return;
             }
 
-            ApplyEffects(definition, definition.Effects, stacks);
+            ApplyEffects(definition, definition.Effects, stacks, acquire);
             if (IsExclusiveActive(definition))
             {
-                ApplyEffects(definition, definition.ExclusiveEffects, stacks);
+                ApplyEffects(definition, definition.ExclusiveEffects, stacks, acquire);
             }
         }
 
         // Stack-0 (plan 33 §3.7): the stack just acquired applies each effect by its rule. Without a rule, or with only
         // a limit, the effect repeats in full until the limit. A growing effect applies its base values on the first
         // stack and its grown values after that. Acquire effects (gold, shield, charge) act on every acquisition.
-        private void ApplyEffects(ItemDefinition definition, IReadOnlyList<ItemEffectEntry> effects, int stacks)
+        // Magic-1: acquire is false for a stack the player already held before a rebuild; its acquire effect is not
+        // given again, and the battery only counts as an overcharge source.
+        private void ApplyEffects(ItemDefinition definition, IReadOnlyList<ItemEffectEntry> effects, int stacks,
+            bool acquire)
         {
             foreach (ItemEffectEntry effect in effects)
             {
+                if (!acquire && ItemEffectStackRule.IsAcquireEffect(effect.EffectType))
+                {
+                    if (effect.EffectType == ItemEffectType.PowerOvercharge) rebuildOverchargeSources++;
+                    continue;
+                }
+
                 ItemEffectStackRule rule = definition.GetStackRule(effect.EffectType);
                 if (rule != null && !ItemEffectStackRule.IsAcquireEffect(effect.EffectType))
                 {
@@ -441,7 +583,14 @@ namespace TrickalFanGame.Item
                         effect.ScaleMultiplier);
                     break;
                 case ItemEffectType.MaxSP:
-                    playerSP?.AddMaxSP(effect.IntegerAmount);
+                    if (isRebuilding)
+                    {
+                        rebuildMaxSP += Mathf.Max(0, effect.IntegerAmount);
+                    }
+                    else if (playerSP != null && playerSP.AddMaxSP(effect.IntegerAmount))
+                    {
+                        appliedMaxSP += effect.IntegerAmount;
+                    }
                     break;
                 case ItemEffectType.SkillProjectileBonusAtSP:
                     stats.AddLowerGradeSkillProjectileBonus(
@@ -522,10 +671,18 @@ namespace TrickalFanGame.Item
                     break;
                 case ItemEffectType.PowerOvercharge:
                     // Battery-0: the slot stores one more gauge, and acquiring adds charge (base gauge first).
+                    if (isRebuilding)
+                    {
+                        rebuildOverchargeSources++;
+                        rebuildPendingCharge += Mathf.Max(0, effect.IntegerAmount);
+                        break;
+                    }
+
                     PlayerPowerSlot powerSlot = GetComponent<PlayerPowerSlot>();
                     if (powerSlot != null)
                     {
                         powerSlot.AddOverchargeSource();
+                        appliedOverchargeSources++;
                         powerSlot.AddCharge(effect.IntegerAmount);
                     }
                     break;

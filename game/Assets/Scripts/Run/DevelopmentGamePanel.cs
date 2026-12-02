@@ -330,6 +330,15 @@ namespace TrickalFanGame.Run
                                     $"shop {(targets.Shop != null ? "on sale" : "-")}  " +
                                     $"artifact {targets.Artifacts.Count}  spell {targets.Spells.Count}");
                 }
+
+                // Magic-1 (롤렛의 마술도구): the Run's tool uses and what the last one did.
+                MagicToolResult magic = effects != null ? effects.LastMagicTool : null;
+                GUILayout.Label($"Magic tool x{progress.MagicToolUseCount}" +
+                                (magic != null
+                                    ? $"   last {magic.Outcome}" +
+                                      (magic.StackedOn != null ? $" → {magic.StackedOn.DisplayName}" : string.Empty) +
+                                      $" ({magic.Before.Count} stack(s))"
+                                    : string.Empty));
             }
 #if UNITY_EDITOR
             singleUseItems ??= UnityEditor.AssetDatabase.FindAssets("t:ItemDefinition")

@@ -49,6 +49,13 @@ namespace TrickalFanGame.Item
             BindSkill();
         }
 
+        // Magic-1: the held artifacts are being replaced. The cast progress is kept for a flag that stays.
+        public void ClearArtifactConfiguration()
+        {
+            healAmount = 0f;
+            RequiredCastCount = 0;
+        }
+
         // Stack-0 (네르의 엘드르 깃발): a later stack sets the grown heal and cast count. The cast progress is kept.
         public void SetStrength(float configuredHealAmount, int configuredCastCount)
         {

@@ -98,6 +98,16 @@
   - **하나로 중첩**: 가진 아티팩트 수만큼 그중 하나(무작위)로 바꾼다.
 - Stack-0(§3.7) 뒤에는 획득 상한이 없으므로 "하나로 중첩"은 상한 없이 모은다. 효과 상한이 1인 아티팩트도 대상에 넣는다
   (사용자 결정 2026-12-02: 무작위의 재미로 둔다). 효과 상한을 넘는 스택은 스탯 부분만 쌓인다.
+- 사용자 결정(2026-12-02, Magic-1):
+  - "전부 다시 뽑기"는 같은 등급이 아니라 **모든 아티팩트에서 등급과 무관하게** 새로 뽑는다(황금 전용 포함).
+  - 등급 **희귀**, 획득 경로는 다른 짱셈스펠처럼 **상자 짱셈스펠 목록**만(선택 보상·상점 없음).
+- 구현(Magic-1): 다시 뽑기는 보상 가중치(등급 60/25/12/3, 새로 뽑은 스택마다 감소, 효과 전용이 효과 상한이면 0)를 따른다.
+  "하나로 중첩"의 대상은 가진 스택 중 무작위 하나라 많이 가진 아티팩트일수록 잘 뽑힌다. 결과는 Run seed와 Run의 사용 순번으로
+  재현된다. 아티팩트가 없으면 쓰지 못하고 슬롯에 남는다. 교체는 아티팩트 효과를 모두 지운 뒤 새 스택을 다시 적용한다. 최대
+  체력이 늘면 그만큼 회복하고, 최대 SP가 줄면 넘친 SP를 잃는다. 슈슈슈슉 글러브의 처치 연속 중첩은 끊긴다. 레비의 단도
+  부활은 Run당 1회라 이미 썼으면 다시 생겨도 쓴 상태다. 가짜 날개를 잃으면 착지한다. **구덩이 위에서 날개를 잃으면 캐릭터가
+  작아지며 떨어지고 게임오버**다(사용자 결정 2026-12-02, `PlayerPitFall`, 0.7초, 무적·방어막·레비의 단도 무시, 사망 사유
+  `HAZARD`·"구덩이 추락"). 연출은 효과음(아이템 드롭)만 있다.
 
 ### 3.7 획득 상한 폐지와 효과 상한(Stack-0)
 
@@ -212,7 +222,7 @@
 | Reroll-0 | 리스티의 게임 컨트롤러 | — | §3.5. 보상 종류별 다시 뽑기, seed 재현과 재방문 유지, 상점 가격 갱신, 권능 칸 처리, 개발 패널 `— Spell slot —` 목록에 표시 | 완료(2026-12-02, `Reroll0GameControllerVerification` 회귀 묶음, 사용자 Play 확인). `single-spell-listy-game-controller`, 희귀. 사용자 원화 연결(§4.1) |
 | Stack-0 | 획득 상한 폐지·효과 상한·가중치 감소 | — | §3.7. 획득 무제한, 효과별 상한 반영, 가중치 감소와 효과 전용 아티팩트 0, 표시 문구, 계약 문서·카탈로그 갱신 | 구현(2026-12-02, `Stack0ArtifactStackVerification` 회귀 묶음·Backend Jest 통과). 사용자 Play 확인 전. 구현 메모 §3.7.3 |
 | Magic-0 | 마술도구 계약 | Stack-0 | §5. 아티팩트 교체를 Run 저장·경험치·Web에 어떻게 기록할지 23번 계약 문서화, contract-drift-check | 완료(2026-12-02, 23번 §10). 바뀐 결과는 기록하지 않음(사용자 결정). ID `jjangsem-rolet-magic-tool` 확정. 코드·Prisma·DTO 변경 없음 |
-| Magic-1 | 롤렛의 마술도구 | Magic-0 | §3.6. 선택한 효과, 최대 스택, seed 재현, 개발 패널 `— Spell slot —` 목록에 표시 | 예정 |
+| Magic-1 | 롤렛의 마술도구 | Magic-0 | §3.6. 선택한 효과, 최대 스택, seed 재현, 개발 패널 `— Spell slot —` 목록에 표시 | 구현(2026-12-02, `Magic1RoletMagicToolVerification` 단독·회귀 묶음 통과, Backend Jest 통과). 사용자 Play 확인 전. `jjangsem-rolet-magic-tool`, 희귀·상자 짱셈스펠 목록. 사용자 원화 연결(§4.1) |
 
 - 각 조각은 아티팩트·스펠·권능을 개발 패널(`DevelopmentGamePanel`, `F1`)로 바로 얻을 수 있게 한다(AGENTS.md).
 
@@ -223,7 +233,7 @@
 | 배터리팩(배터리 드롭·상점 `배터리팩`) | `배터리팩.png` | `game/Assets/Resources/UserArtwork/power-battery.png`(`PowerBatteryPickup.ArtworkKey`) | Battery-1에 연결 |
 | 마도공학배터리 | `마도 공학 배터리.png` | `game/Assets/Resources/UserArtwork/artifact-magitech-battery.png`(Item ID 키) | Battery-0에 연결 |
 | 리스티의 게임 컨트롤러 | `리스티의 게임컨트롤러.png` | `game/Assets/Resources/UserArtwork/single-spell-listy-game-controller.png`(Item ID 키) | Reroll-0에 연결 |
-| 롤렛의 마술도구 | `롤렛의 마술도구.png` | 원본 보관 `docs/art-prompts/power-items/rolet-magic-tool.png`. Magic-1에서 `Resources/UserArtwork/jjangsem-rolet-magic-tool.png`(Item ID 키, Magic-0 확정)로 옮긴다 | Magic-1 대기 |
+| 롤렛의 마술도구 | `롤렛의 마술도구.png` | `game/Assets/Resources/UserArtwork/jjangsem-rolet-magic-tool.png`(Item ID 키, `docs/art-prompts/power-items/`에서 옮김) | Magic-1에 연결 |
 
 - 네 파일 모두 1254 px 정사각 투명 PNG다. 사용자 원화는 PPU 2000 Sprite로 들여온다(하트·SP 캡슐과 같음).
 - 새 안정 ID는 구현 조각에서 23번 계약에 추가한다. 기존 ID의 의미는 바꾸지 않는다.

@@ -340,6 +340,8 @@ namespace TrickalFanGame.Frontend
                 ItemEffectType.RandomStatShift => TarotDescription(),
                 ItemEffectType.RerollCurrentRoomRewards =>
                     "현재 방의 받지 않은 보상을 모두 다시 뽑음",
+                ItemEffectType.ReplaceHeldArtifacts =>
+                    "50% 확률로 가진 아티팩트를 모두 새로 뽑거나, 모두 그중 하나로 바꿈 (아티팩트가 없으면 사용 불가)",
                 _ => effect.EffectType.ToString(),
             };
         }

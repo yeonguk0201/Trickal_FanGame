@@ -2840,6 +2840,31 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
   `기본 공격 9회 적중마다 공격력의 190% 번개 피해`로 바뀌어야 한다(다른 곳은 첫 개 수치). 보상 카드·상점은 `현재 스택 N`(효과 상한이
   있으면 `/ 효과 최대 M`)을 보인다.
 
+### 롤렛의 마술도구 (Magic-1, 2026-12-02)
+
+- 33번 §3.6, 23번 §10: `jjangsem-rolet-magic-tool`(희귀 짱셈스펠, 효과 95 `ReplaceHeldArtifacts`, 사용자 원화
+  `Resources/UserArtwork/jjangsem-rolet-magic-tool.png`). 상자 표의 짱셈스펠 목록에만 들어간다(선택 보상·상점 풀 없음).
+  쓸 때마다 Run seed와 Run의 사용 순번(`RunProgress.MagicToolUseCount`)으로 50%씩 고른다(`RoletMagicTool`).
+  - 전부 다시 뽑기: 가진 아티팩트 스택마다 **모든 아티팩트**(선택 보상 풀 + 황금 전용, 등급 무관)에서 보상 가중치로 뽑는다.
+    새로 뽑은 스택 수만큼 가중치가 줄고, 효과 전용이 효과 상한에 닿으면 0이라 가짜 날개는 두 번 나오지 않는다.
+  - 하나로 중첩: 가진 스택 중 하나(무작위, 많이 가진 아티팩트일수록 잘 나옴)로 모든 스택을 바꾼다.
+- 교체(`PlayerInventory.ReplaceArtifacts`)는 아티팩트 효과를 모두 지우고(`PlayerStats.BeginArtifactRebuild`, 효과 컴포넌트의
+  `ClearArtifactConfiguration`) 새 스택을 처음부터 다시 적용한다. 타로카드·권능·방 한정 버프와 레거시 스펠은 그대로다.
+  최대 체력·최대 SP·권능 과충전은 차이만 반영한다(늘면 그만큼 회복, 남는 배터리는 게이지를 자르지 않음). 획득 시 효과(골드·
+  엘리프·방어막·배터리 충전)는 원래 없던 스택에만 발동한다(G6). 가짜 날개를 잃으면 착지한다(`PlayerFlight.StopFlying`). 발 중심이
+  구덩이 위면 0.7초 동안 작아지며 떨어지고 Run이 끝난다(`PlayerPitFall`, 레비의 단도·무적 무시, 사망 사유 "구덩이 추락").
+  Run 기록(`AcquiredItems`)은 추가하지 않는다(마술도구 자체만 기록). 아티팩트가 없으면 거부되고 슬롯에 남는다.
+- Setup: `Trickal Fan Game > Power > Setup Magic-1 Rolet Magic Tool`(에셋 GUID 유지, 상자 표는 짱셈스펠 목록만 갱신, 글리프 보강).
+- 단독 검사: `Trickal Fan Game > Power > Verify Magic-1 Rolet Magic Tool`. 배치:
+  `TrickalFanGame.Editor.Magic1RoletMagicToolVerification.SetupAndVerifyBatch`(Setup 2회 후 검사). 교체 검사는 "X를 가진 뒤
+  Y로 바뀐 플레이어"와 "Y만 주운 플레이어"의 스탯·효과 컴포넌트가 같은지 전체 아티팩트로 비교한다. 회귀 묶음
+  `VerifyWithRegressionsBatch`(Stack-0·Battery-0·Jjangsem-2·Chest-2·개발 패널·원화·Verify-0 계약, `-nographics` 없이).
+  2026-12-02 단독·회귀 모두 종료 코드 0.
+- Play 확인: `F1 > — Artifact —`에서 아티팩트 몇 개를 Drop해 줍고, `F1 > — Spell slot — > Drop 롤렛의 마술도구`로 얻어 `Shift`로
+  쓴다. 패널의 `Magic tool xN   last RerollAll|StackOne → 이름 (N stack(s))` 줄이 결과를 보여주고, HUD 아티팩트 줄과 ESC 목록이
+  새 구성으로 바뀌어야 한다. 아티팩트가 없을 때는 써지지 않고 슬롯에 남아야 한다. 낙사 확인: `F1 > — Artifact — > Drop 시스트의
+  가짜 날개`로 날면서 구덩이 위에 서서 마술도구를 쓰고, 결과가 날개를 없애면 캐릭터가 작아지며 게임오버가 되어야 한다.
+
 ### NPC·아이템 UI 외형 보정
 
 - Edit Mode에서 `Trickal Fan Game > Menu > Setup NPC and Item UI Polish`: 기존 Game Scene과 상점 Prefab에 NPC 이름 숨김, 폭을 제한하고 대사 줄 수에 따라 세로로 늘어나는 기본 말풍선, 메뉴 원화 기반 재시작·나가기 확인창, 아이템 설명·획득 알림의 둥근 모서리를 적용한다. 기존 HUD를 재생성하지 않는다.

@@ -119,6 +119,15 @@ namespace TrickalFanGame.Item
             CombatEffectArtwork.Release(streamMaterial);
         }
 
+        // Magic-1: the held artifacts are being replaced; the basic attack is shots again unless the jar stays.
+        public void ClearArtifactConfiguration()
+        {
+            width = 0f;
+            knockbackShare = 0f;
+            StopFiring();
+            HideBeams();
+        }
+
         public void Configure(float configuredWidth, float configuredKnockbackShare)
         {
             if (IsConfigured || configuredWidth <= 0f)
