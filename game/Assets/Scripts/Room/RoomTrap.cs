@@ -338,10 +338,10 @@ namespace TrickalFanGame.Room
 
             PeriodicSpikeState state = StateAt(currentTime);
             RefreshPeriodicArtwork(state);
-            // Entering the room only sets the state; a change while the player is here sounds.
-            if (kind == RoomTrapKind.PeriodicSpikes && lastSpikeState.HasValue && lastSpikeState.Value != state &&
-                (state == PeriodicSpikeState.Raised || lastSpikeState.Value == PeriodicSpikeState.Raised))
-                CombatSfx.Play(state == PeriodicSpikeState.Raised ? CombatSfxCue.SpikeRaise : CombatSfxCue.SpikeLower);
+            // Entering the room only sets the initial state. Play when the spikes rise afterward.
+            if (kind == RoomTrapKind.PeriodicSpikes && state == PeriodicSpikeState.Raised &&
+                lastSpikeState.HasValue && lastSpikeState.Value != state)
+                CombatSfx.Play(CombatSfxCue.SpikeRaise);
             lastSpikeState = state;
             if (state != PeriodicSpikeState.Raised) return;
 
@@ -439,6 +439,31 @@ namespace TrickalFanGame.Room
                 Vector2 offset = center - (Vector2)trap.transform.position;
                 float x = offset.x / (trap.hitSize.x * 0.5f + radius);
                 float y = offset.y / (trap.hitSize.y * 0.5f + radius);
+                if (x * x + y * y > 1f) continue;
+                if (trap.Burst(currentTime, false)) burst++;
+            }
+
+            return burst;
+        }
+
+        // 샤샤의 항아리 water stream: a stream of the given half width from origin along direction bursts every intact
+        // cake it crosses, like a circle area moved along the line. The cake is a floor trap with no collider, so the
+        // stream's casts never find it.
+        public static int BurstMudCakesByAttackAlong(Vector2 origin, Vector2 direction, float length, float halfWidth,
+            float currentTime)
+        {
+            if (LiveMudCakes.Count == 0 || direction.sqrMagnitude < 0.000001f || length <= 0f) return 0;
+            LiveMudCakes.RemoveWhere(trap => trap == null);
+            Vector2 forward = direction.normalized;
+            int burst = 0;
+            foreach (RoomTrap trap in LiveMudCakes)
+            {
+                if (!trap.isActiveAndEnabled || trap.IsRemoved || trap.HasBurst) continue;
+                Vector2 cake = trap.transform.position;
+                Vector2 closest = origin + forward * Mathf.Clamp(Vector2.Dot(cake - origin, forward), 0f, length);
+                Vector2 offset = closest - cake;
+                float x = offset.x / (trap.hitSize.x * 0.5f + halfWidth);
+                float y = offset.y / (trap.hitSize.y * 0.5f + halfWidth);
                 if (x * x + y * y > 1f) continue;
                 if (trap.Burst(currentTime, false)) burst++;
             }

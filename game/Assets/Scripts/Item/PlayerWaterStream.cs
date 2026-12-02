@@ -257,6 +257,8 @@ namespace TrickalFanGame.Item
         private void HitAlong(Vector2 origin, Vector2 forward, float length, float halfWidth)
         {
             beamTargets.Clear();
+            // 진흙케이크 is a floor trap without a collider: the cast below cannot find it.
+            RoomTrap.BurstMudCakesByAttackAlong(origin, forward, length, halfWidth, Time.time);
             foreach (RaycastHit2D hit in Physics2D.CircleCastAll(origin, halfWidth, forward, length))
             {
                 // Hitbox-2: an enemy's feet are terrain only, the body is the hurtbox. A burrowed ambusher keeps only
@@ -337,6 +339,7 @@ namespace TrickalFanGame.Item
             {
                 float length = ResolveLength(center, direction, SplitLength);
                 ShowFlash(center, center + direction * length, halfWidth * 2f);
+                RoomTrap.BurstMudCakesByAttackAlong(center, direction, length, halfWidth, Time.time);
                 foreach (RaycastHit2D hit in Physics2D.CircleCastAll(center, halfWidth, direction, length,
                              EnemyLayerMask))
                 {

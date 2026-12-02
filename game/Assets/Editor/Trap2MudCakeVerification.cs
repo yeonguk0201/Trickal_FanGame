@@ -286,6 +286,21 @@ namespace TrickalFanGame.Editor
                 Assert(playerShot.BurstMudCakesUnder(time) == 1 && playerShot == null && shot.HasBurst &&
                        state.IsTrapRemoved("mud-23"),
                     "The player's shot must burst the cake it reaches and disappear.");
+
+                // 샤샤의 항아리: the water stream bursts every cake along its line, but not one beside or past it.
+                Vector2 streamStart = cakePosition + Vector2.down * 8f;
+                RoomTrap near = fixture.PlaceTrap(RoomTrapKind.MudCake, streamStart + Vector2.right * 3f, "mud-24",
+                    false, state);
+                RoomTrap far = fixture.PlaceTrap(RoomTrapKind.MudCake, streamStart + new Vector2(6f, 0.3f), "mud-25",
+                    false, state);
+                RoomTrap beside = fixture.PlaceTrap(RoomTrapKind.MudCake, streamStart + new Vector2(4.5f, 1.5f),
+                    "mud-26", false, state);
+                RoomTrap past = fixture.PlaceTrap(RoomTrapKind.MudCake, streamStart + Vector2.right * 9f, "mud-27",
+                    false, state);
+                Assert(RoomTrap.BurstMudCakesByAttackAlong(streamStart, Vector2.right, 7f, 0.15f, time) == 2 &&
+                       near.HasBurst && far.HasBurst && !beside.HasBurst && !past.HasBurst &&
+                       fixture.PlayerUnits == 10f,
+                    "The water stream must burst the cakes it crosses without the trap hit, and no others.");
             }
             finally { fixture.Dispose(); }
         }
