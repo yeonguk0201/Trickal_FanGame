@@ -549,7 +549,7 @@ namespace TrickalFanGame.Run
                 GUILayout.Label($"Flag casts {castHeal.CastProgress}/{castHeal.RequiredCastCount}");
 
             EnemyStatusEffects nearest = FindObjectsByType<EnemyStatusEffects>(FindObjectsSortMode.None)
-                .Where(status => status.IsBurning || status.IsPoisoned || status.IsShocked)
+                .Where(status => status.HasDebuff)
                 .OrderBy(status => (status.transform.position - player.position).sqrMagnitude)
                 .FirstOrDefault();
             if (nearest != null)
