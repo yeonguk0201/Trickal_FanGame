@@ -53,7 +53,7 @@ namespace TrickalFanGame.Editor
                 // Stats with a trade-off or a conditional bonus: boss growth that can also shape a build.
                 ["artifact-30kg-kettlebell"] = MixedStat, // 스킬 피해 + 이속 감소
                 ["item-02"] = MixedStat, // 풍선 갑옷: 최대 체력 + 획득 보호막
-                ["item-13"] = MixedStat, // 에르핀의 지팡이: 최대 SP + SP 조건 투사체
+                ["item-13"] = MixedStat, // 에르핀의 지팡이: 공격력·최대 SP·고학년 쿨타임 + 에르핀 전용 투사체
                 ["artifact-greed-ring"] = MixedStat, // 탐욕의 반지: 치명 피해 + 상태이상 피해
                 ["artifact-amelia-epad-classic"] = MixedStat, // 스킬 피해 + 감전 대상 보너스
                 ["artifact-ner-eldr-flag"] = MixedStat, // 최대 체력 + 스킬 회복

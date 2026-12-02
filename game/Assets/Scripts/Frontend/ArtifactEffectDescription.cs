@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using TrickalFanGame.Combat;
 using TrickalFanGame.Item;
 using UnityEngine;
@@ -7,6 +8,13 @@ namespace TrickalFanGame.Frontend
 {
     public static class ArtifactEffectDescription
     {
+        // Exclusive-0: the character-exclusive line is gold and starts on its own line (TMP rich text).
+        public const string ExclusiveColor = "#FFD24A";
+
+        // The description without rich text tags, for glyph checks.
+        public static string PlainText(string description) =>
+            string.IsNullOrEmpty(description) ? string.Empty : Regex.Replace(description, "<[^>]+>", string.Empty);
+
         public static string Build(ItemDefinition definition)
         {
             if (definition == null) return string.Empty;
@@ -24,8 +32,31 @@ namespace TrickalFanGame.Frontend
                 if (!string.IsNullOrEmpty(part)) parts.Add(part);
             }
 
-            return string.Join(" · ", parts);
+            string description = string.Join(" · ", parts);
+            // Exclusive-0: the character-exclusive effects follow on a gold line under their character's name.
+            if (definition.HasExclusiveEffects)
+            {
+                List<string> exclusiveParts = new();
+                foreach (ItemEffectEntry effect in definition.ExclusiveEffects)
+                {
+                    string part = BuildEffect(effect);
+                    if (!string.IsNullOrEmpty(part)) exclusiveParts.Add(part);
+                }
+
+                if (exclusiveParts.Count > 0)
+                    description += $"\n<color={ExclusiveColor}>{CharacterName(definition.ExclusiveCharacterId)} 전용: " +
+                                   string.Join(" · ", exclusiveParts) + "</color>";
+            }
+
+            return description;
         }
+
+        // Playable characters are few, so their display names live here rather than in a lookup asset.
+        private static string CharacterName(string characterId) => characterId switch
+        {
+            "erpin" => "에르핀",
+            _ => characterId,
+        };
 
         private static string BuildLegacy(ItemEffectType type, float value)
         {
@@ -104,6 +135,9 @@ namespace TrickalFanGame.Frontend
                 ItemEffectType.BasicAttackDamagePercent => $"기본 공격 피해 +{Percent(effect.Magnitude)}",
                 ItemEffectType.BasicAttackDamagePenaltyPercent => $"기본 공격 피해 -{Percent(effect.Magnitude)}",
                 ItemEffectType.UltimateDamagePercent => $"고학년 스킬 피해 +{Percent(effect.Magnitude)}",
+                ItemEffectType.UltimateCooldownReductionPercent => $"고학년 쿨타임 -{Percent(effect.Magnitude)}",
+                ItemEffectType.DirectDamagePercentVsDebuffed =>
+                    $"디버프 걸린 적에게 주는 직접 피해 +{Percent(effect.Magnitude)}",
                 ItemEffectType.ShieldGainBonus => $"방어막을 얻을 때 {Hearts(effect.Magnitude)} 더",
                 ItemEffectType.BasicAttackPoison =>
                     $"기본 공격 적중 시 {Percent(effect.Magnitude)} 확률로 중독 ({Number(effect.DurationSeconds)}초간 " +

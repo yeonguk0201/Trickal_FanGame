@@ -24,6 +24,10 @@ namespace TrickalFanGame.Item
         // Pool-0: the reward sources (boss, treasure room, shop) that draw this artifact first. Other sources still
         // reach it through the shared-pool fallback. Older setups that rewrite the contract leave this untouched.
         [SerializeField] private ItemPoolSource poolSources;
+        // Exclusive-0: a character-exclusive artifact adds these effects only when the Run's character is
+        // exclusiveCharacterId. Every character still gets the effects above.
+        [SerializeField] private string exclusiveCharacterId;
+        [SerializeField] private List<ItemEffectEntry> exclusiveEffects = new();
 
         public string ItemId => itemId;
         public string DisplayName => displayName;
@@ -40,6 +44,12 @@ namespace TrickalFanGame.Item
         public int ActiveChargeRooms => activeChargeRooms;
         public ItemPoolSource PoolSources => poolSources;
         public bool IsInPool(ItemPoolSource source) => source != ItemPoolSource.None && (poolSources & source) == source;
+        public string ExclusiveCharacterId => exclusiveCharacterId;
+        public IReadOnlyList<ItemEffectEntry> ExclusiveEffects =>
+            exclusiveEffects ?? (IReadOnlyList<ItemEffectEntry>)System.Array.Empty<ItemEffectEntry>();
+        public bool HasExclusiveEffects => !string.IsNullOrWhiteSpace(exclusiveCharacterId) && ExclusiveEffects.Count > 0;
+        public bool IsExclusiveTo(string characterId) =>
+            HasExclusiveEffects && string.Equals(exclusiveCharacterId, characterId, System.StringComparison.Ordinal);
 
         public bool IsValid => IsItemIdValidForKind(itemId, kind) &&
                                !string.IsNullOrWhiteSpace(displayName) &&
@@ -48,7 +58,14 @@ namespace TrickalFanGame.Item
                                (!IsActivePower || (maxStacks == 1 && activeChargeRooms > 0)) &&
                                (effects != null && effects.Count > 0
                                    ? effects.All(effect => effect != null && effect.TryValidate(out _))
-                                   : effectValue > 0f);
+                                   : effectValue > 0f) &&
+                               IsExclusiveContractValid;
+
+        // Only a passive artifact can be exclusive, and exclusive effects always name their character.
+        private bool IsExclusiveContractValid => ExclusiveEffects.Count == 0
+            ? string.IsNullOrWhiteSpace(exclusiveCharacterId)
+            : kind == ItemKind.Artifact && !string.IsNullOrWhiteSpace(exclusiveCharacterId) &&
+              ExclusiveEffects.All(effect => effect != null && effect.TryValidate(out _));
 
         public static bool IsItemIdValidForKind(string configuredItemId, ItemKind configuredKind)
         {
@@ -79,6 +96,14 @@ namespace TrickalFanGame.Item
         public void ConfigureMaxStacks(int configuredMaxStacks)
         {
             maxStacks = Mathf.Max(0, configuredMaxStacks);
+        }
+
+        // Exclusive-0: ConfigureContract leaves these alone, so older setups that rewrite the base contract keep them.
+        public void ConfigureExclusive(string configuredCharacterId, params ItemEffectEntry[] configuredEffects)
+        {
+            List<ItemEffectEntry> configured = configuredEffects?.ToList() ?? new List<ItemEffectEntry>();
+            exclusiveCharacterId = configured.Count > 0 ? configuredCharacterId : string.Empty;
+            exclusiveEffects = configured;
         }
 
         public void ConfigureActiveCharge(int configuredChargeRooms)

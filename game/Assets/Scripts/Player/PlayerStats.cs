@@ -70,6 +70,8 @@ namespace TrickalFanGame.Player
         private float statusTickDamagePercentBonus;
         private float executeHealthThreshold;
         private float burningTargetDirectDamagePercent;
+        private float debuffedTargetDirectDamagePercent;
+        private float ultimateCooldownMultiplier = 1f;
         private float shockedTargetSkillDamagePercent;
         private float shockedTargetCriticalDamageBonus;
         private float shockedTargetCriticalChanceBonus;
@@ -99,6 +101,8 @@ namespace TrickalFanGame.Player
         public float SkillDamageMultiplier => 1f + skillDamagePercentBonus;
         // Pool-2 (블랑셰의 유리 파랑새): the high-grade skill adds its own bonus to the skill damage bonus.
         public float UltimateDamageMultiplier => SkillDamageMultiplier + ultimateDamagePercentBonus;
+        // Exclusive-0: the high-grade skill cooldown scale from items (1 = unchanged).
+        public float UltimateCooldownMultiplier => ultimateCooldownMultiplier;
         // Pool-2: the basic attack penalty stops here, so a basic attack keeps at least a fifth of its damage.
         public const float MaximumBasicAttackDamagePenalty = 0.8f;
         public float BasicAttackDamagePenalty =>
@@ -565,6 +569,17 @@ namespace TrickalFanGame.Player
             burningTargetDirectDamagePercent = Mathf.Max(0f, burningTargetDirectDamagePercent + amount);
         }
 
+        public void AddDebuffedTargetDirectDamagePercent(float amount)
+        {
+            debuffedTargetDirectDamagePercent = Mathf.Max(0f, debuffedTargetDirectDamagePercent + amount);
+        }
+
+        // Each source multiplies, so stacked reductions never reach a zero cooldown.
+        public void AddUltimateCooldownReduction(float amount)
+        {
+            ultimateCooldownMultiplier *= 1f - Mathf.Clamp(amount, 0f, 0.9f);
+        }
+
         public void AddShockedTargetSkillDamagePercent(float amount)
         {
             shockedTargetSkillDamagePercent = Mathf.Max(0f, shockedTargetSkillDamagePercent + amount);
@@ -625,7 +640,8 @@ namespace TrickalFanGame.Player
             }
 
             if (target == null || context.DeliveryType != DamageDeliveryType.Direct ||
-                (burningTargetDirectDamagePercent <= 0f && shockedTargetSkillDamagePercent <= 0f &&
+                (burningTargetDirectDamagePercent <= 0f && debuffedTargetDirectDamagePercent <= 0f &&
+                 shockedTargetSkillDamagePercent <= 0f &&
                  shockedTargetCriticalDamageBonus <= 0f && shockedTargetCriticalChanceBonus <= 0f) ||
                 !target.TryGetComponent(out EnemyStatusEffects status))
             {
@@ -648,6 +664,11 @@ namespace TrickalFanGame.Player
             if (status.IsBurning)
             {
                 multiplier *= 1f + burningTargetDirectDamagePercent;
+            }
+
+            if (status.HasDebuff)
+            {
+                multiplier *= 1f + debuffedTargetDirectDamagePercent;
             }
 
             if (status.IsShocked && (isBasicAttack || isSkill))

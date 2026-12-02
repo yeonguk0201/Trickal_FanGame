@@ -109,11 +109,28 @@ namespace TrickalFanGame.Editor
             if ((string)backend["name"] != item.DisplayName)
                 warnings.Add($"`{id}` 이름: Unity `{item.DisplayName}`, Backend `{backend["name"]}`.");
 
-            var backendEffects = ((List<object>)backend["effects"]).Cast<Dictionary<string, object>>().ToList();
-            IReadOnlyList<ItemEffectEntry> unityEffects = item.Effects;
+            CompareEffects(id, "효과", (List<object>)backend["effects"], item.Effects, failures);
+
+            // Exclusive-0: character-exclusive effects are compared like the base effects.
+            string backendExclusiveCharacter = backend.TryGetValue("exclusiveCharacterId", out object character)
+                ? (string)character
+                : null;
+            string unityExclusiveCharacter = item.HasExclusiveEffects ? item.ExclusiveCharacterId : null;
+            if (!string.Equals(backendExclusiveCharacter, unityExclusiveCharacter, StringComparison.Ordinal))
+                failures.Add($"`{id}` 전용 캐릭터: Unity {unityExclusiveCharacter ?? "없음"}, " +
+                             $"Backend {backendExclusiveCharacter ?? "없음"}.");
+            CompareEffects(id, "전용 효과",
+                backend.TryGetValue("exclusiveEffects", out object exclusive) ? (List<object>)exclusive : new List<object>(),
+                item.ExclusiveEffects, failures);
+        }
+
+        private static void CompareEffects(string id, string label, List<object> backendList,
+            IReadOnlyList<ItemEffectEntry> unityEffects, List<string> failures)
+        {
+            var backendEffects = backendList.Cast<Dictionary<string, object>>().ToList();
             if (backendEffects.Count != unityEffects.Count)
             {
-                failures.Add($"`{id}` 효과 수: Unity {unityEffects.Count} ({EffectNames(unityEffects)}), " +
+                failures.Add($"`{id}` {label} 수: Unity {unityEffects.Count} ({EffectNames(unityEffects)}), " +
                              $"Backend {backendEffects.Count} ({string.Join(", ", backendEffects.Select(e => e["type"]))}).");
                 return;
             }
@@ -124,7 +141,7 @@ namespace TrickalFanGame.Editor
                 ItemEffectEntry entry = unityEffects[i];
                 if ((string)effect["type"] != entry.EffectType.ToString())
                 {
-                    failures.Add($"`{id}` 효과 {i + 1}: Unity {entry.EffectType}, Backend {effect["type"]}.");
+                    failures.Add($"`{id}` {label} {i + 1}: Unity {entry.EffectType}, Backend {effect["type"]}.");
                     continue;
                 }
 
@@ -133,7 +150,7 @@ namespace TrickalFanGame.Editor
                     double expected = effect.TryGetValue(field, out object value) ? (double)value : 0d;
                     double actual = UnityEffectNumber(entry, field);
                     if (Math.Abs(expected - actual) > Tolerance)
-                        failures.Add($"`{id}` 효과 {i + 1} {entry.EffectType}.{field}: Unity {actual.ToString(CultureInfo.InvariantCulture)}, " +
+                        failures.Add($"`{id}` {label} {i + 1} {entry.EffectType}.{field}: Unity {actual.ToString(CultureInfo.InvariantCulture)}, " +
                                      $"Backend {expected.ToString(CultureInfo.InvariantCulture)}.");
                 }
             }

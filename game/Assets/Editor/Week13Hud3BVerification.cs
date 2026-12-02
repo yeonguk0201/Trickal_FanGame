@@ -87,9 +87,13 @@ namespace TrickalFanGame.Editor
                 // Single-use spells never reach the artifact acquisition notification.
                 if (definition == null || !definition.IsValid || definition.IsSingleUse) continue;
                 string description = ArtifactEffectDescription.Build(definition);
-                Assert(!string.IsNullOrWhiteSpace(description) && !description.Contains("\n") && !description.Contains("\r"),
-                    "Artifact description must be a non-empty single line for " + definition.ItemId + ".");
-                Assert(font.HasCharacters(description),
+                // Exclusive-0: a character-exclusive artifact adds exactly one gold line for its exclusive effects.
+                int lineBreaks = description.Count(character => character == '\n');
+                Assert(!string.IsNullOrWhiteSpace(description) && !description.Contains("\r") &&
+                       lineBreaks == (definition.HasExclusiveEffects ? 1 : 0),
+                    "Artifact description must be a non-empty single line (plus one exclusive line) for " +
+                    definition.ItemId + ".");
+                Assert(font.HasCharacters(ArtifactEffectDescription.PlainText(description).Replace("\n", string.Empty)),
                     "Frontend TMP font is missing a HUD-3B description glyph for " + definition.ItemId + ".");
             }
         }

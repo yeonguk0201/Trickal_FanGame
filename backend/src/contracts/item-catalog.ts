@@ -24,6 +24,10 @@ export interface ItemCatalogEntry {
   isActive: boolean;
   maxStacks: number;
   effects: readonly ItemEffectData[];
+  // Exclusive-0: effects added only when the Run's character is exclusiveCharacterId. Every character gets
+  // `effects`. The seed stores `effects` only; the description names the exclusive part.
+  exclusiveCharacterId?: string;
+  exclusiveEffects?: readonly ItemEffectData[];
 }
 
 export const ITEM_CATALOG = [
@@ -131,11 +135,13 @@ export const ITEM_CATALOG = [
     id: 'item-11',
     name: '다야의 다이아몬드 커터',
     description:
-      '기본 공격이 적을 맞히면 그 적의 위치에서 상하좌우 4방향으로 소형 투사체가 분열합니다. 분열탄은 피해가 50%, 크기가 기본 탄의 50%이고 사거리가 짧으며 다시 분열하지 않습니다. 다른 아이템의 관통이 있으면 본탄은 계속 날아가며 맞힐 때마다 분열하고, 분열탄도 관통을 물려받아 방금 맞힌 적을 다시 맞힙니다.',
+      '공격력이 8%, 이동속도가 3% 증가합니다. 기본 공격이 적을 맞히면 그 적의 위치에서 상하좌우 4방향으로 소형 투사체가 분열합니다. 분열탄은 피해가 50%, 크기가 기본 탄의 50%이고 사거리가 짧으며 다시 분열하지 않습니다. 다른 아이템의 관통이 있으면 본탄은 계속 날아가며 맞힐 때마다 분열하고, 분열탄도 관통을 물려받아 방금 맞힌 적을 다시 맞힙니다. 디버프 걸린 적에게 주는 직접 피해가 20% 증가합니다.',
     rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
     effects: [
+      { type: 'AttackDamagePercent', magnitude: 0.08 },
+      { type: 'MoveSpeedPercent', magnitude: 0.03 },
       {
         type: 'SplitOnHit',
         secondaryMagnitude: 0.5,
@@ -143,17 +149,24 @@ export const ITEM_CATALOG = [
         maximumDistance: 3,
         scaleMultiplier: 0.5,
       },
+      { type: 'DirectDamagePercentVsDebuffed', magnitude: 0.2 },
     ],
   },
   {
     id: 'item-13',
     name: '에르핀의 지팡이',
-    description: '최대 SP가 1 증가하고 저학년 스킬 투사체가 2개 추가됩니다.',
+    description:
+      '공격력이 5%, 최대 SP가 1 증가하고 고학년 스킬 쿨타임이 8% 줄어듭니다. 에르핀 전용: 저학년 스킬 투사체가 2개 추가됩니다.',
     rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
     effects: [
+      { type: 'AttackDamagePercent', magnitude: 0.05 },
       { type: 'MaxSP', integerAmount: 1 },
+      { type: 'UltimateCooldownReductionPercent', magnitude: 0.08 },
+    ],
+    exclusiveCharacterId: 'erpin',
+    exclusiveEffects: [
       {
         type: 'SkillProjectileBonusAtSP',
         healthThreshold: 1,

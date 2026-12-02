@@ -60,12 +60,19 @@ namespace TrickalFanGame.Editor
                 Effect(ItemEffectType.ProjectileLifetimePercent, magnitude: 0.30f)),
             // Passive-5 (2026-10-07): the pierce and the three-way split behind the enemy (effect 16) became a
             // four-way split around the enemy on every hit, at 50% damage and 50% of the base shot size.
+            // Exclusive-0 (2026-12-01): attack and move speed plus a bonus against poisoned, burning or shocked enemies.
             Spec("item-11", "다야의 다이아몬드 커터", ItemRarity.Epic, true, 1,
+                Effect(ItemEffectType.AttackDamagePercent, magnitude: 0.08f),
+                Effect(ItemEffectType.MoveSpeedPercent, magnitude: 0.03f),
                 Effect(ItemEffectType.SplitOnHit, secondaryMagnitude: 0.50f, integerAmount: 4,
-                    maximumDistance: 3f, scaleMultiplier: 0.50f)),
+                    maximumDistance: 3f, scaleMultiplier: 0.50f),
+                Effect(ItemEffectType.DirectDamagePercentVsDebuffed, magnitude: 0.20f)),
+            // Exclusive-0 (2026-12-01): the two lower-grade projectiles became 에르핀's exclusive effect
+            // (Exclusive0ArtifactSetup); every character gets attack, maximum SP and a shorter high-grade cooldown.
             Spec("item-13", "에르핀의 지팡이", ItemRarity.Epic, true, 1,
+                Effect(ItemEffectType.AttackDamagePercent, magnitude: 0.05f),
                 Effect(ItemEffectType.MaxSP, integerAmount: 1),
-                Effect(ItemEffectType.SkillProjectileBonusAtSP, healthThreshold: 1f, integerAmount: 2)),
+                Effect(ItemEffectType.UltimateCooldownReductionPercent, magnitude: 0.08f)),
 
             // This legacy ID keeps its original multi-shot meaning but is not a Phase G reward candidate.
             Spec("item-06", "다중 투사체", ItemRarity.Rare, false, 2,

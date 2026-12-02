@@ -1018,6 +1018,15 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   (일반 폭탄·폭발 장애물도 반경 2m 점선 원이 깜박인다, Dynamite-1). 불꽃 3개가 꼬리를 그리며 바깥쪽으로 날아가 떨어지고,
   떨어질 자리에 반경 1m 빨간 점선 원이 먼저 보인 뒤 본 폭발 약 0.7초 후부터 하나씩(0.12초 간격) 작게 터져야 한다(각 10 피해).
   불꽃 방향은 폭발마다 137.5°씩 돌아간다. 패널 `— Artifact —` 위쪽 상태 줄에 `Dynamite: damage 60  radius 2.75m  sparks 3 x 10`이 보인다.
+- Exclusive-0 캐릭터 전용 아티팩트(2026-12-01): 메뉴 `Trickal Fan Game > Exclusive-0 > Setup Exclusive Artifacts`가 `item-13`
+  에르핀의 지팡이와 `item-11` 다야의 다이아몬드 커터의 효과를 `PhaseGArtifactCatalog` 값으로 다시 쓰고 지팡이에 에르핀 전용 효과를 넣는다
+  (멱등, GUID·풀 유지, Scene 저장 없음). 자동 검증 메뉴는 `Trickal Fan Game > Exclusive-0 > Verify Exclusive Artifacts`, 배치는
+  `-executeMethod TrickalFanGame.Editor.Exclusive0ArtifactVerification.SetupAndVerifyBatch`, 회귀는 `VerifyWithRegressionsBatch`.
+  Run의 캐릭터는 `RunSession.BeginRun`이 `PlayerInventory.ConfigureCharacter`로 넘기고, RunSession이 없는 테스트 방은 에르핀으로 본다.
+  수동 확인: Game Scene Play → `F1` `— Artifact —`의 `Drop 에르핀의 지팡이` → 줍는다. 획득 알림·ESC 목록 설명이
+  `공격력 +5% · 최대 SP +1 · 고학년 쿨타임 -8%` 다음 줄에 황금색 `에르핀 전용: 저학년 투사체 +2`이고 SP 칸이 하나 늘며, 저학년 스킬이 6발,
+  고학년 스킬 쿨타임 표시가 8% 짧아야 한다(기본 30초 기준 27.6초). `Drop 다야의 다이아몬드 커터`는 설명 끝에
+  `디버프 걸린 적에게 주는 직접 피해 +20%`가 보여야 한다(디버프는 지금 중독·화상·감전).
   네르가 맞은 뒤 대화창 초상화(2026-12-01): 마지막 줄 앞까지는 `nere-dialogue-hurt`, 마지막 줄은 `nere-dialogue-angry`(`ChapelScript.NereExpulsionArtworkKey`).
   `python -I docs/art-prompts/nere-dialogue/build_portraits.py <불편한 표정의 꼬마 수녀 캐릭터.png> <도끼 든 앙증맞은 수녀 캐릭터.png>
   game/Assets/Resources/UserArtwork`가 기존 `nere-dialogue.png`와 같은 원형 테두리로 자른다. 개발 패널 `— Chapel —`의 `Attack keeper`로 확인한다.

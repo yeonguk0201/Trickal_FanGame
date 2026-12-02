@@ -18,6 +18,18 @@ MonoBehaviour:
   rarity: 3
   isActive: 1
   effects:
+  - effectType: 6
+    magnitude: 0.05
+    healthThreshold: 0
+    secondaryMagnitude: 0
+    integerAmount: 0
+    minimumDistance: 0
+    maximumDistance: 0
+    radius: 0
+    intervalSeconds: 0
+    spreadAngleDegrees: 0
+    scaleMultiplier: 0
+    durationSeconds: 0
   - effectType: 17
     magnitude: 0
     healthThreshold: 0
@@ -30,6 +42,26 @@ MonoBehaviour:
     spreadAngleDegrees: 0
     scaleMultiplier: 0
     durationSeconds: 0
+  - effectType: 91
+    magnitude: 0.08
+    healthThreshold: 0
+    secondaryMagnitude: 0
+    integerAmount: 0
+    minimumDistance: 0
+    maximumDistance: 0
+    radius: 0
+    intervalSeconds: 0
+    spreadAngleDegrees: 0
+    scaleMultiplier: 0
+    durationSeconds: 0
+  effectType: 6
+  effectValue: 0.05
+  stackMode: 0
+  maxStacks: 1
+  activeChargeRooms: 0
+  poolSources: 3
+  exclusiveCharacterId: erpin
+  exclusiveEffects:
   - effectType: 18
     magnitude: 0
     healthThreshold: 1
@@ -42,9 +74,3 @@ MonoBehaviour:
     spreadAngleDegrees: 0
     scaleMultiplier: 0
     durationSeconds: 0
-  effectType: 17
-  effectValue: 1
-  stackMode: 0
-  maxStacks: 1
-  activeChargeRooms: 0
-  poolSources: 3

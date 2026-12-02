@@ -220,5 +220,11 @@ namespace TrickalFanGame.Item
         // one deals Magnitude enemy damage in Radius (the fuse and self damage stay the bomb's), then throws
         // IntegerAmount sparks that each explode for SecondaryMagnitude enemy damage (PlayerDynamite).
         MariDynamite = 90,
+        // Exclusive-0 (에르핀의 지팡이): the high-grade skill (PlayerUltimate) cooldown is Magnitude shorter. Sources
+        // multiply (1 - Magnitude each), so the cooldown never reaches zero.
+        UltimateCooldownReductionPercent = 91,
+        // Exclusive-0 (다야의 다이아몬드 커터): Magnitude = direct damage bonus against an enemy that is poisoned, burning
+        // or shocked. Status ticks do not gain it (the same rule as DirectDamagePercentVsBurning).
+        DirectDamagePercentVsDebuffed = 92,
     }
 }

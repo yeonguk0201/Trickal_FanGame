@@ -4,6 +4,7 @@ using TrickalFanGame.Combat;
 using TrickalFanGame.Player;
 using TrickalFanGame.Resource;
 using TrickalFanGame.Room;
+using TrickalFanGame.Run;
 using UnityEngine;
 
 namespace TrickalFanGame.Item
@@ -23,7 +24,11 @@ namespace TrickalFanGame.Item
         private PlayerStats stats;
         private Health health;
         private PlayerSP playerSP;
+        private string characterId;
 
+        // Exclusive-0: the playable character this player body belongs to when no RunSession says otherwise
+        // (item test rooms, verification harnesses). It matches RunSession's default character.
+        public const string DefaultCharacterId = "erpin";
         public const string MultiShotItemId = "item-06";
         public const string PierceItemId = "item-11";
 
@@ -32,6 +37,22 @@ namespace TrickalFanGame.Item
         public bool IsMultiShotPierceSynergyActive { get; private set; }
         // Elif-2: the permanent elif rolled by the last 아이시아의 지갑 acquired (development panel, verification).
         public int LastPermanentElifRoll { get; private set; } = -1;
+        // The Run's character, which decides whether character-exclusive effects apply.
+        public string CharacterId
+        {
+            get
+            {
+                if (string.IsNullOrWhiteSpace(characterId))
+                {
+                    RunSession session = FindFirstObjectByType<RunSession>();
+                    string sessionCharacterId = session != null ? session.CharacterId : null;
+                    return string.IsNullOrWhiteSpace(sessionCharacterId) ? DefaultCharacterId : sessionCharacterId;
+                }
+
+                return characterId;
+            }
+        }
+
         public event Action<ItemDefinition, int> ItemAcquired;
         public event Action<string> SynergyActivated;
         // An artifact whose once-per-Run effect is used up (레비의 단도). Its stats stay; the HUD shows it grey.
@@ -50,6 +71,17 @@ namespace TrickalFanGame.Item
             {
                 runProgress = FindFirstObjectByType<RunProgress>();
             }
+        }
+
+        // RunSession calls this when the Run starts, before any item is picked up.
+        public void ConfigureCharacter(string configuredCharacterId)
+        {
+            characterId = configuredCharacterId;
+        }
+
+        public bool IsExclusiveActive(ItemDefinition definition)
+        {
+            return definition != null && definition.IsExclusiveTo(CharacterId);
         }
 
         public bool TryAcquire(ItemDefinition definition)
@@ -179,7 +211,16 @@ namespace TrickalFanGame.Item
                 return;
             }
 
-            foreach (ItemEffectEntry effect in definition.Effects)
+            ApplyEffects(definition, definition.Effects);
+            if (IsExclusiveActive(definition))
+            {
+                ApplyEffects(definition, definition.ExclusiveEffects);
+            }
+        }
+
+        private void ApplyEffects(ItemDefinition definition, IReadOnlyList<ItemEffectEntry> effects)
+        {
+            foreach (ItemEffectEntry effect in effects)
             {
                 switch (effect.EffectType)
                 {
@@ -234,6 +275,12 @@ namespace TrickalFanGame.Item
                         break;
                     case ItemEffectType.SkillDamagePercent:
                         stats.AddSkillDamagePercent(effect.Magnitude);
+                        break;
+                    case ItemEffectType.UltimateCooldownReductionPercent:
+                        stats.AddUltimateCooldownReduction(effect.Magnitude);
+                        break;
+                    case ItemEffectType.DirectDamagePercentVsDebuffed:
+                        stats.AddDebuffedTargetDirectDamagePercent(effect.Magnitude);
                         break;
                     case ItemEffectType.UltimateDamagePercent:
                         stats.AddUltimateDamagePercent(effect.Magnitude);

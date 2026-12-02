@@ -1,4 +1,4 @@
-import { ITEM_CATALOG } from './item-catalog';
+import { ITEM_CATALOG, type ItemCatalogEntry } from './item-catalog';
 
 describe('Item catalog', () => {
   it('preserves the Phase G IDs and adds the first six Week 16 stable IDs', () => {
@@ -203,8 +203,11 @@ describe('Item catalog', () => {
     ).toHaveLength(2);
     expect(
       // Passive-5: the pierce and the three-way SplitAfterPierce became one four-way SplitOnHit.
+      // Exclusive-0: attack, move speed and a bonus against poisoned, burning or shocked enemies joined it.
       ITEM_CATALOG.find((item) => item.id === 'item-11')?.effects,
     ).toEqual([
+      { type: 'AttackDamagePercent', magnitude: 0.08 },
+      { type: 'MoveSpeedPercent', magnitude: 0.03 },
       {
         type: 'SplitOnHit',
         secondaryMagnitude: 0.5,
@@ -212,14 +215,34 @@ describe('Item catalog', () => {
         maximumDistance: 3,
         scaleMultiplier: 0.5,
       },
+      { type: 'DirectDamagePercentVsDebuffed', magnitude: 0.2 },
     ]);
-    expect(
-      ITEM_CATALOG.find((item) => item.id === 'item-13')?.effects[1],
-    ).toMatchObject({
-      type: 'SkillProjectileBonusAtSP',
-      healthThreshold: 1,
-      integerAmount: 2,
-    });
+  });
+
+  it('keeps the Erpin staff projectiles as an Erpin-exclusive effect (Exclusive-0)', () => {
+    const staff: ItemCatalogEntry | undefined = ITEM_CATALOG.find(
+      (item) => item.id === 'item-13',
+    );
+    expect(staff?.effects).toEqual([
+      { type: 'AttackDamagePercent', magnitude: 0.05 },
+      { type: 'MaxSP', integerAmount: 1 },
+      { type: 'UltimateCooldownReductionPercent', magnitude: 0.08 },
+    ]);
+    expect(staff?.exclusiveCharacterId).toBe('erpin');
+    expect(staff?.exclusiveEffects).toEqual([
+      {
+        type: 'SkillProjectileBonusAtSP',
+        healthThreshold: 1,
+        integerAmount: 2,
+      },
+    ]);
+    const exclusive: readonly ItemCatalogEntry[] = (
+      ITEM_CATALOG as readonly ItemCatalogEntry[]
+    ).filter((item) => item.exclusiveEffects !== undefined);
+    for (const item of exclusive) {
+      expect(item.exclusiveCharacterId).toBeTruthy();
+      expect(item.exclusiveEffects?.length).toBeGreaterThan(0);
+    }
   });
 
   it('uses half-heart units and HP-3 effects for balloon armor, pillow, and mask', () => {

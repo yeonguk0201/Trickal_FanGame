@@ -18,6 +18,30 @@ MonoBehaviour:
   rarity: 3
   isActive: 1
   effects:
+  - effectType: 6
+    magnitude: 0.08
+    healthThreshold: 0
+    secondaryMagnitude: 0
+    integerAmount: 0
+    minimumDistance: 0
+    maximumDistance: 0
+    radius: 0
+    intervalSeconds: 0
+    spreadAngleDegrees: 0
+    scaleMultiplier: 0
+    durationSeconds: 0
+  - effectType: 19
+    magnitude: 0.03
+    healthThreshold: 0
+    secondaryMagnitude: 0
+    integerAmount: 0
+    minimumDistance: 0
+    maximumDistance: 0
+    radius: 0
+    intervalSeconds: 0
+    spreadAngleDegrees: 0
+    scaleMultiplier: 0
+    durationSeconds: 0
   - effectType: 64
     magnitude: 0
     healthThreshold: 0
@@ -30,9 +54,23 @@ MonoBehaviour:
     spreadAngleDegrees: 0
     scaleMultiplier: 0.5
     durationSeconds: 0
-  effectType: 64
-  effectValue: 4
+  - effectType: 92
+    magnitude: 0.2
+    healthThreshold: 0
+    secondaryMagnitude: 0
+    integerAmount: 0
+    minimumDistance: 0
+    maximumDistance: 0
+    radius: 0
+    intervalSeconds: 0
+    spreadAngleDegrees: 0
+    scaleMultiplier: 0
+    durationSeconds: 0
+  effectType: 6
+  effectValue: 0.08
   stackMode: 0
   maxStacks: 1
   activeChargeRooms: 0
   poolSources: 2
+  exclusiveCharacterId: 
+  exclusiveEffects: []

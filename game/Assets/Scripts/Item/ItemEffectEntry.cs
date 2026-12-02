@@ -419,6 +419,14 @@ namespace TrickalFanGame.Item
                     }
 
                     break;
+                case ItemEffectType.UltimateCooldownReductionPercent:
+                    if (magnitude >= 1f)
+                    {
+                        error = "UltimateCooldownReductionPercent requires a reduction within (0, 1).";
+                        return false;
+                    }
+
+                    break;
                 case ItemEffectType.CurrentRoomBasicAttackHoming:
                     if (radius <= 0f)
                     {

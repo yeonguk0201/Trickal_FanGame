@@ -74,7 +74,7 @@ namespace TrickalFanGame.Editor
             if (font == null) throw new InvalidOperationException($"{piece} requires the Frontend TMP font.");
             Week13Hud3BSetup.EnsureDescriptionGlyphs(font);
             string characters = string.Concat(items.Select(item =>
-                item.DisplayName + ArtifactEffectDescription.Build(item)));
+                item.DisplayName + ArtifactEffectDescription.PlainText(ArtifactEffectDescription.Build(item))));
             if (font.HasCharacters(characters)) return;
             if (!font.TryAddCharacters(characters, out string missing))
                 throw new InvalidOperationException($"Missing {piece} glyphs: " + missing);

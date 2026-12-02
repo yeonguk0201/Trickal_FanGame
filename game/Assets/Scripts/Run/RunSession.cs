@@ -254,6 +254,8 @@ namespace TrickalFanGame.Run
             }
 
             characterId = selectedCharacterId;
+            // Exclusive-0: character-exclusive artifact effects follow the Run's character.
+            if (inventory != null) inventory.ConfigureCharacter(characterId);
             // Elif-3: the Run spends from the saved balance and levels it started with (contract 27 §4.3, §13).
             // The game plays the same without the server: an offline start uses the last confirmed values.
             if (playerProgressClient != null && playerProgressClient.HasFreshElifMeta)
