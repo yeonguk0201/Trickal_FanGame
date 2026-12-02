@@ -1,32 +1,46 @@
 using System;
+using System.Linq;
 using TrickalFanGame.Room;
 using UnityEditor;
 
 namespace TrickalFanGame.Editor
 {
-    // Boss-Room-0 (2026-11-30): 크레용사용 (the floor 3 boss) always fights in its large boss room. The shared
-    // basic-standard room also allows boss rooms and drew as often as the large one (and won whenever the large room
-    // overlapped a room placed before it); marking boss-floor-3-large exclusive makes the selector place that boss
-    // room first, on its own template. Floors 1 and 2 keep drawing as before. Re-running changes nothing once set.
     public static class BossRoom0Setup
     {
-        public static readonly string[] ExclusiveBossTemplatePaths = { Week14Room6Setup.BossFloor3TemplatePath };
-
-        [MenuItem("Trickal Fan Game/Rooms/Setup Boss-Room-0 Large Crayon Boss Room")]
+        [MenuItem("Trickal Fan Game/Rooms/Setup Boss-Room-0 Exclusive Boss Rooms")]
         public static void Setup()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Exit Play Mode before Boss-Room-0 setup.");
-            foreach (string path in ExclusiveBossTemplatePaths)
-            {
-                var template = AssetDatabase.LoadAssetAtPath<RoomTemplateDefinition>(path);
-                if (template == null) throw new InvalidOperationException("Missing boss room template " + path);
-                if (template.IsExclusiveBossRoom) continue;
-                Undo.RecordObject(template, "Make boss room template exclusive");
-                template.ConfigureExclusiveBossRoom(true);
-                EditorUtility.SetDirty(template);
-            }
-            AssetDatabase.SaveAssets();
+            var floor3 = AssetDatabase.LoadAssetAtPath<RoomTemplateDefinition>(Week14Room6Setup.BossFloor3TemplatePath);
+            var floor2 = AssetDatabase.LoadAssetAtPath<RoomTemplateDefinition>(Week14Room6Setup.BossFloor2TemplatePath);
+            var floor2Profile = AssetDatabase.LoadAssetAtPath<RoomProfile>(Week14Room6Setup.BossFloor2ProfilePath);
+            var wideTemplate = AssetDatabase.LoadAssetAtPath<RoomTemplateDefinition>(Week14Room3Setup.WideTemplatePath);
+            if (floor3 == null || floor2 == null || floor2Profile == null || wideTemplate == null ||
+                wideTemplate.Profile == null || wideTemplate.RoomPrefabAsset == null)
+                throw new InvalidOperationException("Missing boss room assets or the source Wide room.");
+
+            RoomProfile wide = wideTemplate.Profile;
+            Undo.RecordObject(floor2Profile, "Configure floor 2 Wide boss profile");
+            floor2Profile.Configure(Week14Room6Setup.BossFloor2ProfileId, wide.InteriorSize,
+                wide.MovementBounds, wide.EncounterBounds, wide.CameraOrthographicSize,
+                wide.CameraBounds, wide.MinimapSilhouette.ToArray());
+            EditorUtility.SetDirty(floor2Profile);
+            AssetDatabase.SaveAssetIfDirty(floor2Profile);
+
+            Undo.RecordObject(floor2, "Configure floor 2 Wide boss template");
+            floor2.Configure(Week14Room6Setup.BossFloor2TemplateId, floor2Profile, wideTemplate.RoomPrefabAsset,
+                new[] { RoomType.Boss }, wideTemplate.DoorSlots.ToArray(), wideTemplate.SpawnPoints.ToArray(),
+                2, 2, wideTemplate.SpawnPointRoles.ToArray());
+            floor2.ConfigureExclusiveBossRoom(true);
+            EditorUtility.SetDirty(floor2);
+            AssetDatabase.SaveAssetIfDirty(floor2);
+
+            if (floor3.IsExclusiveBossRoom) return;
+            Undo.RecordObject(floor3, "Make floor 3 boss room template exclusive");
+            floor3.ConfigureExclusiveBossRoom(true);
+            EditorUtility.SetDirty(floor3);
+            AssetDatabase.SaveAssetIfDirty(floor3);
         }
     }
 }
