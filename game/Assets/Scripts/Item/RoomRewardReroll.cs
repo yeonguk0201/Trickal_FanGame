@@ -170,19 +170,8 @@ namespace TrickalFanGame.Item
             return result;
         }
 
-        // Weighted by rarity with the artifact reward weights (Common 60, Uncommon 25, Rare 12, Epic 3).
-        public static ItemDefinition ChooseSpell(IReadOnlyList<ItemDefinition> spells, uint hash)
-        {
-            int total = 0;
-            foreach (ItemDefinition spell in spells) total += ArtifactRewardSelector.GetWeight(spell.Rarity);
-            int roll = (int)(hash % (uint)total);
-            foreach (ItemDefinition spell in spells)
-            {
-                roll -= ArtifactRewardSelector.GetWeight(spell.Rarity);
-                if (roll < 0) return spell;
-            }
-
-            return spells[spells.Count - 1];
-        }
+        // Weighted by rarity with the artifact reward weights (SpellRaritySelector).
+        public static ItemDefinition ChooseSpell(IReadOnlyList<ItemDefinition> spells, uint hash) =>
+            spells[SpellRaritySelector.PickIndex(spells, hash)];
     }
 }

@@ -20,7 +20,7 @@ namespace TrickalFanGame.Editor
         public const string MeluneCardName = "멜룬카드";
         public const string MeluneCardPath = "Assets/Items/" + MeluneCardId + ".asset";
         // Not fixed by the plan; Rare like 빅우드의 열매 until Balance-0.
-        public const ItemRarity MeluneCardRarity = ItemRarity.Rare;
+        public const ItemRarity MeluneCardRarity = ItemRarity.Epic; // Rarity-0: Rare -> Epic.
 
         [MenuItem("Trickal Fan Game/Week 22/Setup Jjangsem-1 Melune Card")]
         public static void Setup()

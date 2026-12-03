@@ -103,6 +103,7 @@ namespace TrickalFanGame.Item
 
         private readonly List<Health> lastSurpriseTargets = new();
         private readonly List<TarotStatChange> lastTarotChanges = new();
+        private readonly List<TarotStatChange> lastFakeMagicChanges = new();
         private RoomGraphAssembler roomAssembler;
 
         private struct PendingRecovery
@@ -133,6 +134,8 @@ namespace TrickalFanGame.Item
         public float RoomHomingCoefficient => IsRoomBoostActive ? roomHomingCoefficient : 0f;
         public float RoomHomingRange => IsRoomBoostActive ? roomHomingRange : 0f;
         public IReadOnlyList<TarotStatChange> LastTarotChanges => lastTarotChanges;
+        // FakeMagic-0 (앨리스의 가짜마법): the seven shares the last use added, zero changes included.
+        public IReadOnlyList<TarotStatChange> LastFakeMagicChanges => lastFakeMagicChanges;
         // The room a move spell left mid-fight, reset like 그건 내 잔상 (null when the left room was not fighting).
         public string LastAbandonedRoomId { get; private set; }
 
@@ -592,6 +595,7 @@ namespace TrickalFanGame.Item
                 case ItemEffectType.TeleportToGoldiShop:
                     return CanMoveTo(GeneratedRoomRole.Secret, out reason, out _);
                 case ItemEffectType.RandomStatShift:
+                case ItemEffectType.GambleBasicStats:
                     if (playerStats == null || spellSlot == null || spellSlot.Progress == null)
                     {
                         reason = "The player has no stats.";
@@ -749,6 +753,9 @@ namespace TrickalFanGame.Item
                     break;
                 case ItemEffectType.RandomStatShift:
                     DrawTarotCard();
+                    break;
+                case ItemEffectType.GambleBasicStats:
+                    CastFakeMagic();
                     break;
                 case ItemEffectType.ReduceAndRecoverDamageTaken:
                     // Using it again while active restarts the full window; heals already pending stay.
@@ -1370,6 +1377,20 @@ namespace TrickalFanGame.Item
             foreach (TarotStatChange change in lastTarotChanges) playerStats.AddTarotStep(change.Stat, change.Amount);
             Debug.Log($"[PlayerSingleUseEffects] Tarot card #{drawIndex + 1}: " + string.Join(", ",
                 lastTarotChanges.ConvertAll(change => $"{change.Stat} {change.Amount:+0.##;-0.##}")), this);
+        }
+
+        // 앨리스의 가짜마법: the use index counts every fake magic of the Run, so a seed replays the same results in order.
+        private void CastFakeMagic()
+        {
+            RunProgress progress = spellSlot.Progress;
+            int useIndex = progress.RecordFakeMagicUse();
+            lastFakeMagicChanges.Clear();
+            lastFakeMagicChanges.AddRange(EllisFakeMagicDraw.Draw(progress.RunSeed, useIndex,
+                EllisFakeMagicDraw.SlopeFor(0f)));
+            foreach (TarotStatChange change in lastFakeMagicChanges)
+                playerStats.AddFakeMagicStep(change.Stat, change.Amount);
+            Debug.Log($"[PlayerSingleUseEffects] Fake magic #{useIndex + 1}: " + string.Join(", ",
+                lastFakeMagicChanges.ConvertAll(change => $"{change.Stat} {change.Amount:+0.##;-0.##;0}")), this);
         }
 
         private RoomGraphAssembler ResolveRoomAssembler()

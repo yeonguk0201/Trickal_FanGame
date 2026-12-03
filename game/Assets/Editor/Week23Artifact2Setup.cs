@@ -119,7 +119,7 @@ namespace TrickalFanGame.Editor
                 new ItemEffectEntry(ItemEffectType.MoveSpeedPercent, 0.05f),
                 new ItemEffectEntry(ItemEffectType.ProjectileSpeedPercent, 0.15f)),
             new(DaggerId, "레비의 단도", ItemRarity.Epic, 0,
-                "공격력 +8% · 이동속도 +3% · Run당 1회 사망 피해 무효 후 5초간 무적",
+                "공격력 +8% · 이동속도 +3% · 모험당 1회 사망 피해 무효 후 5초간 무적",
                 new ItemEffectEntry(ItemEffectType.AttackDamagePercent, 0.08f),
                 new ItemEffectEntry(ItemEffectType.MoveSpeedPercent, 0.03f),
                 new ItemEffectEntry(ItemEffectType.NegateLethalDamageOnce, configuredDurationSeconds: 5f)),

@@ -86,9 +86,9 @@ namespace TrickalFanGame.Editor
                        configuredSecondaryMagnitude: 1.5f).TryValidate(out _),
                 "Spell-5 effects must reject missing amounts and a gold range whose maximum is below its minimum.");
 
-            AssertItem(Week22Spell5Setup.ArmorInvitationId, "갑옷축제 초대장", ItemRarity.Rare, "방어막 2칸 획득",
+            AssertItem(Week22Spell5Setup.ArmorInvitationId, "갑옷축제 초대장", ItemRarity.Common, "방어막 2칸 획득",
                 effect => effect.EffectType == ItemEffectType.GainShield && Mathf.Approximately(effect.Magnitude, 4f));
-            AssertItem(Week22Spell5Setup.LoveLetterId, "아멜리아의 러브레터", ItemRarity.Uncommon, "주변에 딸기맛 캡슐 2개 생성",
+            AssertItem(Week22Spell5Setup.LoveLetterId, "아멜리아의 러브레터", ItemRarity.Common, "주변에 딸기맛 캡슐 2개 생성",
                 effect => effect.EffectType == ItemEffectType.SpawnHealthPickups && effect.IntegerAmount == 2);
             AssertItem(Week22Spell5Setup.RandomCoinId, "랜덤코인", ItemRarity.Common, "골드 2~10 무작위 획득",
                 effect => effect.EffectType == ItemEffectType.GainRandomGold && effect.IntegerAmount == 2 &&

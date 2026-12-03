@@ -414,13 +414,13 @@ namespace TrickalFanGame.Frontend
             if (confirmationTitle != null)
                 confirmationTitle.text = action == PendingRunAction.Restart
                     ? "처음부터 다시 시작할까요?"
-                    : "현재 Run을 끝낼까요?";
+                    : "현재 모험을 끝낼까요?";
             if (confirmationWarning != null)
                 confirmationWarning.text = action == PendingRunAction.Restart
-                    ? "현재 Run의 진행과 획득 아이템은 저장되지 않습니다.\n같은 캐릭터로 새 Run을 시작합니다."
+                    ? "현재 모험의 진행과 획득 아이템은 저장되지 않습니다.\n같은 캐릭터로 새 모험을 시작합니다."
                     : "지금까지의 진행과 획득 아이템은 저장되지 않습니다.\n홈으로 돌아가도 결과 보상은 지급되지 않습니다.";
             if (confirmationActionLabel != null)
-                confirmationActionLabel.text = action == PendingRunAction.Restart ? "다시 시작" : "Run 끝내기";
+                confirmationActionLabel.text = action == PendingRunAction.Restart ? "다시 시작" : "모험 끝내기";
             ApplyLeaveConfirmationVisibility(true);
             Focus(cancelLeaveButton);
             return true;

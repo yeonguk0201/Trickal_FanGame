@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: single-spell-amelia-love-letter
   displayName: "\uC544\uBA5C\uB9AC\uC544\uC758 \uB7EC\uBE0C\uB808\uD130"
   kind: 2
-  rarity: 1
+  rarity: 0
   isActive: 1
   effects:
   - effectType: 38

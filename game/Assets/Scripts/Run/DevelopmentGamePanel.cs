@@ -331,6 +331,14 @@ namespace TrickalFanGame.Run
                                     $"artifact {targets.Artifacts.Count}  spell {targets.Spells.Count}");
                 }
 
+                // FakeMagic-0 (앨리스의 가짜마법): the Run's uses and the fake magic share of each stat (apart from tarot).
+                string fakeMagic = string.Join(" ", TarotCardDraw.Stats
+                    .Where(stat => !Mathf.Approximately(stats.GetFakeMagicStep(stat), 0f))
+                    .Select(stat => $"{stat} {stats.GetFakeMagicStep(stat):+0.##;-0.##}"));
+                GUILayout.Label($"Fake magic x{progress.FakeMagicUseCount}" +
+                                (fakeMagic.Length > 0 ? $"   {fakeMagic}" : string.Empty) +
+                                $"   CRIT {stats.CriticalChance:P0}");
+
                 // Magic-1 (롤렛의 마술도구): the Run's tool uses and what the last one did.
                 MagicToolResult magic = effects != null ? effects.LastMagicTool : null;
                 GUILayout.Label($"Magic tool x{progress.MagicToolUseCount}" +

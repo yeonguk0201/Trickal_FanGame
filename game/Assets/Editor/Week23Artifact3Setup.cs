@@ -28,7 +28,7 @@ namespace TrickalFanGame.Editor
             int group = Undo.GetCurrentGroup();
             Undo.SetCurrentGroupName("Setup Artifact-3 Aisia Wallet");
 
-            ItemDefinition wallet = ArtifactSetupUtility.ConfigureArtifact(WalletId, WalletName, ItemRarity.Rare, 1,
+            ItemDefinition wallet = ArtifactSetupUtility.ConfigureArtifact(WalletId, WalletName, ItemRarity.Epic, 1,
                 new ItemEffectEntry(ItemEffectType.GainGoldOnAcquire, WalletGold),
                 new ItemEffectEntry(ItemEffectType.GainPermanentElifRollOnAcquire));
             GoldenChestExclusivePool.ConfigureTable(Piece);

@@ -501,7 +501,8 @@ namespace TrickalFanGame.Item
                    type != ItemEffectType.GainPermanentElifRollOnAcquire &&
                    type != ItemEffectType.PowerOvercharge &&
                    type != ItemEffectType.RerollCurrentRoomRewards &&
-                   type != ItemEffectType.ReplaceHeldArtifacts;
+                   type != ItemEffectType.ReplaceHeldArtifacts &&
+                   type != ItemEffectType.GambleBasicStats;
         }
     }
 }

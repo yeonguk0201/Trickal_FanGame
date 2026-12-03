@@ -204,7 +204,7 @@ namespace TrickalFanGame.Frontend
                 ItemEffectType.ProjectileLifetimePercent => $"사거리 +{Percent(effect.Magnitude)}",
                 ItemEffectType.EscapeToFloorStartRoom =>
                     "전투 중 현재 층 시작방으로 탈출 (탈출한 방은 다시 들어가면 처음부터 시작)",
-                ItemEffectType.Flight => "Run이 끝날 때까지 비행 (구덩이·장애물 위 이동, 벽·문은 통과 불가)",
+                ItemEffectType.Flight => "비행 (구덩이·장애물 위 이동, 벽·문은 통과 불가)",
                 ItemEffectType.ProjectileSizePercent => $"투사체 크기 +{Percent(effect.Magnitude)}",
                 ItemEffectType.PlayerSizePercent => $"몸 크기 +{Percent(effect.Magnitude)}",
                 ItemEffectType.BasicAttackDamagePercent => $"기본 공격 피해 +{Percent(effect.Magnitude)}",
@@ -248,7 +248,7 @@ namespace TrickalFanGame.Frontend
                     $"+{PercentPoint(effect.Magnitude)}",
                 ItemEffectType.CriticalDamage => $"치명타 피해 +{PercentPoint(effect.Magnitude)}",
                 ItemEffectType.NegateLethalDamageOnce =>
-                    $"Run당 1회 사망 피해 무효 후 {Number(effect.DurationSeconds)}초간 무적",
+                    $"모험당 1회 사망 피해 무효 후 {Number(effect.DurationSeconds)}초간 무적",
                 ItemEffectType.KillFrenzy =>
                     $"적 처치 시 {Number(effect.DurationSeconds)}초간 기본 공격 피해 +{Percent(effect.Magnitude)}·공격속도 " +
                     $"+{Percent(effect.SecondaryMagnitude)} (최대 {effect.IntegerAmount}중첩, 끝난 뒤 " +
@@ -342,19 +342,14 @@ namespace TrickalFanGame.Frontend
                     "현재 방의 받지 않은 보상을 모두 다시 뽑음",
                 ItemEffectType.ReplaceHeldArtifacts =>
                     "50% 확률로 가진 아티팩트를 모두 새로 뽑거나, 모두 그중 하나로 바꿈 (아티팩트가 없으면 사용 불가)",
+                ItemEffectType.GambleBasicStats => "기본 능력치가 무작위로 크게 바뀜",
                 _ => effect.EffectType.ToString(),
             };
         }
 
-        // 앨리스의 타로카드: the draw table lives in TarotCardDraw, so the text follows it.
-        private static string TarotDescription()
-        {
-            string steps = string.Join(", ", System.Array.ConvertAll(TarotCardDraw.Stats, stat =>
-                TarotCardDraw.NameOf(stat) + " ±" + (stat is TarotStat.CriticalChance or TarotStat.CriticalDamage
-                    ? PercentPoint(TarotCardDraw.StepOf(stat))
-                    : Percent(TarotCardDraw.StepOf(stat)))));
-            return $"Run 동안 무작위 능력치 1~2개 증가, {TarotCardDraw.DropPercent}% 확률로 다른 1~2개 감소 (" + steps + ")";
-        }
+        // 앨리스의 타로카드: the drop chance follows TarotCardDraw. The per-stat steps stay out of the short text.
+        private static string TarotDescription() =>
+            $"무작위 능력치 1~2개 증가, {TarotCardDraw.DropPercent}% 확률로 다른 1~2개 감소";
 
         private static string SPHalves(int halves) => halves == 1
             ? "반 칸"

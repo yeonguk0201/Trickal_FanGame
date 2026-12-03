@@ -386,7 +386,7 @@ export const ITEM_CATALOG = [
     name: '갑옷축제 초대장',
     description:
       '사용하면 방어막 2칸을 얻습니다. 이미 있는 방어막에 더해집니다.',
-    rarity: 'RARE',
+    rarity: 'COMMON',
     isActive: true,
     maxStacks: 1,
     effects: [{ type: 'GainShield', magnitude: 4 }],
@@ -396,7 +396,7 @@ export const ITEM_CATALOG = [
     name: '아멜리아의 러브레터',
     description:
       '사용하면 캐릭터 주변에 HP 1칸을 회복하는 딸기맛 캡슐 2개가 떨어집니다. HP가 가득 차 있으면 딸기맛 캡슐은 바닥에 남습니다.',
-    rarity: 'UNCOMMON',
+    rarity: 'COMMON',
     isActive: true,
     maxStacks: 1,
     effects: [{ type: 'SpawnHealthPickups', integerAmount: 2 }],
@@ -441,7 +441,7 @@ export const ITEM_CATALOG = [
     id: 'artifact-sist-fake-wings',
     name: '시스트의 가짜 날개',
     description:
-      'Run이 끝날 때까지 날아다니며 구덩이와 장애물 위를 지나갈 수 있습니다. 벽·닫힌 문·상자는 통과하지 못하고 피해는 그대로 받습니다. 황금상자에서만 얻을 수 있습니다.',
+      '날아다니며 구덩이와 장애물 위를 지나갈 수 있습니다. 벽·닫힌 문·상자는 통과하지 못하고 피해는 그대로 받습니다. 황금상자에서만 얻을 수 있습니다.',
     rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
@@ -452,7 +452,7 @@ export const ITEM_CATALOG = [
     name: '빅우드의 열매',
     description:
       '사용하면 10초 동안 받는 피해가 하트 반 칸씩 줄고, HP 피해를 받을 때마다 2초 뒤 그 피해에 하트 1칸을 더해 회복합니다. 방어막이 막은 피해는 회복하지 않으며, 사망하면 효과가 끝납니다. 다이아몬드 상자에서만 얻을 수 있습니다.',
-    rarity: 'RARE',
+    rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
     effects: [
@@ -470,7 +470,7 @@ export const ITEM_CATALOG = [
     name: '멜룬카드',
     description:
       '사용하면 현재 방의 열지 않은 상자와 바닥의 딸기맛 캡슐·소다맛 캡슐·골드·열쇠·폭탄을 하나씩 복제합니다. 복제한 상자는 내용물을 따로 추첨하며 같은 방법(열쇠·폭탄)으로 엽니다. 복제할 것이 없는 방에서는 사용할 수 없습니다. 다이아몬드 상자에서만 얻을 수 있습니다.',
-    rarity: 'RARE',
+    rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
     effects: [{ type: 'DuplicateRoomChestsAndPickups' }],
@@ -749,7 +749,7 @@ export const ITEM_CATALOG = [
     id: 'artifact-levi-dagger',
     name: '레비의 단도',
     description:
-      '공격력이 8%, 이동속도가 3% 증가합니다. Run당 1회, 사망에 이르는 피해를 무효화하고 5초 동안 무적이 됩니다. HP와 방어막은 피격 전 그대로이며, 효과를 쓴 뒤에도 능력치는 유지됩니다.',
+      '공격력이 8%, 이동속도가 3% 증가합니다. 모험당 1회, 사망에 이르는 피해를 무효화하고 5초 동안 무적이 됩니다. HP와 방어막은 피격 전 그대로이며, 효과를 쓴 뒤에도 능력치는 유지됩니다.',
     rarity: 'EPIC',
     isActive: true,
     maxStacks: 0,
@@ -794,7 +794,7 @@ export const ITEM_CATALOG = [
     name: '아이시아의 지갑',
     description:
       '획득하면 골드를 100 얻고 엘리프 0~4개를 한 번 추첨해 얻습니다. 보유 한도 99를 넘는 골드는 버려집니다. 황금상자에서만 얻을 수 있습니다.',
-    rarity: 'RARE',
+    rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
     effects: [
@@ -946,10 +946,10 @@ export const ITEM_CATALOG = [
   },
   {
     id: 'jjangsem-pastel-light',
-    name: '파스텔빛',
+    name: '파스텔빛 소풍',
     description:
       '아직 클리어하지 않은 전투방·보스방에서 사용하면 18초 동안 2.5초마다 그 방의 모든 적에게 공격력의 100% 피해를 주고, 3초마다 하트 반 칸을, 6초마다 SP 반 칸을 회복합니다. 방을 클리어하거나 떠나면 끝납니다. 다이아몬드 상자에서만 얻을 수 있습니다.',
-    rarity: 'RARE',
+    rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
     effects: [
@@ -978,7 +978,7 @@ export const ITEM_CATALOG = [
     name: '수상한 물약',
     description:
       '아직 클리어하지 않은 전투방·보스방에서 사용하면 10초 동안 그 방의 적에게 받는 피해가 절반으로 줄어들고(하트 반 칸 단위 올림, 최소 반 칸), 그 방의 모든 적에게 중독 3중첩(10초 동안 1초마다 중첩당 공격력의 15% 피해)을 겁니다. 다이아몬드 상자에서만 얻을 수 있습니다.',
-    rarity: 'RARE',
+    rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
     effects: [
@@ -1001,7 +1001,7 @@ export const ITEM_CATALOG = [
     name: '이성의 끈',
     description:
       '아직 클리어하지 않은 전투방·보스방에서 사용하면 그 방을 떠날 때까지 기본 공격·스킬·아티팩트 피해가 2배가 됩니다. 권능·상태이상·폭탄 피해는 제외됩니다. 다이아몬드 상자에서만 얻을 수 있습니다.',
-    rarity: 'RARE',
+    rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
     effects: [{ type: 'CurrentRoomDamageMultiplier', magnitude: 2 }],
@@ -1011,7 +1011,7 @@ export const ITEM_CATALOG = [
     name: '깜짝상자',
     description:
       '사용하면 방의 무작위 적 2명(1명뿐이면 1명)을 2초 동안 기절시키고 최대 체력의 50%만큼 체력을 줄입니다. 보스는 최대 체력의 20%만큼 줄어들며, 이 효과로는 처치되지 않습니다. 적이 없으면 사용할 수 없습니다. 다이아몬드 상자에서만 얻을 수 있습니다.',
-    rarity: 'RARE',
+    rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
     effects: [
@@ -1026,10 +1026,10 @@ export const ITEM_CATALOG = [
   },
   {
     id: 'single-spell-netti-map',
-    name: '네티의 지도',
+    name: '네티의 보물 지도',
     description:
       '사용하면 현재 층의 모든 방을 미니맵에 공개하고 골드 5를 얻습니다. 비밀방은 위치만 표시되며 벽은 열리지 않습니다. 골드가 가득해도 사용할 수 있고 한도 99를 넘는 골드는 버려집니다.',
-    rarity: 'UNCOMMON',
+    rarity: 'RARE',
     isActive: true,
     maxStacks: 1,
     effects: [
@@ -1073,7 +1073,7 @@ export const ITEM_CATALOG = [
     id: 'single-spell-ellis-tarot-card',
     name: '앨리스의 타로카드',
     description:
-      '사용하면 Run이 끝날 때까지 무작위 능력치 1개(60%) 또는 2개(40%)가 오르고, 30% 확률로 다른 능력치 1개(70%) 또는 2개(30%)가 내려갑니다. 공격력 ±8%, 공격 속도 ±8%, 이동 속도 ±5%, 사거리 ±10%, 탄속 ±10%, 치명타 확률 ±5%p, 치명타 피해 ±20%p이며 HP·SP는 바뀌지 않습니다.',
+      '사용하면 무작위 능력치 1~2개가 오르고, 30% 확률로 다른 능력치 1~2개가 내려갑니다.',
     rarity: 'RARE',
     isActive: true,
     maxStacks: 1,
@@ -1331,7 +1331,7 @@ export const ITEM_CATALOG = [
     name: '리스티의 게임 컨트롤러',
     description:
       '현재 방에서 받지 않은 보상(3택1·상점 상품·바닥 아이템)을 모두 다시 뽑습니다.',
-    rarity: 'RARE',
+    rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
     effects: [{ type: 'RerollCurrentRoomRewards' }],
@@ -1343,10 +1343,20 @@ export const ITEM_CATALOG = [
     name: '롤렛의 마술도구',
     description:
       '사용하면 50% 확률로 가진 아티팩트를 모두 새로 뽑거나, 모두 그중 무작위 하나로 바꿉니다. 아티팩트가 없으면 사용할 수 없습니다.',
-    rarity: 'RARE',
+    rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
     effects: [{ type: 'ReplaceHeldArtifacts' }],
+  },
+  // FakeMagic-0 (plan 33 §3.8): a Run-long gamble on the seven basic stats, apart from the tarot card.
+  {
+    id: 'jjangsem-ellis-fake-magic',
+    name: '앨리스의 가짜마법',
+    description: '사용하면 기본 능력치가 무작위로 크게 바뀝니다.',
+    rarity: 'EPIC',
+    isActive: true,
+    maxStacks: 1,
+    effects: [{ type: 'GambleBasicStats' }],
   },
   {
     id: 'item-06',

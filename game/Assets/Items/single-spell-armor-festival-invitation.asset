@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: single-spell-armor-festival-invitation
   displayName: "\uAC11\uC637\uCD95\uC81C \uCD08\uB300\uC7A5"
   kind: 2
-  rarity: 2
+  rarity: 0
   isActive: 1
   effects:
   - effectType: 37

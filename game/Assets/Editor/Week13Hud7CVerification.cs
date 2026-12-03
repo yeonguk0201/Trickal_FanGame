@@ -32,7 +32,7 @@ namespace TrickalFanGame.Editor
                    view.ConfirmationFocusScope.transform.IsChildOf(view.LeaveConfirmation.transform),
                 "HUD-7C controls are outside their required focus scopes.");
             Assert(view.LeaveRunButton.GetComponentInChildren<TMPro.TMP_Text>().text == "홈으로 나가기" &&
-                   view.ConfirmLeaveButton.GetComponentInChildren<TMPro.TMP_Text>().text == "Run 끝내기" &&
+                   view.ConfirmLeaveButton.GetComponentInChildren<TMPro.TMP_Text>().text == "모험 끝내기" &&
                    view.CancelLeaveButton.GetComponentInChildren<TMPro.TMP_Text>().text == "계속 플레이",
                 "HUD-7C destructive and safe actions are not labeled distinctly.");
             Assert(view.LeaveConfirmation.alpha == 0f && !view.LeaveConfirmation.interactable &&

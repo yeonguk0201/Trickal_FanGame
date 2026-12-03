@@ -239,5 +239,10 @@ namespace TrickalFanGame.Item
         // and the Run's tool use count. Nothing is recorded for the Run result (contract 23 §10). Refused without a
         // held artifact. No value fields are used.
         ReplaceHeldArtifacts = 95,
+        // FakeMagic-0 (앨리스의 가짜마법, plan 33 §3.8, G9): every tarot stat moves by its own integer multiple −10~+20 of
+        // its tarot step, weighted e^(−0.06k) (EllisFakeMagicDraw), for the rest of the Run. Kept apart from the tarot;
+        // only this share may pass the overall caps (attack speed 7x, move and shot speed 2.5x) and critical chance
+        // past 100%. The result comes from the Run seed and the Run's fake magic use count. No value fields are used.
+        GambleBasicStats = 96,
     }
 }

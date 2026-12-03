@@ -1,0 +1,48 @@
+using System;
+using System.Collections.Generic;
+
+namespace TrickalFanGame.Item
+{
+    // Rarity-0 (2026-12-03): every spell draw (chests, rare obstacles, shop spell slots, the game controller reroll)
+    // weighs a spell by its rarity with the artifact reward weights (Common 60, Uncommon 25, Rare 12, Epic 3). The
+    // split between normal and jjangsem spells stays the caller's own roll.
+    public static class SpellRaritySelector
+    {
+        public static int WeightOf(ItemDefinition spell) =>
+            spell != null ? ArtifactRewardSelector.GetWeight(spell.Rarity) : 0;
+
+        // unit in [0, 1), so a caller keeps its own draw count and order.
+        public static int PickIndex(IReadOnlyList<ItemDefinition> spells, double unit)
+        {
+            int total = TotalWeight(spells);
+            int roll = Math.Min(total - 1, Math.Max(0, (int)(unit * total)));
+            return IndexOfRoll(spells, roll);
+        }
+
+        public static int PickIndex(IReadOnlyList<ItemDefinition> spells, uint hash)
+        {
+            int total = TotalWeight(spells);
+            return IndexOfRoll(spells, (int)(hash % (uint)total));
+        }
+
+        private static int TotalWeight(IReadOnlyList<ItemDefinition> spells)
+        {
+            if (spells == null || spells.Count == 0) throw new ArgumentException("There is no spell to pick.");
+            int total = 0;
+            foreach (ItemDefinition spell in spells) total += WeightOf(spell);
+            if (total <= 0) throw new ArgumentException("The spells have no weight.");
+            return total;
+        }
+
+        private static int IndexOfRoll(IReadOnlyList<ItemDefinition> spells, int roll)
+        {
+            for (int index = 0; index < spells.Count; index++)
+            {
+                roll -= WeightOf(spells[index]);
+                if (roll < 0) return index;
+            }
+
+            return spells.Count - 1;
+        }
+    }
+}

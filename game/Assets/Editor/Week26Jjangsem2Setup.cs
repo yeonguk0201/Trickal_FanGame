@@ -15,7 +15,8 @@ namespace TrickalFanGame.Editor
     public static class Week26Jjangsem2Setup
     {
         public const string PastelLightId = "jjangsem-pastel-light";
-        public const string PastelLightName = "파스텔빛";
+        // Rarity-0 (2026-12-03): renamed from 파스텔빛; the ID stays.
+        public const string PastelLightName = "파스텔빛 소풍";
         public const string SuspiciousPotionId = "jjangsem-suspicious-potion";
         public const string SuspiciousPotionName = "수상한 물약";
         public const string ThreadOfReasonId = "jjangsem-thread-of-reason";
@@ -24,7 +25,8 @@ namespace TrickalFanGame.Editor
         public const string SurpriseBoxName = "깜짝상자";
 
         // Not fixed by the plan; Rare like the other jjangsem spells until Balance-0.
-        public const ItemRarity Rarity = ItemRarity.Rare;
+        // Rarity-0 (2026-12-03): jjangsem spells are Epic (전설).
+        public const ItemRarity Rarity = ItemRarity.Epic;
 
         // 파스텔빛 (2026-10-05/06, tuned 2026-10-15/16): for 18 seconds, 100% attack damage to every enemy every
         // 2.5 seconds, half a heart (1 HP unit) healed every 3 seconds and half an SP slot every 6 seconds.

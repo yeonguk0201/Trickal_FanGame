@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: single-spell-listy-game-controller
   displayName: "\uB9AC\uC2A4\uD2F0\uC758 \uAC8C\uC784 \uCEE8\uD2B8\uB864\uB7EC"
   kind: 2
-  rarity: 2
+  rarity: 3
   isActive: 1
   effects:
   - effectType: 94

@@ -15,8 +15,8 @@ namespace TrickalFanGame.Editor
     {
         public const string ItemId = "single-spell-listy-game-controller";
         public const string DisplayName = "리스티의 게임 컨트롤러";
-        // 사용자 결정(2026-12-02): Rare, like 골디의 초대장 and 앨리스의 타로카드.
-        public const ItemRarity Rarity = ItemRarity.Rare;
+        // Rarity-0 (2026-12-03): Epic (전설).
+        public const ItemRarity Rarity = ItemRarity.Epic;
 
         public static string ItemPath => ArtifactSetupUtility.ItemPath(ItemId);
 

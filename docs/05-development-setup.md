@@ -2865,6 +2865,37 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
   새 구성으로 바뀌어야 한다. 아티팩트가 없을 때는 써지지 않고 슬롯에 남아야 한다. 낙사 확인: `F1 > — Artifact — > Drop 시스트의
   가짜 날개`로 날면서 구덩이 위에 서서 마술도구를 쓰고, 결과가 날개를 없애면 캐릭터가 작아지며 게임오버가 되어야 한다.
 
+### 앨리스의 가짜마법 (FakeMagic-0, 2026-12-03)
+
+- 33번 §3.8: `jjangsem-ellis-fake-magic`(희귀 짱셈스펠, 효과 96 `GambleBasicStats`, 사용자 원화
+  `Resources/UserArtwork/jjangsem-ellis-fake-magic.png`). 상자 표의 짱셈스펠 목록에만 들어간다. 조건 없이 어디서나 쓸 수 있다.
+  쓸 때마다 Run seed와 Run의 사용 순번(`RunProgress.FakeMagicUseCount`)으로 7종 스탯을 각각 타로카드 1회분의 −10~+20배로
+  굴린다(`EllisFakeMagicDraw`, 비중 `e^(−0.06k)`). 몫은 타로카드와 따로 `PlayerStats`에 쌓인다.
+- 전용 상한: 다른 출처는 공격 속도 5배·이동 속도 2배·탄속 2배에서 막히고, 가짜마법 몫만 7배·2.5배·2.5배까지 넘는다.
+  치명타 확률은 100%를 넘어 표시되고 판정은 100%와 같다. 바닥은 기존과 같다.
+- Setup: `Trickal Fan Game > Power > Setup FakeMagic-0 Ellis Fake Magic`(에셋 GUID 유지, 상자 표는 짱셈스펠 목록만 갱신).
+- 단독 검사: `Trickal Fan Game > Power > Verify FakeMagic-0 Ellis Fake Magic`. 배치:
+  `TrickalFanGame.Editor.FakeMagic0EllisFakeMagicVerification.SetupAndVerifyBatch`(Setup 2회 후 검사). 추첨 분포(6000회),
+  seed 재현, 스탯별 전용 상한·바닥, 치명타 확률 100% 초과, 상한 판단, 슬롯 사용, 마술도구 재구성 뒤 유지를 확인한다.
+  회귀 묶음 `VerifyWithRegressionsBatch`(Spell-6 타로카드·Pool-1·Stack-0·Magic-1·Jjangsem-2·Chest-2·개발 패널·원화·
+  Verify-0 계약, `-nographics` 없이). 2026-12-03 단독·회귀 모두 종료 코드 0.
+- Play 확인: `F1 > — Spell slot — > Drop 앨리스의 가짜마법`으로 얻어 `Shift`로 쓴다. 패널의
+  `Fake magic xN   AttackDamage +0.4 ...   CRIT N%` 줄에 가짜마법 몫(타로카드 `Tarot` 줄과 별개)이 보이고, 상세 스탯·ESC 스탯이
+  그만큼 바뀌어야 한다. 여러 번 써서 치명타 확률이 100%를 넘으면 표시가 100%를 넘고 모든 기본 공격이 치명타여야 한다.
+
+### 스펠 등급 재조정 (Rarity-0, 2026-12-03)
+
+- 33번 §3.9: 등급·이름은 에셋과 각 Setup 상수를 함께 바꿨다(Setup을 다시 실행해도 되돌아가지 않음). 스펠 추첨은
+  `SpellRaritySelector`(60/25/12/3)로 상자·희귀 장애물·상점 스펠 칸·게임 컨트롤러가 함께 쓴다. 황금 상자는
+  `ChestContentTable.ResolveArtifact`가 희귀 이상 후보(`GoldenCandidates`)에서 보상 가중치로 하나를 준다.
+- 단독 검사: `Trickal Fan Game > Power > Verify Rarity-0 Spell Rarity`. 회귀 묶음:
+  `TrickalFanGame.Editor.Rarity0SpellRarityVerification.VerifyWithRegressionsBatch`(Chest-2·Balance-1·Flight-0·Artifact-3·
+  Obstacle-5·Shop-2·Reroll-0·Magic-1·FakeMagic-0·Jjangsem-0/1/2·Spell-5/6·HUD-7C·개발 패널·원화·Verify-0, `-nographics` 없이).
+  2026-12-03 종료 코드 0.
+- Play 확인: 황금 상자를 열어 희귀·전설 아티팩트가 나오는지, 날개·지갑이 매번 나오지 않는지 본다. `F1 > — Spell slot —`의
+  Drop 목록과 획득 카드에서 바뀐 등급 색·라벨(전설/일반/희귀)과 새 이름을 확인한다. ESC의 나가기 확인창이 "현재 모험을
+  끝낼까요?"·"모험 끝내기"로 보여야 한다.
+
 ### NPC·아이템 UI 외형 보정
 
 - Edit Mode에서 `Trickal Fan Game > Menu > Setup NPC and Item UI Polish`: 기존 Game Scene과 상점 Prefab에 NPC 이름 숨김, 폭을 제한하고 대사 줄 수에 따라 세로로 늘어나는 기본 말풍선, 메뉴 원화 기반 재시작·나가기 확인창, 아이템 설명·획득 알림의 둥근 모서리를 적용한다. 기존 HUD를 재생성하지 않는다.

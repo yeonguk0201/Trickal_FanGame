@@ -238,6 +238,36 @@
 - Stack-0 뒤에는 상한에 닿은 스탯 아티팩트를 후보에서 빼는 Pool-1 규칙이 가중치 방식으로 바뀌므로, 가짜마법 몫이 그 판단에
   들어가는지는 구현 때 Stack-0 결과를 보고 정한다.
 
+#### 3.8.1 구현 메모(FakeMagic-0, 2026-12-03)
+
+- ID `jjangsem-ellis-fake-magic`(타로카드 `single-spell-ellis-tarot-card`의 `ellis` 표기를 따름), 희귀 짱셈스펠, 효과 96
+  `GambleBasicStats`(수치 필드 없음). 다른 짱셈스펠처럼 상자 표의 짱셈스펠 목록에만 들어간다(선택 보상·상점 풀 없음).
+  조건 없이 어디서나 쓸 수 있다.
+- 추첨은 `EllisFakeMagicDraw`: Run seed와 Run의 사용 순번(`RunProgress.FakeMagicUseCount`, 타로카드 순번과 별개)으로 7종을
+  `TarotCardDraw.Stats` 순서대로 굴린다. 행운이 아직 없으므로 `SlopeFor(행운)`은 −0.06을 돌려주는 자리만 둔다.
+- 저장: `PlayerStats`의 가짜마법 몫 7개(`AddFakeMagicStep`·`GetFakeMagicStep`). 마술도구의 아티팩트 재구성에도 남는다.
+- 전용 상한: 다른 출처의 합을 기존 상한·바닥으로 먼저 자른 뒤 가짜마법 몫을 더하고, 다시 바닥~전용 상한으로 자른다.
+  이동 속도 몫은 기본 이동 속도의 비율이다. 치명타 확률은 다른 출처를 0~100%로 자른 뒤 가짜마법 몫을 더하고 0%에서만 막는다.
+- **상한 판단(Pool-1·Stack-0 가중치 0)에 가짜마법 몫을 넣었다**: 다른 출처가 기존 상한에 닿았거나, 가짜마법 몫을 더한
+  합이 전용 상한(치명타 확률은 100%)에 닿으면 그 스탯 아티팩트는 더 올려도 바뀌지 않으므로 상한으로 본다.
+
+### 3.9 스펠 등급 재조정(Rarity-0, 사용자 결정 2026-12-03)
+
+- 등급: 짱셈스펠 8종 전부와 리스티의 게임 컨트롤러, 아이시아의 지갑(아티팩트)을 **전설(Epic)**로 올린다. 아멜리아의
+  러브레터·갑옷축제 초대장은 **일반**, 네티의 보물 지도는 **희귀**. 이름 변경: 파스텔빛 → 파스텔빛 소풍, 네티의 지도 → 네티의
+  보물 지도(ID는 그대로).
+- 스펠 추첨: 상자(일반·다이아), 희귀 장애물, 상점 스펠 칸, 리스티의 게임 컨트롤러 모두 목록 안에서 **등급 비중**
+  (아티팩트와 같은 일반 60·고급 25·희귀 12·전설 3, `SpellRaritySelector`)으로 뽑는다. 일반 스펠과 짱셈스펠의 비율(다이아
+  상자 짱셈 25%)은 그대로다. 짱셈스펠은 모두 전설이라 짱셈 목록 안에서는 균등하다.
+- 황금 상자: 시스트의 가짜 날개·아이시아의 지갑이 황금 상자마다 나와 매 판 둘 다 얻던 문제(특별 보상 100%, 후보 2개뿐).
+  이제 황금 상자는 항상 **희귀 이상 아티팩트 1개**를 주고, 후보는 선택 보상 풀의 희귀·전설 아티팩트와 황금 전용 2종을 합친
+  것이며 보상 가중치로 뽑는다(`ChestContentTable.ResolveArtifact`·`GoldenCandidates`). 황금 전용은 여전히 황금 상자에서만
+  나온다. 2026-12-03 기준 후보 35개, 황금 전용 하나가 나올 확률은 황금 상자당 약 1.1%다(아이템 없는 상태).
+  생성기 2000 seed 측정: 한 판의 황금 상자는 평균 2.69개(전투 클리어 1.61 + 레이아웃 배치 1.08, 모든 방을 연다고 가정)라
+  날개·지갑 각각 한 판에 약 2.9%, 둘 중 하나는 약 5.8%다.
+- 화면 문구의 Run은 "모험"으로 바꿨다(게임 ESC·상점·아이템 설명, Web 전적·통계·랭킹). 코드·API의 Run은 그대로다.
+- 경험치: 등급별 경험치(일반 10·고급 20·희귀 30·전설 50)가 바뀐 등급을 따른다. 이미 저장된 기록의 등급은 그대로다.
+
 ## 4. 조각
 
 | 조각 | 작업 | 선행 | 완료 기준 | 상태 |
@@ -249,7 +279,8 @@
 | Stack-0 | 획득 상한 폐지·효과 상한·가중치 감소 | — | §3.7. 획득 무제한, 효과별 상한 반영, 가중치 감소와 효과 전용 아티팩트 0, 표시 문구, 계약 문서·카탈로그 갱신 | 구현(2026-12-02, `Stack0ArtifactStackVerification` 회귀 묶음·Backend Jest 통과). 사용자 Play 확인 전. 구현 메모 §3.7.3 |
 | Magic-0 | 마술도구 계약 | Stack-0 | §5. 아티팩트 교체를 Run 저장·경험치·Web에 어떻게 기록할지 23번 계약 문서화, contract-drift-check | 완료(2026-12-02, 23번 §10). 바뀐 결과는 기록하지 않음(사용자 결정). ID `jjangsem-rolet-magic-tool` 확정. 코드·Prisma·DTO 변경 없음 |
 | Magic-1 | 롤렛의 마술도구 | Magic-0 | §3.6. 선택한 효과, 최대 스택, seed 재현, 개발 패널 `— Spell slot —` 목록에 표시 | 구현(2026-12-02, `Magic1RoletMagicToolVerification` 단독·회귀 묶음 통과, Backend Jest 통과). 사용자 Play 확인 전. `jjangsem-rolet-magic-tool`, 희귀·상자 짱셈스펠 목록. 사용자 원화 연결(§4.1) |
-| FakeMagic-0 | 앨리스의 가짜마법 | Magic-1, G9 | §3.8. 기본 스탯 7종 −10~+20배 기울기 추첨, 타로카드와 별도 저장, 가짜마법 몫만 넘는 전용 상한, 치명타 확률 100% 초과, 기존 바닥, seed 재현, 개발 패널 `— Spell slot —` 목록과 가짜마법 변화량 표시 | 예정 |
+| Rarity-0 | 스펠 등급 재조정·등급 비중·황금 상자 희귀 이상 | FakeMagic-0 | §3.9. 등급 13종·이름 2종, 스펠 추첨 등급 비중, 황금 상자 희귀 이상 1개 | 구현(2026-12-03, `Rarity0SpellRarityVerification` 회귀 묶음 통과, Backend Jest 통과, 사용자 Play 확인 2026-12-03) |
+| FakeMagic-0 | 앨리스의 가짜마법 | Magic-1, G9 | §3.8. 기본 스탯 7종 −10~+20배 기울기 추첨, 타로카드와 별도 저장, 가짜마법 몫만 넘는 전용 상한, 치명타 확률 100% 초과, 기존 바닥, seed 재현, 개발 패널 `— Spell slot —` 목록과 가짜마법 변화량 표시 | 구현(2026-12-03, `FakeMagic0EllisFakeMagicVerification` 단독·회귀 묶음 통과, Backend Jest 통과, 사용자 Play 확인 2026-12-03). `jjangsem-ellis-fake-magic`, 희귀·상자 짱셈스펠 목록. 사용자 원화 연결(§4.1). 구현 메모 §3.8.1 |
 
 - 각 조각은 아티팩트·스펠·권능을 개발 패널(`DevelopmentGamePanel`, `F1`)로 바로 얻을 수 있게 한다(AGENTS.md).
 
@@ -260,7 +291,8 @@
 | 배터리팩(배터리 드롭·상점 `배터리팩`) | `배터리팩.png` | `game/Assets/Resources/UserArtwork/power-battery.png`(`PowerBatteryPickup.ArtworkKey`) | Battery-1에 연결 |
 | 마도공학배터리 | `마도 공학 배터리.png` | `game/Assets/Resources/UserArtwork/artifact-magitech-battery.png`(Item ID 키) | Battery-0에 연결 |
 | 리스티의 게임 컨트롤러 | `리스티의 게임컨트롤러.png` | `game/Assets/Resources/UserArtwork/single-spell-listy-game-controller.png`(Item ID 키) | Reroll-0에 연결 |
-| 롤렛의 마술도구 | `롤렛의 마술도구.png` | `game/Assets/Resources/UserArtwork/jjangsem-rolet-magic-tool.png`(Item ID 키, `docs/art-prompts/power-items/`에서 옮김) | Magic-1에 연결 |
+| 롤렛의 마술도구 | `롤렛의 마술도구.png` | `game/Assets/Resources/UserArtwork/jjangsem-rolet-magic-tool.png`(Item ID 키, `docs/art-prompts/power-items/`에서 옮김. 2026-12-03 사용자가 준 마술 극장 원화 `화려한 마법 극장 무대_20261203160657.png`로 교체) | Magic-1에 연결 |
+| 앨리스의 가짜마법 | `앨리스의 가짜마법.png`(2026-12-03) | `game/Assets/Resources/UserArtwork/jjangsem-ellis-fake-magic.png`(Item ID 키) | FakeMagic-0에 연결 |
 
 - 네 파일 모두 1254 px 정사각 투명 PNG다. 사용자 원화는 PPU 2000 Sprite로 들여온다(하트·SP 캡슐과 같음).
 - 새 안정 ID는 구현 조각에서 23번 계약에 추가한다. 기존 ID의 의미는 바꾸지 않는다.

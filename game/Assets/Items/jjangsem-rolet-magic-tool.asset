@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: jjangsem-rolet-magic-tool
   displayName: "\uB864\uB81B\uC758 \uB9C8\uC220\uB3C4\uAD6C"
   kind: 3
-  rarity: 2
+  rarity: 3
   isActive: 1
   effects:
   - effectType: 95

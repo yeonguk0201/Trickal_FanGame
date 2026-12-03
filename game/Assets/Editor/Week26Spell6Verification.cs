@@ -116,7 +116,7 @@ namespace TrickalFanGame.Editor
                        configuredRadius: 4f).TryValidate(out _),
                 "Spell-6 effects must reject missing gold, homing coefficient or range values.");
 
-            AssertItem(Week26Spell6Setup.NettiMapId, "네티의 지도", ItemRarity.Uncommon,
+            AssertItem(Week26Spell6Setup.NettiMapId, "네티의 보물 지도", ItemRarity.Rare,
                 "현재 층 지도 전체 공개 (비밀방은 위치만 표시) · 골드 +5 (보유 한도 99까지)",
                 item => item.Effects.Count == 2 &&
                         item.Effects[0].EffectType == ItemEffectType.RevealCurrentFloorMap &&
@@ -133,8 +133,7 @@ namespace TrickalFanGame.Editor
                 "현재 층 비밀방을 골디 상점으로 바꾸고 그 안으로 이동 (전투 중·비밀방이 없거나 보상을 받았으면 사용 불가)",
                 item => item.Effects.Count == 1 && item.Effects[0].EffectType == ItemEffectType.TeleportToGoldiShop);
             AssertItem(Week26Spell6Setup.EllisTarotId, "앨리스의 타로카드", ItemRarity.Rare,
-                "Run 동안 무작위 능력치 1~2개 증가, 30% 확률로 다른 1~2개 감소 (공격력 ±8%, 공격 속도 ±8%, " +
-                "이동 속도 ±5%, 사거리 ±10%, 탄속 ±10%, 치명타 확률 ±5%p, 치명타 피해 ±20%p)",
+                "무작위 능력치 1~2개 증가, 30% 확률로 다른 1~2개 감소",
                 item => item.Effects.Count == 1 && item.Effects[0].EffectType == ItemEffectType.RandomStatShift);
         }
 

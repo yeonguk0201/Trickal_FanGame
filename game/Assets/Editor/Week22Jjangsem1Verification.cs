@@ -72,7 +72,7 @@ namespace TrickalFanGame.Editor
             ValidateDuplication();
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             ValidateFreePush();
-            Debug.Log("Jjangsem-1 verification passed: 멜룬카드 (Rare jjangsem spell, effect 41) copies every unopened " +
+            Debug.Log("Jjangsem-1 verification passed: 멜룬카드 (Epic jjangsem spell, effect 41) copies every unopened " +
                       "chest and floor consumable of the current room once, with new chest IDs, separate content " +
                       "rolls and the same opening cost, never copies its own copies in one use but does on the next, " +
                       "keeps copies on revisits and rebuilds, refuses an empty room without being consumed, drops only " +
@@ -90,7 +90,7 @@ namespace TrickalFanGame.Editor
 
             ItemDefinition card = LoadCard();
             Assert(card.ItemId == "jjangsem-melune-card" && card.DisplayName == "멜룬카드" &&
-                   card.Kind == ItemKind.JjangsemSpell && card.Rarity == ItemRarity.Rare && card.IsActive &&
+                   card.Kind == ItemKind.JjangsemSpell && card.Rarity == ItemRarity.Epic && card.IsActive &&
                    card.MaxStacks == 1 && card.IsValid && card.IsSingleUse,
                 "jjangsem-melune-card must be a valid active Rare jjangsem spell named 멜룬카드.");
             Assert(ItemDefinition.IsItemIdValidForKind(card.ItemId, ItemKind.JjangsemSpell) &&

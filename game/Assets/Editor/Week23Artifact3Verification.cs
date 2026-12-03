@@ -58,7 +58,7 @@ namespace TrickalFanGame.Editor
 
             ItemDefinition wallet = LoadItem(Week23Artifact3Setup.WalletId);
             Assert(wallet.DisplayName == Week23Artifact3Setup.WalletName && wallet.Kind == ItemKind.Artifact &&
-                   wallet.Rarity == ItemRarity.Rare && wallet.IsActive && wallet.MaxStacks == 1 &&
+                   wallet.Rarity == ItemRarity.Epic && wallet.IsActive && wallet.MaxStacks == 1 &&
                    wallet.Effects.Count == 2 && wallet.Effects[0].EffectType == ItemEffectType.GainGoldOnAcquire &&
                    Mathf.Approximately(wallet.Effects[0].Magnitude, 100f) &&
                    wallet.Effects[1].EffectType == ItemEffectType.GainPermanentElifRollOnAcquire,

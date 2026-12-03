@@ -91,7 +91,7 @@ namespace TrickalFanGame.Room
 
     // What one chest holds: consumable drop candidates (one pickup each), an optional single-use item (a spell or a
     // jjangsem spell) and whether the golden special reward hit. The special reward's artifact is chosen when the chest
-    // opens (ChestContentTable.ResolveSpecialReward), from the seeded SpecialRewardPick.
+    // opens (ChestContentTable.ResolveArtifact). SpecialRewardPick is still drawn so the later draws keep their order.
     public sealed class ChestContents
     {
         public ChestContents(ChestKind kind, IReadOnlyList<ResourceDropEntry> consumables, ItemDefinition spell,
@@ -127,9 +127,9 @@ namespace TrickalFanGame.Room
 
     // Chest-1: the seeded chest rolls. A combat room clear first rolls whether a chest appears (33%) and its kind
     // (75/20/5 of those); the contents come from a separate roll of the same seed, so a revisit or floor rebuild
-    // replays the same chest and contents. Chest-2 (D2, 2026-10-05): a golden chest has a 25% special reward, one
-    // golden exclusive artifact the player can still acquire when it opens (none if every candidate is at its stack
-    // limit), and a diamond chest always holds one spell, 25% of the time a jjangsem spell once one is implemented.
+    // replays the same chest and contents. Chest-2 (D2, 2026-10-05): a golden chest has a special reward (every
+    // golden chest since Balance-1), one artifact of at least Rare when it opens (Rarity-0, ResolveArtifact), and a
+    // diamond chest always holds one spell, 25% of the time a jjangsem spell.
     [CreateAssetMenu(menuName = "Trickal Fan Game/Chest Content Table", fileName = "ChestContentTable")]
     public sealed class ChestContentTable : ScriptableObject
     {
@@ -504,7 +504,7 @@ namespace TrickalFanGame.Room
                         : 0.5f;
                     hasArtifact = spells.Length == 0 || NextUnit(ref state) < artifactShare;
                     ItemDefinition pickedSpell = spells.Length > 0
-                        ? spells[PickIndex(ref state, spells.Length)]
+                        ? spells[SpellRaritySelector.PickIndex(spells, NextUnit(ref state))]
                         : null;
                     if (hasArtifact) fallbackSpell = pickedSpell;
                     else spell = pickedSpell;
@@ -515,9 +515,10 @@ namespace TrickalFanGame.Room
                 IReadOnlyList<ItemDefinition> jjangsemPool = JjangsemSpells;
                 bool isJjangsem = rule.JjangsemShare > 0f && jjangsemPool.Count > 0 &&
                                   NextUnit(ref state) < rule.JjangsemShare;
+                // Rarity-0: within each list a spell weighs by its rarity; the jjangsem share stays the rule's.
                 spell = isJjangsem
-                    ? jjangsemPool[PickIndex(ref state, jjangsemPool.Count)]
-                    : spells[PickIndex(ref state, spells.Length)];
+                    ? jjangsemPool[SpellRaritySelector.PickIndex(jjangsemPool, NextUnit(ref state))]
+                    : spells[SpellRaritySelector.PickIndex(spells, NextUnit(ref state))];
             }
 
             bool hasSpecialReward = false;
@@ -538,42 +539,48 @@ namespace TrickalFanGame.Room
                 fallbackSpell, battery);
         }
 
-        // Balance-1: the artifact a chest gives when it opens. A golden chest's special reward takes a golden
-        // exclusive artifact first and otherwise one from the treasure pool; a normal chest's artifact always comes
-        // from the treasure pool. Null when the chest holds no artifact or the player can acquire none.
+        // Rarity-0 (2026-12-03): a golden chest's special reward is one artifact of at least GoldenMinimumRarity,
+        // drawn by the reward weights from the treasure pool's rare and legendary artifacts and the golden exclusive
+        // artifacts together, so the exclusives no longer come out of every golden chest. With none left it falls back
+        // to any treasure pool artifact. A normal chest's artifact always comes from the treasure pool. Null when the
+        // chest holds no artifact or the player can acquire none, so no pickup the player cannot take is left.
+        public const ItemRarity GoldenMinimumRarity = ItemRarity.Rare;
+
         public ItemDefinition ResolveArtifact(ChestContents contents, PlayerInventory inventory,
             IReadOnlyList<ItemDefinition> artifactPool, int runSeed, string rewardId)
         {
             if (contents == null || (!contents.HasSpecialReward && !contents.HasArtifact)) return null;
+            List<ItemDefinition> artifacts = new();
+            if (artifactPool != null)
+                foreach (ItemDefinition candidate in artifactPool)
+                    if (candidate != null && candidate.Kind == ItemKind.Artifact && !IsGoldenExclusive(candidate))
+                        artifacts.Add(candidate);
             if (contents.HasSpecialReward)
             {
-                ItemDefinition exclusive = ResolveSpecialReward(contents, inventory);
-                if (exclusive != null) return exclusive;
+                List<ItemDefinition> golden = GoldenCandidates(artifacts);
+                if (ArtifactRewardSelector.TryChoose(golden, inventory, runSeed, rewardId, ItemPoolSource.None,
+                        out ItemDefinition special))
+                    return special;
             }
 
-            if (artifactPool == null) return null;
-            List<ItemDefinition> artifacts = new();
-            foreach (ItemDefinition candidate in artifactPool)
-                if (candidate != null && candidate.Kind == ItemKind.Artifact && !IsGoldenExclusive(candidate))
-                    artifacts.Add(candidate);
             return ArtifactRewardSelector.TryChoose(artifacts, inventory, runSeed, rewardId, ItemPoolSource.Treasure,
                 out ItemDefinition chosen)
                 ? chosen
                 : null;
         }
 
-        // The golden special reward for a chest that is opening: one exclusive artifact the player can still acquire,
-        // chosen by the seeded pick. Null when the roll missed or every candidate is at its stack limit, so no pickup
-        // the player cannot take is left on the floor (D2, 2026-10-05).
-        public ItemDefinition ResolveSpecialReward(ChestContents contents, PlayerInventory inventory)
+        // The golden special reward candidates: the exclusives and the pool artifacts of at least GoldenMinimumRarity.
+        public List<ItemDefinition> GoldenCandidates(IReadOnlyList<ItemDefinition> artifactPool)
         {
-            if (contents == null || !contents.HasSpecialReward) return null;
             List<ItemDefinition> candidates = new();
-            foreach (ItemDefinition artifact in GoldenExclusiveArtifacts)
-                if (ArtifactRewardSelector.IsEligible(artifact, inventory)) candidates.Add(artifact);
-            return candidates.Count > 0
-                ? candidates[Mathf.Min(candidates.Count - 1, (int)(contents.SpecialRewardPick * candidates.Count))]
-                : null;
+            foreach (ItemDefinition exclusive in GoldenExclusiveArtifacts)
+                if (exclusive != null) candidates.Add(exclusive);
+            if (artifactPool != null)
+                foreach (ItemDefinition candidate in artifactPool)
+                    if (candidate != null && candidate.Kind == ItemKind.Artifact && !IsGoldenExclusive(candidate) &&
+                        candidate.Rarity >= GoldenMinimumRarity)
+                        candidates.Add(candidate);
+            return candidates;
         }
 
         private int TotalKindWeight()

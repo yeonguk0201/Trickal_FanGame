@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: jjangsem-bigwood-fruit
   displayName: "\uBE45\uC6B0\uB4DC\uC758 \uC5F4\uB9E4"
   kind: 3
-  rarity: 2
+  rarity: 3
   isActive: 1
   effects:
   - effectType: 36

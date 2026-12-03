@@ -61,7 +61,7 @@ namespace TrickalFanGame.Editor
             ValidateRecovery();
             ValidateWindowAndStops();
             ValidateSharedSlot();
-            Debug.Log("Jjangsem-0 verification passed: 빅우드의 열매 (Rare jjangsem spell, effect 36) makes every hit " +
+            Debug.Log("Jjangsem-0 verification passed: 빅우드의 열매 (Epic jjangsem spell, effect 36) makes every hit " +
                       "half a heart weaker for 10 seconds and heals each HP hit 2 seconds later by that damage plus " +
                       "one heart, ignores shield-absorbed damage, does not prevent death, stops healing new hits " +
                       "after the window, restarts on reuse, shares the slot with spells and drops only from diamond " +
@@ -82,7 +82,7 @@ namespace TrickalFanGame.Editor
 
             ItemDefinition fruit = LoadFruit();
             Assert(fruit.ItemId == "jjangsem-bigwood-fruit" && fruit.DisplayName == "빅우드의 열매" &&
-                   fruit.Kind == ItemKind.JjangsemSpell && fruit.Rarity == ItemRarity.Rare && fruit.IsActive &&
+                   fruit.Kind == ItemKind.JjangsemSpell && fruit.Rarity == ItemRarity.Epic && fruit.IsActive &&
                    fruit.MaxStacks == 1 && fruit.IsValid && fruit.IsSingleUse,
                 "jjangsem-bigwood-fruit must be a valid active Rare jjangsem spell named 빅우드의 열매.");
             Assert(ItemDefinition.IsItemIdValidForKind(fruit.ItemId, ItemKind.JjangsemSpell) &&

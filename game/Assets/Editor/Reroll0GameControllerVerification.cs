@@ -75,7 +75,7 @@ namespace TrickalFanGame.Editor
             ValidateShop(shopSeed, controller);
             ValidateFloorPickups(anySeed, controller);
             ValidateSpellWeights();
-            Debug.Log("Reroll-0 verification passed: 리스티의 게임 컨트롤러 is a Rare single-use spell with its artwork in " +
+            Debug.Log("Reroll-0 verification passed: 리스티의 게임 컨트롤러 is an Epic single-use spell with its artwork in " +
                       "chests, shop spell slots and rare obstacle drops, is refused where nothing can be rerolled, " +
                       "rerolls 3택1 cards (the 권능 card stays a 권능) from the room's reroll count before or after " +
                       "opening and keeps them on a revisit, rerolls every unsold shop slot by kind with new prices, " +
@@ -88,7 +88,7 @@ namespace TrickalFanGame.Editor
                 AssetDatabase.LoadAssetAtPath<ItemDefinition>(Reroll0GameControllerSetup.ItemPath);
             Assert(item != null, $"Run Reroll-0 setup first: {Reroll0GameControllerSetup.ItemId} is missing.");
             Assert(item.ItemId == "single-spell-listy-game-controller" && item.DisplayName == "리스티의 게임 컨트롤러" &&
-                   item.Kind == ItemKind.SingleUseSpell && item.Rarity == ItemRarity.Rare && item.IsActive &&
+                   item.Kind == ItemKind.SingleUseSpell && item.Rarity == ItemRarity.Epic && item.IsActive &&
                    item.MaxStacks == 1 && item.IsValid && item.IsSingleUse,
                 "리스티의 게임 컨트롤러 must be an active Rare single-use spell with one stack.");
             Assert(item.Effects.Count == 1 &&

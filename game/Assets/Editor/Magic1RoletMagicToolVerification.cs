@@ -66,7 +66,7 @@ namespace TrickalFanGame.Editor
             ValidateAcquireEffectsAndSP();
             ValidatePitFall();
             ValidateUse(tool, assembler, table, pool);
-            Debug.Log("Magic-1 verification passed: 롤렛의 마술도구 is a Rare jjangsem spell with its artwork in the chest " +
+            Debug.Log("Magic-1 verification passed: 롤렛의 마술도구 is an Epic jjangsem spell with its artwork in the chest " +
                       "jjangsem list only, rolls 50/50 from the Run seed and use count, rerolls every stack from every " +
                       "artifact by reward weight or stacks one held artifact, leaves exactly the effects of the new " +
                       "stacks without Run records, gives acquire effects only to new stacks, lands a player who lost " +
@@ -78,7 +78,7 @@ namespace TrickalFanGame.Editor
             ItemDefinition item = AssetDatabase.LoadAssetAtPath<ItemDefinition>(Magic1RoletMagicToolSetup.ItemPath);
             Assert(item != null, $"Run Magic-1 setup first: {Magic1RoletMagicToolSetup.ItemId} is missing.");
             Assert(item.ItemId == "jjangsem-rolet-magic-tool" && item.DisplayName == "롤렛의 마술도구" &&
-                   item.Kind == ItemKind.JjangsemSpell && item.Rarity == ItemRarity.Rare && item.IsActive &&
+                   item.Kind == ItemKind.JjangsemSpell && item.Rarity == ItemRarity.Epic && item.IsActive &&
                    item.MaxStacks == 1 && item.IsValid && item.IsSingleUse,
                 "롤렛의 마술도구 must be an active Rare jjangsem spell with one stack.");
             Assert(item.Effects.Count == 1 && item.Effects[0].EffectType == ItemEffectType.ReplaceHeldArtifacts &&

@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: jjangsem-suspicious-potion
   displayName: "\uC218\uC0C1\uD55C \uBB3C\uC57D"
   kind: 3
-  rarity: 2
+  rarity: 3
   isActive: 1
   effects:
   - effectType: 75

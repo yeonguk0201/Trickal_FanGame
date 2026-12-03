@@ -48,7 +48,7 @@ namespace TrickalFanGame.Frontend
         public const string ElifSuffix = "엘리프";
         public const string ElifLockedLabel = "사용 불가";
         public const string NotEnoughElifMessage = "엘리프 부족";
-        public const string ElifLockedMessage = "서버 잔액을 불러오지 못해 이번 Run은 엘리프를 쓸 수 없습니다";
+        public const string ElifLockedMessage = "서버 잔액을 불러오지 못해 이번 모험은 엘리프를 쓸 수 없습니다";
         public const string ElifOfferNote = "엘리프로만 살 수 있는 상품입니다. 할인은 적용되지 않습니다.";
         public const string InvestLabel = "투자";
         public const string InvestBackLabel = "상품 보기";
@@ -56,10 +56,10 @@ namespace TrickalFanGame.Frontend
         public const string InvestTitle = "상점 투자";
         public const string InvestKind = "상점 투자";
         public const string InvestNotice =
-            "투자는 바로 적용되고, 이번 Run 결과가 저장되어야 다음 Run에도 남습니다. 포기하면 사라집니다.";
+            "투자는 바로 적용되고, 이번 모험 결과가 저장되어야 다음 모험에도 남습니다. 포기하면 사라집니다.";
         public const string InvestPurchasedMessage = "투자 완료";
         public const string InvestMaxLevelMessage = "최대 단계입니다";
-        public const string InvestPendingSaveMessage = "저장 대기 중인 이전 Run의 투자가 먼저 저장되어야 합니다";
+        public const string InvestPendingSaveMessage = "저장 대기 중인 이전 모험의 투자가 먼저 저장되어야 합니다";
         public const string InvestDevelopmentMessage = "개발 패널 단계가 적용 중입니다";
         public const string MaxLevelLabel = "최대 단계";
 

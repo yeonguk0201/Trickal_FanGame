@@ -405,6 +405,12 @@ namespace TrickalFanGame.Room
         // Returns the index of this use and counts it.
         public int RecordMagicToolUse() => MagicToolUseCount++;
 
+        // FakeMagic-0 (앨리스의 가짜마법): fake magics used so far in this Run; the next use draws from this index.
+        public int FakeMagicUseCount { get; private set; }
+
+        // Returns the index of this use and counts it.
+        public int RecordFakeMagicUse() => FakeMagicUseCount++;
+
         // Reroll-0: a reward ID starts with its room ID ("F1-R3:treasure", "F1-R8:boss", "F1-R5:chapel").
         public static string RoomIdOfReward(string rewardId)
         {
@@ -528,6 +534,7 @@ namespace TrickalFanGame.Room
             revealedMapFloors.Clear();
             TarotDrawCount = 0;
             MagicToolUseCount = 0;
+            FakeMagicUseCount = 0;
             ChapelExpulsionRoomId = null;
             rewardSelections.Clear();
             shopStocks.Clear();

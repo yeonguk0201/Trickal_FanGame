@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: artifact-aisia-wallet
   displayName: "\uC544\uC774\uC2DC\uC544\uC758 \uC9C0\uAC11"
   kind: 0
-  rarity: 2
+  rarity: 3
   isActive: 1
   effects:
   - effectType: 61

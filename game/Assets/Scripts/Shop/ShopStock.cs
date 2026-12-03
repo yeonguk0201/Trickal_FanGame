@@ -433,7 +433,8 @@ namespace TrickalFanGame.Shop
             uint roll = unchecked((uint)FloorGenerator.DeriveSeed(stockSeed, slot, SpellSlotSalt));
             if (roll % 100u >= (uint)catalog.SpellSlotPercent) return false;
             uint pick = unchecked((uint)FloorGenerator.DeriveSeed(stockSeed, slot + SpellPickSeedOffset, SpellSlotSalt));
-            int index = (int)(pick % (uint)spells.Count);
+            // Rarity-0: the spell weighs by its rarity.
+            int index = SpellRaritySelector.PickIndex(spells, pick);
             spell = spells[index];
             spells.RemoveAt(index);
             return true;

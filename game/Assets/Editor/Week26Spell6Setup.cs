@@ -15,7 +15,8 @@ namespace TrickalFanGame.Editor
     public static class Week26Spell6Setup
     {
         public const string NettiMapId = "single-spell-netti-map";
-        public const string NettiMapName = "네티의 지도";
+        // Rarity-0 (2026-12-03): renamed from 네티의 지도; the ID stays.
+        public const string NettiMapName = "네티의 보물 지도";
         public const string EshurGrimoireId = "single-spell-eshur-grimoire";
         public const string EshurGrimoireName = "에슈르의 마도서";
         public const string TigChallengeId = "single-spell-tig-challenge";
@@ -27,7 +28,7 @@ namespace TrickalFanGame.Editor
 
         // Not fixed by the plan; implementation defaults until Balance-0. A one-room or small effect is Uncommon, a
         // move that skips the floor or a Run-long change is Rare.
-        public const ItemRarity NettiMapRarity = ItemRarity.Uncommon;
+        public const ItemRarity NettiMapRarity = ItemRarity.Rare; // Rarity-0: Uncommon -> Rare.
         public const ItemRarity EshurGrimoireRarity = ItemRarity.Uncommon;
         public const ItemRarity TigChallengeRarity = ItemRarity.Rare;
         public const ItemRarity GoldiInvitationRarity = ItemRarity.Rare;

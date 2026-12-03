@@ -290,8 +290,8 @@ namespace TrickalFanGame.Room
                     return true;
             }
 
-            item = variant.RareSpells[Mathf.Min(variant.RareSpells.Count - 1,
-                (int)(spellPick * variant.RareSpells.Count))];
+            // Rarity-0: the spell weighs by its rarity.
+            item = variant.RareSpells[SpellRaritySelector.PickIndex(variant.RareSpells, spellPick)];
             return true;
         }
 

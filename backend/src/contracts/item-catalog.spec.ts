@@ -91,6 +91,7 @@ describe('Item catalog', () => {
       'artifact-magitech-battery',
       'single-spell-listy-game-controller',
       'jjangsem-rolet-magic-tool',
+      'jjangsem-ellis-fake-magic',
     ]);
     expect(active.map((item) => item.rarity)).toEqual([
       'COMMON',
@@ -114,53 +115,53 @@ describe('Item catalog', () => {
       'UNCOMMON',
       'UNCOMMON',
       'RARE',
-      'RARE',
-      'UNCOMMON',
-      'COMMON',
-      'UNCOMMON',
-      'EPIC',
-      'EPIC',
-      'RARE',
-      'RARE',
-      'RARE',
-      'RARE',
-      'EPIC',
-      'EPIC',
-      'RARE',
-      'UNCOMMON',
-      'EPIC',
-      'RARE',
-      'UNCOMMON',
-      'UNCOMMON',
-      'UNCOMMON',
-      'UNCOMMON',
-      'EPIC',
-      'UNCOMMON',
-      'EPIC',
-      'EPIC',
-      'EPIC',
-      'RARE',
-      'RARE',
-      'EPIC',
-      'RARE',
-      'RARE',
-      'RARE',
-      'RARE',
-      'RARE',
-      'RARE',
-      'RARE',
-      'RARE',
-      'RARE',
-      'RARE',
-      'UNCOMMON',
-      'UNCOMMON',
-      'RARE',
-      'RARE',
-      'RARE',
       'COMMON',
       'COMMON',
       'COMMON',
       'UNCOMMON',
+      'EPIC',
+      'EPIC',
+      'EPIC',
+      'EPIC',
+      'RARE',
+      'RARE',
+      'EPIC',
+      'EPIC',
+      'RARE',
+      'UNCOMMON',
+      'EPIC',
+      'RARE',
+      'UNCOMMON',
+      'UNCOMMON',
+      'UNCOMMON',
+      'UNCOMMON',
+      'EPIC',
+      'UNCOMMON',
+      'EPIC',
+      'EPIC',
+      'EPIC',
+      'EPIC',
+      'RARE',
+      'EPIC',
+      'RARE',
+      'RARE',
+      'RARE',
+      'RARE',
+      'RARE',
+      'RARE',
+      'EPIC',
+      'EPIC',
+      'EPIC',
+      'EPIC',
+      'RARE',
+      'UNCOMMON',
+      'RARE',
+      'RARE',
+      'RARE',
+      'COMMON',
+      'COMMON',
+      'COMMON',
+      'UNCOMMON',
       'UNCOMMON',
       'UNCOMMON',
       'RARE',
@@ -177,10 +178,11 @@ describe('Item catalog', () => {
       'EPIC',
       'RARE',
       'RARE',
-      'RARE',
-      'RARE',
+      'EPIC',
+      'EPIC',
+      'EPIC',
     ]);
-    expect(new Set(active.map((item) => item.id)).size).toBe(86);
+    expect(new Set(active.map((item) => item.id)).size).toBe(87);
     expect(
       // Stack-0: for artifacts maxStacks is the effect cap (0 = some effect always grows).
       active.every((item) => item.maxStacks >= 0 && item.effects.length > 0),
@@ -426,7 +428,7 @@ describe('Item catalog', () => {
       },
       {
         id: 'artifact-aisia-wallet',
-        rarity: 'RARE',
+        rarity: 'EPIC',
         maxStacks: 1,
       },
       {
@@ -555,17 +557,19 @@ describe('Item catalog', () => {
       'jjangsem-surprise-box',
       // Magic-1 (2026-12-02).
       'jjangsem-rolet-magic-tool',
+      // FakeMagic-0 (2026-12-03).
+      'jjangsem-ellis-fake-magic',
     ]);
     expect(
       jjangsem.every(
         (item) =>
-          item.rarity === 'RARE' && item.isActive && item.maxStacks === 1,
+          item.rarity === 'EPIC' && item.isActive && item.maxStacks === 1,
       ),
     ).toBe(true);
     expect(
       ITEM_CATALOG.find((item) => item.id === 'jjangsem-pastel-light'),
     ).toMatchObject({
-      name: '파스텔빛',
+      name: '파스텔빛 소풍',
       effects: [
         {
           type: 'CurrentRoomPulseDamage',
@@ -735,7 +739,7 @@ describe('Item catalog', () => {
       {
         id: 'single-spell-armor-festival-invitation',
         name: '갑옷축제 초대장',
-        rarity: 'RARE',
+        rarity: 'COMMON',
         isActive: true,
         maxStacks: 1,
         effects: [{ type: 'GainShield', magnitude: 4 }],
@@ -743,7 +747,7 @@ describe('Item catalog', () => {
       {
         id: 'single-spell-amelia-love-letter',
         name: '아멜리아의 러브레터',
-        rarity: 'UNCOMMON',
+        rarity: 'COMMON',
         isActive: true,
         maxStacks: 1,
         effects: [{ type: 'SpawnHealthPickups', integerAmount: 2 }],
@@ -780,8 +784,8 @@ describe('Item catalog', () => {
       },
       {
         id: 'single-spell-netti-map',
-        name: '네티의 지도',
-        rarity: 'UNCOMMON',
+        name: '네티의 보물 지도',
+        rarity: 'RARE',
         isActive: true,
         maxStacks: 1,
         effects: [
@@ -826,7 +830,7 @@ describe('Item catalog', () => {
       {
         id: 'single-spell-listy-game-controller',
         name: '리스티의 게임 컨트롤러',
-        rarity: 'RARE',
+        rarity: 'EPIC',
         isActive: true,
         maxStacks: 1,
         effects: [{ type: 'RerollCurrentRoomRewards' }],
@@ -851,7 +855,7 @@ describe('Item catalog', () => {
       ITEM_CATALOG.find((item) => item.id === 'jjangsem-bigwood-fruit'),
     ).toMatchObject({
       name: '빅우드의 열매',
-      rarity: 'RARE',
+      rarity: 'EPIC',
       isActive: true,
       maxStacks: 1,
       effects: [
@@ -871,7 +875,7 @@ describe('Item catalog', () => {
       ITEM_CATALOG.find((item) => item.id === 'jjangsem-melune-card'),
     ).toMatchObject({
       name: '멜룬카드',
-      rarity: 'RARE',
+      rarity: 'EPIC',
       isActive: true,
       maxStacks: 1,
       effects: [{ type: 'DuplicateRoomChestsAndPickups' }],
@@ -1207,29 +1211,41 @@ describe('Item catalog', () => {
     });
   });
 
-  it('adds the Reroll-0 Listy game controller as a Rare single-use spell', () => {
+  it('adds the Reroll-0 Listy game controller as an Epic single-use spell', () => {
     expect(
       ITEM_CATALOG.find(
         (item) => item.id === 'single-spell-listy-game-controller',
       ),
     ).toMatchObject({
       name: '리스티의 게임 컨트롤러',
-      rarity: 'RARE',
+      rarity: 'EPIC',
       isActive: true,
       maxStacks: 1,
       effects: [{ type: 'RerollCurrentRoomRewards' }],
     });
   });
 
-  it('adds the Magic-1 Rolet magic tool as a Rare jjangsem spell', () => {
+  it('adds the Magic-1 Rolet magic tool as an Epic jjangsem spell', () => {
     expect(
       ITEM_CATALOG.find((item) => item.id === 'jjangsem-rolet-magic-tool'),
     ).toMatchObject({
       name: '롤렛의 마술도구',
-      rarity: 'RARE',
+      rarity: 'EPIC',
       isActive: true,
       maxStacks: 1,
       effects: [{ type: 'ReplaceHeldArtifacts' }],
+    });
+  });
+
+  it('adds the FakeMagic-0 Ellis fake magic as an Epic jjangsem spell', () => {
+    expect(
+      ITEM_CATALOG.find((item) => item.id === 'jjangsem-ellis-fake-magic'),
+    ).toMatchObject({
+      name: '앨리스의 가짜마법',
+      rarity: 'EPIC',
+      isActive: true,
+      maxStacks: 1,
+      effects: [{ type: 'GambleBasicStats' }],
     });
   });
 

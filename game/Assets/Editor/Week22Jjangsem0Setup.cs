@@ -60,7 +60,7 @@ namespace TrickalFanGame.Editor
                 Undo.RecordObject(definition, "Configure " + BigwoodFruitId);
             }
 
-            definition.ConfigureContract(BigwoodFruitId, BigwoodFruitName, ItemKind.JjangsemSpell, ItemRarity.Rare, true,
+            definition.ConfigureContract(BigwoodFruitId, BigwoodFruitName, ItemKind.JjangsemSpell, ItemRarity.Epic, true,
                 1, new ItemEffectEntry(ItemEffectType.ReduceAndRecoverDamageTaken,
                     configuredMagnitude: DamageReductionUnits,
                     configuredIntegerAmount: RecoveryBonusUnits,

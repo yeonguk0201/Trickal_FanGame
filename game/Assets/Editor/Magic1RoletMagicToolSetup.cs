@@ -15,8 +15,8 @@ namespace TrickalFanGame.Editor
     {
         public const string ItemId = RoletMagicTool.ItemId;
         public const string DisplayName = "롤렛의 마술도구";
-        // 사용자 결정(2026-12-02): Rare, like the other jjangsem spells.
-        public const ItemRarity Rarity = ItemRarity.Rare;
+        // Rarity-0 (2026-12-03): Epic (전설).
+        public const ItemRarity Rarity = ItemRarity.Epic;
 
         public static string ItemPath => ArtifactSetupUtility.ItemPath(ItemId);
 

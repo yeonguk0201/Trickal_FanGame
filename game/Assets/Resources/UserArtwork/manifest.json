@@ -388,5 +388,10 @@
     "source": "롤렛의 마술도구.png",
     "resource": "jjangsem-rolet-magic-tool",
     "connected": true
+  },
+  {
+    "source": "앨리스의 가짜마법.png",
+    "resource": "jjangsem-ellis-fake-magic",
+    "connected": true
   }
 ]
