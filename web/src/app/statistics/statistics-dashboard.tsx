@@ -83,7 +83,7 @@ export default function StatisticsDashboard({ initialState }: { initialState: St
 
   return (
     <main className={styles.page}>
-      <PageHeader eyebrow="GAME DATA" title="전체 통계" description="저장된 모든 Run을 같은 기준으로 비교합니다." />
+      <PageHeader eyebrow="GAME DATA" title="전체 통계" description="저장된 모든 모험을 같은 기준으로 비교합니다." />
 
       {state.overview ? (
         <section aria-labelledby="overview-title">
@@ -101,8 +101,8 @@ export default function StatisticsDashboard({ initialState }: { initialState: St
 
       <section className={styles.explainer} aria-labelledby="criteria-title">
         <h2 id="criteria-title">데이터를 읽는 기준</h2>
-        <p>모든 비율은 전체 저장 Run을 기준으로 계산하며, 분모가 0이면 0%로 표시합니다.</p>
-        <p>아티팩트 선택은 같은 Run에서 여러 번 얻어도 1회로 셉니다. 층별 사망률과 클리어율의 분모는 해당 층에 도달한 Run입니다.</p>
+        <p>모든 비율은 전체 저장 모험을 기준으로 계산하며, 분모가 0이면 0%로 표시합니다.</p>
+        <p>아티팩트 선택은 같은 모험에서 여러 번 얻어도 1회로 셉니다. 층별 사망률과 클리어율의 분모는 해당 층에 도달한 모험입니다.</p>
       </section>
 
       <StatisticsSection title="캐릭터 통계" description="플레이 횟수와 클리어율" error={state.errors.characters} retry={load}>
@@ -118,7 +118,7 @@ export default function StatisticsDashboard({ initialState }: { initialState: St
         {state.items && state.items.length > 0 ? (
           <>
             <BarChart label="아티팩트 선택률" rows={state.items.map((item) => ({ label: item.itemName, value: item.selectionRate, display: percent(item.selectionRate) }))} max={100} />
-            <div className={styles.tableWrap}><table><thead><tr><th>아티팩트</th><th>선택 Run</th><th>선택률</th><th>획득 후 클리어율</th></tr></thead><tbody>{state.items.map((item) => <tr key={item.itemId}><th>{item.itemName}</th><td>{item.acquiredRunCount}회</td><td>{percent(item.selectionRate)}</td><td>{percent(item.clearRateAfterAcquisition)}</td></tr>)}</tbody></table></div>
+            <div className={styles.tableWrap}><table><thead><tr><th>아티팩트</th><th>선택 모험</th><th>선택률</th><th>획득 후 클리어율</th></tr></thead><tbody>{state.items.map((item) => <tr key={item.itemId}><th>{item.itemName}</th><td>{item.acquiredRunCount}회</td><td>{percent(item.selectionRate)}</td><td>{percent(item.clearRateAfterAcquisition)}</td></tr>)}</tbody></table></div>
           </>
         ) : <EmptyState text="집계할 아티팩트 데이터가 없습니다." />}
       </StatisticsSection>
@@ -127,7 +127,7 @@ export default function StatisticsDashboard({ initialState }: { initialState: St
         {state.floors && state.floors.length > 0 ? (
           <>
             <BarChart label="층별 도달률" rows={state.floors.map((item) => ({ label: `${item.floor}층`, value: item.reachRate, display: percent(item.reachRate) }))} max={100} />
-            <div className={styles.tableWrap}><table><thead><tr><th>층</th><th>도달 Run</th><th>도달률</th><th>사망률</th><th>클리어율</th></tr></thead><tbody>{state.floors.map((item) => <tr key={item.floor}><th>{item.floor}층</th><td>{item.reachedRunCount}회</td><td>{percent(item.reachRate)}</td><td>{percent(item.deathRate)}</td><td>{percent(item.clearRate)}</td></tr>)}</tbody></table></div>
+            <div className={styles.tableWrap}><table><thead><tr><th>층</th><th>도달 모험</th><th>도달률</th><th>사망률</th><th>클리어율</th></tr></thead><tbody>{state.floors.map((item) => <tr key={item.floor}><th>{item.floor}층</th><td>{item.reachedRunCount}회</td><td>{percent(item.reachRate)}</td><td>{percent(item.deathRate)}</td><td>{percent(item.clearRate)}</td></tr>)}</tbody></table></div>
           </>
         ) : <EmptyState text="집계할 층 데이터가 없습니다." />}
       </StatisticsSection>

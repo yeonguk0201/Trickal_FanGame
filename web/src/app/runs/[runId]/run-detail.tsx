@@ -41,13 +41,13 @@ export default function RunDetail({ runId, returnPage, initialRun, initialError 
   };
 
   if (loading) {
-    return <main className={styles.status}>Run 상세를 불러오는 중입니다…</main>;
+    return <main className={styles.status}>모험 상세를 불러오는 중입니다…</main>;
   }
   if (!run) {
     const runMissing = errorCode === "RUN_NOT_FOUND";
     return (
       <main className={styles.status}>
-        <h1>{runMissing ? "존재하지 않는 Run입니다" : "Run을 불러오지 못했습니다"}</h1>
+        <h1>{runMissing ? "존재하지 않는 모험입니다" : "모험을 불러오지 못했습니다"}</h1>
         <p>{error}</p>
         {!runMissing && <button onClick={() => void load()}>다시 시도</button>}
         <Link href="/search">유저 검색으로</Link>
@@ -72,7 +72,7 @@ export default function RunDetail({ runId, returnPage, initialRun, initialError 
         <p>{formatDate(run.endedAt)} · 게임 버전 {run.gameVersion}</p>
       </header>
 
-      <section className={styles.metrics} aria-label="Run 요약">
+      <section className={styles.metrics} aria-label="모험 요약">
         <Metric label="유저" value={run.user.nickname} />
         <Metric label="캐릭터" value={`${run.character.name} (${run.character.id})`} />
         <Metric label="결과" value={run.isCleared ? "클리어" : `사망 · ${deathLabel(run.deathReason)}`} />
@@ -92,7 +92,7 @@ export default function RunDetail({ runId, returnPage, initialRun, initialError 
           <strong>{orderedItems.length}개</strong>
         </div>
         {orderedItems.length === 0 ? (
-          <div className={styles.empty}>이 Run에서 획득한 아티팩트가 없습니다.</div>
+          <div className={styles.empty}>이 모험에서 획득한 아티팩트가 없습니다.</div>
         ) : (
           <ol className={styles.timeline}>
             {orderedItems.map((item) => (

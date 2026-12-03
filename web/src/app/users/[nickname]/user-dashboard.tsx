@@ -125,7 +125,7 @@ export default function UserDashboard({
           </div>
         </div>
         {user.characterProgress.length === 0 ? (
-          <EmptyState>아직 성장 기록이 없습니다. 첫 Run을 완료해 보세요.</EmptyState>
+          <EmptyState>아직 성장 기록이 없습니다. 첫 모험을 완료해 보세요.</EmptyState>
         ) : (
           <div className={styles.progressGrid}>
             {user.characterProgress.map((progress) => (
@@ -146,13 +146,13 @@ export default function UserDashboard({
               <h2 id="record-chart-title">최근 플레이 기록</h2>
             </div>
           </div>
-          <div className={styles.runChart} aria-label="최근 Run별 도달 층">
+          <div className={styles.runChart} aria-label="최근 모험별 도달 층">
             {[...history.runs].reverse().map((run, index) => (
               <Link
                 key={run.runId}
                 href={`/runs/${run.runId}?fromPage=${history.page}`}
                 className={styles.runBar}
-                aria-label={`${index + 1}번째 Run, ${run.reachedFloor}층 도달, ${run.isCleared ? "클리어" : "사망"}`}
+                aria-label={`${index + 1}번째 모험, ${run.reachedFloor}층 도달, ${run.isCleared ? "클리어" : "사망"}`}
               >
                 <span className={styles.barValue}>{run.reachedFloor}층</span>
                 <i
@@ -163,7 +163,7 @@ export default function UserDashboard({
               </Link>
             ))}
           </div>
-          <p className={styles.chartNote}>막대를 선택하면 Run 상세로 이동합니다. 노랑은 클리어, 빨강은 사망 기록입니다.</p>
+          <p className={styles.chartNote}>막대를 선택하면 모험 상세로 이동합니다. 노랑은 클리어, 빨강은 사망 기록입니다.</p>
         </section>
       )}
 
@@ -171,7 +171,7 @@ export default function UserDashboard({
         <div className={styles.sectionHeading}>
           <div>
             <p className={styles.eyebrow}>페이지당 10개</p>
-            <h2 id="runs-title">Run 전적</h2>
+            <h2 id="runs-title">모험 전적</h2>
           </div>
           {history && <span>전체 {history.total}회</span>}
         </div>
@@ -187,7 +187,7 @@ export default function UserDashboard({
             }
           />
         ) : !history || history.runs.length === 0 ? (
-          <EmptyState>아직 저장된 Run이 없습니다.</EmptyState>
+          <EmptyState>아직 저장된 모험이 없습니다.</EmptyState>
         ) : (
           <ol className={styles.runList}>
             {history.runs.map((run) => (
@@ -217,7 +217,7 @@ export default function UserDashboard({
           </ol>
         )}
         {history && history.totalPages > 1 && (
-          <nav className={styles.pagination} aria-label="Run 전적 페이지">
+          <nav className={styles.pagination} aria-label="모험 전적 페이지">
             {history.page > 1 ? (
               <Link href={`/users/${encodeURIComponent(nickname)}?page=${history.page - 1}`}>
                 ← 이전
