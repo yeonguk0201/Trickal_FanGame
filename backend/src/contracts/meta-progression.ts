@@ -65,6 +65,11 @@ export const RUN_FINGERPRINT_FIELDS = [
 export const RUN_LUCK_MIN = -1000;
 export const RUN_LUCK_MAX = 1000;
 
+// Acquisitions one Run may send. A guard against oversized requests, not a
+// game rule: development-panel Runs reached 211. 500 items stay near 50 KB,
+// well inside the default 100 KB request body limit.
+export const RUN_ITEMS_MAX = 500;
+
 export const RUN_ELIF_FINGERPRINT_FIELDS = [
   'gained',
   'spent',

@@ -19,6 +19,7 @@ import {
   ELIF_UPGRADE_PURCHASES_MAX,
 } from '../../../contracts/permanent-elif';
 import {
+  RUN_ITEMS_MAX,
   RUN_LUCK_MAX,
   RUN_LUCK_MIN,
 } from '../../../contracts/meta-progression';
@@ -127,7 +128,7 @@ export class CreateRunDto {
   deathReason?: DeathReason | null;
 
   @IsArray()
-  @ArrayMaxSize(100)
+  @ArrayMaxSize(RUN_ITEMS_MAX)
   @ValidateNested({ each: true })
   @Type(() => CreateRunItemDto)
   items: CreateRunItemDto[];

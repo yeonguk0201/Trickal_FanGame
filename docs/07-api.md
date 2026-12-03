@@ -274,7 +274,7 @@ X-Client-Profile-Id: <clientProfileId>
 | `isCleared` | boolean | O | 클리어 여부 |
 | `killCount` | integer | O | 총 처치 수 |
 | `deathReason` | string/null | X | 사망 원인 |
-| `items` | array | O | 획득 아이템 목록 |
+| `items` | array | O | 획득 아이템 목록. 최대 500건(`RUN_ITEMS_MAX`, 2026-12-03에 100에서 올림). 넘으면 `VALIDATION_ERROR` |
 | `elif` | object | X | 영구 엘리프 획득·사용·상점 업그레이드 구매(§8.3.1). 없으면 모두 0 |
 | `luck` | integer | X | Run이 끝날 때 플레이어의 행운(아티팩트·일시 행운 합, [34번](./34-luck-plan.md) Luck-3). 정수, −1000~1000. 없으면 0 |
 
