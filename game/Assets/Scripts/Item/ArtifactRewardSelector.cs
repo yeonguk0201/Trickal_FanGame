@@ -199,6 +199,9 @@ namespace TrickalFanGame.Item
                 return false;
             }
 
+            // Luck-1: an artifact that needs an account unlock is never offered before it (ArtifactUnlocks).
+            if (ArtifactUnlocks.IsLocked(definition)) return false;
+
             int currentStacks = inventory != null ? inventory.GetStackCount(definition.ItemId) : 0;
             // Stack-0: past its effect cap an artifact changes nothing, so it weighs 0.
             if (GetStackWeight(definition, currentStacks) <= 0) return false;
@@ -248,16 +251,11 @@ namespace TrickalFanGame.Item
                 totalWeight += weights[index];
             }
 
+            // Luck-0: luck makes a rarer artifact likelier (treasure rooms, shops, chests, rare obstacles, rerolls);
+            // luck 0 walks the list as before.
             int roll = (int)(stateHash % unchecked((uint)totalWeight));
-            for (int index = 0; index < candidates.Count; index++)
-            {
-                ItemDefinition candidate = candidates[index];
-                roll -= weights[index];
-                if (roll < 0)
-                {
-                    return candidate;
-                }
-            }
+            int picked = Luck.PickIndex(weights, Luck.RarityRanks(candidates), roll, Luck.Current);
+            if (picked >= 0) return candidates[picked];
 
             throw new InvalidOperationException("A positive item reward weight must select a candidate.");
         }

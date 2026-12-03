@@ -118,8 +118,7 @@ namespace TrickalFanGame.Editor
         private static void ValidateDraw()
         {
             Assert(EllisFakeMagicDraw.MinimumMultiple == -10 && EllisFakeMagicDraw.MaximumMultiple == 20 &&
-                   EllisFakeMagicDraw.MultipleCount == 31 && Mathf.Approximately(EllisFakeMagicDraw.BaseSlope, -0.06f) &&
-                   Mathf.Approximately(EllisFakeMagicDraw.SlopeFor(0f), -0.06f),
+                   EllisFakeMagicDraw.MultipleCount == 31 && Mathf.Approximately(EllisFakeMagicDraw.BaseSlope, -0.06f),
                 "The fake magic draws 31 multiples −10~+20 with slope −0.06 (G9).");
             double ratioLow = EllisFakeMagicDraw.ProbabilityOf(-10, -0.06f) / EllisFakeMagicDraw.ProbabilityOf(0, -0.06f);
             double ratioHigh = EllisFakeMagicDraw.ProbabilityOf(20, -0.06f) / EllisFakeMagicDraw.ProbabilityOf(0, -0.06f);

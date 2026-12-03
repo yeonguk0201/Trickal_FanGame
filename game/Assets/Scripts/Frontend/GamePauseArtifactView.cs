@@ -51,7 +51,7 @@ namespace TrickalFanGame.Frontend
 
         // The guide asks for an em dash, but ONE Mobile POP has no such glyph, so a hyphen stands in.
         public const string SeedPlaceholder = "-";
-        public const int StatRowCount = 7;
+        public const int StatRowCount = 8;
 
         private readonly List<ArtifactPauseListEntryView> entries = new();
         private float previousTimeScale = 1f;
@@ -273,9 +273,13 @@ namespace TrickalFanGame.Frontend
 
         // Row values in pause order: attack, attack speed, move speed, critical chance, critical damage, projectiles,
         // pierce. Critical damage is the multiplier as a percentage (1.5 → 150%).
+        public static int LuckOf(PlayerStats stats) =>
+            stats != null && stats.TryGetComponent(out PlayerLuck luck) ? luck.Total : 0;
+
         public static string[] BuildStatValues(PlayerStats stats)
         {
-            if (stats == null) return new[] { "-", "-", "-", "-", "-", "-", "-" };
+            if (stats == null) return new[] { "-", "-", "-", "-", "-", "-", "-", "-" };
+            // Luck-0 (docs/34 L6): luck shows even at 0. Critical chance stays the value before luck.
             return new[]
             {
                 $"{stats.AttackDamage:0.##}",
@@ -284,7 +288,8 @@ namespace TrickalFanGame.Frontend
                 $"{stats.CriticalChance * 100f:0.#}%",
                 $"{stats.CriticalDamageMultiplier * 100f:0.#}%",
                 $"{stats.ProjectileCount}",
-                $"{stats.PierceCount}"
+                $"{stats.PierceCount}",
+                Luck.Format(LuckOf(stats))
             };
         }
 
@@ -302,7 +307,8 @@ namespace TrickalFanGame.Frontend
                   $"치명타율  {playerStats.CriticalChance * 100f:0.#}%\n" +
                   $"치명타 피해  {playerStats.CriticalDamageMultiplier * 100f:0.#}%\n" +
                   $"투사체  {playerStats.ProjectileCount}\n" +
-                  $"관통  {playerStats.PierceCount}";
+                  $"관통  {playerStats.PierceCount}\n" +
+                  $"행운  {Luck.Format(LuckOf(playerStats))}";
         }
 
         public void RebuildEntries()

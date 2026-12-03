@@ -216,6 +216,18 @@ namespace TrickalFanGame.Item
 
         private static int DefaultEnemyPick(int count) => UnityEngine.Random.Range(0, count);
 
+        // Luck-0: every amount of the random coin is equally likely, and a larger one is better. The rolled amount
+        // keeps its place among the amounts, so luck 0 gives the roll itself.
+        public static int LuckyGoldRoll(int rolled, int minimum, int maximum, int luck)
+        {
+            if (luck == 0 || maximum <= minimum) return rolled;
+            int count = maximum - minimum + 1;
+            int[] weights = new int[count];
+            for (int index = 0; index < count; index++) weights[index] = 1;
+            int picked = Luck.PickIndex(weights, Luck.AscendingRanks(count), rolled - minimum, luck);
+            return minimum + Mathf.Max(0, picked);
+        }
+
         public void ConfigureEnemySourceForVerification(Func<IEnumerable<Health>> source)
         {
             enemySourceOverride = source;
@@ -662,6 +674,7 @@ namespace TrickalFanGame.Item
                     int maximum = Mathf.RoundToInt(effect.Magnitude);
                     int rolled = Mathf.Clamp(goldRollProvider(effect.IntegerAmount, maximum), effect.IntegerAmount,
                         maximum);
+                    rolled = LuckyGoldRoll(rolled, effect.IntegerAmount, maximum, Luck.Current);
                     // The wallet limit clips the gain.
                     LastGoldGained = spellSlot.Progress.TryAddResource(RunResourceType.Gold, rolled);
                     Debug.Log($"[PlayerSingleUseEffects] Random coin rolled {rolled}, gained {LastGoldGained} gold.",
@@ -1385,8 +1398,7 @@ namespace TrickalFanGame.Item
             RunProgress progress = spellSlot.Progress;
             int useIndex = progress.RecordFakeMagicUse();
             lastFakeMagicChanges.Clear();
-            lastFakeMagicChanges.AddRange(EllisFakeMagicDraw.Draw(progress.RunSeed, useIndex,
-                EllisFakeMagicDraw.SlopeFor(0f)));
+            lastFakeMagicChanges.AddRange(EllisFakeMagicDraw.Draw(progress.RunSeed, useIndex, Luck.Current));
             foreach (TarotStatChange change in lastFakeMagicChanges)
                 playerStats.AddFakeMagicStep(change.Stat, change.Amount);
             Debug.Log($"[PlayerSingleUseEffects] Fake magic #{useIndex + 1}: " + string.Join(", ",

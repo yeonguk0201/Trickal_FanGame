@@ -28,7 +28,10 @@ namespace TrickalFanGame.Combat
             float damage = Mathf.Max(
                 0f,
                 context.BaseDamage * context.Multiplier * context.DistanceDamageMultiplier);
-            bool isCritical = context.CanCritical && Mathf.Clamp01(criticalRoll) < context.CriticalChance;
+            // Luck-0: luck raises the critical chance; 100% or more stays a sure critical. The stat window shows the
+            // chance before luck.
+            bool isCritical = context.CanCritical && Mathf.Clamp01(criticalRoll) <
+                TrickalFanGame.Item.Luck.Chance(context.CriticalChance, TrickalFanGame.Item.Luck.Current);
             if (isCritical)
             {
                 damage *= context.CriticalDamageMultiplier;

@@ -92,6 +92,8 @@ describe('Item catalog', () => {
       'single-spell-listy-game-controller',
       'jjangsem-rolet-magic-tool',
       'jjangsem-ellis-fake-magic',
+      'artifact-ui-four-leaf-clover',
+      'artifact-faded-flower',
     ]);
     expect(active.map((item) => item.rarity)).toEqual([
       'COMMON',
@@ -181,8 +183,10 @@ describe('Item catalog', () => {
       'EPIC',
       'EPIC',
       'EPIC',
+      'EPIC',
+      'EPIC',
     ]);
-    expect(new Set(active.map((item) => item.id)).size).toBe(87);
+    expect(new Set(active.map((item) => item.id)).size).toBe(89);
     expect(
       // Stack-0: for artifacts maxStacks is the effect cap (0 = some effect always grows).
       active.every((item) => item.maxStacks >= 0 && item.effects.length > 0),
@@ -540,6 +544,16 @@ describe('Item catalog', () => {
         id: 'artifact-magitech-battery',
         rarity: 'RARE',
         maxStacks: 1,
+      },
+      {
+        id: 'artifact-ui-four-leaf-clover',
+        rarity: 'EPIC',
+        maxStacks: 0,
+      },
+      {
+        id: 'artifact-faded-flower',
+        rarity: 'EPIC',
+        maxStacks: 0,
       },
     ]);
   });
@@ -1246,6 +1260,32 @@ describe('Item catalog', () => {
       isActive: true,
       maxStacks: 1,
       effects: [{ type: 'GambleBasicStats' }],
+    });
+  });
+
+  it('adds the Luck-1 clover and flower as Epic artifacts with no stack limit', () => {
+    expect(
+      ITEM_CATALOG.find((item) => item.id === 'artifact-ui-four-leaf-clover'),
+    ).toMatchObject({
+      name: '우이의 네잎클로버',
+      rarity: 'EPIC',
+      isActive: true,
+      maxStacks: 0,
+      effects: [{ type: 'Luck', integerAmount: 1 }],
+    });
+    expect(
+      ITEM_CATALOG.find((item) => item.id === 'artifact-faded-flower'),
+    ).toMatchObject({
+      name: '빛바랜 꽃',
+      rarity: 'EPIC',
+      isActive: true,
+      maxStacks: 0,
+      effects: [
+        { type: 'AttackDamagePercent', magnitude: 0.25 },
+        { type: 'AttackSpeedPercent', magnitude: 0.15 },
+        { type: 'MoveSpeedPercent', magnitude: 0.05 },
+        { type: 'Luck', integerAmount: -1 },
+      ],
     });
   });
 

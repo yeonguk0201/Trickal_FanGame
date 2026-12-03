@@ -84,6 +84,10 @@ namespace TrickalFanGame.Editor
                 ["artifact-emergency-protection-belt"] = Utility, // 긴급 보호 벨트: 전투방 보호막
                 // 마도공학배터리: 권능 과충전 (Battery-0). A treasure find or a shop buy, like the drop battery.
                 ["artifact-magitech-battery"] = ItemPoolSource.Treasure | ItemPoolSource.Shop,
+                // Luck-1: 우이의 네잎클로버 (luck +1) and 빛바랜 꽃 (luck -1, strong stats) shape a whole Run. Until the account
+                // unlocks them (Field-0) every draw skips them (ArtifactUnlocks); then they are treasure finds.
+                ["artifact-ui-four-leaf-clover"] = Build,
+                ["artifact-faded-flower"] = Build,
             };
 
         public static readonly IReadOnlyList<ItemPoolSource> DrawSources =

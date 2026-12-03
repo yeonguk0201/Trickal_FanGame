@@ -45,6 +45,8 @@ description: TrickalFanGame Unity 변경에 맞는 현재 Editor 검증기를 �
 | 롤렛의 마술도구(Magic-1: `RoletMagicTool`, `PlayerInventory.ReplaceArtifacts`·아티팩트 효과 재구성) | `Magic1RoletMagicToolVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`) | `Magic1RoletMagicToolVerification.VerifyWithRegressionsBatch` (원화 렌더 포함, `-nographics` 없이) |
 | 스펠 등급·등급 비중·황금 상자 희귀 이상(Rarity-0: `SpellRaritySelector`, `ChestContentTable.ResolveArtifact`·`GoldenCandidates`) | `Rarity0SpellRarityVerification.Verify` | `Rarity0SpellRarityVerification.VerifyWithRegressionsBatch` (`-nographics` 없이) |
 | 앨리스의 가짜마법(FakeMagic-0: `EllisFakeMagicDraw`, `PlayerStats` 가짜마법 몫·전용 상한·치명타 확률 100% 초과) | `FakeMagic0EllisFakeMagicVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`) | `FakeMagic0EllisFakeMagicVerification.VerifyWithRegressionsBatch` (원화 렌더 포함, `-nographics` 없이) |
+| 행운(Luck-0: `Luck`·`PlayerLuck`, 드랍·상자·등급·치명타·발동 확률·타로·스피키·가짜마법 묶음, ESC 스탯 창 행운 줄) | `Luck0LuckVerification.Verify` (스탯 창 줄 Setup 포함: `SetupAndVerifyBatch`, Scene 저장함, `-nographics` 없이) | `Luck0LuckVerification.VerifyWithRegressionsBatch` (`-nographics` 없이) |
+| 행운 아티팩트(Luck-1: 우이의 네잎클로버·빛바랜 꽃, `ItemEffectType.Luck`, `ArtifactUnlocks` 해금 전 추첨 제외, 재구성 시 행운 재계산) | `Luck1LuckArtifactVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`, Scene 저장함) | `Luck1LuckArtifactVerification.VerifyWithRegressionsBatch` |
 | 아티팩트 스택 규칙·효과 상한·보상 가중치(Stack-0: `ItemEffectStackRule`, `PlayerInventory` 스택 적용, `ArtifactRewardSelector.GetStackWeight`) | `Stack0ArtifactStackVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`) | `Stack0ArtifactStackVerification.VerifyWithRegressionsBatch` (`-nographics` 없이) |
 | 사용자 제공 원화 연결 | `UserArtworkVerification.Verify` | — |
 | 아이템 에셋 추가·수정(Backend 카탈로그와 대조) | `BetaVerify0ContractVerification.Verify` | — |

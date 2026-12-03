@@ -1358,6 +1358,32 @@ export const ITEM_CATALOG = [
     maxStacks: 1,
     effects: [{ type: 'GambleBasicStats' }],
   },
+  // Luck-1 (docs/34): luck artifacts with no stack limit. Rewards skip them until the account unlocks them (Unity
+  // rule, Field-0); the catalog lists them so a Run that holds one saves.
+  {
+    id: 'artifact-ui-four-leaf-clover',
+    name: '우이의 네잎클로버',
+    description: '행운이 스택당 1 증가합니다.',
+    rarity: 'EPIC',
+    isActive: true,
+    maxStacks: 0,
+    effects: [{ type: 'Luck', integerAmount: 1 }],
+  },
+  {
+    id: 'artifact-faded-flower',
+    name: '빛바랜 꽃',
+    description:
+      '공격력이 스택당 25%, 공격속도가 15%, 이동속도가 5% 증가하지만 행운이 1 감소합니다.',
+    rarity: 'EPIC',
+    isActive: true,
+    maxStacks: 0,
+    effects: [
+      { type: 'AttackDamagePercent', magnitude: 0.25 },
+      { type: 'AttackSpeedPercent', magnitude: 0.15 },
+      { type: 'MoveSpeedPercent', magnitude: 0.05 },
+      { type: 'Luck', integerAmount: -1 },
+    ],
+  },
   {
     id: 'item-06',
     name: '다중 투사체',

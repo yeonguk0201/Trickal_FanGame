@@ -223,6 +223,7 @@ namespace TrickalFanGame.Item
             if (TryGetComponent(out PlayerDeathWard deathWard)) deathWard.ClearArtifactConfiguration();
             if (TryGetComponent(out PlayerKillFrenzy frenzy)) frenzy.ClearArtifactConfiguration();
             if (TryGetComponent(out PlayerWaterStream water)) water.ClearArtifactConfiguration();
+            if (TryGetComponent(out PlayerLuck luck)) luck.ClearArtifactLuck();
         }
 
         private void FinishArtifactRebuild()
@@ -472,6 +473,10 @@ namespace TrickalFanGame.Item
                     break;
                 case ItemEffectType.AttackDamagePercent:
                     stats.AddAttackDamagePercent(effect.Magnitude);
+                    break;
+                case ItemEffectType.Luck:
+                    // Luck-1: each held stack adds its luck; a rebuild clears the share first (ClearArtifactComponents).
+                    GetOrAdd<PlayerLuck>().AddArtifactLuck(effect.IntegerAmount);
                     break;
                 case ItemEffectType.CriticalChance:
                     stats.AddCriticalChance(effect.Magnitude);

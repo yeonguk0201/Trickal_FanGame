@@ -37,8 +37,10 @@ namespace TrickalFanGame.Resource
             return (hash >> 8) * (1f / 16777216f);
         }
 
+        // Luck-0: luck raises the conversion chance.
         public static bool ShouldConvert(int runSeed, string roomId, string sourceId, int pickupIndex) =>
-            ConversionRoll(runSeed, roomId, sourceId, pickupIndex) < ConversionChance;
+            ConversionRoll(runSeed, roomId, sourceId, pickupIndex) <
+            TrickalFanGame.Item.Luck.Chance(ConversionChance, TrickalFanGame.Item.Luck.Current);
 
         // 아이시아의 지갑 holds one stack, so the item ID is the instance: one roll per Run.
         public static int RollWallet(int runSeed, string itemId)
@@ -47,13 +49,10 @@ namespace TrickalFanGame.Resource
             int total = 0;
             foreach (int weight in WalletWeights) total += weight;
             int pick = (int)(((ulong)Mix(hash) * (ulong)total) >> 32);
-            for (int amount = 0; amount < WalletWeights.Length; amount++)
-            {
-                if (pick < WalletWeights[amount]) return amount;
-                pick -= WalletWeights[amount];
-            }
-
-            return 0;
+            // Luck-0: a larger amount is better, so luck makes it likelier; luck 0 walks the weights as before.
+            int amount = TrickalFanGame.Item.Luck.PickIndex(WalletWeights,
+                TrickalFanGame.Item.Luck.AscendingRanks(WalletWeights.Length), pick, TrickalFanGame.Item.Luck.Current);
+            return Mathf.Max(0, amount);
         }
 
         // Called once where a drop roll spawns a floor pickup (chest contents, obstacle drops, clear drops). Only a

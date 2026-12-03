@@ -1,5 +1,6 @@
 using TrickalFanGame.Audio;
 using TrickalFanGame.Combat;
+using TrickalFanGame.Item;
 using TrickalFanGame.Player;
 using TrickalFanGame.Resource;
 using TrickalFanGame.Room;
@@ -85,20 +86,24 @@ namespace TrickalFanGame.Chapel
         }
 
         // healthUnits and heartUnits are in the player's health units (2 per heart).
+        // Luck-0: a gift (gold, bomb, key) is the good result and a prank the bad one, so luck makes a gift
+        // likelier. Which gift or prank keeps its weight.
+        public static bool IsGift(SpeakyGiftKind kind) =>
+            kind is SpeakyGiftKind.Gold or SpeakyGiftKind.Bomb or SpeakyGiftKind.Key;
+
         public static SpeakyGiftResult Roll(int seed, float health, float heartUnits, int sp, int gold)
         {
             int pick = Mathf.Abs(seed) % TotalWeight;
-            SpeakyGiftKind rolled = Weights[^1].Kind;
-            foreach ((SpeakyGiftKind kind, int weight) in Weights)
+            int[] weights = new int[Weights.Length];
+            int[] ranks = new int[Weights.Length];
+            for (int index = 0; index < Weights.Length; index++)
             {
-                if (pick < weight)
-                {
-                    rolled = kind;
-                    break;
-                }
-
-                pick -= weight;
+                weights[index] = Weights[index].Weight;
+                ranks[index] = IsGift(Weights[index].Kind) ? 1 : 0;
             }
+
+            int picked = Luck.PickIndex(weights, ranks, pick, Luck.Current);
+            SpeakyGiftKind rolled = picked >= 0 ? Weights[picked].Kind : Weights[^1].Kind;
 
             if (TryResolve(rolled, health, heartUnits, sp, gold, out SpeakyGiftResult result)) return result;
             foreach (SpeakyGiftKind prank in PrankFallback)

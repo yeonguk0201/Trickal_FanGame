@@ -430,7 +430,9 @@ namespace TrickalFanGame.Room
             kind = ChestKind.Normal;
             if (!TryValidate(out _)) return false;
             uint state = unchecked((uint)seed);
-            if (NextUnit(ref state) >= chestChance) return false;
+            // Luck-0: luck raises the chest chance. The chest kind keeps its weights: each kind needs its own way to
+            // open (key, bomb), so none is simply better.
+            if (NextUnit(ref state) >= Luck.Chance(chestChance, Luck.Current)) return false;
             int pick = PickIndex(ref state, TotalKindWeight());
             foreach (ChestKindRule rule in kinds)
             {
@@ -456,21 +458,17 @@ namespace TrickalFanGame.Room
             if (!TryValidate(out string error)) throw new InvalidOperationException(error);
             ChestKindRule rule = FindRule(kind);
             uint state = unchecked((uint)seed) ^ ContentSeedSalt;
+            // Luck-0: luck makes more consumables, an item, a spell, the golden special reward, a battery and a rarer
+            // spell likelier. Which consumable comes out and the artifact or spell split have no better order. A
+            // changed result can move the draws after it, as an item hit always did.
+            int luck = Luck.Current;
 
             int countTotal = 0;
             foreach (int countWeight in rule.CountWeights) countTotal += countWeight;
             int countPick = PickIndex(ref state, countTotal);
-            int count = rule.MinimumCount;
-            for (int index = 0; index < rule.CountWeights.Count; index++)
-            {
-                if (countPick < rule.CountWeights[index])
-                {
-                    count = rule.MinimumCount + index;
-                    break;
-                }
-
-                countPick -= rule.CountWeights[index];
-            }
+            int countIndex = Luck.PickIndex(rule.CountWeights, Luck.AscendingRanks(rule.CountWeights.Count),
+                countPick, luck);
+            int count = rule.MinimumCount + Mathf.Max(0, countIndex);
 
             int consumableTotal = 0;
             foreach (ResourceDropEntry entry in consumables) consumableTotal += entry.Weight;
@@ -497,7 +495,7 @@ namespace TrickalFanGame.Room
             if (kind == ChestKind.Normal && rates != null)
             {
                 float roll = NextUnit(ref state);
-                if (forceItem || roll < rates.NormalItemChance)
+                if (forceItem || roll < Luck.Chance(rates.NormalItemChance, luck))
                 {
                     float artifactShare = rates.NormalItemChance > 0f
                         ? rates.NormalArtifactChance / rates.NormalItemChance
@@ -510,7 +508,7 @@ namespace TrickalFanGame.Room
                     else spell = pickedSpell;
                 }
             }
-            else if (rule.SpellChance > 0f && (forceItem || NextUnit(ref state) < rule.SpellChance))
+            else if (rule.SpellChance > 0f && (forceItem || NextUnit(ref state) < Luck.Chance(rule.SpellChance, luck)))
             {
                 IReadOnlyList<ItemDefinition> jjangsemPool = JjangsemSpells;
                 bool isJjangsem = rule.JjangsemShare > 0f && jjangsemPool.Count > 0 &&
@@ -525,13 +523,13 @@ namespace TrickalFanGame.Room
             float specialRewardPick = 0f;
             if (rule.SpecialRewardChance > 0f && GoldenExclusiveArtifacts.Count > 0)
             {
-                hasSpecialReward = NextUnit(ref state) < rule.SpecialRewardChance;
+                hasSpecialReward = NextUnit(ref state) < Luck.Chance(rule.SpecialRewardChance, luck);
                 specialRewardPick = NextUnit(ref state);
             }
 
             // Battery-1: the last draw, so adding it changed nothing above for the same seed.
             GameObject battery = kind == ChestKind.Normal && normalBatteryChance > 0f &&
-                                 NextUnit(ref state) < normalBatteryChance
+                                 NextUnit(ref state) < Luck.Chance(normalBatteryChance, luck)
                 ? powerBatteryPrefab
                 : null;
 

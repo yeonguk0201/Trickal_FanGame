@@ -430,6 +430,14 @@ namespace TrickalFanGame.Item
                     }
 
                     break;
+                case ItemEffectType.Luck:
+                    if (integerAmount == 0)
+                    {
+                        error = "Luck requires a non-zero luck amount.";
+                        return false;
+                    }
+
+                    break;
                 case ItemEffectType.PowerOvercharge:
                     if (integerAmount < 0)
                     {
@@ -502,7 +510,8 @@ namespace TrickalFanGame.Item
                    type != ItemEffectType.PowerOvercharge &&
                    type != ItemEffectType.RerollCurrentRoomRewards &&
                    type != ItemEffectType.ReplaceHeldArtifacts &&
-                   type != ItemEffectType.GambleBasicStats;
+                   type != ItemEffectType.GambleBasicStats &&
+                   type != ItemEffectType.Luck;
         }
     }
 }

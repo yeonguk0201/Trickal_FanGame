@@ -111,6 +111,7 @@ namespace TrickalFanGame.Frontend
                 case ItemEffectType.MultiShot:
                 case ItemEffectType.Pierce:
                 case ItemEffectType.MaxSP:
+                case ItemEffectType.Luck:
                 case ItemEffectType.SkillProjectileBonusAtSP:
                     return effect.WithStackValues(effect.Magnitude, effect.SecondaryMagnitude, effect.Radius,
                         effect.IntegerAmount * repeats, effect.HealthThreshold);
@@ -343,6 +344,7 @@ namespace TrickalFanGame.Frontend
                 ItemEffectType.ReplaceHeldArtifacts =>
                     "50% 확률로 가진 아티팩트를 모두 새로 뽑거나, 모두 그중 하나로 바꿈 (아티팩트가 없으면 사용 불가)",
                 ItemEffectType.GambleBasicStats => "기본 능력치가 무작위로 크게 바뀜",
+                ItemEffectType.Luck => $"행운 {TrickalFanGame.Item.Luck.Format(effect.IntegerAmount)}",
                 _ => effect.EffectType.ToString(),
             };
         }

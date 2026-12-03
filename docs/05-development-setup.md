@@ -2896,6 +2896,24 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
   Drop 목록과 획득 카드에서 바뀐 등급 색·라벨(전설/일반/희귀)과 새 이름을 확인한다. ESC의 나가기 확인창이 "현재 모험을
   끝낼까요?"·"모험 끝내기"로 보여야 한다.
 
+### 행운 아티팩트 (Luck-1, 2026-12-03)
+
+- 34번: `artifact-ui-four-leaf-clover`(우이의 네잎클로버, 행운 +1)와 `artifact-faded-flower`(빛바랜 꽃, 공격력 +25%·공격속도
+  +15%·이동속도 +5%·행운 −1). 둘 다 전설·스택 제한 없음(`maxStacks` 0)이라 스택마다 행운과 스탯이 다시 더해진다. 효과 97
+  `Luck`(`integerAmount` = 스택당 행운)은 `PlayerInventory`가 `PlayerLuck.AddArtifactLuck`으로 더하고, 롤렛의 마술도구
+  재구성(`ReplaceArtifacts`)은 아티팩트 행운을 지운 뒤 새 스택으로 다시 센다. 이동속도는 기존 전체 상한(기본의 2배)을 따른다.
+- 해금 전 제외: 두 아티팩트는 선택 보상 풀·보물방 풀(Pool-0 `Build`)에 들어 있지만 `ArtifactUnlocks.IsLocked`가 참인 동안
+  `ArtifactRewardSelector.IsEligible`(보물방·보스·선택 보상·상점·상자·희귀 장애물·컨트롤러 다시 뽑기)과
+  `RoletMagicTool.BuildPool`이 뺀다. 계정 해금 저장은 Field-0에서 `ArtifactUnlocks.SetUnlockedProvider`로 연결한다.
+- 원화: `Resources/UserArtwork/<Item ID>.png`(사용자 제공, PPU 2000, 다른 아이템 원화와 같은 가져오기 설정).
+- Setup: `Trickal Fan Game > Item > Setup Luck-1 Luck Artifacts`(에셋 GUID 유지, 선택 보상 풀에 한 번만 추가, 글리프 보강).
+- 단독 검사: `Trickal Fan Game > Item > Verify Luck-1 Luck Artifacts`. 배치:
+  `TrickalFanGame.Editor.Luck1LuckArtifactVerification.SetupAndVerifyBatch`(Setup 2회 후 검사). 회귀 묶음:
+  `VerifyWithRegressionsBatch`(Luck-0·Pool-0·Reward-3·Magic-1·Stack-0·원화·개발 패널·Verify-0 계약). 2026-12-03 둘 다 종료 코드 0.
+- Play 확인: `F1 > — Artifact — > Drop 빛바랜 꽃`(목록에 `[LOCKED]` 표시)을 주워 `— Player —`의 `LUCK -1`과 ESC `상세 스탯`의
+  공격력·공격속도·이동속도·행운 `-1`을 본다. `Drop 우이의 네잎클로버`를 주우면 행운이 `0`으로 돌아와야 하고, 꽃을 더 주우면
+  `-1`, `-2`로 내려가야 한다. 보물방·상점에서 두 아티팩트가 나오지 않아야 한다.
+
 ### NPC·아이템 UI 외형 보정
 
 - Edit Mode에서 `Trickal Fan Game > Menu > Setup NPC and Item UI Polish`: 기존 Game Scene과 상점 Prefab에 NPC 이름 숨김, 폭을 제한하고 대사 줄 수에 따라 세로로 늘어나는 기본 말풍선, 메뉴 원화 기반 재시작·나가기 확인창, 아이템 설명·획득 알림의 둥근 모서리를 적용한다. 기존 HUD를 재생성하지 않는다.

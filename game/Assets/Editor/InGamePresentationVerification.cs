@@ -219,7 +219,7 @@ namespace TrickalFanGame.Editor
             // Stats: an icon and a right-aligned number per row, no names.
             Assert(view.StatValueTexts.Count == GamePauseArtifactView.StatRowCount &&
                    view.StatValueTexts.All(text => text != null && text.alignment == TextAlignmentOptions.Right),
-                "The pause stats need seven right-aligned value rows.");
+                "The pause stats need eight right-aligned value rows.");
             Transform stats = panel.Find("Detailed Stats");
             for (int i = 0; i < InGamePresentationSetup.PauseStatKeys.Length; i++)
             {
@@ -237,8 +237,9 @@ namespace TrickalFanGame.Editor
             string[] expected = GamePauseArtifactView.BuildStatValues(view.PlayerStats);
             Assert(view.StatValueTexts.Select(text => text.text).SequenceEqual(expected) &&
                    expected[4] == $"{view.PlayerStats.CriticalDamageMultiplier * 100f:0.#}%" &&
-                   expected[3] != expected[4],
-                "Pause stat rows must follow RefreshStats order, with critical damage as its own percentage row.");
+                   expected[3] != expected[4] && expected[7] == Luck.Format(GamePauseArtifactView.LuckOf(view.PlayerStats)),
+                "Pause stat rows must follow RefreshStats order, with critical damage as its own percentage row " +
+                "and luck last.");
 
             // Seed: the value once the Run has one, a dash before.
             GameObject progressObject = new("In-game Presentation Seed Probe", typeof(RunProgress));
@@ -469,7 +470,7 @@ namespace TrickalFanGame.Editor
                     GamePauseArtifactView view = frame.GetComponentInChildren<GamePauseArtifactView>(true);
                     view.Overlay.alpha = 1f;
                     view.SeedValueText.text = "381726";
-                    string[] sample = { "12", "1.25", "5.2", "15%", "150%", "1", "0" };
+                    string[] sample = { "12", "1.25", "5.2", "15%", "150%", "1", "0", "+1" };
                     for (int i = 0; i < sample.Length; i++) view.StatValueTexts[i].text = sample[i];
                     view.CriticalChanceIcon.sprite = CriticalBurstSprites.Get(0);
                     ItemDefinition[] items = AssetDatabase.FindAssets("t:ItemDefinition", new[] { "Assets/Items" })

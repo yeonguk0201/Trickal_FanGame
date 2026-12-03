@@ -34,15 +34,13 @@ namespace TrickalFanGame.Item
             return total;
         }
 
+        // Luck-0: luck makes a rarer spell likelier (Luck.PickIndex); luck 0 walks the list as before.
         private static int IndexOfRoll(IReadOnlyList<ItemDefinition> spells, int roll)
         {
-            for (int index = 0; index < spells.Count; index++)
-            {
-                roll -= WeightOf(spells[index]);
-                if (roll < 0) return index;
-            }
-
-            return spells.Count - 1;
+            int[] weights = new int[spells.Count];
+            for (int index = 0; index < weights.Length; index++) weights[index] = WeightOf(spells[index]);
+            int picked = Luck.PickIndex(weights, Luck.RarityRanks(spells), roll, Luck.Current);
+            return picked >= 0 ? picked : spells.Count - 1;
         }
     }
 }

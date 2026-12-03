@@ -257,7 +257,8 @@ namespace TrickalFanGame.Room
         {
             if (variant == null || variant.ExplosionChance <= 0f || variant.ExplosionPrefab == null) return false;
             uint state = unchecked((uint)FloorGenerator.DeriveSeed(dropSeed, 0, ExplosionSeedSalt));
-            return NextUnit(ref state) < variant.ExplosionChance;
+            // Luck-0: not exploding is the good result, so luck makes an explosion rarer. A sure one stays sure.
+            return NextUnit(ref state) < Luck.BadChance(variant.ExplosionChance, Luck.Current);
         }
 
         // Whether this obstacle releases its kind's enemies when it breaks, instead of dropping. An obstacle that
@@ -276,7 +277,8 @@ namespace TrickalFanGame.Room
             item = null;
             if (variant == null || variant.RareItemChance <= 0f || variant.RareSpells.Count == 0) return false;
             uint state = unchecked((uint)FloorGenerator.DeriveSeed(dropSeed, 0, RareItemSeedSalt));
-            if (NextUnit(ref state) >= variant.RareItemChance) return false;
+            // Luck-0: luck raises the rare item chance; the artifact or spell split has no better order.
+            if (NextUnit(ref state) >= Luck.Chance(variant.RareItemChance, Luck.Current)) return false;
             bool wantsArtifact = NextUnit(ref state) < variant.RareArtifactShare;
             float spellPick = NextUnit(ref state);
             if (wantsArtifact && variant.ArtifactPickupPrefab != null && rareArtifactPool != null)

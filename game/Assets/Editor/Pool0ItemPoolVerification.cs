@@ -176,7 +176,8 @@ namespace TrickalFanGame.Editor
                     }
                 }
 
-                int members = pool.Count(item => item.IsInPool(source));
+                // Luck-1: an artifact locked until an account unlock (ArtifactUnlocks) is never drawn before it.
+                int members = pool.Count(item => item.IsInPool(source) && !ArtifactUnlocks.IsLocked(item));
                 Assert(seen.Count == members,
                     $"Over {SeedCount} seeds the {source} pool showed {seen.Count} of its {members} artifacts.");
                 Debug.Log($"Pool-0 {source} pool ({members}): " + string.Join(", ",

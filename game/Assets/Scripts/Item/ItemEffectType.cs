@@ -244,5 +244,8 @@ namespace TrickalFanGame.Item
         // only this share may pass the overall caps (attack speed 7x, move and shot speed 2.5x) and critical chance
         // past 100%. The result comes from the Run seed and the Run's fake magic use count. No value fields are used.
         GambleBasicStats = 96,
+        // Luck-1 (우이의 네잎클로버, 빛바랜 꽃, docs/34): IntegerAmount = luck added per held stack (negative lowers it).
+        // The share lives in PlayerLuck.ArtifactLuck and is rebuilt with the artifacts. No other value fields are used.
+        Luck = 97,
     }
 }

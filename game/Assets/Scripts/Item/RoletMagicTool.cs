@@ -74,8 +74,10 @@ namespace TrickalFanGame.Item
             {
                 foreach (ItemDefinition definition in artifactPool)
                 {
+                    // Luck-1: a locked artifact is not drawn before the account unlocks it (ArtifactUnlocks).
                     if (definition == null || !definition.IsValid || !definition.IsActive ||
-                        definition.Kind != ItemKind.Artifact || byId.ContainsKey(definition.ItemId)) continue;
+                        definition.Kind != ItemKind.Artifact || ArtifactUnlocks.IsLocked(definition) ||
+                        byId.ContainsKey(definition.ItemId)) continue;
                     byId.Add(definition.ItemId, definition);
                 }
             }
@@ -91,6 +93,8 @@ namespace TrickalFanGame.Item
             Dictionary<string, int> drawn = new(StringComparer.Ordinal);
             List<ItemDefinition> after = new(before.Count);
             int[] weights = new int[pool.Count];
+            int[] ranks = Luck.RarityRanks(pool);
+            int luck = Luck.Current;
             foreach (ItemDefinition original in before)
             {
                 long total = 0;
@@ -104,14 +108,10 @@ namespace TrickalFanGame.Item
                 ItemDefinition selected = original;
                 if (total > 0)
                 {
+                    // Luck-0: luck makes a rarer artifact likelier; luck 0 walks the pool as before.
                     long roll = NextLong(ref state, total);
-                    for (int index = 0; index < pool.Count; index++)
-                    {
-                        roll -= weights[index];
-                        if (roll >= 0) continue;
-                        selected = pool[index];
-                        break;
-                    }
+                    int picked = Luck.PickIndex(weights, ranks, roll, luck);
+                    if (picked >= 0) selected = pool[picked];
                 }
 
                 drawn.TryGetValue(selected.ItemId, out int selectedCount);

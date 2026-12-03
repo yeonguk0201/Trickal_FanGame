@@ -224,6 +224,8 @@ namespace TrickalFanGame.Run
                 GUILayout.EndHorizontal();
             }
 
+            DrawLuckRows(assembler);
+
             // Number-0: normal, critical, tick and blocked ("무적 0") damage numbers over the player, side by side.
             WorldCombatNumberPool numbers = FindFirstObjectByType<WorldCombatNumberPool>();
             if (numbers != null && assembler.Graph?.Player != null && GUILayout.Button("Damage number samples"))
@@ -259,6 +261,63 @@ namespace TrickalFanGame.Run
             }
 
             GUILayout.EndHorizontal();
+        }
+
+        // Luck-0 (docs/34): the luck every roll uses, its parts, and buttons to move it. The development share stacks on
+        // top of artifacts and temporary sources; the temporary buttons try the room and timed expiry.
+        public const string DevelopmentRoomLuckSource = "development-room";
+        public const string DevelopmentTimedLuckSource = "development-timed";
+        public const float DevelopmentTimedLuckSeconds = 10f;
+
+        private void DrawLuckRows(RoomGraphAssembler assembler)
+        {
+            GameObject player = assembler.Graph?.Player != null ? assembler.Graph.Player.gameObject : null;
+            if (player == null) return;
+            PlayerLuck luck = player.GetComponent<PlayerLuck>();
+            GUILayout.Label(luck == null
+                ? $"LUCK {Luck.Format(Luck.Current)}"
+                : $"LUCK {Luck.Format(Luck.Current)}   artifact {Luck.Format(luck.ArtifactLuck)}   temp " +
+                  $"{Luck.Format(luck.TemporaryLuck)}   dev {Luck.Format(luck.DevelopmentLuck)}");
+            GUILayout.BeginHorizontal();
+            if (AssistedButton("Luck -1")) SetDevelopmentLuck(player, -1, true);
+            if (AssistedButton("Luck +1")) SetDevelopmentLuck(player, 1, true);
+            if (GUILayout.Button("Luck dev 0")) SetDevelopmentLuck(player, 0, false);
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (AssistedButton("Temp +1 (room)"))
+            {
+                PlayerLuck target = EnsureLuck(player);
+                target.BindRunProgress(FindFirstObjectByType<RunProgress>());
+                target.SetTemporaryLuck(DevelopmentRoomLuckSource, 1, TemporaryLuckExpiry.LeaveRoom);
+                status = "Temporary luck +1 until the room is left.";
+            }
+
+            if (AssistedButton($"Temp +1 ({DevelopmentTimedLuckSeconds:0}s)"))
+            {
+                EnsureLuck(player).SetTemporaryLuck(DevelopmentTimedLuckSource, 1, TemporaryLuckExpiry.Seconds,
+                    DevelopmentTimedLuckSeconds);
+                status = $"Temporary luck +1 for {DevelopmentTimedLuckSeconds:0}s.";
+            }
+
+            GUILayout.EndHorizontal();
+            if (luck == null) return;
+            foreach (string id in luck.TemporarySourceIds.ToArray())
+            {
+                if (!luck.TryGetTemporaryLuck(id, out int amount, out TemporaryLuckExpiry expiry, out float seconds))
+                    continue;
+                GUILayout.Label($"  {id} {Luck.Format(amount)} " +
+                                (expiry == TemporaryLuckExpiry.Seconds ? $"{seconds:0.0}s left" : "until room left"));
+            }
+        }
+
+        private static PlayerLuck EnsureLuck(GameObject player) =>
+            player.TryGetComponent(out PlayerLuck luck) ? luck : player.AddComponent<PlayerLuck>();
+
+        private void SetDevelopmentLuck(GameObject player, int change, bool relative)
+        {
+            PlayerLuck luck = EnsureLuck(player);
+            luck.SetDevelopmentLuck(relative ? luck.DevelopmentLuck + change : change);
+            status = $"Luck {Luck.Format(Luck.Current)} (development {Luck.Format(luck.DevelopmentLuck)}).";
         }
 
         // Drops a single-use item next to the player, so it is picked up through the normal slot path.
@@ -505,6 +564,8 @@ namespace TrickalFanGame.Run
                 int weightShare = 100 * ArtifactRewardSelector.GetStackWeight(item, stacks) /
                                   (ArtifactRewardSelector.GetWeight(item.Rarity) * ArtifactRewardSelector.StackWeightScale);
                 string capped = inventory != null && inventory.AreAllEffectsAtOverallCap(item) ? " [CAP]" : string.Empty;
+                // Luck-1: [LOCKED] stays out of every reward draw until the account unlocks it (ArtifactUnlocks).
+                if (ArtifactUnlocks.IsLocked(item)) capped += " [LOCKED]";
                 if (!AssistedButton($"Drop {item.DisplayName} (x{stacks}{limit} w{weightShare}%){capped} {PoolTag(item)}"))
                     continue;
                 RoomPrefab room = CurrentRoom(assembler);
