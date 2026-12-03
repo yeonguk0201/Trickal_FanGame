@@ -120,21 +120,23 @@ namespace TrickalFanGame.Editor
             IReadOnlyList<ItemDefinition> active,
             PlayerInventory inventory)
         {
-            // Pool-1: Common pure-stat artifacts have no stack limit, so use the first capped non-Rare artifact.
-            ItemDefinition common = active.First(item => item.MaxStacks > 0 && item.Rarity != ItemRarity.Rare);
-            for (int stack = 0; stack < common.MaxStacks; stack++)
+            // Stack-0: only an effect-capped artifact (코미의 베개) stops being offered, and acquiring it again still
+            // works (마술도구).
+            ItemDefinition capped = active.First(item => item.MaxStacks > 0);
+            for (int stack = 0; stack < capped.MaxStacks; stack++)
             {
-                Assert(inventory.TryAcquire(common), "The selected capped artifact must reach its stack cap.");
+                Assert(inventory.TryAcquire(capped), "The selected capped artifact must reach its effect cap.");
             }
-            Assert(!inventory.TryAcquire(common), "An artifact acquisition beyond maximum stacks must fail.");
+            Assert(inventory.TryAcquire(capped) && !ArtifactRewardSelector.IsEligible(capped, inventory),
+                "An artifact past its effect cap must still be acquired but no longer offered.");
 
-            ItemDefinition rare = active.First(item => item.Rarity == ItemRarity.Rare);
+            ItemDefinition other = active.First(item => item != capped && ArtifactRewardSelector.IsEligible(item, inventory));
             Assert(ArtifactRewardSelector.TryChoose(
-                    new[] { common, rare }, inventory, 44, "max-stack-filter", out ItemDefinition selected) &&
-                   selected.ItemId == rare.ItemId,
-                "A maximum-stack candidate must be excluded before the remaining candidates are rolled.");
+                    new[] { capped, other }, inventory, 44, "max-stack-filter", out ItemDefinition selected) &&
+                   selected.ItemId == other.ItemId,
+                "A candidate past its effect cap must be excluded before the remaining candidates are rolled.");
             Assert(!ArtifactRewardSelector.TryChoose(
-                    new[] { common, LoadDefinition("item-06") }, inventory, 44, "empty-filter", out _),
+                    new[] { capped, LoadDefinition("item-06") }, inventory, 44, "empty-filter", out _),
                 "Maximum-stack and inactive artifacts must leave no eligible item candidate.");
             Assert(!ArtifactRewardSelector.AreAllActiveArtifactsAtMaximum(
                     new[] { LoadDefinition("item-06") }, inventory),
@@ -179,9 +181,11 @@ namespace TrickalFanGame.Editor
             PlayerStats stats,
             PlayerSP playerSP)
         {
+            // Stack-0: an artifact without an effect cap has no acquisition limit either, so take three of it.
             foreach (ItemDefinition definition in active)
             {
-                while (inventory.GetStackCount(definition.ItemId) < definition.MaxStacks)
+                int stacks = definition.MaxStacks > 0 ? definition.MaxStacks : 3;
+                while (inventory.GetStackCount(definition.ItemId) < stacks)
                 {
                     Assert(inventory.TryAcquire(definition),
                         $"{definition.ItemId} must be acquirable through its complete stack range.");

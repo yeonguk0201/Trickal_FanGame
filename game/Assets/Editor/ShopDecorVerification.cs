@@ -172,9 +172,10 @@ namespace TrickalFanGame.Editor
                     Assert(ShopDecorSetup.DropChances.TryGetValue(art, out float chance) &&
                            Mathf.Approximately(piece.dropTable.DropChance, chance),
                         $"{piece.pieceId} has the wrong drop chance.");
-                    Assert(piece.dropTable.Entries.Count == basic.Entries.Count - 1 &&
-                           piece.dropTable.Entries.All(entry => entry.DropId != ShopDecorSetup.ExcludedDropId),
-                        "Shop decor must keep the basic drops except the secret pit.");
+                    Assert(piece.dropTable.Entries.Count == basic.Entries.Count(entry =>
+                               !ShopDecorSetup.ExcludedDropIds.Contains(entry.DropId)) &&
+                           piece.dropTable.Entries.All(entry => !ShopDecorSetup.ExcludedDropIds.Contains(entry.DropId)),
+                        "Shop decor must keep the basic drops except the secret pit and the 권능 battery.");
                 }
             }
         }

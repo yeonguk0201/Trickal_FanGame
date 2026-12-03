@@ -305,8 +305,10 @@ namespace TrickalFanGame.Editor
                            inventory.LastPermanentElifRoll == expected &&
                            progress.GetResourceCount(RunResourceType.Gold) == RunResourceWallet.MaxCount,
                         $"With seed {seed} the wallet must add {expected} elif and its gold; added {progress.ElifGained}.");
-                    Assert(!inventory.TryAcquire(wallet) && progress.ElifGained == expected,
-                        "A second wallet must not roll again.");
+                    // Stack-0 (G6): an artifact is always acquired and its acquire effect acts each time, but past
+                    // its one-stack effect cap rewards stop offering the wallet, so a second one never comes from them.
+                    Assert(!ArtifactRewardSelector.IsEligible(wallet, inventory),
+                        "Rewards must stop offering the wallet after the first one.");
                     seen[expected]++;
                 }
                 finally

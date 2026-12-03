@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using TrickalFanGame.Combat;
+using TrickalFanGame.Player;
 using TrickalFanGame.Resource;
 using TrickalFanGame.Room;
 using UnityEditor;
@@ -49,11 +50,12 @@ namespace TrickalFanGame.Editor
             ValidatePitDropRules(pitPrefab);
             ValidateBombWallAndReload(assembler, runtimeSeed);
             ValidatePitEntry(assembler, runtimeSeed, pitPrefab);
+            ValidateSpecialLadderPlacement(assembler, generator, pitPrefab);
             Debug.Log("Special-3 verification passed: floors reproduce a 50% secret room (at most one) in the empty " +
                       "cell touching the most rooms but never the start or boss room, hidden passages never shorten " +
                       "the required route, a bomb opens only the wall it reaches even mid-fight and that passage " +
                       "ignores the combat lock while the left room resets, entering by door keeps the other walls " +
-                      "sealed and entering by pit opens every passage, the secret reward room is safe, pit drops " +
+                      "sealed and entering by pit leaves all walls sealed with a safe ladder return, pit drops " +
                       "re-weight away without a secret room, pits need a centered player and work mid-fight while " +
                       "the left room resets, and walls, pits, and room state " +
                       "survive revisits and floor rebuilds.");
@@ -383,6 +385,10 @@ namespace TrickalFanGame.Editor
             RoomPrefab sourceRoom = FindRuntimeRoom(assembler, source.RoomId);
             RoomPrefab secretRoom = FindRuntimeRoom(assembler, secret.RoomId);
             RoomRunState secretState = progress.GetRoomState(secret.RoomId);
+            SecretReturnLadder ladder = secretRoom.Node.ContentRoot.GetComponentInChildren<SecretReturnLadder>(true);
+            Assert(ladder != null && ladder.GetComponentsInChildren<SpriteRenderer>(true)
+                       .Count(renderer => renderer.sprite != null) == 2,
+                "The secret room must contain the ladder and its dedicated shadow.");
 
             ResourceDropTable pitOnly = ScriptableObject.CreateInstance<ResourceDropTable>();
             try
@@ -415,15 +421,24 @@ namespace TrickalFanGame.Editor
 
                 PlayerMovementAt(assembler, pit.transform.position);
                 Assert(pit.TryEnter(assembler.Graph.Player) && assembler.Graph.CurrentNode == secretRoom.Node &&
-                       secretState.HasVisited && secret.ConnectedRoomIds.All(secretState.IsSecretPassageOpen) &&
-                       (assembler.Graph.Player.FeetPosition - RoomLayout.ArrivalFeetOffset - secretRoom.Node.InitialSpawnPosition)
-                       .sqrMagnitude < 0.0001f,
-                    "A pit must drop the player into the secret room mid-fight and open every passage.");
+                       secretState.HasVisited && secretState.OpenedSecretPassages.Count == 0 &&
+                       secret.DirectionalConnections.All(connection => IsSealed(secretRoom.FindSlot(connection.Direction))) &&
+                       ladder.HasReturnRoute &&
+                       IsAtPitLanding(assembler.Graph, secretRoom.Node),
+                    "A pit must drop the player into the secret room mid-fight, leave its walls sealed, and arm the ladder.");
                 Assert(sourceRoom.Controller.State == RoomState.Waiting && !sourceRoom.Controller.HasStarted &&
                        sourceRoom.Controller.AliveEnemyCount == 0 && !progress.GetRoomState(source.RoomId).IsCleared,
                     "Leaving a fight through a pit must reset that room without clearing it.");
 
-                EnterRoomDirectly(assembler, sourceRoom, false);
+                ResetTransitionCooldown(assembler.Graph);
+                PlayerMovement player = assembler.Graph.Player;
+                Assert(!ladder.TryReturn(player), "The ladder must require the player to approach it.");
+                PlayerMovementAt(assembler, player.RootPositionForStanding(ladder.transform.position));
+                Assert(ladder.TryReturn(player) && assembler.Graph.CurrentNode == sourceRoom.Node &&
+                       !ladder.HasReturnRoute &&
+                       Vector2.Distance(player.StandingPosition, pit.transform.position) > SecretPit.EnterRadius &&
+                       Vector2.Distance(player.StandingPosition, pit.transform.position) <= 3f,
+                    "The ladder must return to a safe point near the same pit and consume the visit's return route.");
                 PlayerMovementAt(assembler, pit.transform.position);
                 ResetTransitionCooldown(assembler.Graph);
                 Assert(pit.TryEnter(assembler.Graph.Player) && assembler.Graph.CurrentNode == secretRoom.Node,
@@ -433,6 +448,50 @@ namespace TrickalFanGame.Editor
             {
                 Object.DestroyImmediate(pitOnly);
             }
+        }
+
+        private static void ValidateSpecialLadderPlacement(RoomGraphAssembler assembler, FloorGenerator generator,
+            SecretPit pitPrefab)
+        {
+            bool checkedGoldi = false, checkedChapel = false;
+            for (int seed = 1; seed <= SeedCount && !(checkedGoldi && checkedChapel); seed++)
+            {
+                Assert(generator.TryGenerateForSeed(seed, out GeneratedFloorGraph layout, out string error), error);
+                GeneratedRoomNode secret = layout.FindFloor(1).Nodes
+                    .SingleOrDefault(node => node.Role == GeneratedRoomRole.Secret);
+                if (secret == null || !(secret.IsGoldiShop && !checkedGoldi || secret.IsChapel && !checkedChapel))
+                    continue;
+
+                assembler.Progress.ResetProgress();
+                Assert(assembler.TryApplyGeneratedGraphForVerification(seed, out error), error);
+                RoomPrefab room = FindRuntimeRoom(assembler, secret.RoomId);
+                RoomGraphController graph = assembler.Graph;
+                ResetTransitionCooldown(graph);
+                RoomNode source = graph.CurrentNode;
+                SecretPit pit = Object.Instantiate(pitPrefab, graph.Player.StandingPosition, Quaternion.identity,
+                    source.ContentRoot.transform);
+                pit.Bind(new SecretRoomLink(graph) { Target = room.Node }, source,
+                    source.GetComponent<RoomPrefab>().Controller);
+                Assert(pit.TryEnter(graph.Player) && IsAtPitLanding(graph, room.Node),
+                    "A pit must land the player below the keeper in both special secret rooms.");
+                SecretReturnLadder ladder = room.Node.ContentRoot.GetComponentInChildren<SecretReturnLadder>();
+                Physics2D.SyncTransforms();
+                Assert(ladder != null && ladder.HasReturnRoute &&
+                       RoomMovementClass.IsWalkable((Vector2)ladder.transform.position + Vector2.down * 0.25f, 0.5f) &&
+                       secret.DirectionalConnections.All(connection => IsSealed(room.FindSlot(connection.Direction))),
+                    "The Goldi and 교단 ladders must occupy clear floor and keep the walls sealed.");
+                checkedGoldi |= secret.IsGoldiShop;
+                checkedChapel |= secret.IsChapel;
+            }
+            Assert(checkedGoldi && checkedChapel, "Expected both special secret room variants.");
+        }
+
+        private static bool IsAtPitLanding(RoomGraphController graph, RoomNode destination)
+        {
+            Vector2 expectedFeet = destination.InitialSpawnPosition + SecretPit.LandingOffset + RoomLayout.ArrivalFeetOffset;
+            Physics2D.SyncTransforms();
+            return graph.CurrentNode == destination && (graph.Player.FeetPosition - expectedFeet).sqrMagnitude < 0.0001f &&
+                   RoomMovementClass.IsWalkable(expectedFeet, PlayerFeet.Radius);
         }
 
         private static void EnterRoomDirectly(RoomGraphAssembler assembler, RoomPrefab room, bool markCleared = true)

@@ -254,6 +254,8 @@ namespace TrickalFanGame.Run
             }
 
             characterId = selectedCharacterId;
+            // Exclusive-0: character-exclusive artifact effects follow the Run's character.
+            if (inventory != null) inventory.ConfigureCharacter(characterId);
             // Elif-3: the Run spends from the saved balance and levels it started with (contract 27 §4.3, §13).
             // The game plays the same without the server: an offline start uses the last confirmed values.
             if (playerProgressClient != null && playerProgressClient.HasFreshElifMeta)
@@ -394,7 +396,8 @@ namespace TrickalFanGame.Run
                 killCount = runProgress != null ? runProgress.KillCount : 0,
                 deathReason = deathReason,
                 items = BuildRunItems(endedAt),
-                elif = BuildRunElif()
+                elif = BuildRunElif(),
+                luck = RunEndLuck()
             };
 
             if (!shouldSaveResult)
@@ -640,6 +643,10 @@ namespace TrickalFanGame.Run
         }
 
         private RunElifDto BuildRunElif() => BuildRunElif(runProgress);
+
+        // Luck-3: the luck the Run ended with, read from the Run's player (the same total the game rolls with).
+        private int RunEndLuck() =>
+            playerHealth != null && playerHealth.TryGetComponent(out PlayerLuck luck) ? luck.Total : Luck.Current;
 
         // calculateRunExperience over the request's items. An item without a recorded rarity counts as Common;
         // the server's value replaces this one when the Run is saved.

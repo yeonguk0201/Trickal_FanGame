@@ -34,6 +34,15 @@ namespace TrickalFanGame.Resource
             if (Active == this) Active = null;
         }
 
+        // Magic-1: the held artifacts are being replaced; bombs are ordinary again unless the dynamite stays.
+        public void ClearArtifactConfiguration()
+        {
+            enemyDamage = 0f;
+            explosionRadius = 0f;
+            sparkCount = 0;
+            sparkDamage = 0f;
+        }
+
         // One stack: the first configuration wins, like the other single-stack artifact components.
         public void Configure(float configuredEnemyDamage, float configuredRadius, int configuredSparkCount,
             float configuredSparkDamage)

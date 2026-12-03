@@ -112,10 +112,11 @@ namespace TrickalFanGame.Editor
         private static void ValidateDropTable(ResourceDropTable table)
         {
             Assert(table.TryValidate(out string error), error);
-            Assert(Mathf.Approximately(table.DropChance, 0.03f), "The basic obstacle must drop 3% of the time.");
+            Assert(Mathf.Approximately(table.DropChance, Week18Obstacle1Setup.DropChance),
+                "The basic obstacle must drop 5.4% of the time (3% before the Battery-1 battery).");
             Assert(table.Entries.Select(entry => (entry.DropId, entry.Weight))
                     .SequenceEqual(Week18Obstacle1Setup.DropWeights),
-                "Obstacle drops must be heart 25 / sp 25 / key 10 / bomb 8 / elif 30 / pit 2.");
+                "Obstacle drops must be heart 25 / sp 25 / key 10 / bomb 8 / elif 30 / pit 2 / battery 80.");
             Dictionary<string, ResourceDropEntry> byId = table.Entries.ToDictionary(entry => entry.DropId);
             Assert(byId["heart"].Prefab.GetComponent<HealthPickup>() != null &&
                    byId["sp"].Prefab.GetComponent<SPPickup>() != null &&
@@ -125,6 +126,9 @@ namespace TrickalFanGame.Editor
                 "Obstacle drop candidates must spawn their matching pickups.");
             Assert(byId["pit"].Prefab != null && byId["pit"].Prefab.GetComponent<SecretPit>() != null,
                 "The pit candidate must spawn the Special-3 secret pit.");
+            Assert(byId["battery"].Prefab != null &&
+                   byId["battery"].Prefab.GetComponent<TrickalFanGame.Item.PowerBatteryPickup>() != null,
+                "The battery candidate must spawn the Battery-1 권능 battery.");
 
             Dictionary<string, int> counts = table.Entries.ToDictionary(entry => entry.DropId, _ => 0);
             int drops = 0;

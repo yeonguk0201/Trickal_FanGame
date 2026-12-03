@@ -23,7 +23,7 @@ namespace TrickalFanGame.Editor
     // its position only) and gives 5 gold even with a full wallet, 에슈르의 마도서 makes basic attack shots home in on
     // enemies in its room (coefficient 0.5 added per use, range 4, front 180°), 티그의 도전장 moves to the boss room and
     // starts the fight, 골디의 초대장 turns the floor's secret room into the 골디 shop and moves inside, both resetting a
-    // room left mid-fight without a second transition, and 엘리스의 타로카드 shifts stats for the Run from the Run seed and
+    // room left mid-fight without a second transition, and 앨리스의 타로카드 shifts stats for the Run from the Run seed and
     // the use count. Each is refused and kept where it would do nothing, and chests and rare obstacle drops hold them.
     public static class Week26Spell6Verification
     {
@@ -93,7 +93,7 @@ namespace TrickalFanGame.Editor
                       "gives 5 gold even at 99, 에슈르의 마도서 homes basic attack shots in its uncleared room " +
                       "(0.5 per use, range 4, front 180°, keeps speed) until the room is left, 티그의 도전장 moves to " +
                       "the boss room door entry and starts the fight, 골디의 초대장 turns the secret room into the 골디 " +
-                      "shop and moves inside, both resetting a room left mid-fight once, 엘리스의 타로카드 replays its " +
+                      "shop and moves inside, both resetting a room left mid-fight once, 앨리스의 타로카드 replays its " +
                       "seeded draws in order and shifts stats for the Run, each is refused and kept where it would do " +
                       "nothing, and chests and rare obstacle drops hold the five.");
         }
@@ -116,7 +116,7 @@ namespace TrickalFanGame.Editor
                        configuredRadius: 4f).TryValidate(out _),
                 "Spell-6 effects must reject missing gold, homing coefficient or range values.");
 
-            AssertItem(Week26Spell6Setup.NettiMapId, "네티의 지도", ItemRarity.Uncommon,
+            AssertItem(Week26Spell6Setup.NettiMapId, "네티의 보물 지도", ItemRarity.Rare,
                 "현재 층 지도 전체 공개 (비밀방은 위치만 표시) · 골드 +5 (보유 한도 99까지)",
                 item => item.Effects.Count == 2 &&
                         item.Effects[0].EffectType == ItemEffectType.RevealCurrentFloorMap &&
@@ -132,9 +132,8 @@ namespace TrickalFanGame.Editor
             AssertItem(Week26Spell6Setup.GoldiInvitationId, "골디의 초대장", ItemRarity.Rare,
                 "현재 층 비밀방을 골디 상점으로 바꾸고 그 안으로 이동 (전투 중·비밀방이 없거나 보상을 받았으면 사용 불가)",
                 item => item.Effects.Count == 1 && item.Effects[0].EffectType == ItemEffectType.TeleportToGoldiShop);
-            AssertItem(Week26Spell6Setup.EllisTarotId, "엘리스의 타로카드", ItemRarity.Rare,
-                "Run 동안 무작위 능력치 1~2개 증가, 30% 확률로 다른 1~2개 감소 (공격력 ±8%, 공격 속도 ±8%, " +
-                "이동 속도 ±5%, 사거리 ±10%, 탄속 ±10%, 치명타 확률 ±5%p, 치명타 피해 ±20%p)",
+            AssertItem(Week26Spell6Setup.EllisTarotId, "앨리스의 타로카드", ItemRarity.Rare,
+                "무작위 능력치 1~2개 증가, 30% 확률로 다른 1~2개 감소",
                 item => item.Effects.Count == 1 && item.Effects[0].EffectType == ItemEffectType.RandomStatShift);
         }
 
@@ -469,9 +468,9 @@ namespace TrickalFanGame.Editor
                 Assert(secret.IsGoldiShop && shop != null && shop.Kind == ShopKind.Goldi && stock != null &&
                        stock.Kind == ShopKind.Goldi && !secretRoom.RewardRoom.gameObject.activeSelf,
                     "The secret room must become the 골디 shop with 골디 stock and no treasure-style reward.");
-                Assert(run.Progress.GetRoomState(secret.RoomId).OpenedSecretPassages.Count ==
-                       secret.DirectionalConnections.Count,
-                    "Arriving in a sealed secret room must open its passages so the player is never trapped.");
+                Assert(run.Progress.GetRoomState(secret.RoomId).OpenedSecretPassages.Count == 0 &&
+                       secretRoom.Node.ContentRoot.GetComponentInChildren<SecretReturnLadder>()?.HasReturnRoute == true,
+                    "Goldi's invitation must leave the walls sealed and give the ladder a return route.");
                 Assert(combatRoom.Controller.State == RoomState.Cleared && run.Effects.LastAbandonedRoomId == null,
                     "Leaving a cleared room must not reset it.");
                 // The shop was built while the secret room was hidden, so its keeper wakes only when the room shows.
@@ -517,7 +516,7 @@ namespace TrickalFanGame.Editor
                 {
                     run.Give(tarot, "spell6-tarot-" + use);
                     Assert(run.Slot.TryUse() == SpellSlotUseResult.Used && !run.Slot.HasItem,
-                        "엘리스의 타로카드 must be usable anywhere in the Run.");
+                        "앨리스의 타로카드 must be usable anywhere in the Run.");
                     List<TarotStatChange> drawn = TarotCardDraw.Draw(run.Progress.RunSeed, use);
                     Assert(Same(run.Effects.LastTarotChanges.ToList(), drawn) &&
                            run.Progress.TarotDrawCount == use + 1,

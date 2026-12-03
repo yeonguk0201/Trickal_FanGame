@@ -313,18 +313,19 @@ Small·Basic·Wide·Tall·Large에 공통 적용하며 Profile의 16:9 제작 �
 
 수작업 일반방 Template은 `small-standard(12 × 6.75)`, `basic-standard(16 × 9)`,
 `wide-standard(24 × 9)`, `tall-standard(16 × 13.5)`, `large-standard(24 × 13.5)`다. 층별 보스
-후보는 `boss-floor-1-wide`, `boss-floor-2-tall`, `boss-floor-3-large`이며 Template의 최소·최대 층
-계약으로 다른 층에서 제외한다. Basic Prefab은 회귀 기준으로 유지하고 확장 Layout은 별도 Prefab과
-GUID를 가진다. `RoomTemplateGeometry`는 방향별 문 슬롯과 안전 진입점에서 필수 통로를 파생하며,
+후보는 `boss-floor-1-wide`, `boss-floor-2-wide`, `boss-floor-3-large`이며 Template의 최소·최대 층
+계약으로 다른 층에서 제외한다. 2층 새마음금고는 Wide(24 × 9), 3층 크레용사용은 Large(24 × 13.5)를
+사용한다. `RoomTemplateGeometry`는 방향별 문 슬롯과 안전 진입점에서 필수 통로를 파생하며,
 `RoomTemplateDefinition`은 해당 통로 안의 SpawnPoint를 거부한다. Encounter trigger 자체는 입장
 감지를 위해 통로와 겹칠 수 있으므로 적·장애물 안전 규칙과 구분한다.
 
 `FloorGenerator`의 좌표·역할·RoomDefinition 생성이 끝난 뒤 `RoomTemplateSelector`가 Template을
 배정한다. 후보는 안정 ID로 정렬하고 방의 `contentSeed`와 콘텐츠 버전에서 시작 인덱스를 파생하므로
-ScriptableObject 배열 순서가 결과를 바꾸지 않는다. 배정은 방 번호 순서로 진행하며 이미 배정된 모든
-방과 Profile 내부 크기 AABB가 겹치는 후보를 건너뛴다. 현재 `20 × 13` 간격에서는 Wide·Tall·Large의
+ScriptableObject 배열 순서가 결과를 바꾸지 않는다. 2·3층은 전용 보스방을 먼저 배정하고 나머지
+방은 방 번호 순서로 진행한다. 이미 배정된 방과 Profile 내부 크기 AABB가 겹치는 후보를 건너뛴다.
+현재 `20 × 13` 간격에서는 Wide·Tall·Large의
 일부 동일 축 인접 조합이 충돌하므로 간격을 확대하지 않고 호환 가능한 Small·Basic 후보로 폴백한다.
-층별 확장 보스 후보도 충돌하면 기존 Basic 보스방을 사용한다. 선택된 Template 참조와
+1층 보스방은 기존 후보 배정 규칙을 따른다. 선택된 Template 참조와
 `templateId`는 `GeneratedRoomNode`가 소유하고, 실제 Prefab 인스턴스화는 `RoomGraphAssembler`가 맡는다.
 
 Template 배정 뒤 `EncounterSelector`가 일반 전투방의 Encounter 후보를 안정 `encounterId` 순으로

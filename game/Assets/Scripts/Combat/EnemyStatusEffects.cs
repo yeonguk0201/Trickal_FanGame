@@ -112,9 +112,13 @@ namespace TrickalFanGame.Combat
                 TrickalFanGame.Enemy.EnemyVariant.MoveSpeedMultiplierOf(enemy);
         }
 
+        // Luck-0: luck raises the chance of every player status effect (poison, burn, shock). A sure one stays sure.
+        public static float LuckyChance(float chance) =>
+            TrickalFanGame.Item.Luck.Chance(chance, TrickalFanGame.Item.Luck.Current);
+
         public static bool RollsPoison(PoisonSettings settings, float roll)
         {
-            return settings.IsEnabled && roll < settings.Chance;
+            return settings.IsEnabled && roll < LuckyChance(settings.Chance);
         }
 
         public static bool TryApplyPoison(
@@ -143,7 +147,7 @@ namespace TrickalFanGame.Combat
             float tickDamageMultiplier = 1f)
         {
             if (target == null || target.IsDead || attackDamage <= 0f || !settings.IsEnabled ||
-                roll >= settings.Chance)
+                roll >= LuckyChance(settings.Chance))
             {
                 return false;
             }
@@ -154,7 +158,7 @@ namespace TrickalFanGame.Combat
 
         public static bool TryApplyShock(Health target, ShockSettings settings, float roll)
         {
-            if (target == null || target.IsDead || !settings.IsEnabled || roll >= settings.Chance)
+            if (target == null || target.IsDead || !settings.IsEnabled || roll >= LuckyChance(settings.Chance))
             {
                 return false;
             }

@@ -51,7 +51,8 @@ namespace TrickalFanGame.Player
         private float configuredBaseCooldown = 30f;
         private int progressionLevel = SkillProgressionRules.MinimumLevel;
 
-        public float Cooldown => cooldown;
+        // Exclusive-0: item cooldown reductions apply to every cooldown that starts after they are gained.
+        public float Cooldown => cooldown * (stats != null ? stats.UltimateCooldownMultiplier : 1f);
         public int ProgressionLevel => progressionLevel;
         public float ProgressionDamageMultiplier =>
             SkillProgressionRules.DamageMultiplier(progressionLevel);
@@ -337,7 +338,7 @@ namespace TrickalFanGame.Player
                 : coastRecoveryDuration;
             recoveryEndTime = currentTime + duration;
             float cooldownMultiplier = reason == UltimateEndReason.Cancelled ? 0.8f : 1f;
-            nextReadyTime = currentTime + cooldown * cooldownMultiplier;
+            nextReadyTime = currentTime + Cooldown * cooldownMultiplier;
             if (reason == UltimateEndReason.Impact)
             {
                 movement.StopImmediately();

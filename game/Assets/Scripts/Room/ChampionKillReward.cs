@@ -49,8 +49,10 @@ namespace TrickalFanGame.Room
 
         public static int DeriveSlotSeed(int roomSeed, int slot) => FloorGenerator.DeriveSeed(roomSeed, slot, SeedSalt);
 
+        // Luck-0: luck raises the drop chance; which pickup comes out keeps its weights.
         public static bool Rolls(int floorNumber, int roomSeed, int slot) =>
-            unchecked((uint)DeriveSlotSeed(roomSeed, slot)) % 100u < (uint)DropPercent(floorNumber);
+            TrickalFanGame.Item.Luck.PassesPercent(unchecked((uint)DeriveSlotSeed(roomSeed, slot)) % 100u,
+                DropPercent(floorNumber), TrickalFanGame.Item.Luck.Current);
 
         // Returns true only when this call dropped a pickup; a missed roll still uses up the slot.
         public bool TrySpawn(int slot, Vector3 position)

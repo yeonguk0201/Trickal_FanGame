@@ -33,5 +33,9 @@ MonoBehaviour:
     displayName: "\uC18C\uB2E4\uB9DB \uCEA1\uC290"
     pickupPrefab: {fileID: 2738873779375130701, guid: f489f72f9eabdf54283b6dabf115cc48, type: 3}
     price: 3
+  - consumableId: battery
+    displayName: "\uBC30\uD130\uB9AC\uD329"
+    pickupPrefab: {fileID: 3287124051743439314, guid: baa43f53fdc1f73468c6d7b77befb8aa, type: 3}
+    price: 5
   spellPrice: 10
   spellSlotPercent: 25

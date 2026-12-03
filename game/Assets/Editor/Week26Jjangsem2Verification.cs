@@ -130,7 +130,7 @@ namespace TrickalFanGame.Editor
                        configuredIntervalSeconds: 1f, configuredDurationSeconds: 10f).TryValidate(out _),
                 "Each Jjangsem-2 effect must reject missing or out-of-range values.");
 
-            AssertItem(Week26Jjangsem2Setup.PastelLightId, "파스텔빛",
+            AssertItem(Week26Jjangsem2Setup.PastelLightId, "파스텔빛 소풍",
                 "현재 방에서 18초 동안 2.5초마다 모든 적에게 공격력 100% 피해 · 6초마다 SP 반 칸 회복 · 3초마다 HP 반 칸 회복 " +
                 "(방 클리어·이탈 시 종료)",
                 item => item.Effects.Count == 3 &&
@@ -174,7 +174,7 @@ namespace TrickalFanGame.Editor
         {
             ItemDefinition item = Load(itemId);
             Assert(item.ItemId == itemId && item.DisplayName == displayName && item.Kind == ItemKind.JjangsemSpell &&
-                   item.Rarity == ItemRarity.Rare && item.IsActive && item.MaxStacks == 1 && item.IsValid &&
+                   item.Rarity == ItemRarity.Epic && item.IsActive && item.MaxStacks == 1 && item.IsValid &&
                    item.IsSingleUse,
                 $"{itemId} must be a valid active Rare jjangsem spell named {displayName}.");
             Assert(ItemDefinition.IsItemIdValidForKind(itemId, ItemKind.JjangsemSpell) &&
@@ -214,7 +214,8 @@ namespace TrickalFanGame.Editor
                 Assert(item.IsSingleUse && item.IsValid, $"{itemId} must appear in the F1 spell slot Drop list.");
             }
 
-            Assert(table.JjangsemSpells.Count == 6 &&
+            // Magic-1 (2026-12-02) added 롤렛의 마술도구 as the seventh; later slices may add more.
+            Assert(table.JjangsemSpells.Count >= 6 &&
                    table.JjangsemSpells.Contains(Load(Week22Jjangsem0Setup.BigwoodFruitId)) &&
                    table.JjangsemSpells.Contains(Load(Week22Jjangsem1Setup.MeluneCardId)),
                 "The diamond chest jjangsem list must hold the six implemented jjangsem spells.");

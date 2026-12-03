@@ -46,6 +46,24 @@ namespace TrickalFanGame.Item
             BindEvents();
         }
 
+        // Magic-1: the held artifacts are being replaced. The hit progress is kept for a card that stays.
+        public void ClearArtifactConfiguration()
+        {
+            requiredHitCount = 0;
+            damageMultiplier = 0f;
+        }
+
+        // Stack-0 (날씨는 맑음 카드): a later stack sets the grown hit count and damage. The hit progress is kept.
+        public void SetStrength(int configuredRequiredHitCount, float configuredDamageMultiplier)
+        {
+            if (!IsConfigured || configuredRequiredHitCount <= 0 || configuredDamageMultiplier <= 0f) return;
+            requiredHitCount = configuredRequiredHitCount;
+            damageMultiplier = configuredDamageMultiplier;
+        }
+
+        public int RequiredHitCount => requiredHitCount;
+        public float DamageMultiplier => damageMultiplier;
+
         private void HandleBasicAttackHit(PlayerBasicAttackHitEvent hitEvent)
         {
             if (!IsConfigured || hitEvent.Target == null) return;

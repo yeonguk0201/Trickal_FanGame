@@ -242,11 +242,11 @@ namespace TrickalFanGame.Editor
 
                 ItemDefinition sword = LoadItem(Week23Artifact2Setup.SwordId);
                 ItemDefinition ring = LoadItem(Week23Artifact2Setup.RingId);
-                Assert(inventory.TryAcquire(sword) && inventory.TryAcquire(sword) && !inventory.TryAcquire(sword) &&
+                Assert(inventory.TryAcquire(sword) && inventory.TryAcquire(sword) &&
                        Near(stats.AttackDamage, 11f) && Near(stats.StatusTickDamagePercentBonus, 0.2f),
                     "Two 앗따검 must give +10% attack damage and +20% status tick damage.");
                 Assert(Near(stats.CriticalDamageMultiplier, 1.5f) && inventory.TryAcquire(ring) &&
-                       inventory.TryAcquire(ring) && !inventory.TryAcquire(ring) &&
+                       inventory.TryAcquire(ring) &&
                        Near(stats.CriticalDamageMultiplier, 2.1f) && Near(stats.StatusTickDamagePercentBonus, 0.8f) &&
                        Near(stats.BasicAttackHitEffects.StatusTickDamageMultiplier, 1.8f),
                     "Two 탐욕의 반지 must give +60%p critical damage and add their +60% tick damage to 앗따검.");
@@ -391,21 +391,22 @@ namespace TrickalFanGame.Editor
                        Near(stats.BasicAttackBurn.DurationSeconds, 3f) &&
                        Near(stats.BasicAttackBurn.IntervalSeconds, 0.5f),
                     "활활 불타활 must give +3% attack damage, a 20% burn chance and count as a burn source.");
-                Assert(inventory.TryAcquire(bow) && !inventory.TryAcquire(bow) &&
-                       Near(stats.BasicAttackBurn.Chance, 0.4f),
-                    "A second 활활 불타활 must add its burn chance (40%).");
+                // Stack-0: a second bow raises its chance by 3%p only (20% -> 23%).
+                Assert(inventory.TryAcquire(bow) && Near(stats.BasicAttackBurn.Chance, 0.23f),
+                    "A second 활활 불타활 must raise the burn chance by 3%p (23%).");
                 Assert(inventory.TryAcquire(LoadItem(Week23Artifact2Setup.BranchId)) &&
-                       Near(stats.BasicAttackBurn.Chance, 0.5f) &&
-                       Near(stats.BasicAttackHitEffects.Burn.Chance, 0.5f),
+                       Near(stats.BasicAttackBurn.Chance, 0.33f) &&
+                       Near(stats.BasicAttackHitEffects.Burn.Chance, 0.33f),
                     "불타는 가지 must add its 10% burn chance to 활활 불타활.");
 
                 ItemDefinition gun = LoadItem(Week23Artifact2Setup.GunId);
-                Assert(inventory.TryAcquire(gun) && inventory.TryAcquire(gun) && !inventory.TryAcquire(gun) &&
-                       Near(stats.BasicAttackShock.Chance, 0.4f) && Near(stats.BasicAttackShock.SlowPerStack, 0.1f) &&
+                // Stack-0: a second gun raises its chance by 3%p only (20% -> 23%).
+                Assert(inventory.TryAcquire(gun) && inventory.TryAcquire(gun) &&
+                       Near(stats.BasicAttackShock.Chance, 0.23f) && Near(stats.BasicAttackShock.SlowPerStack, 0.1f) &&
                        Near(stats.BasicAttackShock.DurationSeconds, 2.5f) &&
                        stats.BasicAttackShock.MaximumStacks == 4 &&
-                       Near(stats.BasicAttackHitEffects.Shock.Chance, 0.4f),
-                    "Two 앗땃따건 must give a 40% shock chance (2.5s, -10% per stack, 4 stacks).");
+                       Near(stats.BasicAttackHitEffects.Shock.Chance, 0.23f),
+                    "Two 앗땃따건 must give a 23% shock chance (2.5s, -10% per stack, 4 stacks).");
 
                 Health owner = player.GetComponent<Health>();
                 DamageContext damage = new(player, DamageSourceType.PlayerProjectile, 10f);
@@ -643,9 +644,9 @@ namespace TrickalFanGame.Editor
                 Assert(Near(health.CurrentHealth, damaged + 1f) && castHeal.CastProgress == 0,
                     "The 3rd cast must heal half a heart.");
 
-                Assert(inventory.TryAcquire(flag) && !inventory.TryAcquire(flag) &&
+                Assert(inventory.TryAcquire(flag) &&
                        Near(stats.MaxHealth, baseHealth + 4f) && castHeal.RequiredCastCount == 2,
-                    "A second flag must add another heart and heal every 2nd cast; a third must be rejected.");
+                    "A second flag must add another heart and heal every 2nd cast.");
                 health.Heal(100f);
                 Assert(Near(castHeal.RegisterCast(), 0f) && Near(castHeal.RegisterCast(), 0f) &&
                        castHeal.CastProgress == 0,

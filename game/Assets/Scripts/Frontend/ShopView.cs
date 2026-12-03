@@ -48,7 +48,7 @@ namespace TrickalFanGame.Frontend
         public const string ElifSuffix = "엘리프";
         public const string ElifLockedLabel = "사용 불가";
         public const string NotEnoughElifMessage = "엘리프 부족";
-        public const string ElifLockedMessage = "서버 잔액을 불러오지 못해 이번 Run은 엘리프를 쓸 수 없습니다";
+        public const string ElifLockedMessage = "서버 잔액을 불러오지 못해 이번 모험은 엘리프를 쓸 수 없습니다";
         public const string ElifOfferNote = "엘리프로만 살 수 있는 상품입니다. 할인은 적용되지 않습니다.";
         public const string InvestLabel = "투자";
         public const string InvestBackLabel = "상품 보기";
@@ -56,10 +56,10 @@ namespace TrickalFanGame.Frontend
         public const string InvestTitle = "상점 투자";
         public const string InvestKind = "상점 투자";
         public const string InvestNotice =
-            "투자는 바로 적용되고, 이번 Run 결과가 저장되어야 다음 Run에도 남습니다. 포기하면 사라집니다.";
+            "투자는 바로 적용되고, 이번 모험 결과가 저장되어야 다음 모험에도 남습니다. 포기하면 사라집니다.";
         public const string InvestPurchasedMessage = "투자 완료";
         public const string InvestMaxLevelMessage = "최대 단계입니다";
-        public const string InvestPendingSaveMessage = "저장 대기 중인 이전 Run의 투자가 먼저 저장되어야 합니다";
+        public const string InvestPendingSaveMessage = "저장 대기 중인 이전 모험의 투자가 먼저 저장되어야 합니다";
         public const string InvestDevelopmentMessage = "개발 패널 단계가 적용 중입니다";
         public const string MaxLevelLabel = "최대 단계";
 
@@ -332,6 +332,7 @@ namespace TrickalFanGame.Frontend
             "sp" => "SP를 1칸 회복합니다.",
             "bomb" => "폭탄 1개를 얻습니다. 장애물을 부수고 주변 적에게 피해를 줍니다.",
             "key" => "열쇠 1개를 얻습니다. 잠긴 방이나 황금 상자를 열 수 있습니다.",
+            "battery" => "권능 게이지를 1칸 채웁니다. 가득 차 있으면 바닥에 남습니다.",
             _ => string.Empty,
         };
 
@@ -954,13 +955,12 @@ namespace TrickalFanGame.Frontend
                 ItemDefinition item = offer.Item;
                 SetText(detailKindText,
                     $"{ItemKindText.GetDisplayName(item.Kind)}  ·  {ItemRewardCardView.RarityLabel(item.Rarity)}");
-                string maximum = item.MaxStacks > 0 ? item.MaxStacks.ToString() : "제한 없음";
                 int stacks = session.Inventory != null ? session.Inventory.GetStackCount(item.ItemId) : 0;
                 string note = offer.IsElifPriced ? $"\n\n{ElifOfferNote}" : string.Empty;
                 if (status == ShopOfferStatus.ElifLocked) note += $"\n{ElifLockedMessage}";
                 SetText(detailEffectText, item.IsActivePower
                     ? $"{ArtifactEffectDescription.Build(item)}\n\n{GamePowerHudView.BuildOfferLine(item)}{note}"
-                    : $"{ArtifactEffectDescription.Build(item)}\n\n현재 스택 {stacks} / {maximum}{note}");
+                    : $"{ArtifactEffectDescription.Build(item)}\n\n{ArtifactEffectDescription.StackLine(item, stacks)}{note}");
             }
             else if (offer.Kind == ShopOfferKind.Spell)
             {
@@ -987,11 +987,10 @@ namespace TrickalFanGame.Frontend
             if (offer.Kind == ShopOfferKind.Item)
             {
                 ItemDefinition item = offer.Item;
-                string maximum = item.MaxStacks > 0 ? item.MaxStacks.ToString() : "제한 없음";
                 int stacks = session.Inventory != null ? session.Inventory.GetStackCount(item.ItemId) : 0;
                 SetText(confirmNoteText, item.IsActivePower
                     ? GamePowerHudView.BuildOfferLine(item)
-                    : $"현재 스택 {stacks} / {maximum}");
+                    : ArtifactEffectDescription.StackLine(item, stacks));
                 SetText(detailEffectText, ArtifactEffectDescription.Build(item));
                 // The tooltip's kind line names the rarity in Korean only, like the reward cards.
                 SetText(detailKindText, $"{ItemKindText.GetDisplayName(item.Kind)}  ·  {KoreanRarityLabel(item.Rarity)}");

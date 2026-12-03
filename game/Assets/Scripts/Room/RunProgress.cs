@@ -35,7 +35,7 @@ namespace TrickalFanGame.Room
         public bool IsProgressionStopped { get; private set; }
         public bool HasClearedFinalBoss { get; private set; }
         public GeneratedFloorGraph GeneratedGraph { get; private set; }
-        // Spell-6 (엘리스의 타로카드): cards drawn so far in this Run; the next draw uses this index.
+        // Spell-6 (앨리스의 타로카드): cards drawn so far in this Run; the next draw uses this index.
         public int TarotDrawCount { get; private set; }
         public IReadOnlyDictionary<string, RoomRunState> RoomStates => roomStates;
         public IReadOnlyDictionary<string, ItemRewardSelectionState> RewardSelections => rewardSelections;
@@ -399,6 +399,45 @@ namespace TrickalFanGame.Room
         // Returns the index of this draw and counts it.
         public int RecordTarotDraw() => TarotDrawCount++;
 
+        // Magic-1 (롤렛의 마술도구): tools used so far in this Run; the next use rolls from this index.
+        public int MagicToolUseCount { get; private set; }
+
+        // Returns the index of this use and counts it.
+        public int RecordMagicToolUse() => MagicToolUseCount++;
+
+        // FakeMagic-0 (앨리스의 가짜마법): fake magics used so far in this Run; the next use draws from this index.
+        public int FakeMagicUseCount { get; private set; }
+
+        // Returns the index of this use and counts it.
+        public int RecordFakeMagicUse() => FakeMagicUseCount++;
+
+        // Reroll-0: a reward ID starts with its room ID ("F1-R3:treasure", "F1-R8:boss", "F1-R5:chapel").
+        public static string RoomIdOfReward(string rewardId)
+        {
+            if (string.IsNullOrWhiteSpace(rewardId)) return null;
+            int separator = rewardId.IndexOf(':');
+            return separator > 0 ? rewardId.Substring(0, separator) : rewardId;
+        }
+
+        public int GetRoomRerollCount(string roomId) => GetRoomState(roomId)?.RerollCount ?? 0;
+
+        // The key a reward rolls from: the reward ID itself until its room is rerolled, so a Run without the
+        // controller rolls exactly what it rolled before.
+        public static string RerollSeedKey(string rewardId, int rerollCount) =>
+            rerollCount > 0 ? $"{rewardId}:reroll-{rerollCount}" : rewardId;
+
+        public string GetRewardSeedKey(string rewardId) =>
+            RerollSeedKey(rewardId, GetRoomRerollCount(RoomIdOfReward(rewardId)));
+
+        // Reroll-0: 리스티의 게임 컨트롤러 changed what a room offers (its room ID).
+        public event Action<string> RoomRewardsRerolled;
+
+        public void NotifyRoomRewardsRerolled(string roomId)
+        {
+            RoomRewardsRerolled?.Invoke(roomId);
+            RewardSelectionStateChanged?.Invoke();
+        }
+
         public void RecordRoomCleared(string roomId)
         {
             if (IsProgressionStopped || string.IsNullOrWhiteSpace(roomId) || !clearedRoomIds.Add(roomId)) return;
@@ -446,7 +485,6 @@ namespace TrickalFanGame.Room
             string roomId = FloorGenerator.BuildRoomId(CurrentFloor, CurrentRoom);
             RoomRunState state = GetRoomState(roomId);
             state?.MarkVisited();
-            OpenSecretPassagesOnEntry(roomId, state);
             RoomChanged?.Invoke(CurrentFloor, CurrentRoom);
             Debug.Log($"Run progress: Floor {CurrentFloor}, Room {CurrentRoom}.", this);
         }
@@ -457,21 +495,6 @@ namespace TrickalFanGame.Room
             GeneratedFloor floor = GeneratedGraph?.FindFloor(floorNumber);
             if (floor == null) return;
             foreach (GeneratedRoomNode node in floor.Nodes) GetRoomState(node.RoomId)?.DiscardClosedChests();
-        }
-
-        private void OpenSecretPassagesOnEntry(string roomId, RoomRunState state)
-        {
-            GeneratedFloor floor = GeneratedGraph?.FindFloor(CurrentFloor);
-            if (floor == null || state == null) return;
-            foreach (GeneratedRoomNode node in floor.Nodes)
-            {
-                if (node.RoomId != roomId) continue;
-                // Walking in through a bombed wall keeps the other walls sealed. Only an entry that left no way
-                // out (a pit) opens them all.
-                if (node.Role == GeneratedRoomRole.Secret && state.OpenedSecretPassages.Count == 0)
-                    state.TryOpenSecretPassages(node.ConnectedRoomIds);
-                return;
-            }
         }
 
         public void StopProgression()
@@ -510,6 +533,8 @@ namespace TrickalFanGame.Room
             clearedRoomIds.Clear();
             revealedMapFloors.Clear();
             TarotDrawCount = 0;
+            MagicToolUseCount = 0;
+            FakeMagicUseCount = 0;
             ChapelExpulsionRoomId = null;
             rewardSelections.Clear();
             shopStocks.Clear();

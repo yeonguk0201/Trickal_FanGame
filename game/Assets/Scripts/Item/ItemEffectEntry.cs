@@ -60,6 +60,17 @@ namespace TrickalFanGame.Item
             durationSeconds = configuredDurationSeconds;
         }
 
+        // Stack-0: a copy with the values ItemEffectStackRule grows; every other field stays.
+        public ItemEffectEntry WithStackValues(
+            float stackedMagnitude,
+            float stackedSecondaryMagnitude,
+            float stackedRadius,
+            int stackedIntegerAmount,
+            float stackedHealthThreshold) =>
+            new(effectType, stackedMagnitude, stackedHealthThreshold, stackedSecondaryMagnitude, stackedIntegerAmount,
+                minimumDistance, maximumDistance, stackedRadius, intervalSeconds, spreadAngleDegrees, scaleMultiplier,
+                durationSeconds);
+
         public bool TryValidate(out string error)
         {
             if (RequiresMagnitude(effectType) && magnitude <= 0f)
@@ -419,6 +430,30 @@ namespace TrickalFanGame.Item
                     }
 
                     break;
+                case ItemEffectType.Luck:
+                    if (integerAmount == 0)
+                    {
+                        error = "Luck requires a non-zero luck amount.";
+                        return false;
+                    }
+
+                    break;
+                case ItemEffectType.PowerOvercharge:
+                    if (integerAmount < 0)
+                    {
+                        error = "PowerOvercharge requires a non-negative acquire charge.";
+                        return false;
+                    }
+
+                    break;
+                case ItemEffectType.UltimateCooldownReductionPercent:
+                    if (magnitude >= 1f)
+                    {
+                        error = "UltimateCooldownReductionPercent requires a reduction within (0, 1).";
+                        return false;
+                    }
+
+                    break;
                 case ItemEffectType.CurrentRoomBasicAttackHoming:
                     if (radius <= 0f)
                     {
@@ -428,6 +463,7 @@ namespace TrickalFanGame.Item
 
                     break;
                 case ItemEffectType.GainGold:
+                case ItemEffectType.CurrentRoomLuckBoost:
                 case ItemEffectType.PowerRestoreSP:
                 case ItemEffectType.Pierce:
                 case ItemEffectType.MaxSP:
@@ -471,7 +507,13 @@ namespace TrickalFanGame.Item
                    type != ItemEffectType.TeleportToBossRoom &&
                    type != ItemEffectType.TeleportToGoldiShop &&
                    type != ItemEffectType.RandomStatShift &&
-                   type != ItemEffectType.GainPermanentElifRollOnAcquire;
+                   type != ItemEffectType.GainPermanentElifRollOnAcquire &&
+                   type != ItemEffectType.PowerOvercharge &&
+                   type != ItemEffectType.RerollCurrentRoomRewards &&
+                   type != ItemEffectType.ReplaceHeldArtifacts &&
+                   type != ItemEffectType.GambleBasicStats &&
+                   type != ItemEffectType.Luck &&
+                   type != ItemEffectType.CurrentRoomLuckBoost;
         }
     }
 }

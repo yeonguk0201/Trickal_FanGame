@@ -91,13 +91,14 @@ namespace TrickalFanGame.Room
 
     // What one chest holds: consumable drop candidates (one pickup each), an optional single-use item (a spell or a
     // jjangsem spell) and whether the golden special reward hit. The special reward's artifact is chosen when the chest
-    // opens (ChestContentTable.ResolveSpecialReward), from the seeded SpecialRewardPick.
+    // opens (ChestContentTable.ResolveArtifact). SpecialRewardPick is still drawn so the later draws keep their order.
     public sealed class ChestContents
     {
         public ChestContents(ChestKind kind, IReadOnlyList<ResourceDropEntry> consumables, ItemDefinition spell,
             bool hasSpecialReward = false, float specialRewardPick = 0f, bool hasArtifact = false,
-            ItemDefinition fallbackSpell = null)
+            ItemDefinition fallbackSpell = null, GameObject battery = null)
         {
+            Battery = battery;
             Kind = kind;
             Consumables = consumables ?? Array.Empty<ResourceDropEntry>();
             Spell = spell;
@@ -112,6 +113,10 @@ namespace TrickalFanGame.Room
         public bool HasArtifact { get; }
         public ItemDefinition FallbackSpell { get; }
         public bool HasItem => Spell != null || HasSpecialReward || HasArtifact;
+        // Battery-1: a normal chest's 권능 battery pickup Prefab, kept apart from the consumables (their count and
+        // weights are Chest-1 rules). Null when the chest holds none.
+        public GameObject Battery { get; }
+        public bool HasBattery => Battery != null;
 
         public ChestKind Kind { get; }
         public IReadOnlyList<ResourceDropEntry> Consumables { get; }
@@ -122,9 +127,9 @@ namespace TrickalFanGame.Room
 
     // Chest-1: the seeded chest rolls. A combat room clear first rolls whether a chest appears (33%) and its kind
     // (75/20/5 of those); the contents come from a separate roll of the same seed, so a revisit or floor rebuild
-    // replays the same chest and contents. Chest-2 (D2, 2026-10-05): a golden chest has a 25% special reward, one
-    // golden exclusive artifact the player can still acquire when it opens (none if every candidate is at its stack
-    // limit), and a diamond chest always holds one spell, 25% of the time a jjangsem spell once one is implemented.
+    // replays the same chest and contents. Chest-2 (D2, 2026-10-05): a golden chest has a special reward (every
+    // golden chest since Balance-1), one artifact of at least Rare when it opens (Rarity-0, ResolveArtifact), and a
+    // diamond chest always holds one spell, 25% of the time a jjangsem spell.
     [CreateAssetMenu(menuName = "Trickal Fan Game/Chest Content Table", fileName = "ChestContentTable")]
     public sealed class ChestContentTable : ScriptableObject
     {
@@ -144,10 +149,17 @@ namespace TrickalFanGame.Room
         [SerializeField] private ItemDefinition[] jjangsemSpells = Array.Empty<ItemDefinition>();
         // Balance-1: per Run length. Empty keeps the pre-Balance-1 rule chances and no item pity.
         [SerializeField] private ChestRewardRates[] rewardRates = Array.Empty<ChestRewardRates>();
+        // Battery-1 (plan 33 §3.3): a normal chest also holds one 권능 battery at this chance, rolled after every
+        // other draw so a seed keeps the rest of its contents. Not a consumable weight, so the other consumables keep
+        // their rates.
+        [SerializeField] private GameObject powerBatteryPrefab;
+        [SerializeField, Range(0f, 1f)] private float normalBatteryChance;
 
         public float ChestChance => chestChance;
         public IReadOnlyList<ChestRewardRates> RewardRates => rewardRates ?? Array.Empty<ChestRewardRates>();
         public IReadOnlyList<ChestKindRule> Kinds => kinds;
+        public GameObject PowerBatteryPrefab => powerBatteryPrefab;
+        public float NormalBatteryChance => normalBatteryChance;
         public IReadOnlyList<ResourceDropEntry> Consumables => consumables;
         public IReadOnlyList<ItemDefinition> Spells => spells;
         public TreasureChest ChestPrefab => chestPrefab;
@@ -179,6 +191,12 @@ namespace TrickalFanGame.Room
         public void ConfigureJjangsemSpells(ItemDefinition[] configuredJjangsemSpells)
         {
             jjangsemSpells = configuredJjangsemSpells ?? Array.Empty<ItemDefinition>();
+        }
+
+        public void ConfigurePowerBattery(GameObject configuredPrefab, float configuredNormalChance)
+        {
+            powerBatteryPrefab = configuredPrefab;
+            normalBatteryChance = Mathf.Clamp01(configuredNormalChance);
         }
 
         public void ConfigureRewardRates(ChestRewardRates[] configuredRates)
@@ -351,6 +369,13 @@ namespace TrickalFanGame.Room
                 }
             }
 
+            if (normalBatteryChance > 0f &&
+                (powerBatteryPrefab == null || powerBatteryPrefab.GetComponent<PowerBatteryPickup>() == null))
+            {
+                error = $"{name} gives normal chest batteries but has no 권능 battery pickup Prefab.";
+                return false;
+            }
+
             if (chestPrefab == null)
             {
                 error = $"{name} needs the chest Prefab.";
@@ -405,7 +430,9 @@ namespace TrickalFanGame.Room
             kind = ChestKind.Normal;
             if (!TryValidate(out _)) return false;
             uint state = unchecked((uint)seed);
-            if (NextUnit(ref state) >= chestChance) return false;
+            // Luck-0: luck raises the chest chance. The chest kind keeps its weights: each kind needs its own way to
+            // open (key, bomb), so none is simply better.
+            if (NextUnit(ref state) >= Luck.Chance(chestChance, Luck.Current)) return false;
             int pick = PickIndex(ref state, TotalKindWeight());
             foreach (ChestKindRule rule in kinds)
             {
@@ -431,21 +458,17 @@ namespace TrickalFanGame.Room
             if (!TryValidate(out string error)) throw new InvalidOperationException(error);
             ChestKindRule rule = FindRule(kind);
             uint state = unchecked((uint)seed) ^ ContentSeedSalt;
+            // Luck-0: luck makes more consumables, an item, a spell, the golden special reward, a battery and a rarer
+            // spell likelier. Which consumable comes out and the artifact or spell split have no better order. A
+            // changed result can move the draws after it, as an item hit always did.
+            int luck = Luck.Current;
 
             int countTotal = 0;
             foreach (int countWeight in rule.CountWeights) countTotal += countWeight;
             int countPick = PickIndex(ref state, countTotal);
-            int count = rule.MinimumCount;
-            for (int index = 0; index < rule.CountWeights.Count; index++)
-            {
-                if (countPick < rule.CountWeights[index])
-                {
-                    count = rule.MinimumCount + index;
-                    break;
-                }
-
-                countPick -= rule.CountWeights[index];
-            }
+            int countIndex = Luck.PickIndex(rule.CountWeights, Luck.AscendingRanks(rule.CountWeights.Count),
+                countPick, luck);
+            int count = rule.MinimumCount + Mathf.Max(0, countIndex);
 
             int consumableTotal = 0;
             foreach (ResourceDropEntry entry in consumables) consumableTotal += entry.Weight;
@@ -472,77 +495,90 @@ namespace TrickalFanGame.Room
             if (kind == ChestKind.Normal && rates != null)
             {
                 float roll = NextUnit(ref state);
-                if (forceItem || roll < rates.NormalItemChance)
+                if (forceItem || roll < Luck.Chance(rates.NormalItemChance, luck))
                 {
                     float artifactShare = rates.NormalItemChance > 0f
                         ? rates.NormalArtifactChance / rates.NormalItemChance
                         : 0.5f;
                     hasArtifact = spells.Length == 0 || NextUnit(ref state) < artifactShare;
                     ItemDefinition pickedSpell = spells.Length > 0
-                        ? spells[PickIndex(ref state, spells.Length)]
+                        ? spells[SpellRaritySelector.PickIndex(spells, NextUnit(ref state))]
                         : null;
                     if (hasArtifact) fallbackSpell = pickedSpell;
                     else spell = pickedSpell;
                 }
             }
-            else if (rule.SpellChance > 0f && (forceItem || NextUnit(ref state) < rule.SpellChance))
+            else if (rule.SpellChance > 0f && (forceItem || NextUnit(ref state) < Luck.Chance(rule.SpellChance, luck)))
             {
                 IReadOnlyList<ItemDefinition> jjangsemPool = JjangsemSpells;
                 bool isJjangsem = rule.JjangsemShare > 0f && jjangsemPool.Count > 0 &&
                                   NextUnit(ref state) < rule.JjangsemShare;
+                // Rarity-0: within each list a spell weighs by its rarity; the jjangsem share stays the rule's.
                 spell = isJjangsem
-                    ? jjangsemPool[PickIndex(ref state, jjangsemPool.Count)]
-                    : spells[PickIndex(ref state, spells.Length)];
+                    ? jjangsemPool[SpellRaritySelector.PickIndex(jjangsemPool, NextUnit(ref state))]
+                    : spells[SpellRaritySelector.PickIndex(spells, NextUnit(ref state))];
             }
 
             bool hasSpecialReward = false;
             float specialRewardPick = 0f;
             if (rule.SpecialRewardChance > 0f && GoldenExclusiveArtifacts.Count > 0)
             {
-                hasSpecialReward = NextUnit(ref state) < rule.SpecialRewardChance;
+                hasSpecialReward = NextUnit(ref state) < Luck.Chance(rule.SpecialRewardChance, luck);
                 specialRewardPick = NextUnit(ref state);
             }
 
+            // Battery-1: the last draw, so adding it changed nothing above for the same seed.
+            GameObject battery = kind == ChestKind.Normal && normalBatteryChance > 0f &&
+                                 NextUnit(ref state) < Luck.Chance(normalBatteryChance, luck)
+                ? powerBatteryPrefab
+                : null;
+
             return new ChestContents(kind, picked, spell, hasSpecialReward, specialRewardPick, hasArtifact,
-                fallbackSpell);
+                fallbackSpell, battery);
         }
 
-        // Balance-1: the artifact a chest gives when it opens. A golden chest's special reward takes a golden
-        // exclusive artifact first and otherwise one from the treasure pool; a normal chest's artifact always comes
-        // from the treasure pool. Null when the chest holds no artifact or the player can acquire none.
+        // Rarity-0 (2026-12-03): a golden chest's special reward is one artifact of at least GoldenMinimumRarity,
+        // drawn by the reward weights from the treasure pool's rare and legendary artifacts and the golden exclusive
+        // artifacts together, so the exclusives no longer come out of every golden chest. With none left it falls back
+        // to any treasure pool artifact. A normal chest's artifact always comes from the treasure pool. Null when the
+        // chest holds no artifact or the player can acquire none, so no pickup the player cannot take is left.
+        public const ItemRarity GoldenMinimumRarity = ItemRarity.Rare;
+
         public ItemDefinition ResolveArtifact(ChestContents contents, PlayerInventory inventory,
             IReadOnlyList<ItemDefinition> artifactPool, int runSeed, string rewardId)
         {
             if (contents == null || (!contents.HasSpecialReward && !contents.HasArtifact)) return null;
+            List<ItemDefinition> artifacts = new();
+            if (artifactPool != null)
+                foreach (ItemDefinition candidate in artifactPool)
+                    if (candidate != null && candidate.Kind == ItemKind.Artifact && !IsGoldenExclusive(candidate))
+                        artifacts.Add(candidate);
             if (contents.HasSpecialReward)
             {
-                ItemDefinition exclusive = ResolveSpecialReward(contents, inventory);
-                if (exclusive != null) return exclusive;
+                List<ItemDefinition> golden = GoldenCandidates(artifacts);
+                if (ArtifactRewardSelector.TryChoose(golden, inventory, runSeed, rewardId, ItemPoolSource.None,
+                        out ItemDefinition special))
+                    return special;
             }
 
-            if (artifactPool == null) return null;
-            List<ItemDefinition> artifacts = new();
-            foreach (ItemDefinition candidate in artifactPool)
-                if (candidate != null && candidate.Kind == ItemKind.Artifact && !IsGoldenExclusive(candidate))
-                    artifacts.Add(candidate);
             return ArtifactRewardSelector.TryChoose(artifacts, inventory, runSeed, rewardId, ItemPoolSource.Treasure,
                 out ItemDefinition chosen)
                 ? chosen
                 : null;
         }
 
-        // The golden special reward for a chest that is opening: one exclusive artifact the player can still acquire,
-        // chosen by the seeded pick. Null when the roll missed or every candidate is at its stack limit, so no pickup
-        // the player cannot take is left on the floor (D2, 2026-10-05).
-        public ItemDefinition ResolveSpecialReward(ChestContents contents, PlayerInventory inventory)
+        // The golden special reward candidates: the exclusives and the pool artifacts of at least GoldenMinimumRarity.
+        public List<ItemDefinition> GoldenCandidates(IReadOnlyList<ItemDefinition> artifactPool)
         {
-            if (contents == null || !contents.HasSpecialReward) return null;
             List<ItemDefinition> candidates = new();
-            foreach (ItemDefinition artifact in GoldenExclusiveArtifacts)
-                if (ArtifactRewardSelector.IsEligible(artifact, inventory)) candidates.Add(artifact);
-            return candidates.Count > 0
-                ? candidates[Mathf.Min(candidates.Count - 1, (int)(contents.SpecialRewardPick * candidates.Count))]
-                : null;
+            foreach (ItemDefinition exclusive in GoldenExclusiveArtifacts)
+                if (exclusive != null) candidates.Add(exclusive);
+            if (artifactPool != null)
+                foreach (ItemDefinition candidate in artifactPool)
+                    if (candidate != null && candidate.Kind == ItemKind.Artifact && !IsGoldenExclusive(candidate) &&
+                        candidate.Rarity >= GoldenMinimumRarity)
+                        candidates.Add(candidate);
+            return candidates;
         }
 
         private int TotalKindWeight()

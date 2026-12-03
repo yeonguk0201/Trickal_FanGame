@@ -89,8 +89,14 @@ namespace TrickalFanGame.Item
             state = runProgress.GetRewardSelection(rewardId);
             if (state == null)
             {
-                IReadOnlyList<ItemRewardCandidate> candidates = ArtifactRewardSelector.BuildCandidates(
-                    itemPool, inventory, runProgress.RunSeed, rewardId, powerPool, source);
+                // Reroll-0: a room rerolled before its 3택1 was first opened rolls from its reroll count, and
+                // 리스티의 게임 컨트롤러 rebuilds the cards with this factory later.
+                RunProgress progress = runProgress;
+                PlayerInventory owner = inventory;
+                Func<string, IReadOnlyList<ItemRewardCandidate>> build = seedKey =>
+                    ArtifactRewardSelector.BuildCandidates(itemPool, owner, progress.RunSeed, seedKey, powerPool,
+                        source);
+                IReadOnlyList<ItemRewardCandidate> candidates = build(runProgress.GetRewardSeedKey(rewardId));
                 if (candidates.Count == 0)
                 {
                     error = $"Reward selection '{rewardId}' has no valid candidates.";
@@ -99,6 +105,7 @@ namespace TrickalFanGame.Item
                 }
 
                 state = runProgress.CreateRewardSelection(rewardId, candidates);
+                state.ConfigureReroll(build);
             }
 
             SyncActionBlock();

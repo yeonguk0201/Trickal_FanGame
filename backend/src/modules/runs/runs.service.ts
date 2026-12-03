@@ -38,6 +38,7 @@ export class RunsService {
         gained: run.elifGained,
         spent: run.elifSpent,
       },
+      luck: run.luck,
       items: run.runItems.map((runItem) => ({
         itemId: runItem.itemId,
         name: runItem.item.name,

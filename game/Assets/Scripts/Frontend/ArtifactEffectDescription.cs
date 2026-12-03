@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using TrickalFanGame.Combat;
 using TrickalFanGame.Item;
 using UnityEngine;
@@ -7,9 +8,30 @@ namespace TrickalFanGame.Frontend
 {
     public static class ArtifactEffectDescription
     {
-        public static string Build(ItemDefinition definition)
+        // Exclusive-0: the character-exclusive line is gold and starts on its own line (TMP rich text).
+        public const string ExclusiveColor = "#FFD24A";
+
+        // The description without rich text tags, for glyph checks.
+        public static string PlainText(string description) =>
+            string.IsNullOrEmpty(description) ? string.Empty : Regex.Replace(description, "<[^>]+>", string.Empty);
+
+        // Stack-0: an artifact has no acquisition limit. The line shows the held stacks and, for an artifact whose
+        // effects all stop growing, the effect cap after which rewards stop offering it.
+        public static string StackLine(ItemDefinition definition, int heldStacks)
+        {
+            int cap = definition != null ? definition.MaxStacks : 0;
+            return cap > 0 ? $"현재 스택 {heldStacks} / 효과 최대 {cap}" : $"현재 스택 {heldStacks}";
+        }
+
+        // Reward cards, the shop and pickups describe one copy (what taking it gives).
+        public static string Build(ItemDefinition definition) => Build(definition, 1);
+
+        // Stack-0: the ESC artifact list describes what the held stacks give together. A growing effect shows its
+        // grown value (ItemEffectStackRule), a limited one stops at its limit, and the rest add up per stack.
+        public static string Build(ItemDefinition definition, int heldStacks)
         {
             if (definition == null) return string.Empty;
+            int stacks = Mathf.Max(1, heldStacks);
 
             IReadOnlyList<ItemEffectEntry> effects = definition.Effects;
             if (effects.Count == 0)
@@ -20,12 +42,97 @@ namespace TrickalFanGame.Frontend
             List<string> parts = new();
             foreach (ItemEffectEntry effect in effects)
             {
-                string part = BuildEffect(effect);
+                string part = BuildEffect(Stacked(definition, effect, stacks));
                 if (!string.IsNullOrEmpty(part)) parts.Add(part);
             }
 
-            return string.Join(" · ", parts);
+            string description = string.Join(" · ", parts);
+            // Exclusive-0: the character-exclusive effects follow on a gold line under their character's name.
+            if (definition.HasExclusiveEffects)
+            {
+                List<string> exclusiveParts = new();
+                foreach (ItemEffectEntry effect in definition.ExclusiveEffects)
+                {
+                    string part = BuildEffect(Stacked(definition, effect, stacks));
+                    if (!string.IsNullOrEmpty(part)) exclusiveParts.Add(part);
+                }
+
+                if (exclusiveParts.Count > 0)
+                    description += $"\n<color={ExclusiveColor}>{CharacterName(definition.ExclusiveCharacterId)} 전용: " +
+                                   string.Join(" · ", exclusiveParts) + "</color>";
+            }
+
+            return description;
         }
+
+        // The values one artifact's effect has with this many held, the way PlayerInventory applies them.
+        private static ItemEffectEntry Stacked(ItemDefinition definition, ItemEffectEntry effect, int stacks)
+        {
+            if (effect == null || stacks <= 1) return effect;
+            // Acquire effects (gold, shield, charge) act once per pickup, so the text stays per pickup.
+            if (ItemEffectStackRule.IsAcquireEffect(effect.EffectType)) return effect;
+            ItemEffectStackRule rule = definition.GetStackRule(effect.EffectType);
+            if (rule != null && rule.Grows) return rule.Resolve(effect, stacks);
+            int repeats = rule != null ? rule.EffectiveStacks(stacks) : stacks;
+            return Repeated(effect, repeats);
+        }
+
+        // An effect applied in full `repeats` times. Stats add up, move speed penalties multiply and 칸타의 팽이 adds
+        // one bounce per stack; effects that do not add up keep their one-copy text.
+        private static ItemEffectEntry Repeated(ItemEffectEntry effect, int repeats)
+        {
+            if (repeats <= 1) return effect;
+            switch (effect.EffectType)
+            {
+                case ItemEffectType.AttackDamage:
+                case ItemEffectType.AttackDamagePercent:
+                case ItemEffectType.SkillDamagePercent:
+                case ItemEffectType.CriticalChance:
+                case ItemEffectType.AttackSpeedPercent:
+                case ItemEffectType.MaxHealth:
+                case ItemEffectType.MaxHealthFlat:
+                case ItemEffectType.MoveSpeed:
+                case ItemEffectType.MoveSpeedPercent:
+                case ItemEffectType.ProjectileSpeedPercent:
+                case ItemEffectType.ProjectileLifetimePercent:
+                case ItemEffectType.ProjectileSizePercent:
+                case ItemEffectType.BasicAttackDamagePercent:
+                case ItemEffectType.PlayerSizePercent:
+                case ItemEffectType.CriticalDamage:
+                case ItemEffectType.StatusTickDamagePercent:
+                case ItemEffectType.UltimateDamagePercent:
+                case ItemEffectType.BasicAttackDamagePenaltyPercent:
+                case ItemEffectType.ShieldGainBonus:
+                case ItemEffectType.HealOnKill:
+                case ItemEffectType.HealOnKillMaxHealthPercent:
+                    return WithMagnitude(effect, effect.Magnitude * repeats);
+                case ItemEffectType.MoveSpeedPenaltyPercent:
+                    return WithMagnitude(effect, 1f - Mathf.Pow(1f - effect.Magnitude, repeats));
+                case ItemEffectType.MultiShot:
+                case ItemEffectType.Pierce:
+                case ItemEffectType.MaxSP:
+                case ItemEffectType.Luck:
+                case ItemEffectType.SkillProjectileBonusAtSP:
+                    return effect.WithStackValues(effect.Magnitude, effect.SecondaryMagnitude, effect.Radius,
+                        effect.IntegerAmount * repeats, effect.HealthThreshold);
+                case ItemEffectType.BounceBetweenEnemies:
+                    return effect.WithStackValues(effect.Magnitude * repeats, effect.SecondaryMagnitude, effect.Radius,
+                        effect.IntegerAmount + repeats - 1, effect.HealthThreshold);
+                default:
+                    return effect;
+            }
+        }
+
+        private static ItemEffectEntry WithMagnitude(ItemEffectEntry effect, float magnitude) =>
+            effect.WithStackValues(magnitude, effect.SecondaryMagnitude, effect.Radius, effect.IntegerAmount,
+                effect.HealthThreshold);
+
+        // Playable characters are few, so their display names live here rather than in a lookup asset.
+        private static string CharacterName(string characterId) => characterId switch
+        {
+            "erpin" => "에르핀",
+            _ => characterId,
+        };
 
         private static string BuildLegacy(ItemEffectType type, float value)
         {
@@ -98,12 +205,15 @@ namespace TrickalFanGame.Frontend
                 ItemEffectType.ProjectileLifetimePercent => $"사거리 +{Percent(effect.Magnitude)}",
                 ItemEffectType.EscapeToFloorStartRoom =>
                     "전투 중 현재 층 시작방으로 탈출 (탈출한 방은 다시 들어가면 처음부터 시작)",
-                ItemEffectType.Flight => "Run이 끝날 때까지 비행 (구덩이·장애물 위 이동, 벽·문은 통과 불가)",
+                ItemEffectType.Flight => "비행 (구덩이·장애물 위 이동, 벽·문은 통과 불가)",
                 ItemEffectType.ProjectileSizePercent => $"투사체 크기 +{Percent(effect.Magnitude)}",
                 ItemEffectType.PlayerSizePercent => $"몸 크기 +{Percent(effect.Magnitude)}",
                 ItemEffectType.BasicAttackDamagePercent => $"기본 공격 피해 +{Percent(effect.Magnitude)}",
                 ItemEffectType.BasicAttackDamagePenaltyPercent => $"기본 공격 피해 -{Percent(effect.Magnitude)}",
                 ItemEffectType.UltimateDamagePercent => $"고학년 스킬 피해 +{Percent(effect.Magnitude)}",
+                ItemEffectType.UltimateCooldownReductionPercent => $"고학년 쿨타임 -{Percent(effect.Magnitude)}",
+                ItemEffectType.DirectDamagePercentVsDebuffed =>
+                    $"디버프 걸린 적에게 주는 직접 피해 +{Percent(effect.Magnitude)}",
                 ItemEffectType.ShieldGainBonus => $"방어막을 얻을 때 {Hearts(effect.Magnitude)} 더",
                 ItemEffectType.BasicAttackPoison =>
                     $"기본 공격 적중 시 {Percent(effect.Magnitude)} 확률로 중독 ({Number(effect.DurationSeconds)}초간 " +
@@ -139,7 +249,7 @@ namespace TrickalFanGame.Frontend
                     $"+{PercentPoint(effect.Magnitude)}",
                 ItemEffectType.CriticalDamage => $"치명타 피해 +{PercentPoint(effect.Magnitude)}",
                 ItemEffectType.NegateLethalDamageOnce =>
-                    $"Run당 1회 사망 피해 무효 후 {Number(effect.DurationSeconds)}초간 무적",
+                    $"모험당 1회 사망 피해 무효 후 {Number(effect.DurationSeconds)}초간 무적",
                 ItemEffectType.KillFrenzy =>
                     $"적 처치 시 {Number(effect.DurationSeconds)}초간 기본 공격 피해 +{Percent(effect.Magnitude)}·공격속도 " +
                     $"+{Percent(effect.SecondaryMagnitude)} (최대 {effect.IntegerAmount}중첩, 끝난 뒤 " +
@@ -157,7 +267,7 @@ namespace TrickalFanGame.Frontend
                     $"적을 맞히면 그 적의 상하좌우 {effect.IntegerAmount}방향으로 분열 (분열탄 피해 " +
                     $"{Percent(effect.SecondaryMagnitude)})",
                 ItemEffectType.WaterStreamAttack =>
-                    "기본 공격이 벽까지 뻗는 물줄기로 변경 (줄기 위의 모든 적과 장애물을 타격)",
+                    "기본 공격이 벽까지 뻗는 물줄기로 변경",
                 ItemEffectType.GainShield => $"방어막 {Hearts(effect.Magnitude)} 획득",
                 ItemEffectType.SpawnHealthPickups => $"주변에 딸기맛 캡슐 {effect.IntegerAmount}개 생성",
                 ItemEffectType.GainRandomGold =>
@@ -196,6 +306,9 @@ namespace TrickalFanGame.Frontend
                     $"{Number(effect.DurationSeconds)}초간 공격속도 +{Percent(effect.Magnitude)}·이동속도 " +
                     $"+{Percent(effect.SecondaryMagnitude)}·고학년 스킬 쿨타임 {Percent(effect.ScaleMultiplier)} 감소",
                 ItemEffectType.PowerRestoreSP => $"SP {effect.IntegerAmount}칸 즉시 회복",
+                ItemEffectType.PowerOvercharge =>
+                    "권능 게이지를 한 번 더 채울 수 있음" +
+                    (effect.IntegerAmount > 0 ? $" · 획득 시 권능 {effect.IntegerAmount}칸 충전" : string.Empty),
                 ItemEffectType.CurrentRoomPulseDamage =>
                     $"현재 방에서 {Number(effect.DurationSeconds)}초 동안 {Number(effect.IntervalSeconds)}초마다 모든 적에게 " +
                     $"공격력 {Percent(effect.Magnitude)} 피해",
@@ -226,19 +339,21 @@ namespace TrickalFanGame.Frontend
                 ItemEffectType.TeleportToGoldiShop =>
                     "현재 층 비밀방을 골디 상점으로 바꾸고 그 안으로 이동 (전투 중·비밀방이 없거나 보상을 받았으면 사용 불가)",
                 ItemEffectType.RandomStatShift => TarotDescription(),
+                ItemEffectType.RerollCurrentRoomRewards =>
+                    "현재 방의 받지 않은 보상을 모두 다시 뽑음",
+                ItemEffectType.ReplaceHeldArtifacts =>
+                    "50% 확률로 가진 아티팩트를 모두 새로 뽑거나, 모두 그중 하나로 바꿈 (아티팩트가 없으면 사용 불가)",
+                ItemEffectType.GambleBasicStats => "기본 능력치가 무작위로 크게 바뀜",
+                ItemEffectType.Luck => $"행운 {TrickalFanGame.Item.Luck.Format(effect.IntegerAmount)}",
+                ItemEffectType.CurrentRoomLuckBoost =>
+                    $"현재 방에서 행운 +{effect.IntegerAmount}, 행운이 음수면 양수로 뒤집음 (방 이탈 시 해제)",
                 _ => effect.EffectType.ToString(),
             };
         }
 
-        // 엘리스의 타로카드: the draw table lives in TarotCardDraw, so the text follows it.
-        private static string TarotDescription()
-        {
-            string steps = string.Join(", ", System.Array.ConvertAll(TarotCardDraw.Stats, stat =>
-                TarotCardDraw.NameOf(stat) + " ±" + (stat is TarotStat.CriticalChance or TarotStat.CriticalDamage
-                    ? PercentPoint(TarotCardDraw.StepOf(stat))
-                    : Percent(TarotCardDraw.StepOf(stat)))));
-            return $"Run 동안 무작위 능력치 1~2개 증가, {TarotCardDraw.DropPercent}% 확률로 다른 1~2개 감소 (" + steps + ")";
-        }
+        // 앨리스의 타로카드: the drop chance follows TarotCardDraw. The per-stat steps stay out of the short text.
+        private static string TarotDescription() =>
+            $"무작위 능력치 1~2개 증가, {TarotCardDraw.DropPercent}% 확률로 다른 1~2개 감소";
 
         private static string SPHalves(int halves) => halves == 1
             ? "반 칸"

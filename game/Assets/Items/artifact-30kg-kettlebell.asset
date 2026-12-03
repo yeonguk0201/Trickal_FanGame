@@ -45,6 +45,9 @@ MonoBehaviour:
   effectType: 7
   effectValue: 0.25
   stackMode: 0
-  maxStacks: 2
+  maxStacks: 0
   activeChargeRooms: 0
   poolSources: 3
+  exclusiveCharacterId: 
+  exclusiveEffects: []
+  stackRules: []

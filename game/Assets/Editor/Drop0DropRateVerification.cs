@@ -96,8 +96,10 @@ namespace TrickalFanGame.Editor
                 Assert(table != null && table.TryValidate(out _) && Mathf.Approximately(table.DropChance, 1f),
                     "The elite and champion kill drop tables must be valid and always pick once.");
                 Assert(table.Entries.Select(entry => (entry.DropId, entry.Weight))
-                        .SequenceEqual(Drop0DropRateSetup.KillDropWeights),
-                    $"{table.name} must use the Drop-0 kill drop weights.");
+                        .SequenceEqual(table == assembler.EliteKillDropTable
+                            ? Drop0DropRateSetup.EliteKillDropWeights
+                            : Drop0DropRateSetup.KillDropWeights),
+                    $"{table.name} must use the Drop-0 kill drop weights (the elite adds the Battery-1 battery).");
                 Assert(table.Entries.All(entry => entry.Prefab != null), $"{table.name} needs every pickup Prefab.");
             }
 

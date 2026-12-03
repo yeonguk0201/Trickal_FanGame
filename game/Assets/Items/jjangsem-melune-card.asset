@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: jjangsem-melune-card
   displayName: "\uBA5C\uB8EC\uCE74\uB4DC"
   kind: 3
-  rarity: 2
+  rarity: 3
   isActive: 1
   effects:
   - effectType: 41

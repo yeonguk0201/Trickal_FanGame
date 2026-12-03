@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: single-spell-membership-card
   displayName: "\uBA64\uBC84\uC2ED\uCE74\uB4DC"
   kind: 2
-  rarity: 2
+  rarity: 3
   isActive: 1
   effects:
   - effectType: 42

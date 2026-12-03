@@ -150,7 +150,19 @@ describe('RunsRepository H-3 transaction and idempotency', () => {
           elifSpent: 0,
           elifShortfall: 0,
           elifSnapshot: emptyElifMeta,
+          luck: 0,
         }),
+      }),
+    );
+  });
+
+  it('stores the luck the Run ended with (Luck-3)', async () => {
+    await repository.create({ ...validDto, luck: -3 });
+
+    expect(transaction.run.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        data: expect.objectContaining({ luck: -3 }),
       }),
     );
   });

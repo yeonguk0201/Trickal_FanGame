@@ -4,7 +4,7 @@ using TrickalFanGame.Room;
 
 namespace TrickalFanGame.Item
 {
-    // The stats 엘리스의 타로카드 can move. HP and SP are never drawn.
+    // The stats 앨리스의 타로카드 can move. HP and SP are never drawn.
     public enum TarotStat
     {
         AttackDamage = 0,
@@ -78,11 +78,14 @@ namespace TrickalFanGame.Item
             if (state == 0) state = 0x6D2B79F5u;
             List<TarotStat> remaining = new(Stats);
             List<TarotStatChange> changes = new();
-            int raises = Next(ref state, 100) < SingleRaisePercent ? 1 : 2;
+            // Luck-0: luck makes two raises, no drop and one drop instead of two likelier. Which stats move stays
+            // the same draw.
+            int luck = Luck.Current;
+            int raises = Luck.PassesBadPercent(Next(ref state, 100), SingleRaisePercent, luck) ? 1 : 2;
             for (int index = 0; index < raises; index++) changes.Add(Take(ref state, remaining, 1f));
-            if (Next(ref state, 100) < DropPercent)
+            if (Luck.PassesBadPercent(Next(ref state, 100), DropPercent, luck))
             {
-                int drops = Next(ref state, 100) < SingleDropPercent ? 1 : 2;
+                int drops = Luck.PassesPercent(Next(ref state, 100), SingleDropPercent, luck) ? 1 : 2;
                 for (int index = 0; index < drops; index++) changes.Add(Take(ref state, remaining, -1f));
             }
 

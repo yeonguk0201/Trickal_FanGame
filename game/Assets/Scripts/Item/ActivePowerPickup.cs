@@ -4,7 +4,7 @@ namespace TrickalFanGame.Item
 {
     // A 교주의 권능 on the floor. Touching it puts it in the player's 권능 slot; a held 권능 is swapped out and dropped
     // here with the gauge it had, so picking it up again restores that gauge (contract 23 §9.4). A new 권능 has no
-    // stored gauge and starts empty. A dropped 권능 ignores the player until they have stepped off it once.
+    // stored gauge and starts full (Charge-0). A dropped 권능 ignores the player until they have stepped off it once.
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Collider2D))]
     public sealed class ActivePowerPickup : MonoBehaviour, IDescribedPickup

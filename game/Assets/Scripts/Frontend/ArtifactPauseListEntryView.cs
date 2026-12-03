@@ -50,7 +50,7 @@ namespace TrickalFanGame.Frontend
             UserArtwork.Apply(icon, definition, stableIdText, spent);
             if (nameText != null) nameText.text = definition != null ? definition.DisplayName : string.Empty;
             if (stackText != null) stackText.text = $"×{StackCount}";
-            if (descriptionText != null) descriptionText.text = ArtifactEffectDescription.Build(definition);
+            if (descriptionText != null) descriptionText.text = ArtifactEffectDescription.Build(definition, StackCount);
         }
 
         // The held 교주의 권능 or spell (ESC menu, 2026-11-20 user request): its artwork, name, kind and effect.

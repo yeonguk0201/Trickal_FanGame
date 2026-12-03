@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: single-spell-netti-map
   m_EditorClassIdentifier: Assembly-CSharp::TrickalFanGame.Item.ItemDefinition
   itemId: single-spell-netti-map
-  displayName: "\uB124\uD2F0\uC758 \uC9C0\uB3C4"
+  displayName: "\uB124\uD2F0\uC758 \uBCF4\uBB3C \uC9C0\uB3C4"
   kind: 2
-  rarity: 1
+  rarity: 2
   isActive: 1
   effects:
   - effectType: 80

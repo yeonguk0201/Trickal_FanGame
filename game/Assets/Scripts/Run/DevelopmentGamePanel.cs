@@ -31,6 +31,8 @@ namespace TrickalFanGame.Run
         private ItemDefinition[] singleUseItems;
         private ItemDefinition[] artifactItems;
         private ItemDefinition[] powerItems;
+        public const string PowerBatteryPrefabPath = "Assets/Prefabs/PowerBatteryPickup.prefab";
+        private PowerBatteryPickup powerBatteryPrefab;
         private bool showArtifacts;
         private bool showLayouts;
         private RoomTrap[] trapPrefabs;
@@ -222,6 +224,8 @@ namespace TrickalFanGame.Run
                 GUILayout.EndHorizontal();
             }
 
+            DrawLuckRows(assembler);
+
             // Number-0: normal, critical, tick and blocked ("무적 0") damage numbers over the player, side by side.
             WorldCombatNumberPool numbers = FindFirstObjectByType<WorldCombatNumberPool>();
             if (numbers != null && assembler.Graph?.Player != null && GUILayout.Button("Damage number samples"))
@@ -257,6 +261,63 @@ namespace TrickalFanGame.Run
             }
 
             GUILayout.EndHorizontal();
+        }
+
+        // Luck-0 (docs/34): the luck every roll uses, its parts, and buttons to move it. The development share stacks on
+        // top of artifacts and temporary sources; the temporary buttons try the room and timed expiry.
+        public const string DevelopmentRoomLuckSource = "development-room";
+        public const string DevelopmentTimedLuckSource = "development-timed";
+        public const float DevelopmentTimedLuckSeconds = 10f;
+
+        private void DrawLuckRows(RoomGraphAssembler assembler)
+        {
+            GameObject player = assembler.Graph?.Player != null ? assembler.Graph.Player.gameObject : null;
+            if (player == null) return;
+            PlayerLuck luck = player.GetComponent<PlayerLuck>();
+            GUILayout.Label(luck == null
+                ? $"LUCK {Luck.Format(Luck.Current)}"
+                : $"LUCK {Luck.Format(Luck.Current)}   artifact {Luck.Format(luck.ArtifactLuck)}   temp " +
+                  $"{Luck.Format(luck.TemporaryLuck)}   dev {Luck.Format(luck.DevelopmentLuck)}");
+            GUILayout.BeginHorizontal();
+            if (AssistedButton("Luck -1")) SetDevelopmentLuck(player, -1, true);
+            if (AssistedButton("Luck +1")) SetDevelopmentLuck(player, 1, true);
+            if (GUILayout.Button("Luck dev 0")) SetDevelopmentLuck(player, 0, false);
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (AssistedButton("Temp +1 (room)"))
+            {
+                PlayerLuck target = EnsureLuck(player);
+                target.BindRunProgress(FindFirstObjectByType<RunProgress>());
+                target.SetTemporaryLuck(DevelopmentRoomLuckSource, 1, TemporaryLuckExpiry.LeaveRoom);
+                status = "Temporary luck +1 until the room is left.";
+            }
+
+            if (AssistedButton($"Temp +1 ({DevelopmentTimedLuckSeconds:0}s)"))
+            {
+                EnsureLuck(player).SetTemporaryLuck(DevelopmentTimedLuckSource, 1, TemporaryLuckExpiry.Seconds,
+                    DevelopmentTimedLuckSeconds);
+                status = $"Temporary luck +1 for {DevelopmentTimedLuckSeconds:0}s.";
+            }
+
+            GUILayout.EndHorizontal();
+            if (luck == null) return;
+            foreach (string id in luck.TemporarySourceIds.ToArray())
+            {
+                if (!luck.TryGetTemporaryLuck(id, out int amount, out TemporaryLuckExpiry expiry, out float seconds))
+                    continue;
+                GUILayout.Label($"  {id} {Luck.Format(amount)} " +
+                                (expiry == TemporaryLuckExpiry.Seconds ? $"{seconds:0.0}s left" : "until room left"));
+            }
+        }
+
+        private static PlayerLuck EnsureLuck(GameObject player) =>
+            player.TryGetComponent(out PlayerLuck luck) ? luck : player.AddComponent<PlayerLuck>();
+
+        private void SetDevelopmentLuck(GameObject player, int change, bool relative)
+        {
+            PlayerLuck luck = EnsureLuck(player);
+            luck.SetDevelopmentLuck(relative ? luck.DevelopmentLuck + change : change);
+            status = $"Luck {Luck.Format(Luck.Current)} (development {Luck.Format(luck.DevelopmentLuck)}).";
         }
 
         // Drops a single-use item next to the player, so it is picked up through the normal slot path.
@@ -306,7 +367,7 @@ namespace TrickalFanGame.Run
                             (effects != null && effects.RoomHomingCoefficient > 0f
                                 ? $"   Homing {effects.RoomHomingCoefficient:0.##} r{effects.RoomHomingRange:0.#}"
                                 : string.Empty));
-            // Spell-6: the floor map state and the Run's tarot steps (엘리스의 타로카드).
+            // Spell-6: the floor map state and the Run's tarot steps (앨리스의 타로카드).
             RunProgress progress = assembler.Progress;
             PlayerStats stats = slot.GetComponent<PlayerStats>();
             if (progress != null && stats != null)
@@ -317,6 +378,34 @@ namespace TrickalFanGame.Run
                 GUILayout.Label($"Map {(progress.IsFloorMapRevealed(progress.CurrentFloor) ? "revealed" : "hidden")}" +
                                 $"   Tarot x{progress.TarotDrawCount}" +
                                 (tarot.Length > 0 ? $"   {tarot}" : string.Empty));
+                // Reroll-0 (리스티의 게임 컨트롤러): this room's reroll count and what a use would reroll now.
+                RoomPrefab rerollRoom = CurrentRoom(assembler);
+                if (rerollRoom != null && rerollRoom.Node != null)
+                {
+                    RoomRewardRerollTargets targets = RoomRewardReroll.CollectTargets(progress,
+                        rerollRoom.Node.RoomId, rerollRoom.Node.transform);
+                    GUILayout.Label($"Reroll x{progress.GetRoomRerollCount(rerollRoom.Node.RoomId)}   targets: " +
+                                    $"3택1 {targets.Selections.Count + targets.UnopenedRewardIds.Count}  " +
+                                    $"shop {(targets.Shop != null ? "on sale" : "-")}  " +
+                                    $"artifact {targets.Artifacts.Count}  spell {targets.Spells.Count}");
+                }
+
+                // FakeMagic-0 (앨리스의 가짜마법): the Run's uses and the fake magic share of each stat (apart from tarot).
+                string fakeMagic = string.Join(" ", TarotCardDraw.Stats
+                    .Where(stat => !Mathf.Approximately(stats.GetFakeMagicStep(stat), 0f))
+                    .Select(stat => $"{stat} {stats.GetFakeMagicStep(stat):+0.##;-0.##}"));
+                GUILayout.Label($"Fake magic x{progress.FakeMagicUseCount}" +
+                                (fakeMagic.Length > 0 ? $"   {fakeMagic}" : string.Empty) +
+                                $"   CRIT {stats.CriticalChance:P0}");
+
+                // Magic-1 (롤렛의 마술도구): the Run's tool uses and what the last one did.
+                MagicToolResult magic = effects != null ? effects.LastMagicTool : null;
+                GUILayout.Label($"Magic tool x{progress.MagicToolUseCount}" +
+                                (magic != null
+                                    ? $"   last {magic.Outcome}" +
+                                      (magic.StackedOn != null ? $" → {magic.StackedOn.DisplayName}" : string.Empty) +
+                                      $" ({magic.Before.Count} stack(s))"
+                                    : string.Empty));
             }
 #if UNITY_EDITOR
             singleUseItems ??= UnityEditor.AssetDatabase.FindAssets("t:ItemDefinition")
@@ -342,7 +431,7 @@ namespace TrickalFanGame.Run
         }
 
         // Power-1: drops a 권능 next to the player, so it is picked up through the normal slot path (new 권능 start
-        // empty, swaps drop the held one with its gauge). The list collects every valid 권능 asset.
+        // full since Charge-0, swaps drop the held one with its gauge). The list collects every valid 권능 asset.
         private void DrawPowerSection(RoomGraphAssembler assembler)
         {
             GUILayout.Label("— Power (R) —");
@@ -357,7 +446,10 @@ namespace TrickalFanGame.Run
 
             PlayerPowerEffects effects = slot.GetComponent<PlayerPowerEffects>();
             GUILayout.Label($"Held: {(slot.HasPower ? slot.HeldDefinition.DisplayName : "-")}" +
-                            (slot.HasPower ? $"   gauge {slot.Charge}/{slot.RequiredCharge}   {slot.GetUseState()}" : string.Empty));
+                            (slot.HasPower ? $"   gauge {slot.Charge}/{slot.RequiredCharge}" +
+                                             (slot.HasOvercharge ? $" (overcharge {slot.Overcharge}, max {slot.ChargeCapacity})" : string.Empty) +
+                                             $"   {slot.GetUseState()}" : string.Empty) +
+                            (!slot.HasPower && slot.HasOvercharge ? "   overcharge on" : string.Empty));
             if (effects != null)
             {
                 string active = (effects.BlastDamageBonus > 0f
@@ -381,10 +473,32 @@ namespace TrickalFanGame.Run
             GUILayout.BeginHorizontal();
             if (AssistedButton("+1 charge"))
                 status = slot.AddCharge(1) > 0 ? $"Power gauge {slot.Charge}/{slot.RequiredCharge}." : "No charge added.";
+            // With 마도공학배터리 (Battery-0) this fills the red overcharge too.
             if (AssistedButton("Fill gauge"))
-                status = slot.AddCharge(slot.RequiredCharge) > 0 ? "Power gauge filled." : "No charge added.";
+                status = slot.AddCharge(slot.ChargeCapacity) > 0 ? "Power gauge filled." : "No charge added.";
+            if (AssistedButton("Empty gauge"))
+            {
+                slot.EmptyChargeForDevelopment();
+                status = slot.HasPower ? "Power gauge emptied." : "No power held.";
+            }
             GUILayout.EndHorizontal();
 #if UNITY_EDITOR
+            // Battery-1: a floor battery next to the player, collected through the normal pickup path (stays on the
+            // floor without a 권능 or at a full gauge).
+            if (powerBatteryPrefab == null)
+                powerBatteryPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<PowerBatteryPickup>(PowerBatteryPrefabPath);
+            if (powerBatteryPrefab != null && AssistedButton("Drop battery (+1 charge)"))
+            {
+                RoomPrefab room = CurrentRoom(assembler);
+                PowerBatteryPickup battery = Instantiate(powerBatteryPrefab,
+                    slot.transform.position + Vector3.right * 1.2f, Quaternion.identity,
+                    room != null ? room.transform : null);
+                battery.name = "Development Battery";
+                status = slot.HasPower && !slot.IsAtCapacity
+                    ? "Dropped a battery next to the player."
+                    : "Dropped a battery; it stays on the floor until the gauge has room.";
+            }
+
             powerItems ??= UnityEditor.AssetDatabase.FindAssets("t:ItemDefinition")
                 .Select(guid => UnityEditor.AssetDatabase.LoadAssetAtPath<ItemDefinition>(
                     UnityEditor.AssetDatabase.GUIDToAssetPath(guid)))
@@ -444,10 +558,16 @@ namespace TrickalFanGame.Run
             {
                 if (table.GoldenExclusiveArtifacts.Contains(item)) continue;
                 int stacks = inventory != null ? inventory.GetStackCount(item.ItemId) : 0;
-                string limit = item.MaxStacks > 0 ? item.MaxStacks.ToString() : "-";
-                // Pool-1: every stat this artifact raises is at its overall cap, so rewards stop offering it.
+                // Stack-0: no acquisition limit. "cap" is the effect cap and "w" the reward weight share left
+                // (0% past the cap). [CAP]: every stat it raises is at its overall cap (Pool-1).
+                string limit = item.MaxStacks > 0 ? $" cap {item.MaxStacks}" : string.Empty;
+                int weightShare = 100 * ArtifactRewardSelector.GetStackWeight(item, stacks) /
+                                  (ArtifactRewardSelector.GetWeight(item.Rarity) * ArtifactRewardSelector.StackWeightScale);
                 string capped = inventory != null && inventory.AreAllEffectsAtOverallCap(item) ? " [CAP]" : string.Empty;
-                if (!AssistedButton($"Drop {item.DisplayName} ({stacks}/{limit}){capped} {PoolTag(item)}")) continue;
+                // Luck-1: [LOCKED] stays out of every reward draw until the account unlocks it (ArtifactUnlocks).
+                if (ArtifactUnlocks.IsLocked(item)) capped += " [LOCKED]";
+                if (!AssistedButton($"Drop {item.DisplayName} (x{stacks}{limit} w{weightShare}%){capped} {PoolTag(item)}"))
+                    continue;
                 RoomPrefab room = CurrentRoom(assembler);
                 ItemPickup pickup = Instantiate(table.ArtifactPickupPrefab,
                     player.position + Vector3.right * 1.2f, Quaternion.identity,
@@ -522,7 +642,7 @@ namespace TrickalFanGame.Run
                 GUILayout.Label($"Flag casts {castHeal.CastProgress}/{castHeal.RequiredCastCount}");
 
             EnemyStatusEffects nearest = FindObjectsByType<EnemyStatusEffects>(FindObjectsSortMode.None)
-                .Where(status => status.IsBurning || status.IsPoisoned || status.IsShocked)
+                .Where(status => status.HasDebuff)
                 .OrderBy(status => (status.transform.position - player.position).sqrMagnitude)
                 .FirstOrDefault();
             if (nearest != null)
@@ -1298,7 +1418,7 @@ namespace TrickalFanGame.Run
             GUILayout.BeginHorizontal();
             if (AssistedButton("Go to secret neighbor"))
                 Teleport(assembler, secret.DirectionalConnections[0].DestinationRoomId);
-            if (AssistedButton("Go to secret room")) Teleport(assembler, secret.RoomId);
+            if (AssistedButton("Go to secret room")) Teleport(assembler, secret.RoomId, setSecretReturn: true);
             GUILayout.EndHorizontal();
         }
 
@@ -1567,7 +1687,7 @@ namespace TrickalFanGame.Run
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex, LoadSceneMode.Single);
         }
 
-        private void Teleport(RoomGraphAssembler assembler, string roomId)
+        private void Teleport(RoomGraphAssembler assembler, string roomId, bool setSecretReturn = false)
         {
             RoomGraphController graph = assembler.Graph;
             RoomPrefab current = CurrentRoom(assembler);
@@ -1584,7 +1704,10 @@ namespace TrickalFanGame.Run
                 return;
             }
 
-            status = graph.TryTeleport(current.Node, target, target.InitialSpawnPosition, graph.Player)
+            bool moved = setSecretReturn
+                ? graph.TryEnterSecretWithReturn(target, target.InitialSpawnPosition, graph.Player, graph.Player.StandingPosition)
+                : graph.TryTeleport(current.Node, target, target.InitialSpawnPosition, graph.Player);
+            status = moved
                 ? $"Moved to {roomId}."
                 : "Teleport was rejected (cooldown, reward selection, or action state).";
         }

@@ -34,13 +34,14 @@ namespace TrickalFanGame.Editor
         public const string StatCriticalDamage = "stat-critical-damage";
         public const string StatProjectile = "stat-projectile";
         public const string StatPierce = "stat-pierce";
+        public const string StatLuck = "stat-luck";
         public const string PauseTitlePlaque = "pause-title-plaque";
         public const string PauseSeedPlate = "pause-seed-plate";
 
         public static readonly string[] All =
         {
             MapIntroBanner, RewardAltar, RewardGift, PowerEmptySlot, PowerGaugeTrack, PowerGaugeFill, StatAttackSpeed,
-            StatMoveSpeed, StatCriticalDamage, StatProjectile, StatPierce, PauseTitlePlaque, PauseSeedPlate
+            StatMoveSpeed, StatCriticalDamage, StatProjectile, StatPierce, StatLuck, PauseTitlePlaque, PauseSeedPlate
         };
 
         // First-entry banner (1536 x 320 art). The plaque between the wings is about 77% of the width; the name
@@ -118,21 +119,22 @@ namespace TrickalFanGame.Editor
         public static readonly Vector2 ArtifactViewportPosition = new(160, -48);
         public static readonly Vector2 ArtifactViewportSize = new(708, 320);
         public static readonly Vector2 ArtifactRowSize = new(660, 80);
-        public const float StatRowTop = 130f;
-        public const float StatRowStep = 48f;
+        // Luck-0: eight rows (luck last) fit the box with a tighter step.
+        public const float StatRowTop = 136f;
+        public const float StatRowStep = 42f;
         public static readonly Color BoxTint = new(1f, 0.97f, 0.93f, 0.8f);
         public static readonly Color ArtifactRowTint = new(1f, 0.88f, 0.79f, 1f); // light peach
         public static readonly Color LineTint = new(0.52f, 0.38f, 0.44f, 0.35f);
 
         // Pause stat rows in GamePauseArtifactView.BuildStatValues order.
         public static readonly string[] PauseStatKeys =
-            { "Attack", "AttackSpeed", "MoveSpeed", "CriticalChance", "CriticalDamage", "Projectile", "Pierce" };
+            { "Attack", "AttackSpeed", "MoveSpeed", "CriticalChance", "CriticalDamage", "Projectile", "Pierce", "Luck" };
         public const string PauseStatIconPrefix = "Stat Icon ";
         public const string PauseStatValuePrefix = "Stat Value ";
         public const int CriticalChanceRow = 3;
 
         public const string FixedText = "일시정지현재 시드상세 스탯찾은 아티팩트게임 재개설정홈으로 나가기처음부터 다시하기" +
-                                        GamePauseArtifactView.SeedPlaceholder + "×-.%0123456789";
+                                        GamePauseArtifactView.SeedPlaceholder + "×-+.%0123456789";
 
         [MenuItem("Trickal Fan Game/Menu/Setup In-game Presentation")]
         public static void Setup()
@@ -287,7 +289,8 @@ namespace TrickalFanGame.Editor
             3 => MenuArtSetup.Load(MenuArtSetup.IconStarburst),
             4 => LoadSprite(StatCriticalDamage),
             5 => LoadSprite(StatProjectile),
-            _ => LoadSprite(StatPierce)
+            6 => LoadSprite(StatPierce),
+            _ => LoadSprite(StatLuck)
         };
 
         private static Image StatIcon(GameObject owner, Sprite sprite)

@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: jjangsem-pastel-light
   m_EditorClassIdentifier: Assembly-CSharp::TrickalFanGame.Item.ItemDefinition
   itemId: jjangsem-pastel-light
-  displayName: "\uD30C\uC2A4\uD154\uBE5B"
+  displayName: "\uD30C\uC2A4\uD154\uBE5B \uC18C\uD48D"
   kind: 3
-  rarity: 2
+  rarity: 3
   isActive: 1
   effects:
   - effectType: 73

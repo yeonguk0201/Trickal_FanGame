@@ -23,7 +23,7 @@ namespace TrickalFanGame.Editor
             Scene scene = EditorSceneManager.OpenScene(Week13FrontendSetup.GameScenePath, OpenSceneMode.Single);
             ValidateScene(scene);
             VerifyRuntimeState(scene);
-            Debug.Log("Week 13 HUD-3A verification passed: acquisition order, live stacks, ten-slot limit and overflow count.");
+            Debug.Log("Week 13 HUD-3A verification passed: acquisition order, live stacks, every artifact visible and the downward-growing panel.");
         }
 
         public static void SetupAndVerifyBatch()
@@ -51,8 +51,8 @@ namespace TrickalFanGame.Editor
             Assert(view.Inventory == inventory, "HUD-3A must reference the actual player inventory.");
             Assert(view.SlotsRoot != null && view.SlotTemplate != null && view.OverflowText != null,
                 "HUD-3A visual references are missing.");
-            Assert(view.MaximumVisible == 10 && !view.SlotTemplate.gameObject.activeSelf,
-                "HUD-3A requires one inactive template and a ten-artifact visible limit.");
+            Assert(!view.SlotTemplate.gameObject.activeSelf,
+                "HUD-3A requires one inactive slot template.");
             Assert(view.SlotTemplate.GetComponent<RectTransform>().sizeDelta == new Vector2(48, 48) &&
                 view.SlotTemplate.Icon != null && view.SlotTemplate.IconText != null &&
                 view.SlotTemplate.StackBadge != null && view.SlotTemplate.StackText != null,
@@ -87,7 +87,7 @@ namespace TrickalFanGame.Editor
                 InvokeLifecycle(inventory, "Awake");
 
                 GameArtifactHudView view = hudClone.GetComponent<GameArtifactHudView>();
-                view.Configure(inventory, view.SlotsRoot, view.SlotTemplate, view.OverflowText, 10);
+                view.Configure(inventory, view.SlotsRoot, view.SlotTemplate, view.OverflowText);
                 Assert(view.VisibleSlotCount == 0 && view.OverflowCount == 0 && !view.OverflowText.gameObject.activeSelf,
                     "An empty inventory must produce an empty artifact HUD.");
 
@@ -103,10 +103,16 @@ namespace TrickalFanGame.Editor
 
                 Assert(inventory.AcquiredDefinitions.Count == 11 && inventory.AcquiredItems.Count == 12,
                     "Inventory must keep unique display order separately from the complete acquisition record.");
-                Assert(view.VisibleSlotCount == 10 && view.OverflowCount == 1 &&
-                    view.OverflowText.gameObject.activeSelf && view.OverflowText.text == "+1",
-                    "Eleven artifact types must keep ten visible slots and show +1 overflow.");
-                for (int i = 0; i < 10; i++)
+                RectTransform panel = (RectTransform)view.transform;
+                float baseTop = Week27Ux1Setup.ArtifactPosition.y + Week27Ux1Setup.ArtifactSize.y * 0.5f;
+                Assert(view.VisibleSlotCount == 11 && view.OverflowCount == 0 &&
+                    !view.OverflowText.gameObject.activeSelf,
+                    "Eleven artifact types must all be visible with no +N overflow.");
+                Assert(panel.sizeDelta.y > Week27Ux1Setup.ArtifactSize.y &&
+                    Mathf.Abs(panel.anchoredPosition.y + panel.sizeDelta.y * 0.5f - baseTop) < 0.01f &&
+                    Mathf.Approximately(view.SlotScale, 1f),
+                    "A third artifact row must grow the panel downward from a fixed top edge at full size.");
+                for (int i = 0; i < 11; i++)
                 {
                     Assert(view.VisibleSlots[i].Definition == definitions[i],
                         "Artifact HUD did not preserve first-acquisition order at index " + i + ".");
@@ -115,9 +121,25 @@ namespace TrickalFanGame.Editor
                 }
 
                 view.RefreshNow();
-                Assert(view.VisibleSlotCount == 10 && view.OverflowCount == 1 &&
-                    view.VisibleSlots[0].StackCount == 2 && view.VisibleSlots[9].Definition == definitions[9],
-                    "HUD rebuild changed acquisition order, stack state, or overflow count.");
+                Assert(view.VisibleSlotCount == 11 && view.OverflowCount == 0 &&
+                    view.VisibleSlots[0].StackCount == 2 && view.VisibleSlots[10].Definition == definitions[10],
+                    "HUD rebuild changed acquisition order, stack state, or visible count.");
+
+                // Many artifact types must still all fit by shrinking, never spilling past the height limit.
+                for (int i = 12; i <= 80; i++)
+                {
+                    definitions.Add(CreateDefinition(i));
+                    Assert(inventory.TryAcquire(definitions[^1]), "Artifact acquisition failed for " + definitions[^1].ItemId);
+                }
+                Assert(view.VisibleSlotCount == 80 && view.OverflowCount == 0 && view.SlotScale < 1f &&
+                    panel.sizeDelta.y <= view.MaximumHeight + 0.01f &&
+                    Mathf.Abs(panel.anchoredPosition.y + panel.sizeDelta.y * 0.5f - baseTop) < 0.01f,
+                    "Eighty artifact types must all be visible inside the height limit by scaling the grid down.");
+
+                view.Configure(null, view.SlotsRoot, view.SlotTemplate, view.OverflowText);
+                Assert(view.VisibleSlotCount == 0 && panel.sizeDelta == Week27Ux1Setup.ArtifactSize &&
+                    panel.anchoredPosition == Week27Ux1Setup.ArtifactPosition && Mathf.Approximately(view.SlotScale, 1f),
+                    "Clearing the artifacts must restore the setup panel size and position.");
             }
             finally
             {

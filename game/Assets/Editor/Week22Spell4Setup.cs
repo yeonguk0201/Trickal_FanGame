@@ -57,7 +57,7 @@ namespace TrickalFanGame.Editor
                 Undo.RecordObject(definition, "Configure " + MembershipCardId);
             }
 
-            definition.ConfigureContract(MembershipCardId, MembershipCardName, ItemKind.SingleUseSpell, ItemRarity.Rare,
+            definition.ConfigureContract(MembershipCardId, MembershipCardName, ItemKind.SingleUseSpell, ItemRarity.Epic,
                 true, 1, new ItemEffectEntry(ItemEffectType.FreeCurrentShopOffers));
             if (!definition.IsValid)
                 throw new InvalidOperationException($"{MembershipCardId} is not a valid item contract.");

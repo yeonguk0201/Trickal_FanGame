@@ -76,6 +76,7 @@ describe('Phase H-1 meta progression contract', () => {
       'deathReason',
       'items',
       'elif',
+      'luck',
     ]);
     expect(RUN_ELIF_FINGERPRINT_FIELDS).toEqual([
       'gained',
@@ -238,6 +239,44 @@ describe('Phase H-1 meta progression contract', () => {
           elif: { gained: 1, spent: 0, upgradePurchases: [] },
         }),
       ).not.toBe(PRE_ELIF_FINGERPRINT);
+    });
+  });
+
+  describe('Luck-3 fingerprint compatibility', () => {
+    const input = {
+      userId: '00000000-0000-4000-8000-000000000001',
+      characterId: 'erpin',
+      gameVersion: '0.1.0',
+      startedAt: '2026-09-02T10:00:00.000Z',
+      endedAt: '2026-09-02T10:10:00.000Z',
+      playTime: 600,
+      reachedFloor: 2,
+      isCleared: false,
+      killCount: 30,
+      deathReason: 'BOSS',
+      items: [],
+    };
+
+    it.each([
+      ['missing', undefined],
+      ['null', null],
+      ['zero', 0],
+    ])('keeps the pre-Luck hash when luck is %s', (_label, luck) => {
+      expect(createRunRequestFingerprint({ ...input, luck })).toBe(
+        PRE_ELIF_FINGERPRINT,
+      );
+    });
+
+    it('changes the hash for nonzero luck, with or without Elif', () => {
+      const plus = createRunRequestFingerprint({ ...input, luck: 1 });
+      const minus = createRunRequestFingerprint({ ...input, luck: -1 });
+      const elif = { gained: 2, spent: 0, upgradePurchases: [] };
+
+      expect(plus).not.toBe(PRE_ELIF_FINGERPRINT);
+      expect(minus).not.toBe(plus);
+      expect(createRunRequestFingerprint({ ...input, elif, luck: 1 })).not.toBe(
+        createRunRequestFingerprint({ ...input, elif }),
+      );
     });
   });
 });

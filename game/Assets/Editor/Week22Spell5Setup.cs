@@ -50,9 +50,10 @@ namespace TrickalFanGame.Editor
 
             ItemDefinition[] items =
             {
-                Configure(ArmorInvitationId, "갑옷축제 초대장", ItemRarity.Rare,
+                // Rarity-0 (2026-12-03): 갑옷축제 초대장 Rare -> Common, 아멜리아의 러브레터 Uncommon -> Common.
+                Configure(ArmorInvitationId, "갑옷축제 초대장", ItemRarity.Common,
                     new ItemEffectEntry(ItemEffectType.GainShield, configuredMagnitude: ArmorShieldUnits)),
-                Configure(LoveLetterId, "아멜리아의 러브레터", ItemRarity.Uncommon,
+                Configure(LoveLetterId, "아멜리아의 러브레터", ItemRarity.Common,
                     new ItemEffectEntry(ItemEffectType.SpawnHealthPickups, configuredIntegerAmount: LoveLetterHearts)),
                 Configure(RandomCoinId, "랜덤코인", ItemRarity.Common,
                     new ItemEffectEntry(ItemEffectType.GainRandomGold, configuredMagnitude: RandomCoinMaximum,

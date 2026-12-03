@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 31c07cd820c95894f86f90494aa4b27b, type: 3}
   m_Name: obstacle-basic-drop-table
   m_EditorClassIdentifier: Assembly-CSharp::TrickalFanGame.Resource.ResourceDropTable
-  dropChance: 0.03
+  dropChance: 0.054
   entries:
   - dropId: heart
     prefab: {fileID: 303849290133622444, guid: fe735d51964ab6243baf43f8c7221f9a, type: 3}
@@ -32,3 +32,6 @@ MonoBehaviour:
   - dropId: pit
     prefab: {fileID: 7750439286643652206, guid: 57d675207a33ad145a3bd3dd8b5f7312, type: 3}
     weight: 2
+  - dropId: battery
+    prefab: {fileID: 3287124051743439314, guid: baa43f53fdc1f73468c6d7b77befb8aa, type: 3}
+    weight: 80

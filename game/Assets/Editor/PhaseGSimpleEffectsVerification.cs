@@ -117,8 +117,11 @@ namespace TrickalFanGame.Editor
             AcquireStacks(inventory, pillow, 1);
             Assert(stats.PeriodicKillHealInterval == 1 && Approximately(stats.PeriodicKillHealAmount, 1f),
                 "The second Pillow stack must lower the kill requirement by one without raising the heal amount.");
-            Assert(!inventory.TryAcquire(pillow) && inventory.GetStackCount(pillow.ItemId) == 2,
-                "Pillow must reject acquisitions beyond its two-stack cap.");
+            // Stack-0: a third Pillow is still acquired but its effect stops at two, so rewards stop offering it.
+            Assert(inventory.TryAcquire(pillow) && inventory.GetStackCount(pillow.ItemId) == 3 &&
+                   stats.PeriodicKillHealInterval == 1 && Approximately(stats.PeriodicKillHealAmount, 1f) &&
+                   !ArtifactRewardSelector.IsEligible(pillow, inventory),
+                "A Pillow past its two-stack effect cap must change nothing and leave the rewards.");
 
             enemies[2].TakeDamage(CreatePlayerKill(player));
             enemies[3].TakeDamage(CreatePlayerKill(player));

@@ -62,6 +62,7 @@ export class RunsRepository {
         deathReason: true,
         elifGained: true,
         elifSpent: true,
+        luck: true,
         user: {
           select: { id: true, nickname: true },
         },
@@ -258,6 +259,7 @@ export class RunsRepository {
             elifGained: elif.gained,
             elifSpent: settlement.effectiveSpent,
             elifShortfall: settlement.shortfall,
+            luck: dto.luck ?? 0,
             elifSnapshot: {
               ...elifSnapshot,
               shopUpgrades: elifSnapshot.shopUpgrades.map((upgrade) => ({

@@ -139,8 +139,9 @@ namespace TrickalFanGame.Editor
                                        pickup.name.Contains(restored.ChestId)) ||
                                    content.GetComponentsInChildren<SingleUseItemPickup>(true).Any(pickup =>
                                        pickup.name.Contains(restored.ChestId));
-                Assert(droppedItem && content.childCount - before == expected.Consumables.Count + 1,
-                    "Opening the pity chest must drop its consumables and one artifact or spell.");
+                Assert(droppedItem && content.childCount - before ==
+                       expected.Consumables.Count + 1 + (expected.HasBattery ? 1 : 0),
+                    "Opening the pity chest must drop its consumables, its Battery-1 battery and one artifact or spell.");
             }
             finally
             {

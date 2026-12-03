@@ -24,6 +24,8 @@ namespace TrickalFanGame.Player
         private const float ShadowBobScale = 0.08f;
         private readonly List<Collider2D> bodyColliders = new();
         private readonly List<Collider2D> nearbyColliders = new();
+        // Magic-1: the obstacles flight ignored, so landing can collide with them again.
+        private readonly HashSet<Collider2D> ignoredObstacles = new();
         private Rigidbody2D body;
         private SpriteRenderer spriteRenderer;
         private SpriteRenderer shadow;
@@ -51,6 +53,45 @@ namespace TrickalFanGame.Player
             if (spriteRenderer != null) spriteRenderer.sortingOrder += FlyingSortingOrderBoost;
             CreateShadow();
             FlightStarted?.Invoke();
+            return true;
+        }
+
+        // Magic-1 (롤렛의 마술도구): the wings left the inventory, so the player walks again. Low obstacles collide again;
+        // physics pushes a body that lands inside one out of it. Over a pit the player falls in and the Run ends
+        // (PlayerPitFall, user decision 2026-12-02); the pit stays passable so physics never pushes the falling body
+        // out. Returns false when not flying.
+        public bool StopFlying()
+        {
+            if (!IsFlying) return false;
+            if (body == null) Awake();
+            IsFlying = false;
+            bool overPit = PlayerPitFall.IsOverPit(gameObject);
+            int pitLayer = RoomPit.Layer;
+            if (pitLayer >= 0 && !overPit) body.excludeLayers &= ~(1 << pitLayer);
+            body.GetAttachedColliders(bodyColliders);
+            foreach (Collider2D obstacle in ignoredObstacles)
+            {
+                if (obstacle == null) continue;
+                foreach (Collider2D own in bodyColliders)
+                    if (own != null) Physics2D.IgnoreCollision(own, obstacle, false);
+            }
+
+            ignoredObstacles.Clear();
+            if (spriteRenderer != null) spriteRenderer.sortingOrder -= FlyingSortingOrderBoost;
+            if (shadow != null)
+            {
+                if (Application.isPlaying) Destroy(shadow.gameObject);
+                else DestroyImmediate(shadow.gameObject);
+                shadow = null;
+            }
+
+            if (overPit)
+            {
+                PlayerPitFall fall = GetComponent<PlayerPitFall>();
+                if (fall == null) fall = gameObject.AddComponent<PlayerPitFall>();
+                fall.TryStartFall();
+            }
+
             return true;
         }
 
@@ -84,6 +125,7 @@ namespace TrickalFanGame.Player
                 if (!RoomMovementClass.IsLowObstacle(obstacle)) continue;
                 foreach (Collider2D own in bodyColliders)
                     if (own != null) Physics2D.IgnoreCollision(own, obstacle, true);
+                ignoredObstacles.Add(obstacle);
                 // Obstacle-5: a flying body never collides with a vault, so overlapping it is the touch that spends
                 // a key. Opening only deactivates the vault, which leaves this list intact.
                 if (obstacle.TryGetComponent(out DestructibleObstacle destructible) &&

@@ -60,7 +60,9 @@ namespace TrickalFanGame.Enemy
 
         private void OnDied()
         {
-            if (Application.isPlaying) SpawnView(KnockDirection());
+            if (!Application.isPlaying ||
+                (TryGetComponent(out NururingMotion motion) && motion.IsAwaitingSplitReveal)) return;
+            SpawnView(KnockDirection());
         }
 
         // Leaves the defeat picture knocked toward direction. Also used by the Editor verifier.

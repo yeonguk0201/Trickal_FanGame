@@ -1,4 +1,4 @@
-import { ITEM_CATALOG } from './item-catalog';
+import { ITEM_CATALOG, type ItemCatalogEntry } from './item-catalog';
 
 describe('Item catalog', () => {
   it('preserves the Phase G IDs and adds the first six Week 16 stable IDs', () => {
@@ -88,6 +88,13 @@ describe('Item catalog', () => {
       'artifact-priest-censer',
       'artifact-blanchet-glass-bluebird',
       'artifact-mari-dynamite',
+      'artifact-magitech-battery',
+      'single-spell-listy-game-controller',
+      'jjangsem-rolet-magic-tool',
+      'jjangsem-ellis-fake-magic',
+      'artifact-ui-four-leaf-clover',
+      'artifact-faded-flower',
+      'single-spell-be-happy',
     ]);
     expect(active.map((item) => item.rarity)).toEqual([
       'COMMON',
@@ -111,53 +118,53 @@ describe('Item catalog', () => {
       'UNCOMMON',
       'UNCOMMON',
       'RARE',
-      'RARE',
-      'UNCOMMON',
-      'COMMON',
-      'UNCOMMON',
-      'RARE',
-      'EPIC',
-      'RARE',
-      'RARE',
-      'RARE',
-      'RARE',
-      'EPIC',
-      'EPIC',
-      'RARE',
-      'UNCOMMON',
-      'EPIC',
-      'RARE',
-      'UNCOMMON',
-      'UNCOMMON',
-      'UNCOMMON',
-      'UNCOMMON',
-      'EPIC',
-      'UNCOMMON',
-      'EPIC',
-      'EPIC',
-      'EPIC',
-      'RARE',
-      'RARE',
-      'EPIC',
-      'RARE',
-      'RARE',
-      'RARE',
-      'RARE',
-      'RARE',
-      'RARE',
-      'RARE',
-      'RARE',
-      'RARE',
-      'RARE',
-      'UNCOMMON',
-      'UNCOMMON',
-      'RARE',
-      'RARE',
-      'RARE',
       'COMMON',
       'COMMON',
       'COMMON',
       'UNCOMMON',
+      'EPIC',
+      'EPIC',
+      'EPIC',
+      'EPIC',
+      'RARE',
+      'RARE',
+      'EPIC',
+      'EPIC',
+      'RARE',
+      'UNCOMMON',
+      'EPIC',
+      'RARE',
+      'UNCOMMON',
+      'UNCOMMON',
+      'UNCOMMON',
+      'UNCOMMON',
+      'EPIC',
+      'UNCOMMON',
+      'EPIC',
+      'EPIC',
+      'EPIC',
+      'EPIC',
+      'RARE',
+      'EPIC',
+      'RARE',
+      'RARE',
+      'RARE',
+      'RARE',
+      'RARE',
+      'RARE',
+      'EPIC',
+      'EPIC',
+      'EPIC',
+      'EPIC',
+      'RARE',
+      'UNCOMMON',
+      'RARE',
+      'RARE',
+      'RARE',
+      'COMMON',
+      'COMMON',
+      'COMMON',
+      'UNCOMMON',
       'UNCOMMON',
       'UNCOMMON',
       'RARE',
@@ -173,10 +180,17 @@ describe('Item catalog', () => {
       'RARE',
       'EPIC',
       'RARE',
+      'RARE',
+      'EPIC',
+      'EPIC',
+      'EPIC',
+      'EPIC',
+      'EPIC',
+      'EPIC',
     ]);
-    expect(new Set(active.map((item) => item.id)).size).toBe(83);
+    expect(new Set(active.map((item) => item.id)).size).toBe(90);
     expect(
-      // maxStacks 0 means no stack limit (Pool-1 pure-stat artifacts).
+      // Stack-0: for artifacts maxStacks is the effect cap (0 = some effect always grows).
       active.every((item) => item.maxStacks >= 0 && item.effects.length > 0),
     ).toBe(true);
   });
@@ -190,11 +204,15 @@ describe('Item catalog', () => {
     expect(ITEM_CATALOG.find((item) => item.id === 'item-15')).toMatchObject({
       name: '장난감 망원경',
       isActive: true,
-      maxStacks: 1,
+      maxStacks: 0,
     });
     expect(
       ITEM_CATALOG.find((item) => item.id === 'item-15')?.effects[2],
-    ).toEqual({ type: 'ProjectileLifetimePercent', magnitude: 0.3 });
+    ).toEqual({
+      type: 'ProjectileLifetimePercent',
+      magnitude: 0.3,
+      stack: { limit: 1 },
+    });
   });
 
   it('stores every required compound and conditional parameter explicitly', () => {
@@ -203,23 +221,56 @@ describe('Item catalog', () => {
     ).toHaveLength(2);
     expect(
       // Passive-5: the pierce and the three-way SplitAfterPierce became one four-way SplitOnHit.
+      // Exclusive-0: attack, move speed and a bonus against poisoned, burning or shocked enemies joined it.
       ITEM_CATALOG.find((item) => item.id === 'item-11')?.effects,
     ).toEqual([
+      { type: 'AttackDamagePercent', magnitude: 0.08 },
+      { type: 'MoveSpeedPercent', magnitude: 0.03 },
       {
         type: 'SplitOnHit',
         secondaryMagnitude: 0.5,
         integerAmount: 4,
         maximumDistance: 3,
         scaleMultiplier: 0.5,
+        stack: { limit: 1 },
+      },
+      {
+        type: 'DirectDamagePercentVsDebuffed',
+        magnitude: 0.2,
+        stack: { magnitudePerStack: 0.05 },
       },
     ]);
-    expect(
-      ITEM_CATALOG.find((item) => item.id === 'item-13')?.effects[1],
-    ).toMatchObject({
-      type: 'SkillProjectileBonusAtSP',
-      healthThreshold: 1,
-      integerAmount: 2,
-    });
+  });
+
+  it('keeps the Erpin staff projectiles as an Erpin-exclusive effect (Exclusive-0)', () => {
+    const staff: ItemCatalogEntry | undefined = ITEM_CATALOG.find(
+      (item) => item.id === 'item-13',
+    );
+    expect(staff?.effects).toEqual([
+      { type: 'AttackDamagePercent', magnitude: 0.05 },
+      { type: 'MaxSP', integerAmount: 1, stack: { limit: 1 } },
+      {
+        type: 'UltimateCooldownReductionPercent',
+        magnitude: 0.08,
+        stack: { limit: 30, magnitudePerStack: 0.03 },
+      },
+    ]);
+    expect(staff?.exclusiveCharacterId).toBe('erpin');
+    expect(staff?.exclusiveEffects).toEqual([
+      {
+        type: 'SkillProjectileBonusAtSP',
+        healthThreshold: 1,
+        integerAmount: 2,
+        stack: { limit: 1 },
+      },
+    ]);
+    const exclusive: readonly ItemCatalogEntry[] = (
+      ITEM_CATALOG as readonly ItemCatalogEntry[]
+    ).filter((item) => item.exclusiveEffects !== undefined);
+    for (const item of exclusive) {
+      expect(item.exclusiveCharacterId).toBeTruthy();
+      expect(item.exclusiveEffects?.length).toBeGreaterThan(0);
+    }
   });
 
   it('uses half-heart units and HP-3 effects for balloon armor, pillow, and mask', () => {
@@ -231,7 +282,7 @@ describe('Item catalog', () => {
       effects: [{ type: 'HealOnKillEveryN', magnitude: 1, integerAmount: 2 }],
     });
     expect(ITEM_CATALOG.find((item) => item.id === 'item-14')).toMatchObject({
-      maxStacks: 3,
+      maxStacks: 0,
       effects: [
         {
           type: 'AttackDamageAura',
@@ -279,17 +330,17 @@ describe('Item catalog', () => {
       {
         id: 'artifact-life-gem',
         rarity: 'RARE',
-        maxStacks: 1,
+        maxStacks: 12,
       },
       {
         id: 'artifact-30kg-kettlebell',
         rarity: 'RARE',
-        maxStacks: 2,
+        maxStacks: 0,
       },
       {
         id: 'artifact-clear-weather-card',
         rarity: 'EPIC',
-        maxStacks: 1,
+        maxStacks: 0,
       },
       {
         id: 'artifact-sist-fake-wings',
@@ -304,22 +355,22 @@ describe('Item catalog', () => {
       {
         id: 'artifact-bibi-snot',
         rarity: 'RARE',
-        maxStacks: 2,
+        maxStacks: 0,
       },
       {
         id: 'artifact-giant-potion',
         rarity: 'EPIC',
-        maxStacks: 2,
+        maxStacks: 0,
       },
       {
         id: 'artifact-ner-eldr-flag',
         rarity: 'EPIC',
-        maxStacks: 2,
+        maxStacks: 0,
       },
       {
         id: 'artifact-emergency-protection-belt',
         rarity: 'RARE',
-        maxStacks: 1,
+        maxStacks: 7,
       },
       {
         id: 'artifact-pork-cutlet-hairpin',
@@ -329,42 +380,42 @@ describe('Item catalog', () => {
       {
         id: 'artifact-rim-scythe',
         rarity: 'EPIC',
-        maxStacks: 1,
+        maxStacks: 0,
       },
       {
         id: 'artifact-explosive-muffin',
         rarity: 'RARE',
-        maxStacks: 1,
+        maxStacks: 0,
       },
       {
         id: 'artifact-blazing-bow',
         rarity: 'UNCOMMON',
-        maxStacks: 2,
+        maxStacks: 0,
       },
       {
         id: 'artifact-attatta-gun',
         rarity: 'UNCOMMON',
-        maxStacks: 2,
+        maxStacks: 0,
       },
       {
         id: 'artifact-atta-sword',
         rarity: 'UNCOMMON',
-        maxStacks: 2,
+        maxStacks: 0,
       },
       {
         id: 'artifact-burning-branch',
         rarity: 'UNCOMMON',
-        maxStacks: 1,
+        maxStacks: 0,
       },
       {
         id: 'artifact-amelia-epad-classic',
         rarity: 'EPIC',
-        maxStacks: 1,
+        maxStacks: 0,
       },
       {
         id: 'artifact-greed-ring',
         rarity: 'UNCOMMON',
-        maxStacks: 2,
+        maxStacks: 0,
       },
       {
         id: 'artifact-sylla-wind-arrow',
@@ -374,16 +425,16 @@ describe('Item catalog', () => {
       {
         id: 'artifact-levi-dagger',
         rarity: 'EPIC',
-        maxStacks: 1,
+        maxStacks: 0,
       },
       {
         id: 'artifact-shushushushuk-glove',
         rarity: 'EPIC',
-        maxStacks: 1,
+        maxStacks: 0,
       },
       {
         id: 'artifact-aisia-wallet',
-        rarity: 'RARE',
+        rarity: 'EPIC',
         maxStacks: 1,
       },
       {
@@ -491,6 +542,21 @@ describe('Item catalog', () => {
         rarity: 'RARE',
         maxStacks: 1,
       },
+      {
+        id: 'artifact-magitech-battery',
+        rarity: 'RARE',
+        maxStacks: 1,
+      },
+      {
+        id: 'artifact-ui-four-leaf-clover',
+        rarity: 'EPIC',
+        maxStacks: 0,
+      },
+      {
+        id: 'artifact-faded-flower',
+        rarity: 'EPIC',
+        maxStacks: 0,
+      },
     ]);
   });
 
@@ -505,17 +571,21 @@ describe('Item catalog', () => {
       'jjangsem-suspicious-potion',
       'jjangsem-thread-of-reason',
       'jjangsem-surprise-box',
+      // Magic-1 (2026-12-02).
+      'jjangsem-rolet-magic-tool',
+      // FakeMagic-0 (2026-12-03).
+      'jjangsem-ellis-fake-magic',
     ]);
     expect(
       jjangsem.every(
         (item) =>
-          item.rarity === 'RARE' && item.isActive && item.maxStacks === 1,
+          item.rarity === 'EPIC' && item.isActive && item.maxStacks === 1,
       ),
     ).toBe(true);
     expect(
       ITEM_CATALOG.find((item) => item.id === 'jjangsem-pastel-light'),
     ).toMatchObject({
-      name: '파스텔빛',
+      name: '파스텔빛 소풍',
       effects: [
         {
           type: 'CurrentRoomPulseDamage',
@@ -685,7 +755,7 @@ describe('Item catalog', () => {
       {
         id: 'single-spell-armor-festival-invitation',
         name: '갑옷축제 초대장',
-        rarity: 'RARE',
+        rarity: 'COMMON',
         isActive: true,
         maxStacks: 1,
         effects: [{ type: 'GainShield', magnitude: 4 }],
@@ -693,7 +763,7 @@ describe('Item catalog', () => {
       {
         id: 'single-spell-amelia-love-letter',
         name: '아멜리아의 러브레터',
-        rarity: 'UNCOMMON',
+        rarity: 'COMMON',
         isActive: true,
         maxStacks: 1,
         effects: [{ type: 'SpawnHealthPickups', integerAmount: 2 }],
@@ -723,15 +793,15 @@ describe('Item catalog', () => {
       {
         id: 'single-spell-membership-card',
         name: '멤버십카드',
-        rarity: 'RARE',
+        rarity: 'EPIC',
         isActive: true,
         maxStacks: 1,
         effects: [{ type: 'FreeCurrentShopOffers' }],
       },
       {
         id: 'single-spell-netti-map',
-        name: '네티의 지도',
-        rarity: 'UNCOMMON',
+        name: '네티의 보물 지도',
+        rarity: 'RARE',
         isActive: true,
         maxStacks: 1,
         effects: [
@@ -767,11 +837,27 @@ describe('Item catalog', () => {
       },
       {
         id: 'single-spell-ellis-tarot-card',
-        name: '엘리스의 타로카드',
+        name: '앨리스의 타로카드',
         rarity: 'RARE',
         isActive: true,
         maxStacks: 1,
         effects: [{ type: 'RandomStatShift' }],
+      },
+      {
+        id: 'single-spell-listy-game-controller',
+        name: '리스티의 게임 컨트롤러',
+        rarity: 'EPIC',
+        isActive: true,
+        maxStacks: 1,
+        effects: [{ type: 'RerollCurrentRoomRewards' }],
+      },
+      {
+        id: 'single-spell-be-happy',
+        name: '행복해져라~',
+        rarity: 'EPIC',
+        isActive: true,
+        maxStacks: 1,
+        effects: [{ type: 'CurrentRoomLuckBoost', integerAmount: 1 }],
       },
     ]);
   });
@@ -793,7 +879,7 @@ describe('Item catalog', () => {
       ITEM_CATALOG.find((item) => item.id === 'jjangsem-bigwood-fruit'),
     ).toMatchObject({
       name: '빅우드의 열매',
-      rarity: 'RARE',
+      rarity: 'EPIC',
       isActive: true,
       maxStacks: 1,
       effects: [
@@ -813,7 +899,7 @@ describe('Item catalog', () => {
       ITEM_CATALOG.find((item) => item.id === 'jjangsem-melune-card'),
     ).toMatchObject({
       name: '멜룬카드',
-      rarity: 'RARE',
+      rarity: 'EPIC',
       isActive: true,
       maxStacks: 1,
       effects: [{ type: 'DuplicateRoomChestsAndPickups' }],
@@ -836,7 +922,7 @@ describe('Item catalog', () => {
       name: '비비의 수은',
       rarity: 'RARE',
       isActive: true,
-      maxStacks: 2,
+      maxStacks: 0,
       effects: [
         {
           type: 'BasicAttackPoison',
@@ -861,7 +947,7 @@ describe('Item catalog', () => {
       name: '거대화 물약',
       rarity: 'EPIC',
       isActive: true,
-      maxStacks: 2,
+      maxStacks: 0,
       effects: [
         { type: 'PlayerSizePercent', magnitude: 0.3 },
         { type: 'BasicAttackDamagePercent', magnitude: 0.2 },
@@ -875,21 +961,21 @@ describe('Item catalog', () => {
     const effectsOf = (id: string) =>
       ITEM_CATALOG.find((item) => item.id === id)?.effects;
 
-    expect(effectsOf('artifact-ner-eldr-flag')).toEqual([
+    expect(effectsOf('artifact-ner-eldr-flag')).toMatchObject([
       { type: 'MaxHealthFlat', magnitude: 2 },
       { type: 'HealOnLowerGradeSkillEveryN', magnitude: 1, integerAmount: 3 },
     ]);
-    expect(effectsOf('artifact-emergency-protection-belt')).toEqual([
+    expect(effectsOf('artifact-emergency-protection-belt')).toMatchObject([
       { type: 'ShieldOnCombatRoomEntry', magnitude: 1 },
     ]);
-    expect(effectsOf('artifact-pork-cutlet-hairpin')).toEqual([
+    expect(effectsOf('artifact-pork-cutlet-hairpin')).toMatchObject([
       { type: 'MaxHealthFlat', magnitude: 2 },
     ]);
-    expect(effectsOf('artifact-rim-scythe')).toEqual([
+    expect(effectsOf('artifact-rim-scythe')).toMatchObject([
       { type: 'AttackDamagePercent', magnitude: 0.08 },
       { type: 'ExecuteBelowHealth', magnitude: 0.2 },
     ]);
-    expect(effectsOf('artifact-explosive-muffin')).toEqual([
+    expect(effectsOf('artifact-explosive-muffin')).toMatchObject([
       { type: 'CriticalChance', magnitude: 0.05 },
       {
         type: 'BasicAttackHitExplosion',
@@ -904,11 +990,11 @@ describe('Item catalog', () => {
       intervalSeconds: 0.5,
       durationSeconds: 3,
     };
-    expect(effectsOf('artifact-blazing-bow')).toEqual([
+    expect(effectsOf('artifact-blazing-bow')).toMatchObject([
       { type: 'AttackDamagePercent', magnitude: 0.03 },
       { ...burn, magnitude: 0.2 },
     ]);
-    expect(effectsOf('artifact-attatta-gun')).toEqual([
+    expect(effectsOf('artifact-attatta-gun')).toMatchObject([
       { type: 'AttackDamagePercent', magnitude: 0.03 },
       {
         type: 'BasicAttackShock',
@@ -918,16 +1004,16 @@ describe('Item catalog', () => {
         durationSeconds: 2.5,
       },
     ]);
-    expect(effectsOf('artifact-atta-sword')).toEqual([
+    expect(effectsOf('artifact-atta-sword')).toMatchObject([
       { type: 'StatusTickDamagePercent', magnitude: 0.1 },
       { type: 'AttackDamagePercent', magnitude: 0.05 },
     ]);
-    expect(effectsOf('artifact-burning-branch')).toEqual([
+    expect(effectsOf('artifact-burning-branch')).toMatchObject([
       { type: 'AttackDamagePercent', magnitude: 0.03 },
       { type: 'DirectDamagePercentVsBurning', magnitude: 0.25 },
       { ...burn, magnitude: 0.1 },
     ]);
-    expect(effectsOf('artifact-amelia-epad-classic')).toEqual([
+    expect(effectsOf('artifact-amelia-epad-classic')).toMatchObject([
       { type: 'SkillDamagePercent', magnitude: 0.08 },
       { type: 'SkillDamagePercentVsShocked', magnitude: 0.6 },
       {
@@ -936,21 +1022,21 @@ describe('Item catalog', () => {
         secondaryMagnitude: 0.3361,
       },
     ]);
-    expect(effectsOf('artifact-greed-ring')).toEqual([
+    expect(effectsOf('artifact-greed-ring')).toMatchObject([
       { type: 'CriticalDamage', magnitude: 0.3 },
       { type: 'StatusTickDamagePercent', magnitude: 0.3 },
     ]);
-    expect(effectsOf('artifact-sylla-wind-arrow')).toEqual([
+    expect(effectsOf('artifact-sylla-wind-arrow')).toMatchObject([
       { type: 'AttackSpeedPercent', magnitude: 0.15 },
       { type: 'MoveSpeedPercent', magnitude: 0.05 },
       { type: 'ProjectileSpeedPercent', magnitude: 0.15 },
     ]);
-    expect(effectsOf('artifact-levi-dagger')).toEqual([
+    expect(effectsOf('artifact-levi-dagger')).toMatchObject([
       { type: 'AttackDamagePercent', magnitude: 0.08 },
       { type: 'MoveSpeedPercent', magnitude: 0.03 },
       { type: 'NegateLethalDamageOnce', durationSeconds: 5 },
     ]);
-    expect(effectsOf('artifact-shushushushuk-glove')).toEqual([
+    expect(effectsOf('artifact-shushushushuk-glove')).toMatchObject([
       { type: 'AttackDamagePercent', magnitude: 0.08 },
       {
         type: 'KillFrenzy',
@@ -1137,6 +1223,94 @@ describe('Item catalog', () => {
     });
   });
 
+  it('adds the Battery-0 magitech battery as a one-stack Rare artifact', () => {
+    expect(
+      ITEM_CATALOG.find((item) => item.id === 'artifact-magitech-battery'),
+    ).toMatchObject({
+      name: '마도공학배터리',
+      rarity: 'RARE',
+      isActive: true,
+      maxStacks: 1,
+      effects: [{ type: 'PowerOvercharge', integerAmount: 1 }],
+    });
+  });
+
+  it('adds the Reroll-0 Listy game controller as an Epic single-use spell', () => {
+    expect(
+      ITEM_CATALOG.find(
+        (item) => item.id === 'single-spell-listy-game-controller',
+      ),
+    ).toMatchObject({
+      name: '리스티의 게임 컨트롤러',
+      rarity: 'EPIC',
+      isActive: true,
+      maxStacks: 1,
+      effects: [{ type: 'RerollCurrentRoomRewards' }],
+    });
+  });
+
+  it('adds the Magic-1 Rolet magic tool as an Epic jjangsem spell', () => {
+    expect(
+      ITEM_CATALOG.find((item) => item.id === 'jjangsem-rolet-magic-tool'),
+    ).toMatchObject({
+      name: '롤렛의 마술도구',
+      rarity: 'EPIC',
+      isActive: true,
+      maxStacks: 1,
+      effects: [{ type: 'ReplaceHeldArtifacts' }],
+    });
+  });
+
+  it('adds the FakeMagic-0 Ellis fake magic as an Epic jjangsem spell', () => {
+    expect(
+      ITEM_CATALOG.find((item) => item.id === 'jjangsem-ellis-fake-magic'),
+    ).toMatchObject({
+      name: '앨리스의 가짜마법',
+      rarity: 'EPIC',
+      isActive: true,
+      maxStacks: 1,
+      effects: [{ type: 'GambleBasicStats' }],
+    });
+  });
+
+  it('adds the Luck-1 clover and flower as Epic artifacts with no stack limit', () => {
+    expect(
+      ITEM_CATALOG.find((item) => item.id === 'artifact-ui-four-leaf-clover'),
+    ).toMatchObject({
+      name: '우이의 네잎클로버',
+      rarity: 'EPIC',
+      isActive: true,
+      maxStacks: 0,
+      effects: [{ type: 'Luck', integerAmount: 1 }],
+    });
+    expect(
+      ITEM_CATALOG.find((item) => item.id === 'artifact-faded-flower'),
+    ).toMatchObject({
+      name: '빛바랜 꽃',
+      rarity: 'EPIC',
+      isActive: true,
+      maxStacks: 0,
+      effects: [
+        { type: 'AttackDamagePercent', magnitude: 0.25 },
+        { type: 'AttackSpeedPercent', magnitude: 0.15 },
+        { type: 'MoveSpeedPercent', magnitude: 0.05 },
+        { type: 'Luck', integerAmount: -1 },
+      ],
+    });
+  });
+
+  it('adds the Luck-2 happy spell as an Epic single-use spell', () => {
+    expect(
+      ITEM_CATALOG.find((item) => item.id === 'single-spell-be-happy'),
+    ).toMatchObject({
+      name: '행복해져라~',
+      rarity: 'EPIC',
+      isActive: true,
+      maxStacks: 1,
+      effects: [{ type: 'CurrentRoomLuckBoost', integerAmount: 1 }],
+    });
+  });
+
   it('keeps the legacy spell-final-sprint active for past Run records', () => {
     expect(
       ITEM_CATALOG.find((item) => item.id === 'spell-final-sprint'),
@@ -1174,6 +1348,51 @@ describe('Item catalog', () => {
       rarity: 'UNCOMMON',
       isActive: true,
       effects: [{ type: 'NextCombatRoomAttackDamagePercent', magnitude: 0.1 }],
+    });
+  });
+  it('keeps the Stack-0 effect caps and stack rules consistent', () => {
+    const artifacts: readonly ItemCatalogEntry[] = (
+      ITEM_CATALOG as readonly ItemCatalogEntry[]
+    ).filter((item) => item.isActive && /^(item|artifact)-/.test(item.id));
+    for (const item of artifacts) {
+      // The effect cap is the largest effect limit when every effect stops, else 0.
+      const effects = [...item.effects, ...(item.exclusiveEffects ?? [])];
+      const limits = effects.map((effect) => effect.stack?.limit ?? 0);
+      const cap = limits.every((limit) => limit > 0) ? Math.max(...limits) : 0;
+      expect({ id: item.id, maxStacks: item.maxStacks }).toEqual({
+        id: item.id,
+        maxStacks: cap,
+      });
+    }
+
+    expect(
+      artifacts
+        .filter((item) => item.maxStacks > 0)
+        .map((item) => [item.id, item.maxStacks]),
+    ).toEqual([
+      ['item-08', 2],
+      ['artifact-life-gem', 12],
+      ['artifact-sist-fake-wings', 1],
+      ['artifact-emergency-protection-belt', 7],
+      ['artifact-aisia-wallet', 1],
+      ['artifact-shasha-jar', 1],
+      ['artifact-mari-dynamite', 1],
+      ['artifact-magitech-battery', 1],
+    ]);
+    expect(
+      ITEM_CATALOG.find((item) => item.id === 'artifact-clear-weather-card')
+        ?.effects[0],
+    ).toEqual({
+      type: 'BasicAttackHitLightning',
+      magnitude: 1.5,
+      integerAmount: 10,
+      stack: {
+        magnitudePerStack: 0.2,
+        stepStartStack: 2,
+        stepInterval: 2,
+        stepCount: 8,
+        integerAmountPerStep: -1,
+      },
     });
   });
 });

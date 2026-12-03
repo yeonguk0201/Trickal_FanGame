@@ -24,8 +24,10 @@ namespace TrickalFanGame.Player
         public bool IsVictoryBlocked { get; private set; }
         // Chapel-1: a dialogue box is open; the player stands still until it closes.
         public bool IsDialogueBlocked { get; private set; }
+        // Magic-1: the wings vanished over a pit and the player is falling in (PlayerPitFall).
+        public bool IsFallBlocked { get; private set; }
         public bool IsInputBlocked => IsRewardSelectionBlocked || IsShopBlocked || IsVictoryBlocked ||
-                                      IsDialogueBlocked;
+                                      IsDialogueBlocked || IsFallBlocked;
 
         public bool IsDashing => Phase == PlayerActionPhase.UltimateDashing;
         public bool IsImpactRecovering => Phase == PlayerActionPhase.UltimateImpactRecovery;
@@ -59,6 +61,12 @@ namespace TrickalFanGame.Player
         {
             if (blocked && !IsDialogueBlocked && Phase != PlayerActionPhase.Normal) ForceNormal();
             IsDialogueBlocked = blocked;
+        }
+
+        public void SetFallBlocked(bool blocked)
+        {
+            if (blocked && !IsFallBlocked && Phase != PlayerActionPhase.Normal) ForceNormal();
+            IsFallBlocked = blocked;
         }
 
         public void SetVictoryBlocked(bool blocked)

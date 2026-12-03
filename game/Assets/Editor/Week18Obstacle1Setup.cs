@@ -13,7 +13,9 @@ namespace TrickalFanGame.Editor
         public const string PrefabPath = "Assets/Prefabs/DestructibleObstacle.prefab";
         public const string DropTablePath = Week17Resource3Setup.DropTableFolder + "/obstacle-basic-drop-table.asset";
         public const string DefaultObstacleId = "obstacle-01";
-        public const float DropChance = 0.03f;
+        // Battery-1 (plan 33 §3.3): 3% → 5.4% with the battery at weight 80, so the older candidates keep their 3%
+        // (5.4% × 100/180) and a broken obstacle drops a battery 2.4% of the time.
+        public const float DropChance = 0.054f;
         public const string VisualName = "Visual";
 
         public static readonly (string dropId, int weight)[] DropWeights =
@@ -24,6 +26,7 @@ namespace TrickalFanGame.Editor
             ("bomb", 8),
             ("elif", 30),
             ("pit", 2),
+            ("battery", Battery1PowerBatterySetup.ObstacleBatteryWeight),
         };
 
         [MenuItem("Trickal Fan Game/Week 18/Setup Obstacle-1 Destructible Obstacle")]

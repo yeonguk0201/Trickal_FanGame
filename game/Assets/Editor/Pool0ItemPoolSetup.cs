@@ -53,7 +53,7 @@ namespace TrickalFanGame.Editor
                 // Stats with a trade-off or a conditional bonus: boss growth that can also shape a build.
                 ["artifact-30kg-kettlebell"] = MixedStat, // 스킬 피해 + 이속 감소
                 ["item-02"] = MixedStat, // 풍선 갑옷: 최대 체력 + 획득 보호막
-                ["item-13"] = MixedStat, // 에르핀의 지팡이: 최대 SP + SP 조건 투사체
+                ["item-13"] = MixedStat, // 에르핀의 지팡이: 공격력·최대 SP·고학년 쿨타임 + 에르핀 전용 투사체
                 ["artifact-greed-ring"] = MixedStat, // 탐욕의 반지: 치명 피해 + 상태이상 피해
                 ["artifact-amelia-epad-classic"] = MixedStat, // 스킬 피해 + 감전 대상 보너스
                 ["artifact-ner-eldr-flag"] = MixedStat, // 최대 체력 + 스킬 회복
@@ -82,6 +82,12 @@ namespace TrickalFanGame.Editor
                 ["item-08"] = Utility, // 코미의 베개: 처치 회복
                 ["artifact-life-gem"] = Utility, // 생명의 보석: 위기 회복
                 ["artifact-emergency-protection-belt"] = Utility, // 긴급 보호 벨트: 전투방 보호막
+                // 마도공학배터리: 권능 과충전 (Battery-0). A treasure find or a shop buy, like the drop battery.
+                ["artifact-magitech-battery"] = ItemPoolSource.Treasure | ItemPoolSource.Shop,
+                // Luck-1: 우이의 네잎클로버 (luck +1) and 빛바랜 꽃 (luck -1, strong stats) shape a whole Run. Until the account
+                // unlocks them (Field-0) every draw skips them (ArtifactUnlocks); then they are treasure finds.
+                ["artifact-ui-four-leaf-clover"] = Build,
+                ["artifact-faded-flower"] = Build,
             };
 
         public static readonly IReadOnlyList<ItemPoolSource> DrawSources =

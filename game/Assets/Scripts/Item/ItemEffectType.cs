@@ -200,7 +200,7 @@ namespace TrickalFanGame.Item
         // the player inside. Refused during combat, on a floor without a secret room or when its reward was taken.
         // No value fields.
         TeleportToGoldiShop = 84,
-        // 엘리스의 타로카드: raises one or two random stats and sometimes lowers others for the rest of the Run
+        // 앨리스의 타로카드: raises one or two random stats and sometimes lowers others for the rest of the Run
         // (TarotCardDraw holds the odds and amounts). The draw comes from the Run seed and the use count.
         // No value fields are used.
         RandomStatShift = 85,
@@ -220,5 +220,37 @@ namespace TrickalFanGame.Item
         // one deals Magnitude enemy damage in Radius (the fuse and self damage stay the bomb's), then throws
         // IntegerAmount sparks that each explode for SecondaryMagnitude enemy damage (PlayerDynamite).
         MariDynamite = 90,
+        // Exclusive-0 (에르핀의 지팡이): the high-grade skill (PlayerUltimate) cooldown is Magnitude shorter. Sources
+        // multiply (1 - Magnitude each), so the cooldown never reaches zero.
+        UltimateCooldownReductionPercent = 91,
+        // Exclusive-0 (다야의 다이아몬드 커터): Magnitude = direct damage bonus against an enemy that is poisoned, burning
+        // or shocked. Status ticks do not gain it (the same rule as DirectDamagePercentVsBurning).
+        DirectDamagePercentVsDebuffed = 92,
+        // Battery-0 (마도공학배터리, plan 33 §3.4): the 권능 slot stores one more full gauge on top of the base one (the
+        // overcharge, drawn red). More sources never add a third gauge. IntegerAmount = charge added when the item is
+        // acquired (the base gauge first, then the overcharge).
+        PowerOvercharge = 93,
+        // Reroll-0 (리스티의 게임 컨트롤러, plan 33 §3.5): rerolls every reward of the current room the player has not
+        // taken yet (3택1 cards, shop offers, floor artifacts and spells) from the room content seed and the room's
+        // reroll count (RoomRewardReroll). Refused where nothing can be rerolled. No value fields are used.
+        RerollCurrentRoomRewards = 94,
+        // Magic-1 (롤렛의 마술도구, plan 33 §3.6): 50% rerolls every held artifact stack from every artifact, otherwise
+        // turns every stack into one held artifact picked at random (RoletMagicTool). The result comes from the Run seed
+        // and the Run's tool use count. Nothing is recorded for the Run result (contract 23 §10). Refused without a
+        // held artifact. No value fields are used.
+        ReplaceHeldArtifacts = 95,
+        // FakeMagic-0 (앨리스의 가짜마법, plan 33 §3.8, G9): every tarot stat moves by its own integer multiple −10~+20 of
+        // its tarot step, weighted e^(−0.06k) (EllisFakeMagicDraw), for the rest of the Run. Kept apart from the tarot;
+        // only this share may pass the overall caps (attack speed 7x, move and shot speed 2.5x) and critical chance
+        // past 100%. The result comes from the Run seed and the Run's fake magic use count. No value fields are used.
+        GambleBasicStats = 96,
+        // Luck-1 (우이의 네잎클로버, 빛바랜 꽃, docs/34): IntegerAmount = luck added per held stack (negative lowers it).
+        // The share lives in PlayerLuck.ArtifactLuck and is rebuilt with the artifacts. No other value fields are used.
+        Luck = 97,
+        // Luck-2 (행복해져라~, docs/34 L15~L17): raises luck until the player leaves the room it was used in. At luck 0
+        // or more it adds IntegerAmount; at a negative luck it flips the sign (−3 becomes +3). The luck at use time
+        // counts, and another use in the same room applies again on top. Usable anywhere (spent even where nothing
+        // rolls). The share is a PlayerLuck temporary source (LeaveRoom). No other value fields are used.
+        CurrentRoomLuckBoost = 98,
     }
 }

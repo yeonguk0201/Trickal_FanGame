@@ -109,11 +109,28 @@ namespace TrickalFanGame.Editor
             if ((string)backend["name"] != item.DisplayName)
                 warnings.Add($"`{id}` 이름: Unity `{item.DisplayName}`, Backend `{backend["name"]}`.");
 
-            var backendEffects = ((List<object>)backend["effects"]).Cast<Dictionary<string, object>>().ToList();
-            IReadOnlyList<ItemEffectEntry> unityEffects = item.Effects;
+            CompareEffects(id, "효과", (List<object>)backend["effects"], item.Effects, item, failures);
+
+            // Exclusive-0: character-exclusive effects are compared like the base effects.
+            string backendExclusiveCharacter = backend.TryGetValue("exclusiveCharacterId", out object character)
+                ? (string)character
+                : null;
+            string unityExclusiveCharacter = item.HasExclusiveEffects ? item.ExclusiveCharacterId : null;
+            if (!string.Equals(backendExclusiveCharacter, unityExclusiveCharacter, StringComparison.Ordinal))
+                failures.Add($"`{id}` 전용 캐릭터: Unity {unityExclusiveCharacter ?? "없음"}, " +
+                             $"Backend {backendExclusiveCharacter ?? "없음"}.");
+            CompareEffects(id, "전용 효과",
+                backend.TryGetValue("exclusiveEffects", out object exclusive) ? (List<object>)exclusive : new List<object>(),
+                item.ExclusiveEffects, item, failures);
+        }
+
+        private static void CompareEffects(string id, string label, List<object> backendList,
+            IReadOnlyList<ItemEffectEntry> unityEffects, ItemDefinition item, List<string> failures)
+        {
+            var backendEffects = backendList.Cast<Dictionary<string, object>>().ToList();
             if (backendEffects.Count != unityEffects.Count)
             {
-                failures.Add($"`{id}` 효과 수: Unity {unityEffects.Count} ({EffectNames(unityEffects)}), " +
+                failures.Add($"`{id}` {label} 수: Unity {unityEffects.Count} ({EffectNames(unityEffects)}), " +
                              $"Backend {backendEffects.Count} ({string.Join(", ", backendEffects.Select(e => e["type"]))}).");
                 return;
             }
@@ -124,7 +141,7 @@ namespace TrickalFanGame.Editor
                 ItemEffectEntry entry = unityEffects[i];
                 if ((string)effect["type"] != entry.EffectType.ToString())
                 {
-                    failures.Add($"`{id}` 효과 {i + 1}: Unity {entry.EffectType}, Backend {effect["type"]}.");
+                    failures.Add($"`{id}` {label} {i + 1}: Unity {entry.EffectType}, Backend {effect["type"]}.");
                     continue;
                 }
 
@@ -133,9 +150,56 @@ namespace TrickalFanGame.Editor
                     double expected = effect.TryGetValue(field, out object value) ? (double)value : 0d;
                     double actual = UnityEffectNumber(entry, field);
                     if (Math.Abs(expected - actual) > Tolerance)
-                        failures.Add($"`{id}` 효과 {i + 1} {entry.EffectType}.{field}: Unity {actual.ToString(CultureInfo.InvariantCulture)}, " +
+                        failures.Add($"`{id}` {label} {i + 1} {entry.EffectType}.{field}: Unity {actual.ToString(CultureInfo.InvariantCulture)}, " +
                                      $"Backend {expected.ToString(CultureInfo.InvariantCulture)}.");
                 }
+
+                CompareStackRule(id, $"{label} {i + 1} {entry.EffectType}", effect, item.GetStackRule(entry.EffectType),
+                    failures);
+            }
+        }
+
+        // Stack-0: an effect's `stack` object is its ItemEffectStackRule. No object means no rule.
+        private static readonly string[] StackNumberFields =
+        {
+            "limit", "magnitudePerStack", "secondaryMagnitudePerStack", "radiusPerStack", "stepStartStack",
+            "stepInterval", "stepCount", "integerAmountPerStep", "magnitudePerStep", "healthThresholdPerStep",
+        };
+
+        private static void CompareStackRule(string id, string label, Dictionary<string, object> effect,
+            ItemEffectStackRule rule, List<string> failures)
+        {
+            Dictionary<string, object> stack = effect.TryGetValue("stack", out object value)
+                ? (Dictionary<string, object>)value
+                : null;
+            if (stack == null || rule == null)
+            {
+                if (stack != null || rule != null)
+                    failures.Add($"`{id}` {label} 스택 규칙: Unity {(rule != null ? "있음" : "없음")}, " +
+                                 $"Backend {(stack != null ? "있음" : "없음")}.");
+                return;
+            }
+
+            foreach (string field in StackNumberFields)
+            {
+                double expected = stack.TryGetValue(field, out object number) ? (double)number : 0d;
+                double actual = field switch
+                {
+                    "limit" => rule.StackLimit,
+                    "magnitudePerStack" => rule.MagnitudePerStack,
+                    "secondaryMagnitudePerStack" => rule.SecondaryMagnitudePerStack,
+                    "radiusPerStack" => rule.RadiusPerStack,
+                    "stepStartStack" => rule.StepStartStack,
+                    "stepInterval" => rule.StepInterval,
+                    "stepCount" => rule.StepCount,
+                    "integerAmountPerStep" => rule.IntegerAmountPerStep,
+                    "magnitudePerStep" => rule.MagnitudePerStep,
+                    "healthThresholdPerStep" => rule.HealthThresholdPerStep,
+                    _ => throw new ArgumentOutOfRangeException(nameof(field), field, null),
+                };
+                if (Math.Abs(expected - actual) > Tolerance)
+                    failures.Add($"`{id}` {label} stack.{field}: Unity {actual.ToString(CultureInfo.InvariantCulture)}, " +
+                                 $"Backend {expected.ToString(CultureInfo.InvariantCulture)}.");
             }
         }
 

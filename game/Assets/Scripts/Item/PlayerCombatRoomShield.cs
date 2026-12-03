@@ -23,6 +23,9 @@ namespace TrickalFanGame.Item
             if (runProgress != null) runProgress.RoomChanged -= HandleRoomChanged;
         }
 
+        // Magic-1: the held artifacts are being replaced; the belts still held add their shield again.
+        public void ClearArtifactConfiguration() => shieldAmount = 0f;
+
         public void AddShieldPerRoom(float amount)
         {
             shieldAmount += Mathf.Max(0f, amount);

@@ -101,6 +101,9 @@ namespace TrickalFanGame.Editor
                 Assert(indicator.DashCount == DashedRadiusIndicator.DashCountFor(2.75f) && indicator.DashCount >= 40 &&
                        Mathf.Abs(bounds.extents.x - 2.75f) < 0.01f && Mathf.Abs(bounds.extents.y - 2.75f) < 0.01f &&
                        indicator.Renderer.sortingOrder == DashedRadiusIndicator.SortingOrder &&
+                       DashedRadiusIndicator.SortingOrder > Week22Terrain0Setup.PitSortingOrder + 1 &&
+                       DashedRadiusIndicator.SortingOrder > DamageAuraField.SortingOrder &&
+                       DashedRadiusIndicator.SortingOrder < 0 &&
                        indicator.Renderer.sharedMaterial != null,
                     "The warning circle must be a floor-level ring of dashes whose outer edge is the damage radius.");
                 Assert(DashedRadiusIndicator.WarningRed.r > 0.9f && DashedRadiusIndicator.WarningRed.g < 0.2f,
@@ -146,8 +149,11 @@ namespace TrickalFanGame.Editor
                 Assert(inventory.TryAcquire(item) && PlayerDynamite.IsHeld &&
                        progress.GetResourceCount(RunResourceType.Bomb) == 2,
                     "Acquiring 마리의 다이너마이트 must turn the held bombs into dynamite without changing the count.");
-                Assert(!inventory.TryAcquire(item) && inventory.GetStackCount(item.ItemId) == 1,
-                    "마리의 다이너마이트 must stop at one stack.");
+                // Stack-0: rewards stop offering it at its one-stack effect cap; one acquired anyway changes nothing.
+                Assert(!ArtifactRewardSelector.IsEligible(item, inventory) && inventory.TryAcquire(item) &&
+                       inventory.GetStackCount(item.ItemId) == 2 && PlayerDynamite.IsHeld &&
+                       progress.GetResourceCount(RunResourceType.Bomb) == 2,
+                    "마리의 다이너마이트 must stop growing at one stack.");
 
                 // The floor drop and HUD cell show the dynamite.
                 GameObject pickupPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Week17Resource1Setup.BombPrefabPath);

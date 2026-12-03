@@ -38,6 +38,7 @@ namespace TrickalFanGame.Player
         private float moveSpeedBonus;
         private float moveSpeedPercentBonus;
         private float moveSpeedPenaltyPercent;
+        private float moveSpeedPenaltyKept = 1f;
         private float currentRoomMoveSpeedPercentBonus;
         private float moveSpeedPercentBelowHealthBonus;
         private float moveSpeedHealthThreshold;
@@ -70,6 +71,8 @@ namespace TrickalFanGame.Player
         private float statusTickDamagePercentBonus;
         private float executeHealthThreshold;
         private float burningTargetDirectDamagePercent;
+        private float debuffedTargetDirectDamagePercent;
+        private float ultimateCooldownMultiplier = 1f;
         private float shockedTargetSkillDamagePercent;
         private float shockedTargetCriticalDamageBonus;
         private float shockedTargetCriticalChanceBonus;
@@ -81,7 +84,7 @@ namespace TrickalFanGame.Player
         private float powerAttackDamagePercentBonus;
         private float powerAttackSpeedPercentBonus;
         private float powerMoveSpeedPercentBonus;
-        // Spell-6 (엘리스의 타로카드): Run-long signed steps. Unlike item bonuses they may be negative.
+        // Spell-6 (앨리스의 타로카드): Run-long signed steps. Unlike item bonuses they may be negative.
         private float tarotAttackDamagePercent;
         private float tarotAttackSpeedPercent;
         private float tarotMoveSpeedPercent;
@@ -89,16 +92,28 @@ namespace TrickalFanGame.Player
         private float tarotShotSpeedPercent;
         private float tarotCriticalChance;
         private float tarotCriticalDamage;
+        // FakeMagic-0 (앨리스의 가짜마법): Run-long signed shares, kept apart from the tarot. Only this share may pass the
+        // overall caps up to the fake magic caps below, and critical chance past 100% (plan 33 §3.8, B안).
+        private float fakeMagicAttackDamagePercent;
+        private float fakeMagicAttackSpeedPercent;
+        private float fakeMagicMoveSpeedPercent;
+        private float fakeMagicRangePercent;
+        private float fakeMagicShotSpeedPercent;
+        private float fakeMagicCriticalChance;
+        private float fakeMagicCriticalDamage;
         // Spell-6 (에슈르의 마도서): basic attack homing in the room the spell was used in.
         private ProjectileHomingSettings singleUseRoomHoming;
 
         public float MaxHealth => baseMaxHealth + maxHealthBonus;
         public float AttackDamage =>
             (baseAttackDamage + flatAttackDamageBonus) *
-            Mathf.Max(0f, 1f + attackDamagePercentBonus + powerAttackDamagePercentBonus + tarotAttackDamagePercent);
+            Mathf.Max(0f, 1f + attackDamagePercentBonus + powerAttackDamagePercentBonus + tarotAttackDamagePercent +
+                     fakeMagicAttackDamagePercent);
         public float SkillDamageMultiplier => 1f + skillDamagePercentBonus;
         // Pool-2 (블랑셰의 유리 파랑새): the high-grade skill adds its own bonus to the skill damage bonus.
         public float UltimateDamageMultiplier => SkillDamageMultiplier + ultimateDamagePercentBonus;
+        // Exclusive-0: the high-grade skill cooldown scale from items (1 = unchanged).
+        public float UltimateCooldownMultiplier => ultimateCooldownMultiplier;
         // Pool-2: the basic attack penalty stops here, so a basic attack keeps at least a fifth of its damage.
         public const float MaximumBasicAttackDamagePenalty = 0.8f;
         public float BasicAttackDamagePenalty =>
@@ -109,49 +124,72 @@ namespace TrickalFanGame.Player
         // Trap-0: a 거미줄 under the feet scales the final speed (EnvironmentSlow).
         // Pool-1: the speed from items and buffs stays between MinimumMoveSpeedMultiplier and
         // MaximumMoveSpeedMultiplier of the base speed; the 거미줄 slow applies after the clamp.
+        // FakeMagic-0: the fake magic share (a share of the base speed) is added after that clamp and may reach
+        // MaximumFakeMagicMoveSpeedMultiplier; the same floor still holds.
         public float MoveSpeed => Mathf.Clamp(
-                (baseMoveSpeed + moveSpeedBonus) *
-                Mathf.Max(0f, 1f + moveSpeedPercentBonus - moveSpeedPenaltyPercent +
-                    currentRoomMoveSpeedPercentBonus + singleUseRoomMoveSpeedPercentBonus + powerMoveSpeedPercentBonus +
-                    tarotMoveSpeedPercent +
-                    (IsBelowMoveSpeedHealthThreshold ? moveSpeedPercentBelowHealthBonus : 0f)),
+                Mathf.Clamp(
+                    (baseMoveSpeed + moveSpeedBonus) *
+                    Mathf.Max(0f, 1f + moveSpeedPercentBonus - moveSpeedPenaltyPercent +
+                        currentRoomMoveSpeedPercentBonus + singleUseRoomMoveSpeedPercentBonus +
+                        powerMoveSpeedPercentBonus + tarotMoveSpeedPercent +
+                        (IsBelowMoveSpeedHealthThreshold ? moveSpeedPercentBelowHealthBonus : 0f)),
+                    baseMoveSpeed * MinimumMoveSpeedMultiplier,
+                    baseMoveSpeed * MaximumMoveSpeedMultiplier) +
+                baseMoveSpeed * fakeMagicMoveSpeedPercent,
                 baseMoveSpeed * MinimumMoveSpeedMultiplier,
-                baseMoveSpeed * MaximumMoveSpeedMultiplier) *
+                baseMoveSpeed * MaximumFakeMagicMoveSpeedMultiplier) *
             EnvironmentSlow.MultiplierOf(this);
         public float AttackSpeed => baseAttackSpeed *
-            Mathf.Clamp(1f + attackSpeedPercentBonus + currentRoomAttackSpeedPercentBonus +
-                        singleUseRoomAttackSpeedPercentBonus + killFrenzyAttackSpeedPercent +
-                        powerAttackSpeedPercentBonus + tarotAttackSpeedPercent,
-                0.01f, MaximumAttackSpeedMultiplier);
+            Mathf.Clamp(
+                Mathf.Clamp(1f + attackSpeedPercentBonus + currentRoomAttackSpeedPercentBonus +
+                            singleUseRoomAttackSpeedPercentBonus + killFrenzyAttackSpeedPercent +
+                            powerAttackSpeedPercentBonus + tarotAttackSpeedPercent,
+                    MinimumAttackSpeedMultiplier, MaximumAttackSpeedMultiplier) + fakeMagicAttackSpeedPercent,
+                MinimumAttackSpeedMultiplier, MaximumFakeMagicAttackSpeedMultiplier);
 
         // Pool-1: overall caps, so pure-stat artifacts can stack without limit and still not break the game.
         // Critical chance stops at 100%, health at the 15-heart ceiling (Health), basic shot size at
         // ProjectileSizing.MaximumPlayerBasicSizeMultiplier. Attack damage and critical damage have no cap.
         public const float MaximumAttackSpeedMultiplier = 5f;
+        public const float MinimumAttackSpeedMultiplier = 0.01f;
         public const float MinimumMoveSpeedMultiplier = 0.1f;
         public const float MaximumMoveSpeedMultiplier = 2f;
         public const float MinimumProjectileSpeedMultiplier = 0.6f;
         public const float MaximumProjectileSpeedMultiplier = 2f;
+        // FakeMagic-0 (B안): the other sources stop at the caps above; only the fake magic share goes on to these.
+        public const float MaximumFakeMagicAttackSpeedMultiplier = 7f;
+        public const float MaximumFakeMagicMoveSpeedMultiplier = 2.5f;
+        public const float MaximumFakeMagicProjectileSpeedMultiplier = 2.5f;
         private const float CapTolerance = 0.0001f;
 
         // Pool-1: whether one more of this effect would change nothing because its stat already sits at the overall
         // cap. Only lasting bonuses count (artifacts, tarot); room, spell and power buffs end, so they never hide
         // an artifact from a reward. Effects without an overall cap are never capped.
+        // FakeMagic-0: the fake magic share is lasting too. More of a stat also changes nothing once the fake magic
+        // share lifts the total to its own cap (critical chance: to a sure critical).
         public bool IsAtOverallCap(ItemEffectType effectType)
         {
+            float criticalChance = baseCriticalChance + criticalChanceBonus + tarotCriticalChance;
+            float attackSpeed = 1f + attackSpeedPercentBonus + tarotAttackSpeedPercent;
+            float moveSpeed = (baseMoveSpeed + moveSpeedBonus) *
+                              (1f + moveSpeedPercentBonus - moveSpeedPenaltyPercent + tarotMoveSpeedPercent);
+            float shotSpeed = 1f + projectileSpeedPercentBonus + tarotShotSpeedPercent;
             return effectType switch
             {
                 ItemEffectType.CriticalChance =>
-                    baseCriticalChance + criticalChanceBonus + tarotCriticalChance >= 1f - CapTolerance,
+                    criticalChance >= 1f - CapTolerance ||
+                    Mathf.Min(1f, criticalChance) + fakeMagicCriticalChance >= 1f - CapTolerance,
                 ItemEffectType.AttackSpeedPercent =>
-                    1f + attackSpeedPercentBonus + tarotAttackSpeedPercent >= MaximumAttackSpeedMultiplier - CapTolerance,
+                    attackSpeed >= MaximumAttackSpeedMultiplier - CapTolerance ||
+                    attackSpeed + fakeMagicAttackSpeedPercent >= MaximumFakeMagicAttackSpeedMultiplier - CapTolerance,
                 ItemEffectType.MoveSpeedPercent =>
-                    (baseMoveSpeed + moveSpeedBonus) *
-                    (1f + moveSpeedPercentBonus - moveSpeedPenaltyPercent + tarotMoveSpeedPercent) >=
-                    baseMoveSpeed * MaximumMoveSpeedMultiplier - CapTolerance,
+                    moveSpeed >= baseMoveSpeed * MaximumMoveSpeedMultiplier - CapTolerance ||
+                    moveSpeed + baseMoveSpeed * fakeMagicMoveSpeedPercent >=
+                    baseMoveSpeed * MaximumFakeMagicMoveSpeedMultiplier - CapTolerance,
                 ItemEffectType.ProjectileSpeedPercent =>
-                    1f + projectileSpeedPercentBonus + tarotShotSpeedPercent >=
-                    MaximumProjectileSpeedMultiplier - CapTolerance,
+                    shotSpeed >= MaximumProjectileSpeedMultiplier - CapTolerance ||
+                    shotSpeed + fakeMagicShotSpeedPercent >=
+                    MaximumFakeMagicProjectileSpeedMultiplier - CapTolerance,
                 ItemEffectType.ProjectileSizePercent =>
                     1f + projectileSizePercentBonus >= ProjectileSizing.MaximumPlayerBasicSizeMultiplier - CapTolerance,
                 ItemEffectType.MaxHealthFlat =>
@@ -165,12 +203,14 @@ namespace TrickalFanGame.Player
         public float BasicAttackRoomDamageMultiplier => Mathf.Max(0f,
             1f + basicAttackDamagePercentBonus + currentRoomAttackDamagePercentBonus +
             singleUseRoomAttackDamagePercentBonus + killFrenzyBasicAttackDamagePercent - BasicAttackDamagePenalty);
+        // FakeMagic-0: the other sources stop at 100%; the fake magic share may pass it. The shown value can exceed
+        // 100% while a hit is simply always critical (DamageContext clamps); the excess does not become critical damage.
         public float CriticalChance =>
-            Mathf.Clamp01(baseCriticalChance + criticalChanceBonus + singleUseRoomCriticalChanceBonus +
-                          tarotCriticalChance);
+            Mathf.Max(0f, Mathf.Clamp01(baseCriticalChance + criticalChanceBonus + singleUseRoomCriticalChanceBonus +
+                                        tarotCriticalChance) + fakeMagicCriticalChance);
         public float CriticalDamageMultiplier =>
             Mathf.Max(1f, baseCriticalDamageMultiplier + criticalDamageBonus + singleUseRoomCriticalDamageBonus +
-                          tarotCriticalDamage);
+                          tarotCriticalDamage + fakeMagicCriticalDamage);
         public int ProjectileCount => 1 + additionalProjectileCount;
         public int PierceCount => pierceCount;
         public float HealOnKill => healOnKill;
@@ -184,13 +224,18 @@ namespace TrickalFanGame.Player
         public int PeriodicKillHealProgress => periodicKillHealProgress;
         public ProjectileSplitSettings ProjectileSplitSettings => projectileSplitSettings;
         // Range-0: basic attack travel distance = flight time × shot speed.
-        // 엘리스의 타로카드 may lower range, never below MinimumTarotMultiplier. Shot speed stays between
+        // 앨리스의 타로카드 may lower range, never below MinimumTarotMultiplier. Shot speed stays between
         // MinimumProjectileSpeedMultiplier and MaximumProjectileSpeedMultiplier (Pool-1).
+        // FakeMagic-0: the fake magic share is added after the clamp and may reach
+        // MaximumFakeMagicProjectileSpeedMultiplier; range keeps only its floor.
         public float ProjectileSpeedMultiplier =>
-            Mathf.Clamp(1f + projectileSpeedPercentBonus + tarotShotSpeedPercent,
-                MinimumProjectileSpeedMultiplier, MaximumProjectileSpeedMultiplier);
+            Mathf.Clamp(
+                Mathf.Clamp(1f + projectileSpeedPercentBonus + tarotShotSpeedPercent,
+                    MinimumProjectileSpeedMultiplier, MaximumProjectileSpeedMultiplier) + fakeMagicShotSpeedPercent,
+                MinimumProjectileSpeedMultiplier, MaximumFakeMagicProjectileSpeedMultiplier);
         public float ProjectileLifetimeMultiplier =>
-            Mathf.Max(MinimumTarotMultiplier, 1f + projectileLifetimePercentBonus + tarotRangePercent);
+            Mathf.Max(MinimumTarotMultiplier,
+                1f + projectileLifetimePercentBonus + tarotRangePercent + fakeMagicRangePercent);
         public const float MinimumTarotMultiplier = 0.1f;
         public ProjectileHomingSettings BasicAttackHoming => singleUseRoomHoming;
         // Passive-0 §4.1: scales the basic attack shot's look and collision radius together, never its damage.
@@ -246,7 +291,75 @@ namespace TrickalFanGame.Player
             }
 
             maxHealthBonus += amount;
-            health.SetMaxHealth(MaxHealth, healAddedAmount);
+            if (!IsRebuildingArtifacts) health.SetMaxHealth(MaxHealth, healAddedAmount);
+        }
+
+        // Magic-1 (롤렛의 마술도구): only PlayerInventory adds artifact bonuses here, so replacing the held artifacts
+        // clears every artifact share and PlayerInventory applies the new stacks again. Tarot, 권능, room and spell
+        // bonuses are not artifact shares and stay. Health is not touched until the end, so the current health is
+        // only cut when the new maximum is lower, and a higher maximum heals the difference like an acquisition.
+        public bool IsRebuildingArtifacts { get; private set; }
+
+        public void BeginArtifactRebuild()
+        {
+            IsRebuildingArtifacts = true;
+            maxHealthBonus = 0f;
+            flatAttackDamageBonus = 0f;
+            attackDamagePercentBonus = 0f;
+            attackSpeedPercentBonus = 0f;
+            criticalChanceBonus = 0f;
+            skillDamagePercentBonus = 0f;
+            moveSpeedBonus = 0f;
+            moveSpeedPercentBonus = 0f;
+            moveSpeedPenaltyPercent = 0f;
+            moveSpeedPenaltyKept = 1f;
+            moveSpeedPercentBelowHealthBonus = 0f;
+            moveSpeedHealthThreshold = 0f;
+            additionalProjectileCount = 0;
+            lowerGradeSkillProjectileBonus = 0;
+            lowerGradeSkillSPThreshold = 0;
+            pierceCount = 0;
+            healOnKill = 0f;
+            healOnKillMaxHealthPercent = 0f;
+            periodicKillHealAmount = 0f;
+            periodicKillHealInterval = 0;
+            distanceDamageBonus = 0f;
+            distanceDamageMinimum = 0f;
+            distanceDamageMaximum = 0f;
+            projectileSplitSettings = default;
+            projectileSpeedPercentBonus = 0f;
+            playerSizePercentBonus = 0f;
+            basicAttackDamagePercentBonus = 0f;
+            basicAttackDamagePenaltyPercent = 0f;
+            ultimateDamagePercentBonus = 0f;
+            projectileLifetimePercentBonus = 0f;
+            projectileSizePercentBonus = 0f;
+            basicAttackPoison = default;
+            projectileBounce = default;
+            basicAttackBurn = default;
+            basicAttackShock = default;
+            burnSourceCount = 0;
+            criticalDamageBonus = 0f;
+            statusTickDamagePercentBonus = 0f;
+            executeHealthThreshold = 0f;
+            burningTargetDirectDamagePercent = 0f;
+            debuffedTargetDirectDamagePercent = 0f;
+            ultimateCooldownMultiplier = 1f;
+            shockedTargetSkillDamagePercent = 0f;
+            shockedTargetCriticalDamageBonus = 0f;
+            shockedTargetCriticalChanceBonus = 0f;
+            killFrenzyBasicAttackDamagePercent = 0f;
+            killFrenzyAttackSpeedPercent = 0f;
+            killFrenzyKnockbackPercent = 0f;
+            HasWaterStream = false;
+            if (health != null) health.SetShieldGainBonus(0f);
+        }
+
+        public void EndArtifactRebuild()
+        {
+            if (!IsRebuildingArtifacts) return;
+            IsRebuildingArtifacts = false;
+            if (health != null) health.SetMaxHealth(MaxHealth, true);
         }
 
         public void AddAttackDamage(float amount)
@@ -269,9 +382,13 @@ namespace TrickalFanGame.Player
             moveSpeedPercentBonus = Mathf.Max(0f, moveSpeedPercentBonus + amount);
         }
 
+        // Stack-0: move speed penalties multiply (two x0.8 keep 64%), so one penalty is unchanged and more never reach
+        // zero. The total joins the other move speed percentages as 1 - kept share.
         public void AddMoveSpeedPenaltyPercent(float amount)
         {
-            moveSpeedPenaltyPercent = Mathf.Max(0f, moveSpeedPenaltyPercent + amount);
+            if (amount <= 0f) return;
+            moveSpeedPenaltyKept *= 1f - Mathf.Clamp01(amount);
+            moveSpeedPenaltyPercent = 1f - moveSpeedPenaltyKept;
         }
 
         public void SetCurrentRoomAttackDamagePercent(float amount)
@@ -323,7 +440,7 @@ namespace TrickalFanGame.Player
             singleUseRoomHoming = new ProjectileHomingSettings(coefficient, detectionRange);
         }
 
-        // 엘리스의 타로카드: adds one signed step for the rest of the Run.
+        // 앨리스의 타로카드: adds one signed step for the rest of the Run.
         public void AddTarotStep(TarotStat stat, float amount)
         {
             switch (stat)
@@ -348,6 +465,34 @@ namespace TrickalFanGame.Player
             TarotStat.ShotSpeed => tarotShotSpeedPercent,
             TarotStat.CriticalChance => tarotCriticalChance,
             TarotStat.CriticalDamage => tarotCriticalDamage,
+            _ => 0f,
+        };
+
+        // 앨리스의 가짜마법: adds one signed share for the rest of the Run, apart from the tarot steps.
+        public void AddFakeMagicStep(TarotStat stat, float amount)
+        {
+            switch (stat)
+            {
+                case TarotStat.AttackDamage: fakeMagicAttackDamagePercent += amount; break;
+                case TarotStat.AttackSpeed: fakeMagicAttackSpeedPercent += amount; break;
+                case TarotStat.MoveSpeed: fakeMagicMoveSpeedPercent += amount; break;
+                case TarotStat.Range: fakeMagicRangePercent += amount; break;
+                case TarotStat.ShotSpeed: fakeMagicShotSpeedPercent += amount; break;
+                case TarotStat.CriticalChance: fakeMagicCriticalChance += amount; break;
+                case TarotStat.CriticalDamage: fakeMagicCriticalDamage += amount; break;
+                default: throw new System.ArgumentOutOfRangeException(nameof(stat), stat, null);
+            }
+        }
+
+        public float GetFakeMagicStep(TarotStat stat) => stat switch
+        {
+            TarotStat.AttackDamage => fakeMagicAttackDamagePercent,
+            TarotStat.AttackSpeed => fakeMagicAttackSpeedPercent,
+            TarotStat.MoveSpeed => fakeMagicMoveSpeedPercent,
+            TarotStat.Range => fakeMagicRangePercent,
+            TarotStat.ShotSpeed => fakeMagicShotSpeedPercent,
+            TarotStat.CriticalChance => fakeMagicCriticalChance,
+            TarotStat.CriticalDamage => fakeMagicCriticalDamage,
             _ => 0f,
         };
 
@@ -443,6 +588,14 @@ namespace TrickalFanGame.Player
             }
 
             periodicKillHealInterval = Mathf.Max(1, periodicKillHealInterval - 1);
+        }
+
+        // Stack-0 (코미의 베개): a later stack sets the grown heal and kill interval. The kill progress is kept.
+        public void SetPeriodicKillHeal(float amount, int killInterval)
+        {
+            if (periodicKillHealInterval == 0 || amount <= 0f || killInterval <= 0) return;
+            periodicKillHealAmount = amount;
+            periodicKillHealInterval = killInterval;
         }
 
         public float RegisterKillAndGetHealAmount()
@@ -565,6 +718,28 @@ namespace TrickalFanGame.Player
             burningTargetDirectDamagePercent = Mathf.Max(0f, burningTargetDirectDamagePercent + amount);
         }
 
+        public void AddDebuffedTargetDirectDamagePercent(float amount)
+        {
+            debuffedTargetDirectDamagePercent = Mathf.Max(0f, debuffedTargetDirectDamagePercent + amount);
+        }
+
+        // Each source multiplies, so stacked reductions never reach a zero cooldown. One source stops at
+        // MaximumUltimateCooldownReduction (에르핀의 지팡이 at 30 stacks, G7).
+        public const float MaximumUltimateCooldownReduction = 0.95f;
+
+        public void AddUltimateCooldownReduction(float amount)
+        {
+            ultimateCooldownMultiplier *= 1f - Mathf.Clamp(amount, 0f, MaximumUltimateCooldownReduction);
+        }
+
+        // Stack-0: one source grew from previous to current, so its share of the product changes.
+        public void ReplaceUltimateCooldownReduction(float previous, float current)
+        {
+            float before = 1f - Mathf.Clamp(previous, 0f, MaximumUltimateCooldownReduction);
+            float after = 1f - Mathf.Clamp(current, 0f, MaximumUltimateCooldownReduction);
+            if (before > 0f) ultimateCooldownMultiplier *= after / before;
+        }
+
         public void AddShockedTargetSkillDamagePercent(float amount)
         {
             shockedTargetSkillDamagePercent = Mathf.Max(0f, shockedTargetSkillDamagePercent + amount);
@@ -625,7 +800,8 @@ namespace TrickalFanGame.Player
             }
 
             if (target == null || context.DeliveryType != DamageDeliveryType.Direct ||
-                (burningTargetDirectDamagePercent <= 0f && shockedTargetSkillDamagePercent <= 0f &&
+                (burningTargetDirectDamagePercent <= 0f && debuffedTargetDirectDamagePercent <= 0f &&
+                 shockedTargetSkillDamagePercent <= 0f &&
                  shockedTargetCriticalDamageBonus <= 0f && shockedTargetCriticalChanceBonus <= 0f) ||
                 !target.TryGetComponent(out EnemyStatusEffects status))
             {
@@ -648,6 +824,11 @@ namespace TrickalFanGame.Player
             if (status.IsBurning)
             {
                 multiplier *= 1f + burningTargetDirectDamagePercent;
+            }
+
+            if (status.HasDebuff)
+            {
+                multiplier *= 1f + debuffedTargetDirectDamagePercent;
             }
 
             if (status.IsShocked && (isBasicAttack || isSkill))

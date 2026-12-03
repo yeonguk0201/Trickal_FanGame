@@ -38,11 +38,24 @@ description: TrickalFanGame Unity 변경에 맞는 현재 Editor 검증기를 �
 | `DevelopmentGamePanel` | `Week20DevPanelVerification.Verify` | — |
 | 전투 효과음(`CombatSfxSetup`, `PlayerCombatAudio`, `GameAudioController` 큐) | `CombatSfxVerification.Verify` (클립을 바꿔 다시 들여와야 하면 `SetupAndVerifyBatch`, Scene 저장함) | `CombatSfxVerification.VerifyWithRegressionsBatch` |
 | 인게임 연출 에셋(`InGamePresentationSetup`: 배너·보상 제단·권능 슬롯·스탯 아이콘·ESC 창) | `InGamePresentationVerification.Verify` | `InGamePresentationVerification.VerifyWithRegressionsBatch` |
+| 권능 충전(Charge-0: 처음 줍기 가득 참, 방 크기·보스 충전량) | `Charge0PowerChargeVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`) | Power-1·Power-2 `Verify` |
+| 권능 과충전·마도공학배터리(Battery-0: `PlayerPowerSlot` 상한·사용, 권능 HUD 빨간 칸) | `Battery0MagitechBatteryVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`, Scene 저장함) | `Battery0MagitechBatteryVerification.VerifyWithRegressionsBatch` |
+| 배터리 드롭(Battery-1: `PowerBatteryPickup`, 상자·기본 장애물·엘리트·상점 배터리) | `Battery1PowerBatteryVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`) | `Battery1PowerBatteryVerification.VerifyWithRegressionsBatch` |
+| 리스티의 게임 컨트롤러(Reroll-0: `RoomRewardReroll`, 3택1·상점·바닥 픽업 다시 뽑기) | `Reroll0GameControllerVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`) | `Reroll0GameControllerVerification.VerifyWithRegressionsBatch` (원화 렌더 포함, `-nographics` 없이) |
+| 롤렛의 마술도구(Magic-1: `RoletMagicTool`, `PlayerInventory.ReplaceArtifacts`·아티팩트 효과 재구성) | `Magic1RoletMagicToolVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`) | `Magic1RoletMagicToolVerification.VerifyWithRegressionsBatch` (원화 렌더 포함, `-nographics` 없이) |
+| 스펠 등급·등급 비중·황금 상자 희귀 이상(Rarity-0: `SpellRaritySelector`, `ChestContentTable.ResolveArtifact`·`GoldenCandidates`) | `Rarity0SpellRarityVerification.Verify` | `Rarity0SpellRarityVerification.VerifyWithRegressionsBatch` (`-nographics` 없이) |
+| 앨리스의 가짜마법(FakeMagic-0: `EllisFakeMagicDraw`, `PlayerStats` 가짜마법 몫·전용 상한·치명타 확률 100% 초과) | `FakeMagic0EllisFakeMagicVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`) | `FakeMagic0EllisFakeMagicVerification.VerifyWithRegressionsBatch` (원화 렌더 포함, `-nographics` 없이) |
+| 행운(Luck-0: `Luck`·`PlayerLuck`, 드랍·상자·등급·치명타·발동 확률·타로·스피키·가짜마법 묶음, ESC 스탯 창 행운 줄) | `Luck0LuckVerification.Verify` (스탯 창 줄 Setup 포함: `SetupAndVerifyBatch`, Scene 저장함, `-nographics` 없이) | `Luck0LuckVerification.VerifyWithRegressionsBatch` (`-nographics` 없이) |
+| 행운 아티팩트(Luck-1: 우이의 네잎클로버·빛바랜 꽃, `ItemEffectType.Luck`, `ArtifactUnlocks` 해금 전 추첨 제외, 재구성 시 행운 재계산) | `Luck1LuckArtifactVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`, Scene 저장함) | `Luck1LuckArtifactVerification.VerifyWithRegressionsBatch` |
+| 행복해져라~(Luck-2: `CurrentRoomLuckBoost`, `Luck.HappyBoostGain`, `PlayerLuck` 방 단위 일시 행운, 상자·장애물 스펠 목록) | `Luck2HappySpellVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`) | `Luck2HappySpellVerification.VerifyWithRegressionsBatch` |
+| 아티팩트 스택 규칙·효과 상한·보상 가중치(Stack-0: `ItemEffectStackRule`, `PlayerInventory` 스택 적용, `ArtifactRewardSelector.GetStackWeight`) | `Stack0ArtifactStackVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`) | `Stack0ArtifactStackVerification.VerifyWithRegressionsBatch` (`-nographics` 없이) |
 | 사용자 제공 원화 연결 | `UserArtworkVerification.Verify` | — |
 | 아이템 에셋 추가·수정(Backend 카탈로그와 대조) | `BetaVerify0ContractVerification.Verify` | — |
 | Setup 코드를 고치거나 새로 만듦(재실행이 다른 값을 되돌리는지) | `BetaVerify0SetupRunner.RunAllBatch -verify0Filter <Setup 이름>` | 전체: `BetaVerify0SetupRunner.RunAllBatch` |
 | 여러 조각에 걸친 공용 기반·베타 전 전체 점검 | — | `BetaVerify0Runner.RunAllBatch`(전체 검증기, 약 15분) |
 | 주차 조각(`Week<NN><조각>Setup`과 그 런타임 코드) | 같은 이름의 `Week<NN><조각>Verification.Verify` | 같은 클래스의 `VerifyWithRegressionsBatch` (있을 때) |
+
+- Balance-0 진행 중(2026-12-01~)에는 `Drop0DropRateVerification`(과 이를 부르는 `Drop1KeyFreeFloorVerification`)의 층당 열쇠·폭탄·골드·엘리프 목표치가 예전 레이아웃 경제 기준이라 레이아웃·밸런스 조정에 돌리지 않는다. 드롭 테이블·보상 코드를 직접 고칠 때만 돌리고, 이 목표치 실패와 `BetaVerify0Runner.RunAllBatch` 안의 같은 실패는 코드 실패로 보지 않는다. 밸런스가 확정되면 `Drop0EconomyReport` 값으로 목표치를 갱신한 뒤 이 줄을 지운다.
 
 ## 검증기 선택
 

@@ -19,7 +19,7 @@ using Object = UnityEngine.Object;
 namespace TrickalFanGame.Editor
 {
     // Power-1: verifies the 교주의 권능 contract (Active = 5, active- prefix, six assets), the slot (one 권능, a new one
-    // starts empty, a swapped one drops and comes back with its gauge, one Run record per instance, combat and boss
+    // starts full since Charge-0, a swapped one drops and comes back with its gauge, one Run record per instance, combat and boss
     // room clears charge once each up to the requirement, R needs a full gauge and is blocked while paused, dead or
     // stopped), every effect's numbers, the shared enemy stun, the pools that must not hold 권능, and the Game Scene.
     public static class Week27Power1Verification
@@ -51,8 +51,8 @@ namespace TrickalFanGame.Editor
             ValidatePrefabAndPools();
             ValidateGameScene();
             Debug.Log("Power-1 verification passed: Active = 5 with the active- prefix, six 권능 assets, one held 권능 " +
-                      "that starts empty and drops with its gauge on a swap, one Run record per instance, one charge " +
-                      "per combat or boss room clear up to the requirement, R blocked until full and while paused, " +
+                      "that starts full and drops with its gauge on a swap, one Run record per instance, one charge " +
+                      "per non-large combat room clear up to the requirement, R blocked until full and while paused, " +
                       "dead or stopped, every effect's numbers, the shared stun, no 권능 in shared pools, and the " +
                       "Game Scene slot and HUD.");
         }
@@ -149,20 +149,23 @@ namespace TrickalFanGame.Editor
                 slot.Configure(progress, prefab);
                 InvokeLifecycle(slot, "OnEnable");
 
-                // A new 권능 starts with an empty gauge and is recorded once.
+                // Charge-0: a new 권능 starts with a full gauge and is recorded once.
                 Assert(slot.TryCollect(Spawn(prefab, floor, star, "power1-star")) && slot.HeldDefinition == star &&
-                       slot.Charge == 0 && slot.RequiredCharge == 2,
-                    "A new 권능 must start with an empty gauge.");
+                       slot.Charge == 2 && slot.RequiredCharge == 2 && slot.IsFullyCharged,
+                    "A new 권능 must start with a full gauge.");
                 Assert(rig.Inventory.AcquiredItems.Count == 1 && rig.Inventory.AcquiredItems[0].ItemId == star.ItemId &&
                        rig.Inventory.AcquiredDefinitions.Count == 0,
                     "A 권능 is recorded for the Run once and never joins the artifact list.");
                 Assert(!rig.Inventory.TryAcquire(star), "PlayerInventory.TryAcquire must reject a 권능.");
-                Assert(slot.TryUse() == PowerSlotUseResult.NotCharged, "An empty gauge must not be used.");
+                slot.EmptyChargeForDevelopment();
+                Assert(slot.Charge == 0 && slot.TryUse() == PowerSlotUseResult.NotCharged,
+                    "An empty gauge must not be used.");
 
                 // Only combat and boss room clears charge, once per room, up to the requirement.
                 GeneratedFloor first = graph.FindFloor(1);
                 string start = first.StartingRoomId;
-                string[] combat = first.Nodes.Where(node => node.IsCombatRoom)
+                // Charge-0: a large room charges 2, so this one-per-room check uses rooms of the other sizes.
+                string[] combat = first.Nodes.Where(node => node.IsCombatRoom && slot.GetClearCharge(node.RoomId) == 1)
                     .Select(node => node.RoomId).ToArray();
                 Assert(combat.Length >= 3, "The test floor needs three combat rooms.");
                 progress.RecordRoomCleared(start);
@@ -174,11 +177,13 @@ namespace TrickalFanGame.Editor
                 progress.RecordRoomCleared(combat[2]);
                 Assert(slot.Charge == 2 && slot.IsFullyCharged, "The gauge stops at its requirement.");
 
-                // Swap: the held 권능 drops with its gauge; the new one starts empty; swapping back restores it.
+                // Swap: the held 권능 drops with its gauge; the new one starts full; swapping back restores it.
                 ActivePowerPickup shieldPickup = Spawn(prefab, floor, shield, "power1-shield");
                 shieldPickup.transform.position = new Vector3(2f, 1f, 0f);
-                Assert(slot.TryCollect(shieldPickup) && slot.HeldDefinition == shield && slot.Charge == 0,
-                    "A swapped-in new 권능 must start empty.");
+                Assert(slot.TryCollect(shieldPickup) && slot.HeldDefinition == shield &&
+                       slot.Charge == shield.ActiveChargeRooms,
+                    "A swapped-in new 권능 must start full.");
+                slot.EmptyChargeForDevelopment();
                 ActivePowerPickup[] onFloor = FloorPickups(floor);
                 Assert(onFloor.Length == 1 && onFloor[0].Definition == star && onFloor[0].InstanceId == "power1-star" &&
                        onFloor[0].HasStoredCharge && onFloor[0].StoredCharge == 2 && onFloor[0].WaitsForPlayerExit &&
@@ -527,6 +532,7 @@ namespace TrickalFanGame.Editor
 
                 ItemDefinition blanket = Load(Week27Power1Setup.SecurityBlanketId);
                 Assert(rig.Slot.TryCollect(Spawn(LoadPrefab(), floor, blanket, "power1-hud")), "HUD slot must collect.");
+                rig.Slot.EmptyChargeForDevelopment();
                 hud.RefreshNow();
                 Assert(hud.Icon.sprite == UserArtwork.Load(blanket.ItemId) &&
                        hud.GaugeCells.Count(cell => cell.gameObject.activeSelf) == 3 &&

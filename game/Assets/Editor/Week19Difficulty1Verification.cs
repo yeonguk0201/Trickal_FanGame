@@ -242,6 +242,7 @@ namespace TrickalFanGame.Editor
             int[] floorMaximum = new int[4];
             HashSet<string> selectedEncounters = new(StringComparer.Ordinal);
             int[,] hardCapableCounts = new int[2, 3];
+            int jyubiRooms = 0, combatRoomCount = 0;
             for (int seed = 1; seed <= GeneratedSeedCount; seed++)
             {
                 Assert(generator.TryGenerateForSeed(seed, out GeneratedFloorGraph graph, out string error), error);
@@ -260,6 +261,25 @@ namespace TrickalFanGame.Editor
                     if (rooms.Length == 0) continue;
                     int nearest = rooms.Min(node => distances[node.RoomId]);
                     int farthest = rooms.Max(node => distances[node.RoomId]);
+                    // Jyubi-Adjacent: two connected rooms that rolled their Encounter never both fight 쥬비.
+                    Dictionary<string, GeneratedRoomNode> byId = floor.Nodes.ToDictionary(node => node.RoomId,
+                        StringComparer.Ordinal);
+                    foreach (GeneratedRoomNode room in rooms)
+                    {
+                        if (!EncounterSelector.FightsJyubi(room.ResolvedEncounterWaves)) continue;
+                        jyubiRooms++;
+                        foreach (string neighbourId in room.ConnectedRoomIds)
+                        {
+                            if (!byId.TryGetValue(neighbourId, out GeneratedRoomNode neighbour) ||
+                                !neighbour.IsCombatRoom || room.Template.HasOnlyFixedWaves ||
+                                neighbour.Template.HasOnlyFixedWaves) continue;
+                            Assert(!EncounterSelector.FightsJyubi(neighbour.ResolvedEncounterWaves),
+                                $"Seed {seed} floor {floor.FloorNumber} rooms '{room.RoomId}' and " +
+                                $"'{neighbourId}' are connected and both fight 쥬비.");
+                        }
+                    }
+
+                    combatRoomCount += rooms.Length;
                     foreach (GeneratedRoomNode room in rooms)
                     {
                         // Density-0: each room size has its own floor range and tier bands.
@@ -333,7 +353,8 @@ namespace TrickalFanGame.Editor
                       $"{Share(targetCounts, 1, RoomDifficultyTier.Hard):P1}; floor max scores " +
                       $"{floorMaximum[1]}/{floorMaximum[2]}/{floorMaximum[3]}; every room took its target tier " +
                       "or the nearest available one; declared threat violations, invalid tables, and empty floor " +
-                      "ranges fail explicitly, and setup preserves GUIDs.");
+                      "ranges fail explicitly, and setup preserves GUIDs; " +
+                      $"쥬비 rooms {jyubiRooms}/{combatRoomCount}, never two connected.");
         }
 
         private static int Total(int[,] counts, int bucket) => counts[bucket, 0] + counts[bucket, 1] + counts[bucket, 2];

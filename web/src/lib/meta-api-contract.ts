@@ -91,6 +91,8 @@ export interface RunDetailDto {
   isCleared: boolean;
   killCount: number;
   deathReason: string | null;
+  // Luck-3: the player's luck when the Run ended. 0 for Runs saved before it.
+  luck: number;
   items: RunItemDto[];
 }
 

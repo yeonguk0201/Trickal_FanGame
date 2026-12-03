@@ -96,7 +96,8 @@ namespace TrickalFanGame.Editor
             Assert(wings.ItemId == "artifact-sist-fake-wings" && wings.DisplayName == "시스트의 가짜 날개" &&
                    wings.Kind == ItemKind.Artifact && wings.Rarity == ItemRarity.Epic && wings.IsActive &&
                    wings.MaxStacks == 1 && wings.IsValid && !wings.IsSingleUse,
-                "artifact-sist-fake-wings must be a valid active Epic Artifact named 시스트의 가짜 날개 with one stack.");
+                "artifact-sist-fake-wings must be a valid active Epic Artifact named 시스트의 가짜 날개 with an effect " +
+                "cap of one (Stack-0).");
             Assert(wings.Effects.Count == 1 && wings.Effects[0].EffectType == ItemEffectType.Flight,
                 "The fake wings must carry exactly the Flight effect.");
             Assert(ItemDefinition.IsItemIdValidForKind(wings.ItemId, ItemKind.Artifact) &&
@@ -312,10 +313,14 @@ namespace TrickalFanGame.Editor
                     "Acquiring the fake wings must start flight over pits.");
                 Assert((body.excludeLayers.value & RoomMovementClass.EnvironmentMask) == 0,
                     "Flight must not turn the whole Environment layer off.");
-                Assert(!inventory.TryAcquire(wings) && inventory.GetStackCount(wings.ItemId) == 1 && flight.IsFlying,
-                    "A second fake wings must be refused at one stack while flight continues.");
-                Assert(inventory.AcquiredItems.Count(item => item.ItemId == wings.ItemId) == 1,
-                    "The fake wings must be recorded once for the Run result.");
+                // Stack-0: a second fake wings is still acquired (마술도구) but adds nothing, and rewards stop offering it.
+                Assert(!ArtifactRewardSelector.IsEligible(wings, inventory),
+                    "Rewards must stop offering the fake wings at its one-stack effect cap.");
+                Assert(inventory.TryAcquire(wings) && inventory.GetStackCount(wings.ItemId) == 2 && flight.IsFlying &&
+                       player.GetComponents<PlayerFlight>().Length == 1,
+                    "A second fake wings must keep the one flight.");
+                Assert(inventory.AcquiredItems.Count(item => item.ItemId == wings.ItemId) == 2,
+                    "Each fake wings acquired must be recorded for the Run result.");
             }
             finally
             {

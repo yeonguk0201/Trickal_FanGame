@@ -12,68 +12,59 @@ namespace TrickalFanGame.Editor
     {
         private const int SeedCount = 300;
 
-        [MenuItem("Trickal Fan Game/Verification/Verify Boss-Room-0 Large Crayon Boss Room")]
+        [MenuItem("Trickal Fan Game/Verification/Verify Boss-Room-0 Exclusive Boss Rooms")]
         public static void Verify()
         {
-            var large = AssetDatabase.LoadAssetAtPath<RoomTemplateDefinition>(Week14Room6Setup.BossFloor3TemplatePath);
-            Require(large != null && large.IsExclusiveBossRoom, "boss-floor-3-large must be an exclusive boss room.");
-            Require(large.Profile != null && large.Profile.InteriorSize == new Vector2(24f, 13.5f),
-                "The floor 3 boss room must be large (24 x 13.5).");
-            Require(large.AllowedRoomTypes.Count == 1 && large.AllowedRoomTypes[0] == RoomType.Boss &&
-                    large.MinimumFloor == 3 && large.MaximumFloor == 3,
-                "boss-floor-3-large must stay a floor 3 boss room only.");
+            RoomTemplateDefinition floor2 = ValidateBossTemplate(Week14Room6Setup.BossFloor2TemplatePath, 2,
+                Week14Room3Setup.WideSize, Week14Room3Setup.WidePrefabPath);
+            RoomTemplateDefinition floor3 = ValidateBossTemplate(Week14Room6Setup.BossFloor3TemplatePath, 3,
+                Week14Room6Setup.LargeSize, Week14Room6Setup.BossFloor3PrefabPath);
 
             Week18Obstacle2Setup.OpenGameScene();
             FloorGenerator generator = GameObject.Find(Week8RandomRoomSetup.GeneratorObjectName)
                 ?.GetComponent<FloorGenerator>();
             Require(generator != null, "The Game Scene has no floor generator.");
-            Require(generator.RoomTemplates.Contains(large), "The generator's template catalog lacks boss-floor-3-large.");
+            Require(generator.RoomTemplates.Contains(floor2) && generator.RoomTemplates.Contains(floor3),
+                "The generator's template catalog lacks one or both exclusive boss rooms.");
             foreach (RoomTemplateDefinition template in generator.RoomTemplates)
-                Require(template == large || !template.IsExclusiveBossRoom,
-                    $"Only the floor 3 boss room is exclusive; {template.TemplateId} is too (floors 1-2 stay as they were).");
+                Require(template == floor2 || template == floor3 || !template.IsExclusiveBossRoom,
+                    $"Only the floor 2 and 3 boss rooms are exclusive; {template.TemplateId} is too.");
 
-            int[] before = CountFloor3Large(generator, large, false);
-            int[] after = CountFloor3Large(generator, large, true);
-            Require(after[0] == SeedCount, $"Every seed must place the floor 3 boss in the large room; {after[0]}/{SeedCount} did.");
-
-            for (int seed = 1; seed <= 5; seed++)
+            for (int seed = 1; seed <= SeedCount; seed++)
             {
-                Require(generator.TryGenerateForSeed(seed, out GeneratedFloorGraph first, out string error), error);
-                Require(generator.TryGenerateForSeed(seed, out GeneratedFloorGraph second, out error), error);
-                string a = string.Join(",", first.Floors.SelectMany(f => f.Nodes).Select(n => n.RoomId + ":" + n.TemplateId));
-                string b = string.Join(",", second.Floors.SelectMany(f => f.Nodes).Select(n => n.RoomId + ":" + n.TemplateId));
-                Require(a == b, $"Seed {seed} must give the same rooms every time.");
+                Require(generator.TryGenerateForSeed(seed, out GeneratedFloorGraph graph, out string error),
+                    $"Seed {seed} failed to generate: {error}");
+                foreach (GeneratedFloor floor in graph.Floors.Where(floor => floor.FloorNumber is 2 or 3))
+                {
+                    GeneratedRoomNode boss = floor.Nodes.First(node => node.RoomId == floor.BossRoomId);
+                    Require(boss.Template == (floor.FloorNumber == 2 ? floor2 : floor3),
+                        $"Seed {seed} floor {floor.FloorNumber} placed the boss in {boss.TemplateId}.");
+                }
+                Require(graph.Floors.Any(floor => floor.FloorNumber == 2) &&
+                        graph.Floors.Any(floor => floor.FloorNumber == 3), $"Seed {seed} is missing floor 2 or 3.");
+
+                if (seed > 5) continue;
+                Require(generator.TryGenerateForSeed(seed, out GeneratedFloorGraph repeat, out error), error);
+                Require(graph.Nodes.Select(node => (node.RoomId, node.TemplateId))
+                        .SequenceEqual(repeat.Nodes.Select(node => (node.RoomId, node.TemplateId))),
+                    $"Seed {seed} must give the same rooms every time.");
             }
 
-            Debug.Log($"Boss-Room-0 verification passed: the floor 3 boss room is large on {after[0]}/{SeedCount} seeds " +
-                      $"(before: {before[0]}/{SeedCount}); floors 1-2 boss rooms unchanged in kind " +
-                      $"(dedicated {after[1]}/{SeedCount * 2}, before {before[1]}/{SeedCount * 2}).");
+            Debug.Log($"Boss-Room-0 verification passed: floor 2 uses Wide and floor 3 uses Large on all {SeedCount} seeds.");
         }
 
-        // [floor 3 boss rooms on the large template, floor 1-2 boss rooms on their dedicated templates], over the
-        // seeds, with the exclusive flag set as given. The asset is restored and never saved here.
-        private static int[] CountFloor3Large(FloorGenerator generator, RoomTemplateDefinition large, bool exclusive)
+        private static RoomTemplateDefinition ValidateBossTemplate(string path, int floor, Vector2 size, string prefabPath)
         {
-            bool was = large.IsExclusiveBossRoom;
-            large.ConfigureExclusiveBossRoom(exclusive);
-            try
-            {
-                int floor3 = 0, dedicated = 0;
-                for (int seed = 1; seed <= SeedCount; seed++)
-                {
-                    Require(generator.TryGenerateForSeed(seed, out GeneratedFloorGraph graph, out string error),
-                        $"Seed {seed} failed to generate: {error}");
-                    foreach (GeneratedFloor floor in graph.Floors)
-                    {
-                        GeneratedRoomNode boss = floor.Nodes.First(node => node.RoomId == floor.BossRoomId);
-                        if (floor.FloorNumber == 3 && boss.Template == large) floor3++;
-                        if (floor.FloorNumber < 3 && boss.TemplateId != null && boss.TemplateId.StartsWith("boss-floor-"))
-                            dedicated++;
-                    }
-                }
-                return new[] { floor3, dedicated };
-            }
-            finally { large.ConfigureExclusiveBossRoom(was); }
+            var template = AssetDatabase.LoadAssetAtPath<RoomTemplateDefinition>(path);
+            Require(template != null && template.IsExclusiveBossRoom, $"Floor {floor} needs an exclusive boss room.");
+            Require(template.Profile != null && template.Profile.InteriorSize == size,
+                $"The floor {floor} boss room must have interior size {size}.");
+            Require(template.RoomPrefabAsset != null && AssetDatabase.GetAssetPath(template.RoomPrefabAsset) == prefabPath,
+                $"The floor {floor} boss room must use {prefabPath}.");
+            Require(template.AllowedRoomTypes.Count == 1 && template.AllowedRoomTypes[0] == RoomType.Boss &&
+                    template.MinimumFloor == floor && template.MaximumFloor == floor,
+                $"The floor {floor} template must be restricted to its own boss room.");
+            return template;
         }
 
         public static void SetupAndVerifyBatch()

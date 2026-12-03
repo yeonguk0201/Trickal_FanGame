@@ -51,7 +51,6 @@ namespace TrickalFanGame.Editor
             new("ChargingEnemy", "LowBloodSugarFairy"),
             new("LobbingFairy", "LowBloodSugarMadness"),
             new("LivelyLowBloodSugarFairy", "LivelyFairy"),
-            new(Week25Enemy9Setup.PrefabName, "Nururing", knockScale: 0.28f, sizeFromFittedArtwork: true),
             new(Week25Enemy9Setup.SplitPrefabName, "Nururing", knockScale: 0.20f, sizeFromFittedArtwork: true),
             // 크레용사용's 졸개 (2026-11-11; 방패병 2026-11-19, it drops its shield while falling).
             new("CrayonMageMinion", "CrayonMage"),
@@ -75,7 +74,7 @@ namespace TrickalFanGame.Editor
         public static void Apply() => Apply(Bindings);
 
         internal static Binding[] NururingBindings() => Bindings.Where(binding =>
-            binding.Prefab == Week25Enemy9Setup.PrefabName || binding.Prefab == Week25Enemy9Setup.SplitPrefabName).ToArray();
+            binding.Prefab == Week25Enemy9Setup.SplitPrefabName).ToArray();
 
         public static void ApplyNururingAndVerifyBatch()
         {

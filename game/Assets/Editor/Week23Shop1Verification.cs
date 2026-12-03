@@ -312,8 +312,10 @@ namespace TrickalFanGame.Editor
                    rebuilt.Keeper.Portrait.sprite == goldiSprite &&
                    (rebuiltRoom.RewardRoom == null || !rebuiltRoom.RewardRoom.gameObject.activeSelf) &&
                    goldiNode.DirectionalConnections.All(connection =>
-                       !rebuiltRoom.FindSlot(connection.Direction).Seal.activeSelf),
-                "A revisit must keep the Goldi shop, its sold and free state, and the passages opened by entering.");
+                       rebuiltRoom.FindSlot(connection.Direction).Seal.activeSelf) &&
+                   progress.GetRoomState(goldiNode.RoomId).OpenedSecretPassages.Count == 0,
+                "A revisit must keep the Goldi shop, its sold and free state, and its passages sealed (entering " +
+                "no longer opens them; only a bomb does).");
             rebuilt.Keeper.SetPlayerPresence(true, inventory, health, actionState);
             Assert(rebuilt.Keeper.TryOpen() && view.ShownKind == ShopKind.Goldi &&
                    view.Cells.Count(cell => cell.Status == ShopOfferStatus.SoldOut) == 2 &&

@@ -57,14 +57,14 @@ namespace TrickalFanGame.Editor
             dialogOutline.effectColor = new Color(0.5f, 0.8f, 0.9f, 0.85f);
             dialogOutline.effectDistance = new Vector2(2f, -2f);
 
-            TMP_Text title = Text(dialog, "Title", "현재 Run을 끝낼까요?", new Vector2(0, 104),
+            TMP_Text title = Text(dialog, "Title", "현재 모험을 끝낼까요?", new Vector2(0, 104),
                 new Vector2(620, 52), 32, font);
             title.fontStyle = FontStyles.Bold;
             Text(dialog, "Warning", "지금까지의 진행과 획득 아티팩트는 저장되지 않습니다.\n홈으로 돌아가도 결과 보상은 지급되지 않습니다.",
                 new Vector2(0, 28), new Vector2(620, 96), 22, font);
             Button cancelButton = Button(dialog, "Cancel Button", "계속 플레이",
                 new Vector2(-135, -102), new Vector2(240, 56), font, new Color(0.12f, 0.4f, 0.48f, 1f));
-            Button confirmButton = Button(dialog, "Confirm Button", "Run 끝내기",
+            Button confirmButton = Button(dialog, "Confirm Button", "모험 끝내기",
                 new Vector2(135, -102), new Vector2(240, 56), font, new Color(0.48f, 0.18f, 0.2f, 1f));
             cancelButton.navigation = Explicit(cancelButton, cancelButton, confirmButton, confirmButton);
             confirmButton.navigation = Explicit(confirmButton, confirmButton, cancelButton, cancelButton);

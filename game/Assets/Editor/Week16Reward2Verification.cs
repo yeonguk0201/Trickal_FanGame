@@ -279,7 +279,7 @@ namespace TrickalFanGame.Editor
             GameObject overflowObject = new("Overflow", typeof(RectTransform), typeof(TextMeshProUGUI));
             overflowObject.transform.SetParent(root.transform, false);
             hud = root.AddComponent<GameArtifactHudView>();
-            hud.Configure(inventory, slots, template, overflowObject.GetComponent<TMP_Text>(), 10);
+            hud.Configure(inventory, slots, template, overflowObject.GetComponent<TMP_Text>());
             return root;
         }
 

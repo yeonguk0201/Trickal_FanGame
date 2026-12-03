@@ -96,7 +96,7 @@ namespace TrickalFanGame.Editor
                 InvokeLifecycle(inventory, "Awake");
 
                 GameArtifactHudView hud = hudClone.GetComponent<GameArtifactHudView>();
-                hud.Configure(inventory, hud.SlotsRoot, hud.SlotTemplate, hud.OverflowText, 10);
+                hud.Configure(inventory, hud.SlotsRoot, hud.SlotTemplate, hud.OverflowText);
                 GamePauseArtifactView pause = pauseClone.GetComponent<GamePauseArtifactView>();
                 pause.Configure(inventory, pause.Overlay, pause.EntriesRoot, pause.EntryTemplate, pause.EmptyText);
 

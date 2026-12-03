@@ -103,6 +103,7 @@ namespace TrickalFanGame.Item
 
         private readonly List<Health> lastSurpriseTargets = new();
         private readonly List<TarotStatChange> lastTarotChanges = new();
+        private readonly List<TarotStatChange> lastFakeMagicChanges = new();
         private RoomGraphAssembler roomAssembler;
 
         private struct PendingRecovery
@@ -115,6 +116,10 @@ namespace TrickalFanGame.Item
         public HealthPickup HeartPickupPrefab => heartPickupPrefab;
         public ChestContentTable ChestContentTable => chestContentTable;
         public RoomDuplicationResult LastDuplication { get; private set; }
+        // Reroll-0 (리스티의 게임 컨트롤러): what the last use rerolled.
+        public RoomRewardRerollResult LastReroll { get; private set; }
+        // Magic-1 (롤렛의 마술도구): what the last use did to the held artifacts.
+        public MagicToolResult LastMagicTool { get; private set; }
         public int LastGoldGained { get; private set; }
         public float RoomCriticalDamagePercent => IsRoomBoostActive ? roomCriticalDamagePercent : 0f;
         public float RoomCriticalChancePercent => IsRoomBoostActive ? roomCriticalChancePercent : 0f;
@@ -129,6 +134,8 @@ namespace TrickalFanGame.Item
         public float RoomHomingCoefficient => IsRoomBoostActive ? roomHomingCoefficient : 0f;
         public float RoomHomingRange => IsRoomBoostActive ? roomHomingRange : 0f;
         public IReadOnlyList<TarotStatChange> LastTarotChanges => lastTarotChanges;
+        // FakeMagic-0 (앨리스의 가짜마법): the seven shares the last use added, zero changes included.
+        public IReadOnlyList<TarotStatChange> LastFakeMagicChanges => lastFakeMagicChanges;
         // The room a move spell left mid-fight, reset like 그건 내 잔상 (null when the left room was not fighting).
         public string LastAbandonedRoomId { get; private set; }
 
@@ -208,6 +215,18 @@ namespace TrickalFanGame.Item
         }
 
         private static int DefaultEnemyPick(int count) => UnityEngine.Random.Range(0, count);
+
+        // Luck-0: every amount of the random coin is equally likely, and a larger one is better. The rolled amount
+        // keeps its place among the amounts, so luck 0 gives the roll itself.
+        public static int LuckyGoldRoll(int rolled, int minimum, int maximum, int luck)
+        {
+            if (luck == 0 || maximum <= minimum) return rolled;
+            int count = maximum - minimum + 1;
+            int[] weights = new int[count];
+            for (int index = 0; index < count; index++) weights[index] = 1;
+            int picked = Luck.PickIndex(weights, Luck.AscendingRanks(count), rolled - minimum, luck);
+            return minimum + Mathf.Max(0, picked);
+        }
 
         public void ConfigureEnemySourceForVerification(Func<IEnumerable<Health>> source)
         {
@@ -482,6 +501,30 @@ namespace TrickalFanGame.Item
                 case ItemEffectType.FreeCurrentShopOffers:
                     // Usable in any shop, even a sold-out or already free one (D5): the card is then simply spent.
                     return TryResolveCurrentShop(out _, out reason);
+                case ItemEffectType.ReplaceHeldArtifacts:
+                    // Without an artifact the tool would change nothing, so it stays in the slot.
+                    PlayerInventory heldInventory = GetComponent<PlayerInventory>();
+                    if (spellSlot == null || spellSlot.Progress == null || heldInventory == null ||
+                        heldInventory.GetHeldArtifactStacks().Count == 0)
+                    {
+                        reason = "There is no artifact to change.";
+                        return false;
+                    }
+
+                    reason = string.Empty;
+                    return true;
+                case ItemEffectType.RerollCurrentRoomRewards:
+                    if (!TryResolveRerollRoom(out string rerollRoomId, out _, out Transform rerollRoot, out reason))
+                        return false;
+                    // A room with nothing left to reroll would waste the controller.
+                    if (RoomRewardReroll.CollectTargets(spellSlot.Progress, rerollRoomId, rerollRoot).IsEmpty)
+                    {
+                        reason = "There is no reward left to reroll in this room.";
+                        return false;
+                    }
+
+                    reason = string.Empty;
+                    return true;
                 case ItemEffectType.CurrentRoomPulseDamage:
                 case ItemEffectType.CurrentRoomPulseHeal:
                 case ItemEffectType.CurrentRoomPulseSP:
@@ -564,12 +607,17 @@ namespace TrickalFanGame.Item
                 case ItemEffectType.TeleportToGoldiShop:
                     return CanMoveTo(GeneratedRoomRole.Secret, out reason, out _);
                 case ItemEffectType.RandomStatShift:
+                case ItemEffectType.GambleBasicStats:
                     if (playerStats == null || spellSlot == null || spellSlot.Progress == null)
                     {
                         reason = "The player has no stats.";
                         return false;
                     }
 
+                    reason = string.Empty;
+                    return true;
+                case ItemEffectType.CurrentRoomLuckBoost:
+                    // Usable anywhere, even where nothing rolls (docs/12 행복해져라~): the spell is then simply spent.
                     reason = string.Empty;
                     return true;
                 case ItemEffectType.StunAndCutRandomEnemies:
@@ -630,6 +678,7 @@ namespace TrickalFanGame.Item
                     int maximum = Mathf.RoundToInt(effect.Magnitude);
                     int rolled = Mathf.Clamp(goldRollProvider(effect.IntegerAmount, maximum), effect.IntegerAmount,
                         maximum);
+                    rolled = LuckyGoldRoll(rolled, effect.IntegerAmount, maximum, Luck.Current);
                     // The wallet limit clips the gain.
                     LastGoldGained = spellSlot.Progress.TryAddResource(RunResourceType.Gold, rolled);
                     Debug.Log($"[PlayerSingleUseEffects] Random coin rolled {rolled}, gained {LastGoldGained} gold.",
@@ -640,6 +689,12 @@ namespace TrickalFanGame.Item
                     break;
                 case ItemEffectType.DuplicateRoomChestsAndPickups:
                     DuplicateCurrentRoom();
+                    break;
+                case ItemEffectType.RerollCurrentRoomRewards:
+                    RerollCurrentRoom();
+                    break;
+                case ItemEffectType.ReplaceHeldArtifacts:
+                    UseMagicTool();
                     break;
                 case ItemEffectType.FreeCurrentShopOffers:
                     if (!TryResolveCurrentShop(out ShopStockState shop, out string shopReason))
@@ -715,6 +770,12 @@ namespace TrickalFanGame.Item
                     break;
                 case ItemEffectType.RandomStatShift:
                     DrawTarotCard();
+                    break;
+                case ItemEffectType.GambleBasicStats:
+                    CastFakeMagic();
+                    break;
+                case ItemEffectType.CurrentRoomLuckBoost:
+                    CastHappyBoost(effect.IntegerAmount);
                     break;
                 case ItemEffectType.ReduceAndRecoverDamageTaken:
                     // Using it again while active restarts the full window; heals already pending stay.
@@ -895,7 +956,9 @@ namespace TrickalFanGame.Item
                 Health enemy = candidates[index];
                 candidates.RemoveAt(index);
                 lastSurpriseTargets.Add(enemy);
-                if (enemy.TryGetComponent(out KnockbackReceiver receiver)) receiver.ApplyStun(effect.DurationSeconds);
+                // The same spinning stun stars as 명치 꽂기, for as long as the stun lasts.
+                if (enemy.TryGetComponent(out KnockbackReceiver receiver) && receiver.ApplyStun(effect.DurationSeconds))
+                    PowerEffectShape.Play(PowerEffectShape.Effect.Stun, enemy, effect.DurationSeconds);
                 bool isBoss = enemy.GetComponent<TrickalFanGame.Enemy.BossController>() != null;
                 float share = isBoss && effect.SecondaryMagnitude > 0f ? effect.SecondaryMagnitude : effect.Magnitude;
                 float removed = enemy.CutHealth(share,
@@ -989,6 +1052,85 @@ namespace TrickalFanGame.Item
                 }
             }
 
+            reason = string.Empty;
+            return true;
+        }
+
+        // 리스티의 게임 컨트롤러: rerolls from the treasure pool (floor artifacts) and every spell (floor spells).
+        private void RerollCurrentRoom()
+        {
+            if (!TryResolveRerollRoom(out string roomId, out int roomSeed, out Transform contentRoot,
+                    out string reason))
+                throw new InvalidOperationException("[PlayerSingleUseEffects] Reroll refused: " + reason);
+
+            RoomGraphAssembler assembler = ResolveRoomAssembler();
+            List<ItemDefinition> spells = new();
+            if (chestContentTable != null)
+            {
+                spells.AddRange(chestContentTable.Spells);
+                spells.AddRange(chestContentTable.JjangsemSpells);
+            }
+
+            LastReroll = RoomRewardReroll.Reroll(spellSlot.Progress, roomId, roomSeed, contentRoot,
+                GetComponent<PlayerInventory>(), assembler != null ? assembler.SelectionRewardPool : null, spells);
+            TrickalFanGame.Audio.CombatSfx.Play(TrickalFanGame.Audio.CombatSfxCue.ItemDrop);
+            Debug.Log($"[PlayerSingleUseEffects] Game controller reroll #{LastReroll.RerollIndex + 1} in {roomId}: " +
+                      $"{LastReroll.Selections} 3택1, {LastReroll.Unopened} unopened, shop {LastReroll.Shop}, " +
+                      $"{LastReroll.Artifacts} artifact(s), {LastReroll.Spells} spell(s).", this);
+        }
+
+        // Magic-1 (롤렛의 마술도구): every artifact the tool can draw is the shared reward pool plus the golden chest
+        // exclusives (user decision 2026-12-02: all artifacts).
+        public List<ItemDefinition> CollectMagicToolArtifactPool()
+        {
+            List<ItemDefinition> pool = new();
+            RoomGraphAssembler assembler = ResolveRoomAssembler();
+            if (assembler != null && assembler.SelectionRewardPool != null) pool.AddRange(assembler.SelectionRewardPool);
+            if (chestContentTable != null) pool.AddRange(chestContentTable.GoldenExclusiveArtifacts);
+            return RoletMagicTool.BuildPool(pool);
+        }
+
+        private void UseMagicTool()
+        {
+            PlayerInventory inventory = GetComponent<PlayerInventory>();
+            RunProgress progress = spellSlot.Progress;
+            int useIndex = progress.RecordMagicToolUse();
+            MagicToolResult result = RoletMagicTool.Roll(progress.RunSeed, useIndex, inventory.GetHeldArtifactStacks(),
+                CollectMagicToolArtifactPool());
+            if (!inventory.ReplaceArtifacts(result.After))
+                throw new InvalidOperationException("[PlayerSingleUseEffects] The magic tool could not replace artifacts.");
+            LastMagicTool = result;
+            TrickalFanGame.Audio.CombatSfx.Play(TrickalFanGame.Audio.CombatSfxCue.ItemDrop);
+            Debug.Log($"[PlayerSingleUseEffects] Magic tool #{useIndex + 1}: {result.Outcome}" +
+                      (result.StackedOn != null ? $" on {result.StackedOn.ItemId}" : string.Empty) +
+                      $", {result.Before.Count} stack(s).", this);
+        }
+
+        // The room the graph shows the player in, with its Run state. Without a generated node (Editor fixtures) the
+        // Run seed stands in for the room content seed.
+        private bool TryResolveRerollRoom(out string roomId, out int roomSeed, out Transform contentRoot,
+            out string reason)
+        {
+            roomId = null;
+            roomSeed = 0;
+            contentRoot = null;
+            RunProgress progress = spellSlot != null ? spellSlot.Progress : null;
+            RoomGraphController graph = ResolveRoomGraph();
+            RoomNode node = graph != null ? graph.CurrentNode : null;
+            if (progress == null || node == null || node.ContentRoot == null ||
+                (graph.Progress != null && graph.Progress != progress) || progress.GetRoomState(node.RoomId) == null)
+            {
+                reason = "The player is not in a room.";
+                return false;
+            }
+
+            roomId = node.RoomId;
+            // The whole room: development drops sit beside the content root.
+            contentRoot = node.transform;
+            GeneratedRoomNode generated = FindCurrentNode(progress);
+            roomSeed = generated != null && string.Equals(generated.RoomId, roomId, StringComparison.Ordinal)
+                ? generated.ContentSeed
+                : progress.RunSeed;
             reason = string.Empty;
             return true;
         }
@@ -1123,8 +1265,12 @@ namespace TrickalFanGame.Item
                 !ResolveRoomAssembler().TryConvertSecretRoomToGoldiShop(target, out string error))
                 throw new InvalidOperationException("[PlayerSingleUseEffects] Goldi shop refused: " + error);
 
-            if (!graph.TryTeleport(source, destination, DoorEntryPosition(destination, target),
-                    GetComponent<PlayerMovement>()))
+            PlayerMovement player = GetComponent<PlayerMovement>();
+            Vector2 arrival = DoorEntryPosition(destination, target);
+            bool moved = role == GeneratedRoomRole.Secret
+                ? graph.TryEnterSecretWithReturn(destination, arrival, player, player.StandingPosition)
+                : graph.TryTeleport(source, destination, arrival, player);
+            if (!moved)
                 throw new InvalidOperationException($"[PlayerSingleUseEffects] Move to {target.RoomId} failed.");
 
             LastAbandonedRoomId = null;
@@ -1241,7 +1387,7 @@ namespace TrickalFanGame.Item
             return null;
         }
 
-        // 엘리스의 타로카드: the draw index counts every card of the Run, so a seed replays the same cards in order.
+        // 앨리스의 타로카드: the draw index counts every card of the Run, so a seed replays the same cards in order.
         private void DrawTarotCard()
         {
             RunProgress progress = spellSlot.Progress;
@@ -1251,6 +1397,37 @@ namespace TrickalFanGame.Item
             foreach (TarotStatChange change in lastTarotChanges) playerStats.AddTarotStep(change.Stat, change.Amount);
             Debug.Log($"[PlayerSingleUseEffects] Tarot card #{drawIndex + 1}: " + string.Join(", ",
                 lastTarotChanges.ConvertAll(change => $"{change.Stat} {change.Amount:+0.##;-0.##}")), this);
+        }
+
+        // 앨리스의 가짜마법: the use index counts every fake magic of the Run, so a seed replays the same results in order.
+        private void CastFakeMagic()
+        {
+            RunProgress progress = spellSlot.Progress;
+            int useIndex = progress.RecordFakeMagicUse();
+            lastFakeMagicChanges.Clear();
+            lastFakeMagicChanges.AddRange(EllisFakeMagicDraw.Draw(progress.RunSeed, useIndex, Luck.Current));
+            foreach (TarotStatChange change in lastFakeMagicChanges)
+                playerStats.AddFakeMagicStep(change.Stat, change.Amount);
+            Debug.Log($"[PlayerSingleUseEffects] Fake magic #{useIndex + 1}: " + string.Join(", ",
+                lastFakeMagicChanges.ConvertAll(change => $"{change.Stat} {change.Amount:+0.##;-0.##;0}")), this);
+        }
+
+        // Luck-2 (행복해져라~): one temporary luck source per player, ended by leaving the room. A second use in the same
+        // room applies the rule again to the luck it now finds and adds on top.
+        public const string HappyBoostLuckSource = "single-spell-be-happy";
+
+        public int LastHappyBoostGain { get; private set; }
+
+        private void CastHappyBoost(int boost)
+        {
+            PlayerLuck luck = TryGetComponent(out PlayerLuck existing) ? existing : gameObject.AddComponent<PlayerLuck>();
+            if (spellSlot != null && spellSlot.Progress != null) luck.BindRunProgress(spellSlot.Progress);
+            int gain = Luck.HappyBoostGain(luck.Total, boost);
+            int kept = luck.TryGetTemporaryLuck(HappyBoostLuckSource, out int amount, out _, out _) ? amount : 0;
+            luck.SetTemporaryLuck(HappyBoostLuckSource, kept + gain, TemporaryLuckExpiry.LeaveRoom);
+            LastHappyBoostGain = gain;
+            Debug.Log($"[PlayerSingleUseEffects] Happy boost: luck {Luck.Format(gain)} until the room is left " +
+                      $"(now {Luck.Format(luck.Total)}).", this);
         }
 
         private RoomGraphAssembler ResolveRoomAssembler()

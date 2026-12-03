@@ -394,6 +394,8 @@ namespace TrickalFanGame.Room
                         : null);
                     instance.RewardRoom.BindRunState(state);
                 }
+                if (generatedNode.Role == GeneratedRoomRole.Secret)
+                    ConfigureSecretReturnLadder(instance, generatedNode, chapel);
                 instances.Add(generatedNode.RoomId, instance);
                 generatedNodes.Add(generatedNode.RoomId, generatedNode);
                 nodes.Add(node);
@@ -448,9 +450,8 @@ namespace TrickalFanGame.Room
             return true;
         }
 
-        // Special-3: a hidden passage stays a sealed wall until the secret room state opens it, from a bomb on either
-        // wall or from dropping into the secret room by pit. The same state drives both sides, and it survives floor
-        // rebuilds.
+        // Special-3: a bomb opens the passage it reaches. The same state drives both sides and survives floor
+        // rebuilds. Dropping in from a pit leaves the walls alone and gives the ladder a return route.
         // Once open it ignores the room's combat lock, so a wall bombed mid-fight can be walked through right away.
         private void BindSecretPassage(RoomDoorSlot slot, RoomPrefab instance, GeneratedRoomNode generatedNode,
             RoomNode destination, Transform entry, GeneratedRoomNode destinationGenerated)
@@ -534,6 +535,7 @@ namespace TrickalFanGame.Room
             secretRoom.AssignGoldiShop();
             if (!TryBuildShop(instance, secretRoom, out error)) return false;
             if (instance.RewardRoom != null) instance.RewardRoom.gameObject.SetActive(false);
+            ConfigureSecretReturnLadder(instance, secretRoom, ChapelRoomStatus.None);
             runProgress?.NotifyMapChanged();
             Debug.Log($"[RoomGraphAssembler] {secretRoom.RoomId} became the 골디 shop.", this);
             return true;
@@ -587,7 +589,12 @@ namespace TrickalFanGame.Room
             if (arrival == null || arrival.EntryPoint == null ||
                 !graph.TryTeleport(chapelRoom.Node, neighbor.Node, arrival.EntryPoint.position, graph.Player))
                 return false;
-            runProgress?.TryExpelFromChapel(chapelRoomId);
+            if (runProgress?.TryExpelFromChapel(chapelRoomId) == true)
+            {
+                SecretReturnLadder ladder =
+                    chapelRoom.Node.ContentRoot.GetComponentInChildren<SecretReturnLadder>(true);
+                if (ladder != null) ladder.gameObject.SetActive(false);
+            }
             return true;
         }
 
@@ -657,8 +664,30 @@ namespace TrickalFanGame.Room
             secretRoom.AssignChapel(keeper);
             if (!TryBuildChapel(instance, secretRoom, out error)) return false;
             if (instance.RewardRoom != null) instance.RewardRoom.gameObject.SetActive(false);
+            ConfigureSecretReturnLadder(instance, secretRoom, ChapelRoomStatus.Open);
             runProgress?.NotifyMapChanged();
             return true;
+        }
+
+        private void ConfigureSecretReturnLadder(RoomPrefab room, GeneratedRoomNode node, ChapelRoomStatus chapel)
+        {
+            if (chapel == ChapelRoomStatus.Closed) return;
+            Transform content = room.Node.ContentRoot.transform;
+            SecretReturnLadder ladder = content.GetComponentInChildren<SecretReturnLadder>(true);
+            if (ladder == null)
+            {
+                GameObject ladderObject = new("Secret Return Ladder");
+                ladderObject.transform.SetParent(content, false);
+                ladder = ladderObject.AddComponent<SecretReturnLadder>();
+            }
+
+            // Keep the altar and the north doorway clear, the Goldi displays to either side,
+            // and the 교단 keeper and its approach at the center.
+            ladder.transform.localPosition = node.IsGoldiShop ? new Vector2(3.35f, 1.15f)
+                : chapel == ChapelRoomStatus.Open ? new Vector2(-3.65f, 1.25f)
+                : new Vector2(3.15f, 1.45f);
+            ladder.Configure(graph, room.Node, () => shopSession?.IsOpen == true ||
+                dialogueView?.IsOpen == true || dialogueView?.WasClosedThisFrame == true);
         }
 
         private RoomPrefab FindRoomInstance(string roomId)

@@ -116,6 +116,17 @@ namespace TrickalFanGame.Editor
 
         private static void ValidatePrefabs(GameObject prefab, GameObject split)
         {
+            Assert(!EnemyDefeatAnimation.PlaysOn(prefab) && EnemyDefeatAnimation.PlaysOn(split),
+                "Only the small nururing should play a defeat animation.");
+            Sprite[] burst = CombatEffectArtwork.Frames(EnemySplitOnDeath.SplitBurstArtwork,
+                EnemySplitOnDeath.SplitBurstColumns, EnemySplitOnDeath.SplitBurstRows);
+            Assert(burst.Length == 4 && burst.All(frame => frame != null),
+                "The large nururing must have four frames of split burst artwork.");
+            Assert(Mathf.Approximately(EnemySplitOnDeath.SplitRevealDelay,
+                       EnemySplitOnDeath.SplitBurstDuration * (burst.Length - 1) / burst.Length) &&
+                   EnemySplitOnDeath.SplitRevealDelay < EnemyBehaviorContext.SpawnActionDelaySeconds,
+                "The splits should appear on the last burst frame and before they can move.");
+
             foreach (GameObject candidate in new[] { prefab, split })
             {
                 Assert(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(candidate) == 0 &&
@@ -356,6 +367,7 @@ namespace TrickalFanGame.Editor
 
                     Assert((splitter.LastSplits[0].transform.position - splitter.LastSplits[1].transform.position)
                            .magnitude > 0.99f, "The two splits must stand apart, left and right.");
+                    if (index == 0) ValidateSplitReveal(splitter.LastSplits[0]);
                     foreach (Health split in splitter.LastSplits.ToArray())
                         split.TakeDamage(new DamageContext(null, causes[index], 999f));
                     Assert(splitter.LastSplits.All(split => split.IsDead) &&
@@ -368,6 +380,28 @@ namespace TrickalFanGame.Editor
                 Object.DestroyImmediate(root);
                 Physics2D.SyncTransforms();
             }
+        }
+
+        private static void ValidateSplitReveal(Health split)
+        {
+            var motion = split.GetComponent<NururingMotion>();
+            var body = split.GetComponent<FairyKingdomArtworkView>().Visual;
+            var shadow = split.GetComponent<GroundShadow>();
+            var collider = split.GetComponent<Collider2D>();
+            Assert(motion != null && body != null && body.enabled && shadow != null && collider != null,
+                "The split must have a visible body, shadow and collider before the reveal delay.");
+
+            float revealAt = Time.time + EnemySplitOnDeath.SplitRevealDelay;
+            motion.DeferSplitReveal(revealAt);
+            motion.UpdateSplitReveal(revealAt - 0.001f);
+            shadow.Refresh();
+            Assert(motion.IsAwaitingSplitReveal && !body.enabled && !shadow.Visual.enabled && collider.enabled,
+                "The burst must hide the split and its shadow while keeping the registered body active.");
+
+            motion.UpdateSplitReveal(revealAt);
+            shadow.Refresh();
+            Assert(!motion.IsAwaitingSplitReveal && body.enabled && shadow.Visual.enabled,
+                "The split and its shadow must become visible together as the droplets disperse.");
         }
 
         // Both waves spawn through the room's own path. Killing the bodies leaves their splits holding the wave, and

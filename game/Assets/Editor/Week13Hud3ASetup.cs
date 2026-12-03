@@ -76,7 +76,7 @@ namespace TrickalFanGame.Editor
             overflow.gameObject.SetActive(false);
 
             GameArtifactHudView artifactHud = Component<GameArtifactHudView>(panel.gameObject);
-            artifactHud.Configure(inventory, slots, slotTemplate, overflow, 10);
+            artifactHud.Configure(inventory, slots, slotTemplate, overflow);
 
             foreach (Component component in panel.GetComponentsInChildren<Component>(true))
                 EditorUtility.SetDirty(component);

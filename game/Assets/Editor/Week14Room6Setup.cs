@@ -19,7 +19,7 @@ namespace TrickalFanGame.Editor
         public const string BossFloor2ProfileId = "boss-floor-2";
         public const string BossFloor3ProfileId = "boss-floor-3";
         public const string BossFloor1TemplateId = "boss-floor-1-wide";
-        public const string BossFloor2TemplateId = "boss-floor-2-tall";
+        public const string BossFloor2TemplateId = "boss-floor-2-wide";
         public const string BossFloor3TemplateId = "boss-floor-3-large";
 
         public const string TallProfilePath = Week14Room1Setup.ProfileFolder + "/tall.asset";
@@ -33,10 +33,9 @@ namespace TrickalFanGame.Editor
         public const string BossFloor2ProfilePath = Week14Room1Setup.ProfileFolder + "/boss-floor-2.asset";
         public const string BossFloor3ProfilePath = Week14Room1Setup.ProfileFolder + "/boss-floor-3.asset";
         public const string BossFloor1TemplatePath = Week14Room1Setup.TemplateFolder + "/boss-floor-1-wide.asset";
-        public const string BossFloor2TemplatePath = Week14Room1Setup.TemplateFolder + "/boss-floor-2-tall.asset";
+        public const string BossFloor2TemplatePath = Week14Room1Setup.TemplateFolder + "/" + BossFloor2TemplateId + ".asset";
         public const string BossFloor3TemplatePath = Week14Room1Setup.TemplateFolder + "/boss-floor-3-large.asset";
         public const string BossFloor1PrefabPath = Week8GridFloorSetup.PrefabFolder + "/room-boss-floor-1-wide.prefab";
-        public const string BossFloor2PrefabPath = Week8GridFloorSetup.PrefabFolder + "/room-boss-floor-2-tall.prefab";
         public const string BossFloor3PrefabPath = Week8GridFloorSetup.PrefabFolder + "/room-boss-floor-3-large.prefab";
 
         public static readonly Vector2 TallSize = new(16f, 13.5f);
@@ -93,8 +92,8 @@ namespace TrickalFanGame.Editor
             if (!EditorSceneManager.SaveScene(SceneManager.GetActiveScene()))
                 throw new InvalidOperationException("Game Scene save failed during Room-6 setup.");
             AssetDatabase.SaveAssets();
-            Debug.Log("Week 14 Room-6 ready: Tall and Large normal rooms plus floor-specific basic, tall, " +
-                      "and large boss room profile candidates use the shared camera, door, spawn, and spacing contracts.");
+            Debug.Log("Week 14 Room-6 ready: Tall and Large normal rooms plus floor-specific basic, wide, " +
+                      "and large boss room profiles use the shared camera, door, spawn, and spacing contracts.");
         }
 
         private static void ConfigureNormalLayouts(GameObject basicPrefab)
@@ -120,16 +119,12 @@ namespace TrickalFanGame.Editor
                     RoomLayout.SpawnPosition(2, 3),
                 },
                 basicPrefab, bossOnly, 1, 1);
-            Week14Room3Setup.ConfigureLayout(BossFloor2ProfileId, BossFloor2TemplateId,
-                BossFloor2ProfilePath, BossFloor2TemplatePath, BossFloor2PrefabPath,
-                "Room Boss Floor 2 Tall", TallSize,
-                new[] { new Vector2(-3f, 3.5f), Vector2.zero, new Vector2(3f, -3.5f) },
-                basicPrefab, bossOnly, 2, 2);
             Week14Room3Setup.ConfigureLayout(BossFloor3ProfileId, BossFloor3TemplateId,
                 BossFloor3ProfilePath, BossFloor3TemplatePath, BossFloor3PrefabPath,
                 "Room Boss Floor 3 Large", LargeSize,
                 new[] { new Vector2(-6f, 3.5f), Vector2.zero, new Vector2(6f, -3.5f) },
                 basicPrefab, bossOnly, 3, 3);
+            BossRoom0Setup.Setup();
         }
 
         public static string[] TemplatePaths() => new[]
@@ -150,7 +145,7 @@ namespace TrickalFanGame.Editor
             TallPrefabPath, LargePrefabPath,
             BossFloor1ProfilePath, BossFloor2ProfilePath, BossFloor3ProfilePath,
             BossFloor1TemplatePath, BossFloor2TemplatePath, BossFloor3TemplatePath,
-            BossFloor1PrefabPath, BossFloor2PrefabPath, BossFloor3PrefabPath,
+            BossFloor1PrefabPath, BossFloor3PrefabPath,
         };
 
         private static T Load<T>(string path) where T : UnityEngine.Object =>

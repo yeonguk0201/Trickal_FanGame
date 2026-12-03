@@ -10,12 +10,13 @@ using UnityEngine;
 namespace TrickalFanGame.Editor
 {
     // Spell-6: creates the five single-use spells of plan 26 §4.3 (네티의 지도, 에슈르의 마도서, 티그의 도전장, 골디의 초대장,
-    // 엘리스의 타로카드), rebuilds the chest content table so chests can hold them, and adds them to the obstacle variants
+    // 앨리스의 타로카드), rebuilds the chest content table so chests can hold them, and adds them to the obstacle variants
     // that already drop a rare spell. Re-running updates the same assets and tables, keeping their GUIDs.
     public static class Week26Spell6Setup
     {
         public const string NettiMapId = "single-spell-netti-map";
-        public const string NettiMapName = "네티의 지도";
+        // Rarity-0 (2026-12-03): renamed from 네티의 지도; the ID stays.
+        public const string NettiMapName = "네티의 보물 지도";
         public const string EshurGrimoireId = "single-spell-eshur-grimoire";
         public const string EshurGrimoireName = "에슈르의 마도서";
         public const string TigChallengeId = "single-spell-tig-challenge";
@@ -23,11 +24,11 @@ namespace TrickalFanGame.Editor
         public const string GoldiInvitationId = "single-spell-goldi-invitation";
         public const string GoldiInvitationName = "골디의 초대장";
         public const string EllisTarotId = "single-spell-ellis-tarot-card";
-        public const string EllisTarotName = "엘리스의 타로카드";
+        public const string EllisTarotName = "앨리스의 타로카드";
 
         // Not fixed by the plan; implementation defaults until Balance-0. A one-room or small effect is Uncommon, a
         // move that skips the floor or a Run-long change is Rare.
-        public const ItemRarity NettiMapRarity = ItemRarity.Uncommon;
+        public const ItemRarity NettiMapRarity = ItemRarity.Rare; // Rarity-0: Uncommon -> Rare.
         public const ItemRarity EshurGrimoireRarity = ItemRarity.Uncommon;
         public const ItemRarity TigChallengeRarity = ItemRarity.Rare;
         public const ItemRarity GoldiInvitationRarity = ItemRarity.Rare;

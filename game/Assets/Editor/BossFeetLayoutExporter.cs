@@ -47,9 +47,9 @@ namespace TrickalFanGame.Editor
         {
             ("buseureogi", "부스러기", Week15Boss0Setup.BossPrefabPath, "Assets/Rooms/Prefabs/room-boss-floor-1-wide.prefab",
                 Week14Room6Setup.BossFloor1ProfilePath),
-            ("saemaeum", "새마음금고", Week15Boss2Setup.BossPrefabPath, "Assets/Rooms/Prefabs/room-boss-floor-2-tall.prefab",
+            ("saemaeum", "새마음금고", Week15Boss2Setup.BossPrefabPath, Week14Room3Setup.WidePrefabPath,
                 Week14Room6Setup.BossFloor2ProfilePath),
-            ("crayon", "크레용 용사", Week15Boss3Setup.BossPrefabPath, "Assets/Rooms/Prefabs/room-boss-floor-3-large.prefab",
+            ("crayon", "크레용 용사", Week15Boss3Setup.BossPrefabPath, Week14Room6Setup.BossFloor3PrefabPath,
                 Week14Room6Setup.BossFloor3ProfilePath),
         };
 

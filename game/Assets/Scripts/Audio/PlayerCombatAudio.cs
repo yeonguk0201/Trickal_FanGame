@@ -305,6 +305,8 @@ namespace TrickalFanGame.Audio
                 return;
             }
 
+            // Stop the old handle before replacing it, so a voice that only read as not playing is not left looping.
+            controller.StopCombatVoice(waterVoice, 0f);
             waterVoice = controller.PlayCombatVoice(CombatSfxCue.ShashaWaterLoop, true, 1f, gain);
             controller.FadeInCombatVoice(waterVoice, WaterLoopFadeInSeconds);
         }

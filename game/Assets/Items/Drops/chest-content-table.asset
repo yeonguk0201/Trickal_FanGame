@@ -56,12 +56,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4eaa6ff4288eb3544be34e8da9170537, type: 2}
   - {fileID: 11400000, guid: d580248716ae7ae498b6a687331c3589, type: 2}
   - {fileID: 11400000, guid: 357cb4cc394bacd4dbe9310b1974f57d, type: 2}
+  - {fileID: 11400000, guid: 27316bae5fef64e448c1a19509f9f457, type: 2}
   - {fileID: 11400000, guid: 76fcd715ffd998d4088df117e7dbfe35, type: 2}
   - {fileID: 11400000, guid: a61d91e8539e6364b99b1f3e06e0cf26, type: 2}
   - {fileID: 11400000, guid: aed3c41a3c8da02419a15e816934c2cf, type: 2}
   - {fileID: 11400000, guid: 5b0fc79edfef6f54e9a21362c0ff226e, type: 2}
   - {fileID: 11400000, guid: da4ddba585fe8c542a00cc75ee71fa89, type: 2}
   - {fileID: 11400000, guid: f22f25e76158c754180e0fdc587d332b, type: 2}
+  - {fileID: 11400000, guid: dc3b61d9b38253a499f94f686bafb314, type: 2}
   - {fileID: 11400000, guid: 374ba4fdc2ee0ed43a98a2d7f3730399, type: 2}
   - {fileID: 11400000, guid: e8ffb6626565227488dbc0703867a928, type: 2}
   - {fileID: 11400000, guid: 4fd13e1dd83127f41bbae01977f8d2e3, type: 2}
@@ -75,8 +77,10 @@ MonoBehaviour:
   artifactPickupPrefab: {fileID: 8014471090233393603, guid: 78154cfb2dc22df4cb6bfe3343fe2ac6, type: 3}
   jjangsemSpells:
   - {fileID: 11400000, guid: d6a0c03f01455b449b6950eaa713ef73, type: 2}
+  - {fileID: 11400000, guid: 59d5954931d36d6489ca729cd80e3513, type: 2}
   - {fileID: 11400000, guid: 5004e021b76121041a3e31621f03ba0d, type: 2}
   - {fileID: 11400000, guid: 9f3abc1b19587ad45ad8a392268c3a80, type: 2}
+  - {fileID: 11400000, guid: 53195a52ab919144baef644f922b7a6a, type: 2}
   - {fileID: 11400000, guid: 511629b64eee78b4cb4e9d612de6361a, type: 2}
   - {fileID: 11400000, guid: f24753196dcec374f93b83e5cff3f9ca, type: 2}
   - {fileID: 11400000, guid: 72bdd72ecffd68a439efb990fe42f98e, type: 2}
@@ -85,3 +89,5 @@ MonoBehaviour:
     normalArtifactChance: 0.2
     normalSpellChance: 0.2
     itemPityClears: 3
+  powerBatteryPrefab: {fileID: 3287124051743439314, guid: baa43f53fdc1f73468c6d7b77befb8aa, type: 3}
+  normalBatteryChance: 0.1

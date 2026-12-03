@@ -76,6 +76,15 @@ namespace TrickalFanGame.Item
             }
         }
 
+        // Magic-1: the held artifacts are being replaced. A recovery already used or running this floor is kept.
+        public void ClearArtifactConfiguration()
+        {
+            IsConfigured = false;
+            healthThreshold = 0f;
+            healRatio = 0f;
+            durationSeconds = 0f;
+        }
+
         public bool Configure(float configuredThreshold, float configuredHealRatio, float configuredDuration)
         {
             if (IsConfigured || configuredThreshold <= 0f || configuredThreshold > 1f ||
@@ -92,6 +101,12 @@ namespace TrickalFanGame.Item
             // Acquiring the gem while already below the threshold starts it immediately.
             TryTrigger(Time.time);
             return true;
+        }
+
+        // Stack-0 (생명의 보석): a later stack sets the grown heal. A recovery already used this floor is not renewed.
+        public void SetHealRatio(float configuredHealRatio)
+        {
+            if (IsConfigured && configuredHealRatio > 0f) healRatio = configuredHealRatio;
         }
 
         public bool TryTrigger(float currentTime)

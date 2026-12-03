@@ -57,7 +57,18 @@ export const RUN_FINGERPRINT_FIELDS = [
   'deathReason',
   'items',
   'elif',
+  'luck',
 ] as const;
+
+// Luck-3: the Run's luck is an integer with no game cap (Luck plan L1). The
+// bound only keeps a broken client from storing nonsense.
+export const RUN_LUCK_MIN = -1000;
+export const RUN_LUCK_MAX = 1000;
+
+// Acquisitions one Run may send. A guard against oversized requests, not a
+// game rule: development-panel Runs reached 211. 500 items stay near 50 KB,
+// well inside the default 100 KB request body limit.
+export const RUN_ITEMS_MAX = 500;
 
 export const RUN_ELIF_FINGERPRINT_FIELDS = [
   'gained',
@@ -92,6 +103,7 @@ export interface RunFingerprintInput {
   deathReason?: string | null;
   items: RunFingerprintItem[];
   elif?: Partial<RunElifInput> | null;
+  luck?: number | null;
 }
 
 export interface CharacterProgressSnapshot {
@@ -157,8 +169,12 @@ export function createRunRequestFingerprint(
           })),
         },
       };
+  // Luck 0 (or missing) keeps the hash of a client without luck, the same
+  // rule as Elif, so pending pre-Luck-3 requests retransmit unchanged.
+  const luck = input.luck ?? 0;
+  const canonicalWithLuck = luck === 0 ? canonical : { ...canonical, luck };
 
   return createHash('sha256')
-    .update(JSON.stringify(canonical), 'utf8')
+    .update(JSON.stringify(canonicalWithLuck), 'utf8')
     .digest('hex');
 }

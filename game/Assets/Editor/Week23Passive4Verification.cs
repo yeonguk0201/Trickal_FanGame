@@ -72,10 +72,12 @@ namespace TrickalFanGame.Editor
             Assert(!string.IsNullOrWhiteSpace(guid) && guid == AssetDatabase.AssetPathToGUID(cutterPath),
                 "Passive-5 setup changed or lost the item-11 GUID.");
             ItemDefinition cutter = LoadItem("item-11");
-            Assert(cutter.Effects.Count == 1 && cutter.Effects[0].EffectType == ItemEffectType.SplitOnHit &&
+            // Exclusive-0 added stats and a debuffed-target bonus beside the split (Exclusive0ArtifactVerification).
+            Assert(cutter.Effects.Count(effect => effect.EffectType == ItemEffectType.SplitOnHit) == 1 &&
+                   cutter.Effects.All(effect => effect.EffectType != ItemEffectType.SplitAfterPierce) &&
                    (int)ItemEffectType.SplitOnHit == 64 && (int)ItemEffectType.SplitAfterPierce == 16 &&
-                   ArtifactEffectDescription.Build(cutter) == "적을 맞히면 그 적의 상하좌우 4방향으로 분열 (분열탄 피해 50%)",
-                "item-11 must hold only the four-way split on hit (effect 64) and describe it: " +
+                   ArtifactEffectDescription.Build(cutter).Contains("적을 맞히면 그 적의 상하좌우 4방향으로 분열 (분열탄 피해 50%)"),
+                "item-11 must hold the four-way split on hit (effect 64) and describe it: " +
                 ArtifactEffectDescription.Build(cutter));
 
             Week23Passive1Verification.VerifyWithRegressionsBatch();
@@ -305,9 +307,12 @@ namespace TrickalFanGame.Editor
             {
                 GameObject player = CreateStreamPlayer(root.transform, Origin, out PlayerWaterStream stream);
                 PlayerStats stats = player.GetComponent<PlayerStats>();
+                float baseAttack = stats.AttackDamage;
                 Assert(player.GetComponent<PlayerInventory>().TryAcquire(LoadItem("item-11")) &&
                        stats.ProjectileSplitSettings.SplitsOnHit,
                     "다야의 다이아몬드 커터 must be acquirable and split on every hit.");
+                // Exclusive-0: the cutter's own attack bonus scales the stream and its short streams alike.
+                float attackScale = stats.AttackDamage / baseAttack;
                 Health target = CreateEnemy(root.transform, Origin + Vector2.right * 3f, 1000f);
                 Health above = CreateEnemy(root.transform, Origin + new Vector2(3f, 1.2f), 1000f);
                 Health below = CreateEnemy(root.transform, Origin + new Vector2(3f, -1.2f), 1000f);
@@ -316,8 +321,9 @@ namespace TrickalFanGame.Editor
                 Physics2D.SyncTransforms();
 
                 stream.Tick(Vector2.right, Start);
-                Assert(Near(target.CurrentHealth, 990f) && Near(above.CurrentHealth, 995f) &&
-                       Near(below.CurrentHealth, 995f) && Near(high.CurrentHealth, 1000f),
+                Assert(Near(target.CurrentHealth, 1000f - 10f * attackScale) &&
+                       Near(above.CurrentHealth, 1000f - 5f * attackScale) &&
+                       Near(below.CurrentHealth, 1000f - 5f * attackScale) && Near(high.CurrentHealth, 1000f),
                     "The enemy hit must send four short streams that deal the split damage to others near it: " +
                     $"target {target.CurrentHealth}, above {above.CurrentHealth}, below {below.CurrentHealth}, " +
                     $"high {high.CurrentHealth}.");

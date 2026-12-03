@@ -49,6 +49,9 @@ MonoBehaviour:
   layoutDifficultyModifier: 1
   selectionWeight: 40
   authoredChests:
+  - chestId: chest-layout-c04-r00
+    kind: 0
+    localPosition: {x: -6, y: 5}
   - chestId: chest-layout-c10-r05
     kind: 1
     localPosition: {x: 0, y: 0}
@@ -58,3 +61,4 @@ MonoBehaviour:
   combatFree: 0
   noClearChest: 0
   retiredFromIntermediateRooms: 0
+  exclusiveBossRoom: 0

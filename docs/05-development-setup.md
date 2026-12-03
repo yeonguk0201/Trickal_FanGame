@@ -563,7 +563,7 @@ Web에 `DATABASE_URL`, Supabase database password, service role key를 넣지 �
 - Encounter-4 적 수 확장: 메뉴 `Trickal Fan Game > Week 19 > Setup Encounter-4 Expanded Encounters`가 Normal Room Template 13종의 SpawnPoint를 기존 1~3번 뒤에 추가(Small 4, Basic·Wide·Tall 5, Large 6)하고 방 Prefab의 `Spawn N` Transform과 RoomController 목록을 맞추며, 난이도 표에 방 전체 2~7·웨이브당 4·후방 사격 3 제한을 넣고, 프로필별 `swarm`·`elite-pair` Encounter 10개와 Encounter 콘텐츠 버전 9를 멱등 구성한다. 자동 검증은 Unity `-batchmode -nographics -quit -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.Week19Encounter4Verification.SetupAndVerifyBatch -logFile <로그 경로>`. Setup 2회 GUID와 `Spawn N` 개수 유지, 기존 1~3번 좌표·역할 보존, Layout 검증, 선언 위협과 규모 제한, 잘못된 규모 4종의 명시적 실패, 15가지 출입구 조합의 `swarm`·`elite-pair` 배치, 512 seed의 적 수 2~7·웨이브 4 이하·지점 중복 없음과 네 조합 선택, 64 seed 결정성, 실제 웨이브 바인딩을 검사한다. Room-3·Room-6·Obstacle-2 Setup을 다시 실행하면 해당 방의 SpawnPoint가 3개로 돌아가므로 Encounter-4 Setup을 다시 실행한다(Spawn-1·Spawn-2 Setup은 추가 지점 역할과 추가 Encounter를 보존한다).
 - Special-1 잠긴 보물방: 보물방은 독립 seed의 50% 후보로 잠기되, 보물방을 제외해도 시작방에서 보스방까지 갈 수 있는 선택 경로에서만 잠긴다. 잠긴 보물방 방향의 황금색 문에 닿으면 열쇠 1개를 자동 소비해 Run 동안 영구 해제하며, 열쇠가 없으면 통과하지 않는다. 자동 검증은 Unity `-batchmode -nographics -quit -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.Week20Special1Verification.Verify -logFile <로그 경로>`. 512 seed 결정성·잠김/열림 노출·필수 보스 경로 우회, 열쇠 부족·정확히 1개 소비·Run 종료 후 소비 차단, 중복 소비 방지와 층 재구성 뒤 해제 상태 복원을 검사한다. 수동 확인은 `FrontendScene`에서 Play 후 열쇠 없이 황금색 보물방 문이 열리지 않는지, 열쇠를 얻고 다시 닿으면 1개만 줄며 진입하는지, 나갔다 다시 들어갈 때 추가 소비가 없는지 확인한다.
 - Special-2 플레이어 폭탄: 메뉴 `Trickal Fan Game > Week 20 > Setup Special-2 Player Bomb`이 `Assets/Prefabs/PlacedBomb.prefab`과 Game Scene 플레이어의 단일 `PlayerBombController`를 GUID를 보존하며 멱등 구성한다. `F`를 누르면 폭탄 1개를 즉시 소비해 현재 위치에 설치하고, 0.75초 뒤 반경 2(Obstacle-6에서 2.5 → 2)에서 적에게 고정 30 피해, 플레이어에게 1칸(2 단위) 자해, 파괴 가능한 장애물 즉시 파괴를 한 번 적용한다. 자동 검증은 Unity `-batchmode -nographics -quit -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.Week20Special2Verification.SetupAndVerifyBatch -logFile <로그 경로>`. Setup 2회 Scene·Prefab GUID와 컴포넌트 단일성, 빈 자원·대기 중 중복·보상 선택·궁극기·사망·Run 종료 거부, 정확한 1개 소비·퓨즈 경계·범위 안팎·복수 콜라이더 단일 피해·자해·장애물 상태 보존을 검사한다. 수동 확인은 `FrontendScene`에서 Play 후 폭탄을 획득해 `F`로 설치하고, 0.75초 뒤 주황색 반경 표시와 함께 근처 적·플레이어·장애물에만 효과가 적용되는지, 설치 중 연타해도 하나만 소비되는지 확인한다.
-- Special-3 비밀방: 메뉴 `Trickal Fan Game > Week 20 > Setup Special-3 Secret Rooms`가 `Assets/Prefabs/SecretPit.prefab`(Pickup 레이어 트리거)을 GUID를 보존하며 멱등 구성하고, 기본 짱돌·마리 폭탄박스 드롭 표의 `pit` 후보를 이 Prefab에 연결하며, Room 콘텐츠 버전 6·Encounter 콘텐츠 버전 10으로 올린다. 층마다 독립 seed 50%로 비밀방(보물방과 같은 3택1 보상, Basic `16 × 9`)을 하나 추가하며, 시작방·보스방과 닿지 않는 빈 칸 중 인접 방이 가장 많은 칸에 두고 닿는 방 전부와 숨김 통로로 잇는다. 폭탄 폭발 반경이 닿은 벽의 통로만 열리고, 비밀방에 들어가면(문·구덩이 모두) 그 방의 모든 통로가 양쪽에서 열린다. 자동 검증은 Unity `-batchmode -nographics -quit -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.Week20Special3Verification.SetupAndVerifyBatch -logFile <로그 경로>`. Setup 2회 Prefab·Scene GUID, 드롭 표 가중치·구덩이 연결, 512 seed×3층의 결정성·최대 1개·약 50% 생성·인접 최다 칸·시작/보스 비인접·숨김 통로가 보스 거리를 줄이지 않음, 비밀방 없는 층의 구덩이 재가중, 폭탄 범위 밖 미개방·닿은 벽만 개방·양쪽 동시 개방, 문/구덩이 진입 시 전체 통로 개방, 미클리어 방·가장자리 접촉 구덩이 거부, 발견 후 구덩이 지름길, 층 재구성 뒤 통로·구덩이 복원을 검사한다. 수동 확인은 `FrontendScene`에서 여러 seed로 Play해 비밀방 인접 벽에 폭탄을 터뜨리면 갈색 통로가 열리고 미니맵에 비밀방(`H`)이 그때 나타나는지, 구덩이를 밟으면(방 클리어 후) 비밀방 중앙으로 떨어지는지, 비밀방 보상 3택1이 한 번만 지급되는지 확인한다. 비밀방 seed·폭탄·구덩이는 아래 Game Scene 개발 패널(`F1`)로 준비하되, 벽 위치 강조를 끈 상태로도 한 번 확인한다.
+- Special-3 비밀방: 메뉴 `Trickal Fan Game > Week 20 > Setup Special-3 Secret Rooms`가 `Assets/Prefabs/SecretPit.prefab`(Pickup 레이어 트리거)을 GUID를 보존하며 멱등 구성하고, 기본 짱돌·마리 폭탄박스 드롭 표의 `pit` 후보를 이 Prefab에 연결하며, Room 콘텐츠 버전 6·Encounter 콘텐츠 버전 10으로 올린다. 층마다 독립 seed 50%로 비밀방(보물방과 같은 3택1 보상, Basic `16 × 9`)을 하나 추가하며, 시작방·보스방과 닿지 않는 빈 칸 중 인접 방이 가장 많은 칸에 두고 닿는 방 전부와 숨김 통로로 잇는다. 폭탄 폭발 반경이 닿은 벽의 통로만 열리고, 폭탄으로 열린 통로는 양쪽에서 동일하게 열린다. 보상 비밀방·교단방·골디 상점의 사다리는 구덩이나 골디의 초대장으로 진입했을 때 귀환 경로를 갖는다. 자동 검증은 Unity `-batchmode -nographics -quit -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.Week20Special3Verification.SetupAndVerifyBatch -logFile <로그 경로>`. Setup 2회 Prefab·Scene GUID, 드롭 표 가중치·구덩이 연결, 512 seed×3층의 결정성·최대 1개·약 50% 생성·인접 최다 칸·시작/보스 비인접·숨김 통로가 보스 거리를 줄이지 않음, 비밀방 없는 층의 구덩이 재가중, 폭탄 범위 밖 미개방·닿은 벽만 개방·양쪽 동시 개방, 폭탄으로 연 문을 통과해도 다른 문은 밀폐 유지, 구덩이 진입 시 문 밀폐 유지와 사다리 귀환, 전투방 구덩이 진입 시 출발 방 리셋과 구덩이 가장자리 접촉 거부, 발견 후 구덩이 지름길, 층 재구성 뒤 통로·구덩이 복원을 검사한다. 수동 확인은 `FrontendScene`에서 여러 seed로 Play해 비밀방 인접 벽에 폭탄을 터뜨리면 갈색 통로가 열리고 미니맵에 비밀방(`H`)이 그때 나타나는지, 구덩이 중앙을 밟으면 비밀방 중앙보다 조금 아래에 떨어지고 비밀문은 닫혀 있는지, 사다리 앞에서 `E`를 누르면 같은 구덩이 옆으로 돌아오는지, 비밀방 보상 3택1이 한 번만 지급되는지 확인한다. 비밀방 seed·폭탄·구덩이는 아래 Game Scene 개발 패널(`F1`)로 준비하되, 벽 위치 강조를 끈 상태로도 한 번 확인한다.
 - Special-4 상점: 메뉴 `Trickal Fan Game > Week 20 > Setup Special-4 Shop`이 `Assets/Rooms/Definitions/shop-standard.asset`(RoomType Shop), `Assets/Items/Shop/shop-catalog.asset`(가격표), `Assets/Prefabs/ShopRoom.prefab`(Shop-0 이후 시스트 1명, Pickup 레이어 트리거. 이전에는 상품대 4개)을 GUID를 보존하며 멱등 구성하고, Basic 템플릿에 Shop 타입을 허용하며, Game Scene 생성기 정의 목록·Room 콘텐츠 버전 7·Encounter 콘텐츠 버전 11과 조립기의 상점 참조를 설정한다. 층마다 독립 seed 60%로 시작방·일반 전투방 옆에 열쇠 잠금 상점을 붙이고, 아티팩트 3개(일반 10·고급 15·희귀 20·영웅 25 골드)와 소모품 3개를 판다(Shop-0 이전에는 2개 + 2개). 소모품은 딸기맛 캡슐(하트 픽업, 3)·열쇠(5)·폭탄(5)·소다맛 캡슐(SP 픽업, 3, 2026-11-13 추가) 중 서로 다른 3개다. 이름·가격만 바꿀 때는 Scene·Prefab을 건드리지 않는 `Trickal Fan Game > Week 20 > Setup Special-4 Shop Catalog`(`Week20Special4Setup.SetupCatalog`)로 카탈로그와 글꼴 글리프만 갱신한다. 자동 검증은 Unity `-batchmode -quit -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.Week20Special4Verification.SetupAndVerifyBatch -logFile <로그 경로>`. Setup 2회 Prefab·카탈로그·정의·Scene GUID, 가격표와 픽업 연결, 시스트 트리거·이름·안내 문구와 옛 상품대 제거, 512 seed×3층의 결정성·최대 1개·약 60% 생성·마지막 번호의 막다른 잠금 방·상점 없는 생성기와 기존 방·통로 동일, 비밀방 비연결, 재고의 결정성·서로 다른 상품·등급 가격·부족 시 소모품 보충, 열쇠 없는 진입 거부·1개 소비, 골드 부족 거부, 아이템 1회 구매·재구매 거부, 소모품 바닥 드롭, 층 재구성 뒤 재고·판매 상태·열린 문·골드 유지, Run 종료 후 구매 거부를 검사한다. 수동 확인은 `FrontendScene`에서 Play하고 개발 패널(`F1`)의 `Find shop F1`·`Restart Run with this seed`·`+10 Key/Gold`·`Go to shop door`로 상점 문 앞에 가서, 미니맵 `$`와 황금색 문을 확인한다. 상점 안의 구매 화면 확인은 아래 Shop-0 항목을 따른다.
 - Game Scene 개발 패널: Editor Play 또는 Development Build의 Game Scene에서 `F1`로 연다(정식 빌드 제외, Setup 불필요). `Find secret F1`·`Find shop F1`·`Find Goldi shop F1`이 입력한 seed(비어 있으면 현재 seed) 다음부터 1층에 비밀방·상점·골디 상점이 있는 seed를 찾고, `Restart Run with this seed`가 그 seed로 Run을 다시 시작한다(Frontend를 거치지 않고 Game Scene을 직접 Play한 경우 씬을 다시 로드). `+10 Bomb/Key/Elif`, `Full HP/SP`, `Invulnerable`, `Kill current wave`(방의 정상 사망 처리로 웨이브·클리어·보상 진행), `Show secret room and walls`(미니맵에 비밀방·숨김 통로 표시, 닫힌 비밀 벽을 분홍색으로 강조), `Next broken obstacle drops a pit`(비밀방이 있는 층에서 다음 첫 파괴 1회만 구덩이, 층 재구성 시에는 원래 드롭 결과로 복원), `Go to secret neighbor`/`Go to secret room`(전투 중이 아닐 때 방 이동, 비밀방 진입은 실제 발견으로 처리), `Go to shop door`(상점 문이 있는 방으로 이동), `Boss F1`/`Boss F2`/`Boss F3`(전투 중이 아닐 때 해당 층을 포탈과 같은 경로로 로드한 뒤 보스방으로 이동. 앞 층을 건너뛰거나 이전 층으로 돌아갈 수 있고, 아이템 없이 도착하므로 필요하면 `Invulnerable`·드롭 버튼을 함께 쓴다)를 제공한다. 훅 자동 검증은 Unity `-batchmode -nographics -quit -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.Week20DevPanelVerification.Verify -logFile <로그 경로>`. 보스방 이동은 Game Scene의 생성 층이 필요해 별도 진입점 `Week20DevPanelVerification.VerifyBossJumpBatch`(Game Scene을 열고 3→1→2층 보스방 이동, 같은 방·전투 중 거부, 전투 시작 시 보스 소환을 검사. 저장하지 않음)로 검증한다.
 - Obstacle-4 요정왕국 장애물·Layout: 메뉴 `Trickal Fan Game > Week 20 > Setup Obstacle-4 Fairy Kingdom Obstacles and Layouts`가 기존 Large 장애물 Layout 3종과 신규 Small·Basic·Wide·Tall Layout 4종의 짱돌을 특수 장애물 후보 슬롯으로 구성한다. 장애물 방마다 seed로 40%를 추첨해 최대 한 슬롯만 분홍색 `marie-bomb-box`로 바꾸며, 상자는 20% 확률로 폭탄 가중치 60인 전용 표를 사용한다. 자동 검증은 Unity `-batchmode -nographics -quit -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.Week20Obstacle4Verification.SetupAndVerifyBatch -logFile <로그 경로>`, 기존 장애물·난이도·Encounter·폭탄까지 포함한 회귀는 `VerifyWithRegressionsBatch`를 사용한다. 수동 확인은 `FrontendScene`에서 여러 seed로 Play해 네 크기의 신규 Layout이 실제로 나오고, 문과 필수 통로가 열려 있으며, 한 방에 분홍색 마리 상자가 두 개 이상 나오지 않고 일반 짱돌보다 폭탄을 체감상 자주 주는지 확인한다.
@@ -945,22 +945,22 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   미소비·보스방 문 진입점 도착·즉시 보스전·떠난 전투방 초기화(처치 미집계)·보스방 안 미소비·클리어한 보스방 이동, 골디의 초대장의
   전투 중·비밀방 없는 층·보상 받은 비밀방 미소비·골디 상점 변환(골디 재고, 보물 보상 비활성, 깨어난 뒤에도 골디 상점지기 그림·이름)·숨은
   통로 개방·안에서 미소비·
-  두 번째 사용은 이동만, 엘리스의 타로카드의 순번별 추첨과 누적·Run 초기화, 유도 조향(계수당 초당 360°, 속력 유지, 앞쪽 180°,
+  두 번째 사용은 이동만, 앨리스의 타로카드의 순번별 추첨과 누적·Run 초기화, 유도 조향(계수당 초당 360°, 속력 유지, 앞쪽 180°,
   범위 밖·뒤쪽·이미 맞힌 적 제외)과 타로 능력치 증감·탄속·사거리 하한 0.1을 검사한다. 관련 회귀는 `VerifyWithRegressionsBatch`
   (Spell-1·2·5, Jjangsem-2, Special-3, Shop-1, Room-5 미니맵, Range-0, Passive-3, Obstacle-5, Chest-2·1, 개발 패널)다.
   2026-10-16 `SetupAndVerifyBatch`가 종료 코드 0으로 통과했고 Backend Jest(140개)도 통과했다. 같은 날 `VerifyWithRegressionsBatch`도 종료 코드 0으로 통과했다.
   수동 확인: Game Scene Play → `F1` → `— Spell slot —`의 `Drop 네티의 지도`·`Drop 에슈르의 마도서`·`Drop 티그의 도전장`·
-  `Drop 골디의 초대장`·`Drop 엘리스의 타로카드`로 주워 Left Shift로 쓴다. 네티의 지도는 미니맵에 층 전체가 나타나고 비밀방은
+  `Drop 골디의 초대장`·`Drop 앨리스의 타로카드`로 주워 Left Shift로 쓴다. 네티의 지도는 미니맵에 층 전체가 나타나고 비밀방은
   `H`(또는 `G`) 칸만 선 없이 보이며 골드가 5 오른다(99에서도 사용되고 99 유지). 에슈르의 마도서는 시작방에서 사용되지 않고,
   전투방에서 패널에 `Homing 0.5 r4`가 보이며 기본 공격이 앞쪽 적 쪽으로 휘고, 방을 나가면 표시가 사라진다. 티그의 도전장은
   전투 중에 쓰면 보스방 문 앞으로 이동해 바로 보스전이 시작되고, 떠난 방에 다시 들어가면 첫 웨이브부터 나온다. 보스방
   안에서는 사용되지 않는다. 골디의 초대장은 비밀방이 있는 층(`F1`의 `Find secret F1`으로 seed를 찾는다)에서 그 방으로 이동하며 골디가
-  서 있는 상점이 되고 미니맵에 `G`로 보인다. 전투 중, 비밀방이 없는 층, 보상을 이미 받은 비밀방에서는 사용되지 않는다. 엘리스의
+  서 있는 상점이 되고 미니맵에 `G`로 보인다. 전투 중, 비밀방이 없는 층, 보상을 이미 받은 비밀방에서는 사용되지 않는다. 앨리스의
   타로카드는 패널 아래 줄에 `Tarot x1`과 바뀐 능력치(예: `AttackDamage +0.08`)가 보이고 같은 seed로 다시 시작해 같은 순서로
   쓰면 같은 결과가 나와야 한다. 시각 이펙트는 아직 없다.
 
 - Spell-4 멤버십카드: 메뉴 `Trickal Fan Game > Week 22 > Setup Spell-4 Membership Card`가
-  `Assets/Items/single-spell-membership-card.asset`(Rare 일회용 스펠, 효과 42 `FreeCurrentShopOffers`, 수치 필드 없음)을
+  `Assets/Items/single-spell-membership-card.asset`(Epic 일회용 스펠, 2026-12-02 Rare에서 상향, 효과 42 `FreeCurrentShopOffers`, 수치 필드 없음)을
   GUID를 보존하며 멱등 구성하고, 이름·설명과 상점 화면의 `무료`·`받기` 글리프를 추가한 뒤 Chest-1의 표 구성을 다시 실행해
   상자 스펠 풀에 넣는다. Scene과 Prefab은 바꾸지 않는다. Backend `ITEM_CATALOG`에도 추가했으므로 로컬 DB는 `backend/`에서
   `pnpm prisma:seed`를 다시 실행한다.
@@ -1018,6 +1018,15 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   (일반 폭탄·폭발 장애물도 반경 2m 점선 원이 깜박인다, Dynamite-1). 불꽃 3개가 꼬리를 그리며 바깥쪽으로 날아가 떨어지고,
   떨어질 자리에 반경 1m 빨간 점선 원이 먼저 보인 뒤 본 폭발 약 0.7초 후부터 하나씩(0.12초 간격) 작게 터져야 한다(각 10 피해).
   불꽃 방향은 폭발마다 137.5°씩 돌아간다. 패널 `— Artifact —` 위쪽 상태 줄에 `Dynamite: damage 60  radius 2.75m  sparks 3 x 10`이 보인다.
+- Exclusive-0 캐릭터 전용 아티팩트(2026-12-01): 메뉴 `Trickal Fan Game > Exclusive-0 > Setup Exclusive Artifacts`가 `item-13`
+  에르핀의 지팡이와 `item-11` 다야의 다이아몬드 커터의 효과를 `PhaseGArtifactCatalog` 값으로 다시 쓰고 지팡이에 에르핀 전용 효과를 넣는다
+  (멱등, GUID·풀 유지, Scene 저장 없음). 자동 검증 메뉴는 `Trickal Fan Game > Exclusive-0 > Verify Exclusive Artifacts`, 배치는
+  `-executeMethod TrickalFanGame.Editor.Exclusive0ArtifactVerification.SetupAndVerifyBatch`, 회귀는 `VerifyWithRegressionsBatch`.
+  Run의 캐릭터는 `RunSession.BeginRun`이 `PlayerInventory.ConfigureCharacter`로 넘기고, RunSession이 없는 테스트 방은 에르핀으로 본다.
+  수동 확인: Game Scene Play → `F1` `— Artifact —`의 `Drop 에르핀의 지팡이` → 줍는다. 획득 알림·ESC 목록 설명이
+  `공격력 +5% · 최대 SP +1 · 고학년 쿨타임 -8%` 다음 줄에 황금색 `에르핀 전용: 저학년 투사체 +2`이고 SP 칸이 하나 늘며, 저학년 스킬이 6발,
+  고학년 스킬 쿨타임 표시가 8% 짧아야 한다(기본 30초 기준 27.6초). `Drop 다야의 다이아몬드 커터`는 설명 끝에
+  `디버프 걸린 적에게 주는 직접 피해 +20%`가 보여야 한다(디버프는 지금 중독·화상·감전).
   네르가 맞은 뒤 대화창 초상화(2026-12-01): 마지막 줄 앞까지는 `nere-dialogue-hurt`, 마지막 줄은 `nere-dialogue-angry`(`ChapelScript.NereExpulsionArtworkKey`).
   `python -I docs/art-prompts/nere-dialogue/build_portraits.py <불편한 표정의 꼬마 수녀 캐릭터.png> <도끼 든 앙증맞은 수녀 캐릭터.png>
   game/Assets/Resources/UserArtwork`가 기존 `nere-dialogue.png`와 같은 원형 테두리로 자른다. 개발 패널 `— Chapel —`의 `Attack keeper`로 확인한다.
@@ -2192,11 +2201,11 @@ Play 화면 검수:
 
 ### 아티팩트·스펠 아트워크 4종 — 2026-10-19
 
-- 사용자가 제공한 원본을 아이템 ID 이름으로 `Assets/Resources/UserArtwork/`에 넣었다: 칸타의 팽이(`artifact-kanta-top`), 칸나의 대포(`artifact-kanna-cannon`)는 투명 배경 아티팩트, 에슈르의 마도서(`single-spell-eshur-grimoire`), 엘리스의 타로카드(`single-spell-ellis-tarot-card`)는 정사각 카드 스펠 그림이다. 코드 변경 없이 `UserArtwork.Load(ItemId)`가 HUD·일시정지 목록·보상 카드·상점·스펠 슬롯·바닥 픽업에 쓴다.
+- 사용자가 제공한 원본을 아이템 ID 이름으로 `Assets/Resources/UserArtwork/`에 넣었다: 칸타의 팽이(`artifact-kanta-top`), 칸나의 대포(`artifact-kanna-cannon`)는 투명 배경 아티팩트, 에슈르의 마도서(`single-spell-eshur-grimoire`), 앨리스의 타로카드(`single-spell-ellis-tarot-card`)는 정사각 카드 스펠 그림이다. 코드 변경 없이 `UserArtwork.Load(ItemId)`가 HUD·일시정지 목록·보상 카드·상점·스펠 슬롯·바닥 픽업에 쓴다.
 - 이에 따라 `Verify User Artwork`의 기대 PNG 수는 49개, 그림이 연결된 아이템 정의는 34개다.
 - 스펠 카드 모서리 반경을 한 변의 5.5%에서 12%로 키웠다(`ItemArtwork.shader`의 `radius`, 2026-10-20). 흰 테두리도 같은 곡선을 따르며 모든 스펠 카드에 적용된다. 미리보기: `game/Logs/user-artwork-preview.png`.
 - 자동 검증: `UserArtworkVerification.Verify` 배치 통과(종료 코드 0, 2026-10-19).
-- 수동 확인: Game Scene Play에서 `F1` 개발 패널 `— Artifact —`의 `Drop`으로 칸타의 팽이·칸나의 대포를, `— Spell slot —`의 `Drop`으로 에슈르의 마도서·엘리스의 타로카드를 떨어뜨려 바닥 그림, 획득 후 HUD·스펠 슬롯 그림과 흰 테두리를 확인한다.
+- 수동 확인: Game Scene Play에서 `F1` 개발 패널 `— Artifact —`의 `Drop`으로 칸타의 팽이·칸나의 대포를, `— Spell slot —`의 `Drop`으로 에슈르의 마도서·앨리스의 타로카드를 떨어뜨려 바닥 그림, 획득 후 HUD·스펠 슬롯 그림과 흰 테두리를 확인한다.
 
 ## 요정왕국 신규 에셋 45장 연결 (2026-10-10)
 
@@ -2747,6 +2756,181 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
 4. `게임에 저장`을 누르면 `Assets/Resources/PoppinStarTiming.asset`과 `Assets/Resources/PowerSoundTiming.asset`에 변경값을 반영한다. 다음 시전부터 저장값을 사용한다.
 5. Play 확인은 적이 있는 방에서 `F1 > — Power (R) — > Drop`으로 확인할 권능을 얻고, `Fill gauge` 후 `R`로 시전한다.
 
+### 권능 충전 (Charge-0, 2026-12-02)
+
+- 33번 §3.1·§3.2: 처음 슬롯에 들어오는 권능 인스턴스(바닥 픽업·3택1·상점)는 가득 찬 게이지로 시작하고, 교체로 배출했던
+  인스턴스는 배출 때 게이지로 돌아온다. 전투방 클리어 충전량은 `RoomProfile.powerClearCharge`(`large` 2, 나머지 1)이고 보스방은
+  크기와 무관하게 `PlayerPowerSlot.BossClearCharge` = 2다. 상한을 넘는 몫은 버린다. 새 방 모양은 `Charge0PowerChargeSetup`에
+  값만 추가한다.
+- Setup: `Trickal Fan Game > Power > Setup Charge-0 Room Clear Charge`(재실행 시 변경 없음).
+- 단독 검사: `Trickal Fan Game > Power > Verify Charge-0 Room Clear Charge`. 배치: `TrickalFanGame.Editor.Charge0PowerChargeVerification.SetupAndVerifyBatch`
+  (Setup 2회 후 검사, `-nographics` 가능). 2026-12-02 종료 코드 0, Power-1·Power-2 `Verify`도 통과.
+- Play 확인: `F1 > — Power (R) — > Drop`으로 권능을 주워 게이지가 가득 찼는지 본 뒤 `Empty gauge`로 비우고, 큰 방(`large`)
+  하나·일반 전투방 하나·보스를 클리어해 각각 2·1·2칸 차는지 본다. 다른 권능과 교체를 반복해도 게이지가 다시 차지 않아야 한다.
+
+### 마도공학배터리·과충전 (Battery-0, 2026-12-02)
+
+- 33번 §3.4: `artifact-magitech-battery`(희귀·1스택·보물방+상점 풀, 효과 93 `PowerOvercharge`). 가진 동안
+  `PlayerPowerSlot.ChargeCapacity`가 필요 칸 × 2가 되고, 획득 시 1칸 충전(기본 게이지 먼저)한다. `R`은 필요 칸만큼만 쓰고
+  과충전은 다음 게이지로 남는다. HUD(`GamePowerHudView`)는 같은 칸 위에 과충전을 아래부터 빨간색으로 그려 게이지 높이가
+  그대로다. 배터리를 잃는 경로(Magic-1)는 `PlayerPowerSlot.RemoveOverchargeSource`로 들고 있는 게이지를 필요 칸으로 자른다.
+- Setup: `Trickal Fan Game > Power > Setup Battery-0 Magitech Battery`(에셋 GUID 유지, 선택 보상 풀에 한 번만 추가, 글리프 보강).
+- 단독 검사: `Trickal Fan Game > Power > Verify Battery-0 Magitech Battery`. 배치:
+  `TrickalFanGame.Editor.Battery0MagitechBatteryVerification.SetupAndVerifyBatch`(Setup 2회 후 검사). 회귀 묶음:
+  `VerifyWithRegressionsBatch`(Charge-0·Power-1·Power-2·Pool-0·Reward-3·개발 패널·Verify-0 계약). 2026-12-02 둘 다 종료 코드 0.
+- Play 확인: `F1 > — Power (R) — > Drop`으로 권능을 줍고 `Empty gauge`로 비운 뒤 `F1 > — Artifact — > Drop 마도공학배터리`를
+  주워 1칸 찼는지 본다. `Fill gauge`로 상한까지 채우면 모든 칸이 빨간색(`gauge n/n (overcharge n, max 2n)`)이어야 하고, `R`을
+  쓰면 금색 가득 찬 게이지로 돌아와 한 번 더 쓸 수 있어야 한다. 과충전 상태로 다른 권능과 교체했다 다시 주우면 빨간 칸이
+  돌아와야 한다.
+
+### 배터리 드롭 (Battery-1, 2026-12-02)
+
+- 33번 §3.3: `Assets/Prefabs/PowerBatteryPickup.prefab`(`PowerBatteryPickup`, 드롭·소모품 ID `battery`, 사용자 원화
+  배터리팩 `Resources/UserArtwork/power-battery.png`, PPU 2000). 하트처럼 밀리는 바닥 픽업이고, 닿으면 권능 게이지 1칸(기본 → 과충전 순)을 채운다.
+  권능이 없거나 게이지(과충전 포함)가 가득 차 있으면 바닥에 남고, `R`로 자리가 생기면 다시 닿을 때 주워진다.
+- 출처(초기값): 일반 상자 10%(`ChestContentTable.normalBatteryChance`, 소모품 가중치와 별도로 마지막에 굴려 같은 seed의 나머지
+  내용은 그대로), 기본 장애물 2.4%(`obstacle-basic-drop-table` 3% → 5.4%, `battery` 가중치 80. 다른 후보는 3% 유지, 상점
+  장식 표는 배터리 제외), 엘리트 처치 후보(`elite-kill-drop-table` 가중치 10, 약 9%. 챔피언 표는 그대로), 상점 소모품
+  `배터리팩` 5골드.
+- Setup: `Trickal Fan Game > Power > Setup Battery-1 Power Battery Drops`(Prefab·표·카탈로그 GUID 유지, 글리프 보강). 수치는
+  `Battery1PowerBatterySetup`에 있고 Obstacle-1·Drop-0·Variant-0·Special-4 Setup이 같은 값을 읽는다.
+- 단독 검사: `Trickal Fan Game > Power > Verify Battery-1 Power Battery Drops`. 배치:
+  `TrickalFanGame.Editor.Battery1PowerBatteryVerification.SetupAndVerifyBatch`. 회귀 묶음 `VerifyWithRegressionsBatch`
+  (Battery-0·Charge-0·Obstacle-1·상점 장식·Drop-0·Variant-0·Chest-1·Chest-2·Balance-1·Drop-1·Special-4·개발 패널).
+  2026-12-02: 단독 종료 코드 0. 회귀 묶음은 Drop-0의 "1·2층 열쇠 약 3개"(2.17)에서 멈췄고 배터리 유무와 무관(A/B 모두
+  2.166, 진행 중인 Layout 변경 영향)했으며, 나머지 회귀는 따로 실행해 모두 통과했다.
+- Play 확인: `F1 > — Power (R) — > Drop battery (+1 charge)`. 권능 없이 떨어뜨리면 밀리기만 하고, 권능을 줍고
+  `Empty gauge` 뒤 닿으면 1칸 차야 한다. 마도공학배터리를 가진 채 기본 게이지가 찬 상태면 빨간 칸이 1칸 늘어야 한다.
+
+
+### 리스티의 게임 컨트롤러 (Reroll-0, 2026-12-02)
+
+- 33번 §3.5: `single-spell-listy-game-controller`(희귀 일회용 스펠, 효과 94 `RerollCurrentRoomRewards`, 사용자 원화
+  `Resources/UserArtwork/single-spell-listy-game-controller.png`). 현재 방에서 아직 얻지 않은 보상을 다시 뽑는다
+  (`RoomRewardReroll`): 3택1(열기 전이든 열었다 닫았든, 권능 카드는 권능으로), 상점의 팔리지 않은 칸(칸 종류 유지·새 가격),
+  바닥 아티팩트(보물방 풀)와 바닥 스펠(모든 스펠, 등급 가중치). 방마다 `RoomRunState.RerollCount`를 세고 3택1 seed 키는
+  `<보상 ID>:reroll-<횟수>`(0회면 보상 ID 그대로라 컨트롤러를 안 쓴 Run은 예전과 같다), 상점은 재고 seed와 다시 뽑은 순번,
+  바닥 픽업은 방 콘텐츠 seed와 순번으로 굴린다. 대상이 없으면 거부되고 슬롯에 남는다.
+- Setup: `Trickal Fan Game > Power > Setup Reroll-0 Game Controller`(에셋 GUID 유지, 상자 표는 스펠 목록만 갱신, 희귀 스펠
+  장애물 변형 갱신, 글리프 보강).
+- 단독 검사: `Trickal Fan Game > Power > Verify Reroll-0 Game Controller`. 배치:
+  `TrickalFanGame.Editor.Reroll0GameControllerVerification.SetupAndVerifyBatch`(Setup 2회 후 검사). 회귀 묶음
+  `VerifyWithRegressionsBatch`(Reward-1·Reward-3·Power-2·Drop-2/Shop-2·Spell-4·Chest-1·개발 패널·원화·Verify-0 계약·
+  Spell-6·Shop-1, 원화 렌더 때문에 `-nographics` 없이 실행). 2026-12-02 둘 다 종료 코드 0.
+- 글리프: `DefaultFontSetup`(`Trickal Fan Game > Fonts > Setup Default Font`)이 모든 아이템 이름·설명 글자를 TMP 글꼴에
+  넣는다(이름만 바꾼 경우, 예: 앨리스의 타로카드).
+- Play 확인: `F1 > — Spell slot — > Drop 리스티의 게임 컨트롤러`로 얻는다. 패널의 `Reroll xN   targets: ...` 줄이 현재 방의
+  다시 뽑은 횟수와 대상(3택1·상점·바닥 아티팩트·스펠)을 보여준다. 보물방 3택1을 열어 카드를 본 뒤 닫고 `Shift`로 쓰면 카드가
+  바뀌고 권능 카드는 권능으로 남아야 한다. 상점에서 쓰면 팔리지 않은 칸이 같은 종류의 새 상품·가격으로 바뀌어야 한다.
+  빈 시작 방에서는 써지지 않고 슬롯에 남아야 한다.
+### 획득 상한 폐지·효과 상한 (Stack-0, 2026-12-02)
+
+- 33번 §3.7: 아티팩트는 몇 개든 얻는다. 효과마다 `ItemDefinition.stackRules`(`ItemEffectStackRule`)가 한계와 2개째부터의
+  증가량을 정하고, `maxStacks`는 효과 상한(그 뒤로 아무것도 안 변하면 보상 가중치 0)이다. 보상 가중치는 보유 스택마다 등급
+  배율을 곱한다(`ArtifactRewardSelector.GetStackWeight`).
+- Setup: `Trickal Fan Game > Stack-0 > Setup Artifact Stack Rules`(규칙 25종 기록, 규칙 없는 활성 아티팩트의 `maxStacks`를
+  효과 상한 0으로 맞춤. 다시 실행하면 0개 갱신).
+- 단독 검사: `Trickal Fan Game > Stack-0 > Verify Artifact Stack Rules`. 배치:
+  `TrickalFanGame.Editor.Stack0ArtifactStackVerification.SetupAndVerifyBatch`(Setup 2회 후 검사). 회귀 묶음
+  `VerifyWithRegressionsBatch`(Phase G 계약·효과·보상, Pool-0·1·2, Exclusive-0, Content-0, Reward-2·3, Range-0, Chest-2,
+  Flight-0, Shop-0, Artifact-2·3, Passive-1~4, Dynamite-0, Battery-0, Reroll-0, 개발 패널, Verify-0 계약, `-nographics` 없이).
+  2026-12-02 둘 다 종료 코드 0.
+- Play 확인: `F1 > — Artifact —`의 `Drop` 줄에 `(xN cap M wP%)`가 보인다. 예: 날씨는 맑음 카드를 3번 Drop해 주우면
+  번개가 9타마다(190%) 나오고, 시스트의 가짜 날개는 1개 뒤 `w0%`가 된다. ESC 획득 아티팩트 목록의 설명도
+  `기본 공격 9회 적중마다 공격력의 190% 번개 피해`로 바뀌어야 한다(다른 곳은 첫 개 수치). 보상 카드·상점은 `현재 스택 N`(효과 상한이
+  있으면 `/ 효과 최대 M`)을 보인다.
+
+### 롤렛의 마술도구 (Magic-1, 2026-12-02)
+
+- 33번 §3.6, 23번 §10: `jjangsem-rolet-magic-tool`(희귀 짱셈스펠, 효과 95 `ReplaceHeldArtifacts`, 사용자 원화
+  `Resources/UserArtwork/jjangsem-rolet-magic-tool.png`). 상자 표의 짱셈스펠 목록에만 들어간다(선택 보상·상점 풀 없음).
+  쓸 때마다 Run seed와 Run의 사용 순번(`RunProgress.MagicToolUseCount`)으로 50%씩 고른다(`RoletMagicTool`).
+  - 전부 다시 뽑기: 가진 아티팩트 스택마다 **모든 아티팩트**(선택 보상 풀 + 황금 전용, 등급 무관)에서 보상 가중치로 뽑는다.
+    새로 뽑은 스택 수만큼 가중치가 줄고, 효과 전용이 효과 상한에 닿으면 0이라 가짜 날개는 두 번 나오지 않는다.
+  - 하나로 중첩: 가진 스택 중 하나(무작위, 많이 가진 아티팩트일수록 잘 나옴)로 모든 스택을 바꾼다.
+- 교체(`PlayerInventory.ReplaceArtifacts`)는 아티팩트 효과를 모두 지우고(`PlayerStats.BeginArtifactRebuild`, 효과 컴포넌트의
+  `ClearArtifactConfiguration`) 새 스택을 처음부터 다시 적용한다. 타로카드·권능·방 한정 버프와 레거시 스펠은 그대로다.
+  최대 체력·최대 SP·권능 과충전은 차이만 반영한다(늘면 그만큼 회복, 남는 배터리는 게이지를 자르지 않음). 획득 시 효과(골드·
+  엘리프·방어막·배터리 충전)는 원래 없던 스택에만 발동한다(G6). 가짜 날개를 잃으면 착지한다(`PlayerFlight.StopFlying`). 발 중심이
+  구덩이 위면 0.7초 동안 작아지며 떨어지고 Run이 끝난다(`PlayerPitFall`, 레비의 단도·무적 무시, 사망 사유 "구덩이 추락").
+  Run 기록(`AcquiredItems`)은 추가하지 않는다(마술도구 자체만 기록). 아티팩트가 없으면 거부되고 슬롯에 남는다.
+- Setup: `Trickal Fan Game > Power > Setup Magic-1 Rolet Magic Tool`(에셋 GUID 유지, 상자 표는 짱셈스펠 목록만 갱신, 글리프 보강).
+- 단독 검사: `Trickal Fan Game > Power > Verify Magic-1 Rolet Magic Tool`. 배치:
+  `TrickalFanGame.Editor.Magic1RoletMagicToolVerification.SetupAndVerifyBatch`(Setup 2회 후 검사). 교체 검사는 "X를 가진 뒤
+  Y로 바뀐 플레이어"와 "Y만 주운 플레이어"의 스탯·효과 컴포넌트가 같은지 전체 아티팩트로 비교한다. 회귀 묶음
+  `VerifyWithRegressionsBatch`(Stack-0·Battery-0·Jjangsem-2·Chest-2·개발 패널·원화·Verify-0 계약, `-nographics` 없이).
+  2026-12-02 단독·회귀 모두 종료 코드 0.
+- Play 확인: `F1 > — Artifact —`에서 아티팩트 몇 개를 Drop해 줍고, `F1 > — Spell slot — > Drop 롤렛의 마술도구`로 얻어 `Shift`로
+  쓴다. 패널의 `Magic tool xN   last RerollAll|StackOne → 이름 (N stack(s))` 줄이 결과를 보여주고, HUD 아티팩트 줄과 ESC 목록이
+  새 구성으로 바뀌어야 한다. 아티팩트가 없을 때는 써지지 않고 슬롯에 남아야 한다. 낙사 확인: `F1 > — Artifact — > Drop 시스트의
+  가짜 날개`로 날면서 구덩이 위에 서서 마술도구를 쓰고, 결과가 날개를 없애면 캐릭터가 작아지며 게임오버가 되어야 한다.
+
+### 앨리스의 가짜마법 (FakeMagic-0, 2026-12-03)
+
+- 33번 §3.8: `jjangsem-ellis-fake-magic`(희귀 짱셈스펠, 효과 96 `GambleBasicStats`, 사용자 원화
+  `Resources/UserArtwork/jjangsem-ellis-fake-magic.png`). 상자 표의 짱셈스펠 목록에만 들어간다. 조건 없이 어디서나 쓸 수 있다.
+  쓸 때마다 Run seed와 Run의 사용 순번(`RunProgress.FakeMagicUseCount`)으로 7종 스탯을 각각 타로카드 1회분의 −10~+20배로
+  굴린다(`EllisFakeMagicDraw`, 비중 `e^(−0.06k)`). 몫은 타로카드와 따로 `PlayerStats`에 쌓인다.
+- 전용 상한: 다른 출처는 공격 속도 5배·이동 속도 2배·탄속 2배에서 막히고, 가짜마법 몫만 7배·2.5배·2.5배까지 넘는다.
+  치명타 확률은 100%를 넘어 표시되고 판정은 100%와 같다. 바닥은 기존과 같다.
+- Setup: `Trickal Fan Game > Power > Setup FakeMagic-0 Ellis Fake Magic`(에셋 GUID 유지, 상자 표는 짱셈스펠 목록만 갱신).
+- 단독 검사: `Trickal Fan Game > Power > Verify FakeMagic-0 Ellis Fake Magic`. 배치:
+  `TrickalFanGame.Editor.FakeMagic0EllisFakeMagicVerification.SetupAndVerifyBatch`(Setup 2회 후 검사). 추첨 분포(6000회),
+  seed 재현, 스탯별 전용 상한·바닥, 치명타 확률 100% 초과, 상한 판단, 슬롯 사용, 마술도구 재구성 뒤 유지를 확인한다.
+  회귀 묶음 `VerifyWithRegressionsBatch`(Spell-6 타로카드·Pool-1·Stack-0·Magic-1·Jjangsem-2·Chest-2·개발 패널·원화·
+  Verify-0 계약, `-nographics` 없이). 2026-12-03 단독·회귀 모두 종료 코드 0.
+- Play 확인: `F1 > — Spell slot — > Drop 앨리스의 가짜마법`으로 얻어 `Shift`로 쓴다. 패널의
+  `Fake magic xN   AttackDamage +0.4 ...   CRIT N%` 줄에 가짜마법 몫(타로카드 `Tarot` 줄과 별개)이 보이고, 상세 스탯·ESC 스탯이
+  그만큼 바뀌어야 한다. 여러 번 써서 치명타 확률이 100%를 넘으면 표시가 100%를 넘고 모든 기본 공격이 치명타여야 한다.
+
+### 스펠 등급 재조정 (Rarity-0, 2026-12-03)
+
+- 33번 §3.9: 등급·이름은 에셋과 각 Setup 상수를 함께 바꿨다(Setup을 다시 실행해도 되돌아가지 않음). 스펠 추첨은
+  `SpellRaritySelector`(60/25/12/3)로 상자·희귀 장애물·상점 스펠 칸·게임 컨트롤러가 함께 쓴다. 황금 상자는
+  `ChestContentTable.ResolveArtifact`가 희귀 이상 후보(`GoldenCandidates`)에서 보상 가중치로 하나를 준다.
+- 단독 검사: `Trickal Fan Game > Power > Verify Rarity-0 Spell Rarity`. 회귀 묶음:
+  `TrickalFanGame.Editor.Rarity0SpellRarityVerification.VerifyWithRegressionsBatch`(Chest-2·Balance-1·Flight-0·Artifact-3·
+  Obstacle-5·Shop-2·Reroll-0·Magic-1·FakeMagic-0·Jjangsem-0/1/2·Spell-5/6·HUD-7C·개발 패널·원화·Verify-0, `-nographics` 없이).
+  2026-12-03 종료 코드 0.
+- Play 확인: 황금 상자를 열어 희귀·전설 아티팩트가 나오는지, 날개·지갑이 매번 나오지 않는지 본다. `F1 > — Spell slot —`의
+  Drop 목록과 획득 카드에서 바뀐 등급 색·라벨(전설/일반/희귀)과 새 이름을 확인한다. ESC의 나가기 확인창이 "현재 모험을
+  끝낼까요?"·"모험 끝내기"로 보여야 한다.
+
+### 행운 아티팩트 (Luck-1, 2026-12-03)
+
+- 34번: `artifact-ui-four-leaf-clover`(우이의 네잎클로버, 행운 +1)와 `artifact-faded-flower`(빛바랜 꽃, 공격력 +25%·공격속도
+  +15%·이동속도 +5%·행운 −1). 둘 다 전설·스택 제한 없음(`maxStacks` 0)이라 스택마다 행운과 스탯이 다시 더해진다. 효과 97
+  `Luck`(`integerAmount` = 스택당 행운)은 `PlayerInventory`가 `PlayerLuck.AddArtifactLuck`으로 더하고, 롤렛의 마술도구
+  재구성(`ReplaceArtifacts`)은 아티팩트 행운을 지운 뒤 새 스택으로 다시 센다. 이동속도는 기존 전체 상한(기본의 2배)을 따른다.
+- 해금 전 제외: 두 아티팩트는 선택 보상 풀·보물방 풀(Pool-0 `Build`)에 들어 있지만 `ArtifactUnlocks.IsLocked`가 참인 동안
+  `ArtifactRewardSelector.IsEligible`(보물방·보스·선택 보상·상점·상자·희귀 장애물·컨트롤러 다시 뽑기)과
+  `RoletMagicTool.BuildPool`이 뺀다. 계정 해금 저장은 Field-0에서 `ArtifactUnlocks.SetUnlockedProvider`로 연결한다.
+- 원화: `Resources/UserArtwork/<Item ID>.png`(사용자 제공, PPU 2000, 다른 아이템 원화와 같은 가져오기 설정).
+- Setup: `Trickal Fan Game > Item > Setup Luck-1 Luck Artifacts`(에셋 GUID 유지, 선택 보상 풀에 한 번만 추가, 글리프 보강).
+- 단독 검사: `Trickal Fan Game > Item > Verify Luck-1 Luck Artifacts`. 배치:
+  `TrickalFanGame.Editor.Luck1LuckArtifactVerification.SetupAndVerifyBatch`(Setup 2회 후 검사). 회귀 묶음:
+  `VerifyWithRegressionsBatch`(Luck-0·Pool-0·Reward-3·Magic-1·Stack-0·원화·개발 패널·Verify-0 계약). 2026-12-03 둘 다 종료 코드 0.
+- Play 확인: `F1 > — Artifact — > Drop 빛바랜 꽃`(목록에 `[LOCKED]` 표시)을 주워 `— Player —`의 `LUCK -1`과 ESC `상세 스탯`의
+  공격력·공격속도·이동속도·행운 `-1`을 본다. `Drop 우이의 네잎클로버`를 주우면 행운이 `0`으로 돌아와야 하고, 꽃을 더 주우면
+  `-1`, `-2`로 내려가야 한다. 보물방·상점에서 두 아티팩트가 나오지 않아야 한다.
+
+### 행복해져라~ (Luck-2, 2026-12-03)
+
+- 34번 L15~L17: `single-spell-be-happy`(행복해져라~, 전설 1회용 스펠). 사용 시점 행운이 0 이상이면 +1, 음수면 부호 반전
+  (−3 → +3). 같은 방에서 다시 쓰면 그때 행운에 다시 적용해 누적하고, 다른 방에 들어가면 해제된다. 효과 98
+  `CurrentRoomLuckBoost`를 `PlayerSingleUseEffects`가 `PlayerLuck` 일시 행운 출처 `single-spell-be-happy`(`LeaveRoom`)로
+  더한다. 사용 조건이 없어 클리어한 방·상점·보물방에서도 소비된다.
+- 획득 경로: 상자 표 스펠 목록(상자·상점 스펠 칸)과 희귀 스펠을 떨어뜨리는 장애물 변형. 선택 보상 풀에는 없다.
+- 원화: `Resources/UserArtwork/single-spell-be-happy.png`(사용자 제공).
+- Setup: `Trickal Fan Game > Item > Setup Luck-2 Happy Spell`(에셋 GUID 유지, 상자 스펠 목록·장애물 변형 갱신, 원화 가져오기
+  설정, 글리프 보강).
+- 단독 검사: `Trickal Fan Game > Item > Verify Luck-2 Happy Spell`. 배치:
+  `TrickalFanGame.Editor.Luck2HappySpellVerification.SetupAndVerifyBatch`(Setup 2회 후 검사, 2026-12-03 종료 코드 0). 회귀 묶음:
+  `VerifyWithRegressionsBatch`(Luck-0·Chest-1·Shop-2·Rarity-0·Spell-6·Reroll-0·개발 패널·원화·Verify-0 계약). 2026-12-03 둘 다
+  종료 코드 0.
+- Play 확인: `F1 > — Spell slot — > Drop 행복해져라~`를 주워 사용하면 `— Player —`의 `LUCK +1`과
+  `single-spell-be-happy +1 until room left`가 보이고, 다시 쓰면 `+2`, 다른 방에 들어가면 `0`이다. `— Artifact — > Drop 빛바랜
+  꽃`을 세 번 주워 `LUCK -3`에서 쓰면 `+3`이 돼야 한다.
 
 ### NPC·아이템 UI 외형 보정
 

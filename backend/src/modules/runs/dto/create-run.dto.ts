@@ -18,6 +18,11 @@ import {
   ELIF_RUN_GAIN_MAX,
   ELIF_UPGRADE_PURCHASES_MAX,
 } from '../../../contracts/permanent-elif';
+import {
+  RUN_ITEMS_MAX,
+  RUN_LUCK_MAX,
+  RUN_LUCK_MIN,
+} from '../../../contracts/meta-progression';
 
 export enum DeathReason {
   ENEMY = 'ENEMY',
@@ -123,7 +128,7 @@ export class CreateRunDto {
   deathReason?: DeathReason | null;
 
   @IsArray()
-  @ArrayMaxSize(100)
+  @ArrayMaxSize(RUN_ITEMS_MAX)
   @ValidateNested({ each: true })
   @Type(() => CreateRunItemDto)
   items: CreateRunItemDto[];
@@ -133,4 +138,12 @@ export class CreateRunDto {
   @ValidateNested()
   @Type(() => CreateRunElifDto)
   elif?: CreateRunElifDto | null;
+
+  // Luck-3: the player's luck when the Run ended. Optional for older clients
+  // and pending requests; missing means 0.
+  @IsOptional()
+  @IsInt()
+  @Min(RUN_LUCK_MIN)
+  @Max(RUN_LUCK_MAX)
+  luck?: number | null;
 }

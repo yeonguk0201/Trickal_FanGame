@@ -10,8 +10,9 @@ namespace TrickalFanGame.Combat
     public sealed class DamageAuraField : MonoBehaviour
     {
         public const string ObjectName = "VFX damage aura field";
-        // Over the room floor (-100) and scorch marks (-60), under ground shadows (-50) and every body.
-        public const int SortingOrder = -55;
+        // Over the room floor (-100), scorch marks (-60), ground shadows (-50), pits (-10/-9) and doused fires (-8),
+        // under every body (0). Under the pits the field vanished wherever it reached over a pit.
+        public const int SortingOrder = -7;
         public const float FadeSeconds = 0.25f;
         public const float PulseDuration = 0.8f;
         public const float Wobble = 0.09f;

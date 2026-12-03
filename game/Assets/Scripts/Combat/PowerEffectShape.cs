@@ -8,7 +8,7 @@ namespace TrickalFanGame.Combat
     // Small unlit meshes keep impact marks, stun stars and blanket motion independent of sprite animation.
     public sealed class PowerEffectShape : MonoBehaviour
     {
-        public enum Effect { Thunder, Punch, Stun, Star, Heal }
+        public enum Effect { Thunder, Punch, Stun, Star }
 
         private static readonly Color Ink = new(0.43f, 0.23f, 0.13f);
         private static readonly Color Honey = new(1f, 0.68f, 0.24f);
@@ -16,7 +16,6 @@ namespace TrickalFanGame.Combat
         private static readonly Color Blue = new(0.28f, 0.62f, 1f);
         private static readonly Color Violet = new(0.59f, 0.38f, 1f);
         private static readonly Color Teal = new(0.18f, 0.89f, 0.87f);
-        private static readonly Color Rose = new(1f, 0.37f, 0.55f);
         private static readonly Color White = new(1f, 0.99f, 0.91f);
         private const int ClothSegments = 10;
 
@@ -59,7 +58,7 @@ namespace TrickalFanGame.Combat
             if (visual == null) return;
             visual.effect = style;
             visual.body = sprite;
-            visual.follow = style is Effect.Stun or Effect.Heal ? target : null;
+            visual.follow = style == Effect.Stun ? target : null;
             visual.lifetime = seconds;
             visual.size = sprite != null ? Mathf.Clamp(sprite.bounds.size.y, 0.8f, 1.7f) : 1f;
             visual.transform.position = style == Effect.Thunder
@@ -73,7 +72,7 @@ namespace TrickalFanGame.Combat
             if (lifetime <= 0f) return;
             age += Time.deltaTime;
             if (age >= lifetime ||
-                ((effect is Effect.Stun or Effect.Heal) && (follow == null || follow.IsDead || !follow.isActiveAndEnabled)))
+                (effect == Effect.Stun && (follow == null || follow.IsDead || !follow.isActiveAndEnabled)))
             {
                 Destroy(gameObject);
                 return;
@@ -138,13 +137,6 @@ namespace TrickalFanGame.Combat
                         Star(center, radius, .38f, 4, phase, WithAlpha(White, alpha));
                     }
                     break;
-                case Effect.Heal:
-                    FollowHead(.10f + t * .55f);
-                    float scale = size * Mathf.Lerp(.11f, .18f, Mathf.SmoothStep(0f, 1f, t * 4f));
-                    Heart(scale, WithAlpha(Ink, fade));
-                    Heart(scale * .83f, WithAlpha(Rose, fade));
-                    Star(new Vector2(.12f, .12f), .053f, .36f, 4, 0f, WithAlpha(White, fade));
-                    break;
                 default:
                     Impact(t, fade);
                     break;
@@ -184,22 +176,6 @@ namespace TrickalFanGame.Combat
 
             Bounds bounds = body.bounds;
             transform.position = new Vector3(bounds.center.x, bounds.max.y + extra, bounds.center.z);
-        }
-
-        private void Heart(float radius, Color color)
-        {
-            int first = vertices.Count;
-            Add(Vector2.zero, color);
-            const int segments = 20;
-            for (int i = 0; i < segments; i++)
-            {
-                float a = i * Mathf.PI * 2f / segments;
-                float x = Mathf.Sin(a);
-                float y = (13f * Mathf.Cos(a) - 5f * Mathf.Cos(2f * a) - 2f * Mathf.Cos(3f * a) -
-                           Mathf.Cos(4f * a)) / 16f;
-                Add(new Vector2(x * x * x, y) * radius, color);
-            }
-            Fan(first, segments);
         }
 
         private void Star(Vector2 center, float radius, float inner, int points, float angle, Color color)

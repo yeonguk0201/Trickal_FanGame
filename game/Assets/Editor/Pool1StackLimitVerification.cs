@@ -53,8 +53,8 @@ namespace TrickalFanGame.Editor
             Debug.Log("Pool-1 stack limit verification passed.");
         }
 
-        // Pure-stat artifacts are exactly the Pool-0 pure-stat group and have no limit; every other pooled artifact
-        // keeps one, except the special-effect artifacts Pool1StackLimitSetup lists as unlimited (칸타의 팽이).
+        // Pure-stat artifacts are exactly the Pool-0 pure-stat group and have no limit. Since Stack-0 every other pooled
+        // artifact has the effect cap of its stack rules (0 when an effect keeps growing).
         private static void VerifyAssetLimits()
         {
             ItemDefinition[] artifacts = Pool0ItemPoolSetup.LoadArtifacts();
@@ -70,7 +70,9 @@ namespace TrickalFanGame.Editor
                 if (Pool1StackLimitSetup.IsUnlimited(id))
                     Assert(item.MaxStacks == 0, $"{id} is listed as unlimited and must have no stack limit. Run Pool-1 setup.");
                 else
-                    Assert(item.MaxStacks > 0, $"{id} has a special effect and must keep its stack limit.");
+                    // Stack-0: a special-effect artifact keeps only the effect cap its stack rules imply.
+                    Assert(item.MaxStacks == item.DerivedEffectStackCap,
+                        $"{id} must have the effect cap of its Stack-0 rules. Run Stack-0 setup.");
             }
         }
 

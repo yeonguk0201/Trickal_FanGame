@@ -117,8 +117,10 @@ namespace TrickalFanGame.Editor
             VerifyPowerGauge(power);
             VerifyResourceColumn(resources);
             GameArtifactHudView artifactView = artifacts.GetComponent<GameArtifactHudView>();
-            Assert(artifactView != null && artifactView.MaximumVisible == 10 && artifactView.OverflowText != null,
-                "The moved artifact HUD must keep its 10 visible slots and +N overflow.");
+            Assert(artifactView != null && artifactView.OverflowText != null &&
+                   artifactView.MaximumHeight <= Top(artifacts) - 8f -
+                   (Week27Ux1Setup.SkillPanelPosition.y + Week27Ux1Setup.SkillPanelSize.y * 0.5f),
+                "The moved artifact HUD may grow downward only to just above the skill icons.");
 
             CanvasScaler scaler = frame.GetComponentInParent<CanvasScaler>();
             Assert(scaler != null && scaler.uiScaleMode == CanvasScaler.ScaleMode.ScaleWithScreenSize &&

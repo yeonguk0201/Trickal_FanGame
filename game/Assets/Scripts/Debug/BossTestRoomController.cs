@@ -345,13 +345,13 @@ namespace TrickalFanGame.Debugging
                 GUILayout.BeginHorizontal();
                 int current = playerInventory.GetStackCount(entry.Item.ItemId);
                 string kind = entry.Item.Kind == ItemKind.Spell ? "SPELL" : "ART";
-                GUILayout.Label($"[{kind}] {entry.Item.DisplayName}  {current}/{entry.Item.MaxStacks}");
-                GUI.enabled = entry.Item.MaxStacks <= 0 || current < entry.Item.MaxStacks;
+                // Stack-0: artifacts have no acquisition limit; the effect cap is shown when there is one.
+                string cap = entry.Item.MaxStacks > 0 ? $" (effect cap {entry.Item.MaxStacks})" : string.Empty;
+                GUILayout.Label($"[{kind}] {entry.Item.DisplayName}  x{current}{cap}");
                 if (GUILayout.Button("+1", GUILayout.Width(42f)))
                 {
                     playerInventory.TryAcquire(entry.Item);
                 }
-                GUI.enabled = true;
                 GUILayout.EndHorizontal();
             }
             GUILayout.EndScrollView();

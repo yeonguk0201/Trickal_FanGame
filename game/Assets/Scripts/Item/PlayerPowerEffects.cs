@@ -759,8 +759,7 @@ namespace TrickalFanGame.Item
             while (blanketDeliveredTicks < dueTicks)
             {
                 blanketDeliveredTicks++;
-                if (health.Heal(blanketHealAmount) > 0f)
-                    PowerEffectShape.Play(PowerEffectShape.Effect.Heal, health, .64f);
+                health.Heal(blanketHealAmount);
             }
 
             blanketRemainingSeconds -= deltaSeconds;

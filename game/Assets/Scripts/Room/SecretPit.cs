@@ -23,6 +23,8 @@ namespace TrickalFanGame.Room
     {
         // The player's center must be over the pit, so brushing its rim with the body does not drop them in.
         public const float EnterRadius = 0.45f;
+        // Leave the center free for the reward altar or the room's NPC.
+        public static readonly Vector2 LandingOffset = new(0f, -1.35f);
 
         private SecretRoomLink link;
         private RoomNode sourceNode;
@@ -67,7 +69,10 @@ namespace TrickalFanGame.Room
                 return false;
             }
 
-            if (!link.Graph.TryTeleport(sourceNode, target, target.InitialSpawnPosition, player)) return false;
+            if (link.Graph.CurrentNode != sourceNode ||
+                !link.Graph.TryEnterSecretWithReturn(target, target.InitialSpawnPosition + LandingOffset,
+                    player, transform.position))
+                return false;
 
             // Move first, then reset the room, so a refused teleport never leaves a reset room behind.
             if (sourceRoom != null && sourceRoom.State == RoomState.Combat) sourceRoom.TryAbandonCombat();

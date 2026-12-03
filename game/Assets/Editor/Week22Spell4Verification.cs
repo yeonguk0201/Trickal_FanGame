@@ -88,10 +88,10 @@ namespace TrickalFanGame.Editor
             Assert(card != null, $"Run Spell-4 setup first: {Week22Spell4Setup.ItemPath} is missing.");
             Assert(card.ItemId == Week22Spell4Setup.MembershipCardId &&
                    card.DisplayName == Week22Spell4Setup.MembershipCardName && card.Kind == ItemKind.SingleUseSpell &&
-                   card.Rarity == ItemRarity.Rare && card.IsActive && card.MaxStacks == 1 && card.IsValid &&
+                   card.Rarity == ItemRarity.Epic && card.IsActive && card.MaxStacks == 1 && card.IsValid &&
                    card.IsSingleUse &&
                    ItemDefinition.IsItemIdValidForKind(card.ItemId, ItemKind.SingleUseSpell),
-                "멤버십카드 must be a valid active Rare single-use spell.");
+                "멤버십카드 must be a valid active Epic single-use spell.");
             Assert(card.Effects.Count == 1 && card.Effects[0].EffectType == ItemEffectType.FreeCurrentShopOffers,
                 "멤버십카드 must carry exactly the free shop effect.");
             string built = ArtifactEffectDescription.Build(card);

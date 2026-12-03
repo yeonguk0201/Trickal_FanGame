@@ -14,6 +14,25 @@ export interface ItemEffectData {
   spreadAngleDegrees?: number;
   scaleMultiplier?: number;
   durationSeconds?: number;
+  // Stack-0: how the effect limits or grows as the same artifact is held again. No object = it repeats in full.
+  stack?: ItemEffectStackData;
+}
+
+// Stack-0 (plan 33 §3.7): an artifact can be held any number of times. `limit` stops the effect at that many stacks
+// (0 or absent = no limit). From the second stack each stack adds the *PerStack values; at stepStartStack and every
+// stepInterval stacks after, up to stepCount times, the *PerStep values are added (integerAmountPerStep is signed, so
+// an "every N hits" count can fall, never below 1).
+export interface ItemEffectStackData {
+  limit?: number;
+  magnitudePerStack?: number;
+  secondaryMagnitudePerStack?: number;
+  radiusPerStack?: number;
+  stepStartStack?: number;
+  stepInterval?: number;
+  stepCount?: number;
+  integerAmountPerStep?: number;
+  magnitudePerStep?: number;
+  healthThresholdPerStep?: number;
 }
 
 export interface ItemCatalogEntry {
@@ -22,8 +41,14 @@ export interface ItemCatalogEntry {
   description: string;
   rarity: ItemRarity;
   isActive: boolean;
+  // Stack-0: for an artifact, the effect cap. It is acquired any number of times; past maxStacks held (0 = never)
+  // another one changes nothing, so rewards stop offering it. Single-use spells and 권능 keep 1.
   maxStacks: number;
   effects: readonly ItemEffectData[];
+  // Exclusive-0: effects added only when the Run's character is exclusiveCharacterId. Every character gets
+  // `effects`. The seed stores `effects` only; the description names the exclusive part.
+  exclusiveCharacterId?: string;
+  exclusiveEffects?: readonly ItemEffectData[];
 }
 
 export const ITEM_CATALOG = [
@@ -60,13 +85,14 @@ export const ITEM_CATALOG = [
     description: '1초마다 반경 2.5m의 주변 적에게 공격력의 20% 피해를 줍니다.',
     rarity: 'UNCOMMON',
     isActive: true,
-    maxStacks: 3,
+    maxStacks: 0,
     effects: [
       {
         type: 'AttackDamageAura',
         magnitude: 0.2,
         radius: 2.5,
         intervalSeconds: 1,
+        stack: { magnitudePerStack: 0.05, radiusPerStack: 0.2 },
       },
     ],
   },
@@ -77,7 +103,7 @@ export const ITEM_CATALOG = [
       '최대 HP가 1칸 증가하고 획득 시 최대 HP의 50%만큼 방어막을 얻습니다.',
     rarity: 'RARE',
     isActive: true,
-    maxStacks: 2,
+    maxStacks: 0,
     effects: [
       { type: 'MaxHealthFlat', magnitude: 2 },
       { type: 'ShieldOnAcquireMaxHealthPercent', magnitude: 0.5 },
@@ -86,15 +112,23 @@ export const ITEM_CATALOG = [
   {
     id: 'item-03',
     name: '도깨비 감투',
-    description: 'HP가 30% 이하일 때 이동속도가 스택당 25% 증가합니다.',
+    description:
+      'HP가 30% 이하일 때 이동속도가 25% 증가합니다. 2개째부터 하나당 5%p 더 오르고, 3·5·7·9개째에 발동 HP 기준이 5%p씩 올라 50%까지 늘어납니다.',
     rarity: 'RARE',
     isActive: true,
-    maxStacks: 2,
+    maxStacks: 0,
     effects: [
       {
         type: 'MoveSpeedPercentBelowHealth',
         magnitude: 0.25,
         healthThreshold: 0.3,
+        stack: {
+          magnitudePerStack: 0.05,
+          stepStartStack: 3,
+          stepInterval: 2,
+          stepCount: 4,
+          healthThresholdPerStep: 0.05,
+        },
       },
     ],
   },
@@ -106,7 +140,20 @@ export const ITEM_CATALOG = [
     rarity: 'RARE',
     isActive: true,
     maxStacks: 2,
-    effects: [{ type: 'HealOnKillEveryN', magnitude: 1, integerAmount: 2 }],
+    effects: [
+      {
+        type: 'HealOnKillEveryN',
+        magnitude: 1,
+        integerAmount: 2,
+        stack: {
+          limit: 2,
+          stepStartStack: 2,
+          stepInterval: 1,
+          stepCount: 1,
+          integerAmountPerStep: -1,
+        },
+      },
+    ],
   },
   {
     id: 'item-15',
@@ -115,7 +162,7 @@ export const ITEM_CATALOG = [
       '공격력이 15% 증가하고 2~6m 거리에서 추가 피해가 최대 40% 증가하며 사거리가 30% 증가합니다.',
     rarity: 'EPIC',
     isActive: true,
-    maxStacks: 1,
+    maxStacks: 0,
     effects: [
       { type: 'AttackDamagePercent', magnitude: 0.15 },
       {
@@ -123,41 +170,65 @@ export const ITEM_CATALOG = [
         magnitude: 0.4,
         minimumDistance: 2,
         maximumDistance: 6,
+        stack: { magnitudePerStack: 0.08 },
       },
-      { type: 'ProjectileLifetimePercent', magnitude: 0.3 },
+      {
+        type: 'ProjectileLifetimePercent',
+        magnitude: 0.3,
+        stack: { limit: 1 },
+      },
     ],
   },
   {
     id: 'item-11',
     name: '다야의 다이아몬드 커터',
     description:
-      '기본 공격이 적을 맞히면 그 적의 위치에서 상하좌우 4방향으로 소형 투사체가 분열합니다. 분열탄은 피해가 50%, 크기가 기본 탄의 50%이고 사거리가 짧으며 다시 분열하지 않습니다. 다른 아이템의 관통이 있으면 본탄은 계속 날아가며 맞힐 때마다 분열하고, 분열탄도 관통을 물려받아 방금 맞힌 적을 다시 맞힙니다.',
+      '공격력이 8%, 이동속도가 3% 증가합니다. 기본 공격이 적을 맞히면 그 적의 위치에서 상하좌우 4방향으로 소형 투사체가 분열합니다. 분열탄은 피해가 50%, 크기가 기본 탄의 50%이고 사거리가 짧으며 다시 분열하지 않습니다. 다른 아이템의 관통이 있으면 본탄은 계속 날아가며 맞힐 때마다 분열하고, 분열탄도 관통을 물려받아 방금 맞힌 적을 다시 맞힙니다. 디버프 걸린 적에게 주는 직접 피해가 20% 증가합니다.',
     rarity: 'EPIC',
     isActive: true,
-    maxStacks: 1,
+    maxStacks: 0,
     effects: [
+      { type: 'AttackDamagePercent', magnitude: 0.08 },
+      { type: 'MoveSpeedPercent', magnitude: 0.03 },
       {
         type: 'SplitOnHit',
         secondaryMagnitude: 0.5,
         integerAmount: 4,
         maximumDistance: 3,
         scaleMultiplier: 0.5,
+        stack: { limit: 1 },
+      },
+      {
+        type: 'DirectDamagePercentVsDebuffed',
+        magnitude: 0.2,
+        stack: { magnitudePerStack: 0.05 },
       },
     ],
   },
   {
     id: 'item-13',
     name: '에르핀의 지팡이',
-    description: '최대 SP가 1 증가하고 저학년 스킬 투사체가 2개 추가됩니다.',
+    description:
+      '공격력이 5%, 최대 SP가 1 증가하고 고학년 스킬 쿨타임이 8% 줄어듭니다. 에르핀 전용: 저학년 스킬 투사체가 2개 추가됩니다.',
     rarity: 'EPIC',
     isActive: true,
-    maxStacks: 1,
+    maxStacks: 0,
     effects: [
-      { type: 'MaxSP', integerAmount: 1 },
+      { type: 'AttackDamagePercent', magnitude: 0.05 },
+      { type: 'MaxSP', integerAmount: 1, stack: { limit: 1 } },
+      {
+        type: 'UltimateCooldownReductionPercent',
+        magnitude: 0.08,
+        stack: { limit: 30, magnitudePerStack: 0.03 },
+      },
+    ],
+    exclusiveCharacterId: 'erpin',
+    exclusiveEffects: [
       {
         type: 'SkillProjectileBonusAtSP',
         healthThreshold: 1,
         integerAmount: 2,
+        stack: { limit: 1 },
       },
     ],
   },
@@ -201,13 +272,14 @@ export const ITEM_CATALOG = [
       'HP가 30% 이하가 되면 3초간 최대 HP의 45%를 회복합니다. 층마다 한 번 발동합니다.',
     rarity: 'RARE',
     isActive: true,
-    maxStacks: 1,
+    maxStacks: 12,
     effects: [
       {
         type: 'HealOverTimeBelowHealthOnce',
         magnitude: 0.45,
         healthThreshold: 0.3,
         durationSeconds: 3,
+        stack: { limit: 12, magnitudePerStack: 0.05 },
       },
     ],
   },
@@ -218,7 +290,7 @@ export const ITEM_CATALOG = [
       '스택당 저학년·고학년 스킬 피해가 25% 증가하고 이동속도가 10% 감소합니다.',
     rarity: 'RARE',
     isActive: true,
-    maxStacks: 2,
+    maxStacks: 0,
     effects: [
       { type: 'SkillDamagePercent', magnitude: 0.25 },
       { type: 'MoveSpeedPenaltyPercent', magnitude: 0.1 },
@@ -230,9 +302,20 @@ export const ITEM_CATALOG = [
     description: '기본 공격 10회 적중마다 공격력의 150% 번개 피해를 줍니다.',
     rarity: 'EPIC',
     isActive: true,
-    maxStacks: 1,
+    maxStacks: 0,
     effects: [
-      { type: 'BasicAttackHitLightning', magnitude: 1.5, integerAmount: 10 },
+      {
+        type: 'BasicAttackHitLightning',
+        magnitude: 1.5,
+        integerAmount: 10,
+        stack: {
+          magnitudePerStack: 0.2,
+          stepStartStack: 2,
+          stepInterval: 2,
+          stepCount: 8,
+          integerAmountPerStep: -1,
+        },
+      },
     ],
   },
   {
@@ -303,7 +386,7 @@ export const ITEM_CATALOG = [
     name: '갑옷축제 초대장',
     description:
       '사용하면 방어막 2칸을 얻습니다. 이미 있는 방어막에 더해집니다.',
-    rarity: 'RARE',
+    rarity: 'COMMON',
     isActive: true,
     maxStacks: 1,
     effects: [{ type: 'GainShield', magnitude: 4 }],
@@ -313,7 +396,7 @@ export const ITEM_CATALOG = [
     name: '아멜리아의 러브레터',
     description:
       '사용하면 캐릭터 주변에 HP 1칸을 회복하는 딸기맛 캡슐 2개가 떨어집니다. HP가 가득 차 있으면 딸기맛 캡슐은 바닥에 남습니다.',
-    rarity: 'UNCOMMON',
+    rarity: 'COMMON',
     isActive: true,
     maxStacks: 1,
     effects: [{ type: 'SpawnHealthPickups', integerAmount: 2 }],
@@ -349,7 +432,7 @@ export const ITEM_CATALOG = [
     name: '멤버십카드',
     description:
       '상점에서 사용하면 그 상점에 남아 있는 상품이 모두 무료가 됩니다. 다시 방문해도 유지되며, 다른 상점에는 적용되지 않습니다. 상점 밖에서는 사용할 수 없습니다.',
-    rarity: 'RARE',
+    rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
     effects: [{ type: 'FreeCurrentShopOffers' }],
@@ -358,18 +441,18 @@ export const ITEM_CATALOG = [
     id: 'artifact-sist-fake-wings',
     name: '시스트의 가짜 날개',
     description:
-      'Run이 끝날 때까지 날아다니며 구덩이와 장애물 위를 지나갈 수 있습니다. 벽·닫힌 문·상자는 통과하지 못하고 피해는 그대로 받습니다. 황금상자에서만 얻을 수 있습니다.',
+      '날아다니며 구덩이와 장애물 위를 지나갈 수 있습니다. 벽·닫힌 문·상자는 통과하지 못하고 피해는 그대로 받습니다. 황금상자에서만 얻을 수 있습니다.',
     rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
-    effects: [{ type: 'Flight' }],
+    effects: [{ type: 'Flight', stack: { limit: 1 } }],
   },
   {
     id: 'jjangsem-bigwood-fruit',
     name: '빅우드의 열매',
     description:
       '사용하면 10초 동안 받는 피해가 하트 반 칸씩 줄고, HP 피해를 받을 때마다 2초 뒤 그 피해에 하트 1칸을 더해 회복합니다. 방어막이 막은 피해는 회복하지 않으며, 사망하면 효과가 끝납니다. 다이아몬드 상자에서만 얻을 수 있습니다.',
-    rarity: 'RARE',
+    rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
     effects: [
@@ -387,7 +470,7 @@ export const ITEM_CATALOG = [
     name: '멜룬카드',
     description:
       '사용하면 현재 방의 열지 않은 상자와 바닥의 딸기맛 캡슐·소다맛 캡슐·골드·열쇠·폭탄을 하나씩 복제합니다. 복제한 상자는 내용물을 따로 추첨하며 같은 방법(열쇠·폭탄)으로 엽니다. 복제할 것이 없는 방에서는 사용할 수 없습니다. 다이아몬드 상자에서만 얻을 수 있습니다.',
-    rarity: 'RARE',
+    rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
     effects: [{ type: 'DuplicateRoomChestsAndPickups' }],
@@ -406,10 +489,10 @@ export const ITEM_CATALOG = [
     id: 'artifact-bibi-snot',
     name: '비비의 수은',
     description:
-      '기본 공격이 적중하면 스택당 15% 확률로 적을 중독시킵니다. 중독은 4초 동안 1초마다 공격력의 15%씩 피해를 주며 3번까지 중첩되고, 다시 걸리면 지속 시간이 갱신됩니다.',
+      '기본 공격이 적중하면 15% 확률로 적을 중독시키며, 2개째부터 하나당 확률이 3%p 오릅니다. 중독은 4초 동안 1초마다 공격력의 15%씩 피해를 주며 3번까지 중첩되고, 다시 걸리면 지속 시간이 갱신됩니다.',
     rarity: 'RARE',
     isActive: true,
-    maxStacks: 2,
+    maxStacks: 0,
     effects: [
       {
         type: 'BasicAttackPoison',
@@ -418,6 +501,7 @@ export const ITEM_CATALOG = [
         integerAmount: 3,
         intervalSeconds: 1,
         durationSeconds: 4,
+        stack: { magnitudePerStack: 0.03 },
       },
     ],
   },
@@ -425,12 +509,12 @@ export const ITEM_CATALOG = [
     id: 'artifact-giant-potion',
     name: '거대화 물약',
     description:
-      '몸이 스택당 30% 커지고 기본 공격 피해가 20%, 최대 HP가 3칸 증가하지만 이동속도가 20% 감소합니다. 스킬 피해는 그대로입니다. 피격 판정은 기본의 2배까지만 커지며, 벽·문·장애물에 닿는 발밑 판정은 그대로입니다.',
+      '몸이 30% 커지고(2개까지) 기본 공격 피해가 20%, 최대 HP가 3칸 증가하지만 이동속도가 20% 감소합니다(여러 개면 곱으로 감소). 스킬 피해는 그대로입니다. 피격 판정은 기본의 2배까지만 커지며, 벽·문·장애물에 닿는 발밑 판정은 그대로입니다.',
     rarity: 'EPIC',
     isActive: true,
-    maxStacks: 2,
+    maxStacks: 0,
     effects: [
-      { type: 'PlayerSizePercent', magnitude: 0.3 },
+      { type: 'PlayerSizePercent', magnitude: 0.3, stack: { limit: 2 } },
       { type: 'BasicAttackDamagePercent', magnitude: 0.2 },
       { type: 'MaxHealthFlat', magnitude: 6 },
       { type: 'MoveSpeedPenaltyPercent', magnitude: 0.2 },
@@ -443,10 +527,21 @@ export const ITEM_CATALOG = [
       '최대 HP가 스택당 1칸 증가합니다. 저학년 스킬을 3회 시전할 때마다 HP를 반 칸 회복하며, 스택마다 필요한 시전 횟수가 1회 줄어듭니다.',
     rarity: 'EPIC',
     isActive: true,
-    maxStacks: 2,
+    maxStacks: 0,
     effects: [
       { type: 'MaxHealthFlat', magnitude: 2 },
-      { type: 'HealOnLowerGradeSkillEveryN', magnitude: 1, integerAmount: 3 },
+      {
+        type: 'HealOnLowerGradeSkillEveryN',
+        magnitude: 1,
+        integerAmount: 3,
+        stack: {
+          limit: 3,
+          stepStartStack: 2,
+          stepInterval: 1,
+          stepCount: 2,
+          integerAmountPerStep: -1,
+        },
+      },
     ],
   },
   {
@@ -456,8 +551,20 @@ export const ITEM_CATALOG = [
       '새 전투가 시작되는 방에 들어갈 때마다 방어막을 반 칸 얻습니다. 방어막은 방마다 누적되며 현재 HP와 방어막의 합이 15칸이 되면 더 얻지 않습니다.',
     rarity: 'RARE',
     isActive: true,
-    maxStacks: 1,
-    effects: [{ type: 'ShieldOnCombatRoomEntry', magnitude: 1 }],
+    maxStacks: 7,
+    effects: [
+      {
+        type: 'ShieldOnCombatRoomEntry',
+        magnitude: 1,
+        stack: {
+          limit: 7,
+          stepStartStack: 3,
+          stepInterval: 2,
+          stepCount: 3,
+          magnitudePerStep: 1,
+        },
+      },
+    ],
   },
   {
     id: 'artifact-pork-cutlet-hairpin',
@@ -475,10 +582,14 @@ export const ITEM_CATALOG = [
       '공격력이 8% 증가합니다. 피해를 준 직후 적의 남은 HP가 최대 HP의 20% 이하면 즉시 처치합니다. 보스에게는 적용되지 않습니다.',
     rarity: 'EPIC',
     isActive: true,
-    maxStacks: 1,
+    maxStacks: 0,
     effects: [
       { type: 'AttackDamagePercent', magnitude: 0.08 },
-      { type: 'ExecuteBelowHealth', magnitude: 0.2 },
+      {
+        type: 'ExecuteBelowHealth',
+        magnitude: 0.2,
+        stack: { limit: 16, magnitudePerStack: 0.02 },
+      },
     ],
   },
   {
@@ -488,7 +599,7 @@ export const ITEM_CATALOG = [
       '치명타 확률이 5%p 증가합니다. 기본 공격이 8회 적중할 때마다 적중한 적의 위치에서 반경 1.5m에 공격력의 100% 피해를 주는 폭발이 일어납니다. 폭발은 적중 횟수에 포함되지 않습니다.',
     rarity: 'RARE',
     isActive: true,
-    maxStacks: 1,
+    maxStacks: 0,
     effects: [
       { type: 'CriticalChance', magnitude: 0.05 },
       {
@@ -496,6 +607,13 @@ export const ITEM_CATALOG = [
         magnitude: 1,
         integerAmount: 8,
         radius: 1.5,
+        stack: {
+          magnitudePerStack: 0.15,
+          stepStartStack: 3,
+          stepInterval: 2,
+          stepCount: 7,
+          integerAmountPerStep: -1,
+        },
       },
     ],
   },
@@ -503,10 +621,10 @@ export const ITEM_CATALOG = [
     id: 'artifact-blazing-bow',
     name: '활활 불타활',
     description:
-      '공격력이 스택당 3% 증가합니다. 기본 공격이 적중하면 스택당 20% 확률로 적에게 화상을 입힙니다. 화상은 3초 동안 0.5초마다 공격력의 20%씩 피해를 주며 중첩되지 않고 지속 시간만 갱신됩니다.',
+      '공격력이 스택당 3% 증가합니다. 기본 공격이 적중하면 20% 확률로 적에게 화상을 입히며, 2개째부터 하나당 확률이 3%p 오릅니다. 화상은 3초 동안 0.5초마다 공격력의 20%씩 피해를 주며 중첩되지 않고 지속 시간만 갱신됩니다.',
     rarity: 'UNCOMMON',
     isActive: true,
-    maxStacks: 2,
+    maxStacks: 0,
     effects: [
       { type: 'AttackDamagePercent', magnitude: 0.03 },
       {
@@ -515,6 +633,7 @@ export const ITEM_CATALOG = [
         secondaryMagnitude: 0.2,
         intervalSeconds: 0.5,
         durationSeconds: 3,
+        stack: { magnitudePerStack: 0.03 },
       },
     ],
   },
@@ -522,10 +641,10 @@ export const ITEM_CATALOG = [
     id: 'artifact-attatta-gun',
     name: '앗땃따건',
     description:
-      '공격력이 스택당 3% 증가합니다. 기본 공격이 적중하면 스택당 20% 확률로 적을 감전시킵니다. 감전은 2.5초 동안 이동속도를 10%씩 낮추며 4번까지 중첩되고, 보스에게는 절반만 적용됩니다.',
+      '공격력이 스택당 3% 증가합니다. 기본 공격이 적중하면 20% 확률로 적을 감전시키며, 2개째부터 하나당 확률이 3%p 오릅니다. 감전은 2.5초 동안 이동속도를 10%씩 낮추며 4번까지 중첩되고, 보스에게는 절반만 적용됩니다.',
     rarity: 'UNCOMMON',
     isActive: true,
-    maxStacks: 2,
+    maxStacks: 0,
     effects: [
       { type: 'AttackDamagePercent', magnitude: 0.03 },
       {
@@ -534,6 +653,7 @@ export const ITEM_CATALOG = [
         secondaryMagnitude: 0.1,
         integerAmount: 4,
         durationSeconds: 2.5,
+        stack: { magnitudePerStack: 0.03 },
       },
     ],
   },
@@ -544,7 +664,7 @@ export const ITEM_CATALOG = [
       '상태이상(중독·화상)의 틱 피해가 스택당 10%, 공격력이 스택당 5% 증가합니다. 스스로 상태이상을 부여하지는 않습니다.',
     rarity: 'UNCOMMON',
     isActive: true,
-    maxStacks: 2,
+    maxStacks: 0,
     effects: [
       { type: 'StatusTickDamagePercent', magnitude: 0.1 },
       { type: 'AttackDamagePercent', magnitude: 0.05 },
@@ -557,16 +677,21 @@ export const ITEM_CATALOG = [
       '공격력이 3% 증가합니다. 화상에 걸린 적에게 주는 직접 피해가 25% 증가하고, 기본 공격이 적중하면 10% 확률로 화상(3초, 0.5초마다 공격력의 20%)을 입힙니다. 화상의 틱 피해에는 적용되지 않습니다.',
     rarity: 'UNCOMMON',
     isActive: true,
-    maxStacks: 1,
+    maxStacks: 0,
     effects: [
       { type: 'AttackDamagePercent', magnitude: 0.03 },
-      { type: 'DirectDamagePercentVsBurning', magnitude: 0.25 },
+      {
+        type: 'DirectDamagePercentVsBurning',
+        magnitude: 0.25,
+        stack: { magnitudePerStack: 0.05 },
+      },
       {
         type: 'BasicAttackBurn',
         magnitude: 0.1,
         secondaryMagnitude: 0.2,
         intervalSeconds: 0.5,
         durationSeconds: 3,
+        stack: { magnitudePerStack: 0.02 },
       },
     ],
   },
@@ -577,14 +702,19 @@ export const ITEM_CATALOG = [
       '스킬 피해가 8% 증가합니다. 감전된 적에게는 스킬 피해가 60% 더 증가하고, 기본 공격과 스킬의 치명타 확률과 치명타 피해가 33.61%p씩 증가합니다. 스스로 감전을 부여하지는 않습니다.',
     rarity: 'EPIC',
     isActive: true,
-    maxStacks: 1,
+    maxStacks: 0,
     effects: [
       { type: 'SkillDamagePercent', magnitude: 0.08 },
-      { type: 'SkillDamagePercentVsShocked', magnitude: 0.6 },
+      {
+        type: 'SkillDamagePercentVsShocked',
+        magnitude: 0.6,
+        stack: { magnitudePerStack: 0.1 },
+      },
       {
         type: 'CriticalBonusVsShocked',
         magnitude: 0.3361,
         secondaryMagnitude: 0.3361,
+        stack: { limit: 1 },
       },
     ],
   },
@@ -595,7 +725,7 @@ export const ITEM_CATALOG = [
       '치명타 피해가 스택당 30%p, 상태이상(중독·화상)의 틱 피해가 스택당 30% 증가합니다.',
     rarity: 'UNCOMMON',
     isActive: true,
-    maxStacks: 2,
+    maxStacks: 0,
     effects: [
       { type: 'CriticalDamage', magnitude: 0.3 },
       { type: 'StatusTickDamagePercent', magnitude: 0.3 },
@@ -619,14 +749,18 @@ export const ITEM_CATALOG = [
     id: 'artifact-levi-dagger',
     name: '레비의 단도',
     description:
-      '공격력이 8%, 이동속도가 3% 증가합니다. Run당 1회, 사망에 이르는 피해를 무효화하고 5초 동안 무적이 됩니다. HP와 방어막은 피격 전 그대로이며, 효과를 쓴 뒤에도 능력치는 유지됩니다.',
+      '공격력이 8%, 이동속도가 3% 증가합니다. 모험당 1회, 사망에 이르는 피해를 무효화하고 5초 동안 무적이 됩니다. HP와 방어막은 피격 전 그대로이며, 효과를 쓴 뒤에도 능력치는 유지됩니다.',
     rarity: 'EPIC',
     isActive: true,
-    maxStacks: 1,
+    maxStacks: 0,
     effects: [
       { type: 'AttackDamagePercent', magnitude: 0.08 },
       { type: 'MoveSpeedPercent', magnitude: 0.03 },
-      { type: 'NegateLethalDamageOnce', durationSeconds: 5 },
+      {
+        type: 'NegateLethalDamageOnce',
+        durationSeconds: 5,
+        stack: { limit: 1 },
+      },
     ],
   },
   {
@@ -636,7 +770,7 @@ export const ITEM_CATALOG = [
       '공격력이 8% 증가합니다. 적을 처치하면 5초 동안 중첩당 기본 공격 피해 5%, 공격속도 8%, 넉백 15%가 증가하며 3번까지 중첩되고 처치할 때마다 5초로 갱신됩니다. 5초가 지나면 모든 중첩이 사라지고 10초 동안은 다시 발동하지 않습니다.',
     rarity: 'EPIC',
     isActive: true,
-    maxStacks: 1,
+    maxStacks: 0,
     effects: [
       { type: 'AttackDamagePercent', magnitude: 0.08 },
       {
@@ -646,8 +780,13 @@ export const ITEM_CATALOG = [
         integerAmount: 3,
         intervalSeconds: 10,
         durationSeconds: 5,
+        stack: { magnitudePerStack: 0.01, secondaryMagnitudePerStack: 0.02 },
       },
-      { type: 'KillFrenzyKnockbackPercent', magnitude: 0.15 },
+      {
+        type: 'KillFrenzyKnockbackPercent',
+        magnitude: 0.15,
+        stack: { magnitudePerStack: 0.03 },
+      },
     ],
   },
   {
@@ -655,13 +794,13 @@ export const ITEM_CATALOG = [
     name: '아이시아의 지갑',
     description:
       '획득하면 골드를 100 얻고 엘리프 0~4개를 한 번 추첨해 얻습니다. 보유 한도 99를 넘는 골드는 버려집니다. 황금상자에서만 얻을 수 있습니다.',
-    rarity: 'RARE',
+    rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
     effects: [
-      { type: 'GainGoldOnAcquire', magnitude: 100 },
+      { type: 'GainGoldOnAcquire', magnitude: 100, stack: { limit: 1 } },
       // Elif-2 (docs/27 §3.2): one 0~4 permanent elif roll on pickup.
-      { type: 'GainPermanentElifRollOnAcquire' },
+      { type: 'GainPermanentElifRollOnAcquire', stack: { limit: 1 } },
     ],
   },
   {
@@ -693,7 +832,12 @@ export const ITEM_CATALOG = [
     isActive: true,
     maxStacks: 1,
     effects: [
-      { type: 'WaterStreamAttack', magnitude: 0.2, secondaryMagnitude: 0.3 },
+      {
+        type: 'WaterStreamAttack',
+        magnitude: 0.2,
+        secondaryMagnitude: 0.3,
+        stack: { limit: 1 },
+      },
     ],
   },
   // Power-1 (교주의 권능, contract 23 §9): held in the 권능 slot, charged by clearing combat or boss rooms.
@@ -802,10 +946,10 @@ export const ITEM_CATALOG = [
   },
   {
     id: 'jjangsem-pastel-light',
-    name: '파스텔빛',
+    name: '파스텔빛 소풍',
     description:
       '아직 클리어하지 않은 전투방·보스방에서 사용하면 18초 동안 2.5초마다 그 방의 모든 적에게 공격력의 100% 피해를 주고, 3초마다 하트 반 칸을, 6초마다 SP 반 칸을 회복합니다. 방을 클리어하거나 떠나면 끝납니다. 다이아몬드 상자에서만 얻을 수 있습니다.',
-    rarity: 'RARE',
+    rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
     effects: [
@@ -834,7 +978,7 @@ export const ITEM_CATALOG = [
     name: '수상한 물약',
     description:
       '아직 클리어하지 않은 전투방·보스방에서 사용하면 10초 동안 그 방의 적에게 받는 피해가 절반으로 줄어들고(하트 반 칸 단위 올림, 최소 반 칸), 그 방의 모든 적에게 중독 3중첩(10초 동안 1초마다 중첩당 공격력의 15% 피해)을 겁니다. 다이아몬드 상자에서만 얻을 수 있습니다.',
-    rarity: 'RARE',
+    rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
     effects: [
@@ -857,7 +1001,7 @@ export const ITEM_CATALOG = [
     name: '이성의 끈',
     description:
       '아직 클리어하지 않은 전투방·보스방에서 사용하면 그 방을 떠날 때까지 기본 공격·스킬·아티팩트 피해가 2배가 됩니다. 권능·상태이상·폭탄 피해는 제외됩니다. 다이아몬드 상자에서만 얻을 수 있습니다.',
-    rarity: 'RARE',
+    rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
     effects: [{ type: 'CurrentRoomDamageMultiplier', magnitude: 2 }],
@@ -867,7 +1011,7 @@ export const ITEM_CATALOG = [
     name: '깜짝상자',
     description:
       '사용하면 방의 무작위 적 2명(1명뿐이면 1명)을 2초 동안 기절시키고 최대 체력의 50%만큼 체력을 줄입니다. 보스는 최대 체력의 20%만큼 줄어들며, 이 효과로는 처치되지 않습니다. 적이 없으면 사용할 수 없습니다. 다이아몬드 상자에서만 얻을 수 있습니다.',
-    rarity: 'RARE',
+    rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
     effects: [
@@ -882,10 +1026,10 @@ export const ITEM_CATALOG = [
   },
   {
     id: 'single-spell-netti-map',
-    name: '네티의 지도',
+    name: '네티의 보물 지도',
     description:
       '사용하면 현재 층의 모든 방을 미니맵에 공개하고 골드 5를 얻습니다. 비밀방은 위치만 표시되며 벽은 열리지 않습니다. 골드가 가득해도 사용할 수 있고 한도 99를 넘는 골드는 버려집니다.',
-    rarity: 'UNCOMMON',
+    rarity: 'RARE',
     isActive: true,
     maxStacks: 1,
     effects: [
@@ -927,9 +1071,9 @@ export const ITEM_CATALOG = [
   },
   {
     id: 'single-spell-ellis-tarot-card',
-    name: '엘리스의 타로카드',
+    name: '앨리스의 타로카드',
     description:
-      '사용하면 Run이 끝날 때까지 무작위 능력치 1개(60%) 또는 2개(40%)가 오르고, 30% 확률로 다른 능력치 1개(70%) 또는 2개(30%)가 내려갑니다. 공격력 ±8%, 공격 속도 ±8%, 이동 속도 ±5%, 사거리 ±10%, 탄속 ±10%, 치명타 확률 ±5%p, 치명타 피해 ±20%p이며 HP·SP는 바뀌지 않습니다.',
+      '사용하면 무작위 능력치 1~2개가 오르고, 30% 확률로 다른 능력치 1~2개가 내려갑니다.',
     rarity: 'RARE',
     isActive: true,
     maxStacks: 1,
@@ -1165,8 +1309,91 @@ export const ITEM_CATALOG = [
         secondaryMagnitude: 10,
         integerAmount: 3,
         radius: 2.75,
+        stack: { limit: 1 },
       },
     ],
+  },
+  {
+    id: 'artifact-magitech-battery',
+    name: '마도공학배터리',
+    description:
+      '교주의 권능 게이지를 한 번 더 채울 수 있습니다. 권능을 쓰면 한 번 분량만 쓰고 과충전은 다음 게이지로 남습니다. 획득 시 권능을 1칸 충전합니다.',
+    rarity: 'RARE',
+    isActive: true,
+    maxStacks: 1,
+    effects: [
+      { type: 'PowerOvercharge', integerAmount: 1, stack: { limit: 1 } },
+    ],
+  },
+  // Reroll-0 (plan 33 §3.5): rerolls the current room's rewards not yet taken.
+  {
+    id: 'single-spell-listy-game-controller',
+    name: '리스티의 게임 컨트롤러',
+    description:
+      '현재 방에서 받지 않은 보상(3택1·상점 상품·바닥 아이템)을 모두 다시 뽑습니다.',
+    rarity: 'EPIC',
+    isActive: true,
+    maxStacks: 1,
+    effects: [{ type: 'RerollCurrentRoomRewards' }],
+  },
+  // Magic-1 (plan 33 §3.6): rerolls or stacks the held artifacts. The changed artifacts are not Run records
+  // (contract 23 §10).
+  {
+    id: 'jjangsem-rolet-magic-tool',
+    name: '롤렛의 마술도구',
+    description:
+      '사용하면 50% 확률로 가진 아티팩트를 모두 새로 뽑거나, 모두 그중 무작위 하나로 바꿉니다. 아티팩트가 없으면 사용할 수 없습니다.',
+    rarity: 'EPIC',
+    isActive: true,
+    maxStacks: 1,
+    effects: [{ type: 'ReplaceHeldArtifacts' }],
+  },
+  // FakeMagic-0 (plan 33 §3.8): a Run-long gamble on the seven basic stats, apart from the tarot card.
+  {
+    id: 'jjangsem-ellis-fake-magic',
+    name: '앨리스의 가짜마법',
+    description: '사용하면 기본 능력치가 무작위로 크게 바뀝니다.',
+    rarity: 'EPIC',
+    isActive: true,
+    maxStacks: 1,
+    effects: [{ type: 'GambleBasicStats' }],
+  },
+  // Luck-1 (docs/34): luck artifacts with no stack limit. Rewards skip them until the account unlocks them (Unity
+  // rule, Field-0); the catalog lists them so a Run that holds one saves.
+  {
+    id: 'artifact-ui-four-leaf-clover',
+    name: '우이의 네잎클로버',
+    description: '행운이 스택당 1 증가합니다.',
+    rarity: 'EPIC',
+    isActive: true,
+    maxStacks: 0,
+    effects: [{ type: 'Luck', integerAmount: 1 }],
+  },
+  {
+    id: 'artifact-faded-flower',
+    name: '빛바랜 꽃',
+    description:
+      '공격력이 스택당 25%, 공격속도가 15%, 이동속도가 5% 증가하지만 행운이 1 감소합니다.',
+    rarity: 'EPIC',
+    isActive: true,
+    maxStacks: 0,
+    effects: [
+      { type: 'AttackDamagePercent', magnitude: 0.25 },
+      { type: 'AttackSpeedPercent', magnitude: 0.15 },
+      { type: 'MoveSpeedPercent', magnitude: 0.05 },
+      { type: 'Luck', integerAmount: -1 },
+    ],
+  },
+  // Luck-2 (docs/34): luck until the room is left; +1 at 0 or more, a negative luck flips its sign.
+  {
+    id: 'single-spell-be-happy',
+    name: '행복해져라~',
+    description:
+      '사용하면 현재 방에서 행운이 1 증가하고, 행운이 음수면 양수로 뒤집힙니다. 방을 나가면 해제됩니다.',
+    rarity: 'EPIC',
+    isActive: true,
+    maxStacks: 1,
+    effects: [{ type: 'CurrentRoomLuckBoost', integerAmount: 1 }],
   },
   {
     id: 'item-06',

@@ -16,7 +16,7 @@ namespace TrickalFanGame.Editor
         public static void Verify()
         {
             Week18Obstacle2Setup.OpenGameScene();
-            ValidatePrefabAndTallRoom();
+            ValidatePrefabAndWideRoom();
             ValidateElasticReadabilityAndSeededJumps();
             ValidateApproachWalkThrow();
             ValidateLandingBurst();
@@ -58,7 +58,7 @@ namespace TrickalFanGame.Editor
             Verify();
         }
 
-        private static void ValidatePrefabAndTallRoom()
+        private static void ValidatePrefabAndWideRoom()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Week15Boss2Setup.BossPrefabPath);
             Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(Week15Boss2Setup.BossSpritePath);
@@ -158,10 +158,9 @@ namespace TrickalFanGame.Editor
                 "Boss-2 collision must remain smaller than its visible body.");
 
             RoomProfile profile = AssetDatabase.LoadAssetAtPath<RoomProfile>(Week14Room6Setup.BossFloor2ProfilePath);
-            Assert(profile != null && profile.ProfileId == Week14Room6Setup.BossFloor2ProfileId,
-                "Boss-2 requires the stable floor-two Tall room profile.");
-            Assert(profile.MovementBounds.height > profile.MovementBounds.width * 0.6f,
-                "Boss-2 Tall room does not provide enough vertical jump space.");
+            Assert(profile != null && profile.ProfileId == Week14Room6Setup.BossFloor2ProfileId &&
+                   profile.InteriorSize == Week14Room3Setup.WideSize,
+                "Boss-2 requires the stable floor-two Wide room profile.");
             float diameter = collider.radius * 2f * Week15Boss1Setup.BossScale;
             Assert(diameter < Mathf.Min(profile.MovementBounds.width, profile.MovementBounds.height) * 0.4f,
                 "Boss-2 collision silhouette is too large for the floor-two room.");

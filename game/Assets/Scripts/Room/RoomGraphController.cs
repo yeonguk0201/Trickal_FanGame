@@ -101,6 +101,71 @@ namespace TrickalFanGame.Room
             return true;
         }
 
+        // Pits and direct arrivals can leave every secret wall sealed. The ladder remembers the room and a
+        // safe standing point for this visit. Returning through it uses the normal room transition.
+        public bool TryEnterSecretWithReturn(RoomNode destination, Vector2 destinationPosition,
+            PlayerMovement transitioningPlayer, Vector2 preferredReturnStanding)
+        {
+            RoomNode source = CurrentNode;
+            if (!CanTeleport(source, destination, transitioningPlayer)) return false;
+            SecretReturnLadder ladder = destination.ContentRoot.GetComponentInChildren<SecretReturnLadder>(true);
+            if (ladder == null || !ladder.gameObject.activeSelf ||
+                !TryFindSecretReturnPoint(source, preferredReturnStanding, out Vector2 standing))
+                return false;
+            if (!TryTeleport(source, destination, destinationPosition, transitioningPlayer)) return false;
+
+            ladder.SetReturnRoute(source, standing - RoomLayout.ArrivalFeetOffset + PlayerFeet.LocalPosition);
+            return true;
+        }
+
+        private static bool TryFindSecretReturnPoint(RoomNode source, Vector2 preferred, out Vector2 standing)
+        {
+            Physics2D.SyncTransforms();
+            SecretPit[] pits = source.ContentRoot.GetComponentsInChildren<SecretPit>();
+            bool IsSafe(Vector2 candidate)
+            {
+                if (source.Profile != null)
+                {
+                    Rect bounds = source.Profile.MovementBounds;
+                    bounds.min += Vector2.one * PlayerFeet.Radius;
+                    bounds.max -= Vector2.one * PlayerFeet.Radius;
+                    if (!bounds.Contains(source.ContentRoot.transform.InverseTransformPoint(candidate))) return false;
+                }
+
+                foreach (SecretPit pit in pits)
+                {
+                    const float clearance = SecretPit.EnterRadius + PlayerFeet.Radius + 0.05f;
+                    if (((Vector2)pit.transform.position - candidate).sqrMagnitude < clearance * clearance)
+                        return false;
+                }
+                return RoomMovementClass.IsWalkable(candidate, PlayerFeet.Radius);
+            }
+
+            bool Search(Vector2 center, float radius, out Vector2 point)
+            {
+                if (IsSafe(center))
+                {
+                    point = center;
+                    return true;
+                }
+                for (float distance = RoomMovementClass.NearestWalkableStep; distance <= radius;
+                     distance += RoomMovementClass.NearestWalkableStep)
+                    for (int direction = 0; direction < RoomMovementClass.NearestWalkableDirections; direction++)
+                    {
+                        float angle = -Mathf.PI * 0.5f +
+                            direction * Mathf.PI * 2f / RoomMovementClass.NearestWalkableDirections;
+                        Vector2 candidate = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance;
+                        if (!IsSafe(candidate)) continue;
+                        point = candidate;
+                        return true;
+                    }
+                point = default;
+                return false;
+            }
+
+            return Search(preferred, 3f, out standing) || Search(source.InitialSpawnPosition, 8f, out standing);
+        }
+
         // Reports whether TryTeleport would pass its transition guards, so a caller can check before spending an item.
         public bool CanTeleport(RoomNode source, RoomNode destination, PlayerMovement transitioningPlayer) =>
             destination != null && source != destination && Array.IndexOf(nodes, destination) >= 0 &&

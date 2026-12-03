@@ -54,7 +54,7 @@ export default function RankingsDashboard({ initialState }: { initialState: Rank
       <RankingSection title="최고 도달 층" subtitle="층 · 빠른 시간 순" error={state.errors.highest} retry={load}>
         <RunRankingTable rows={state.highest} value={(row) => `${row.reachedFloor}층`} />
       </RankingSection>
-      <RankingSection title="클리어 타임" subtitle="클리어 Run · 빠른 시간 순" error={state.errors.fastest} retry={load}>
+      <RankingSection title="클리어 타임" subtitle="클리어 모험 · 빠른 시간 순" error={state.errors.fastest} retry={load}>
         <RunRankingTable rows={state.fastest} value={(row) => formatTime(row.playTime)} />
       </RankingSection>
       <RankingSection title="클리어 횟수" subtitle="클리어 수 · 총 플레이 순" error={state.errors.clears} retry={load}>
@@ -70,7 +70,7 @@ function RankingSection({ title, subtitle, error, retry, children }: { title: st
 
 function RunRankingTable({ rows, value }: { rows: RunRankingDto[] | null; value: (row: RunRankingDto) => string }) {
   if (!rows || rows.length === 0) return <Empty />;
-  return <div className={styles.list}>{rows.map((row) => <article className={styles.rankCard} key={row.runId}><Rank rank={row.rank} /><div><Link href={`/users/${encodeURIComponent(row.nickname)}`}>{row.nickname}</Link><span>{row.character.name} · <Link className={styles.detailLink} href={`/runs/${row.runId}`}>Run 상세</Link></span></div><strong>{value(row)}</strong></article>)}</div>;
+  return <div className={styles.list}>{rows.map((row) => <article className={styles.rankCard} key={row.runId}><Rank rank={row.rank} /><div><Link href={`/users/${encodeURIComponent(row.nickname)}`}>{row.nickname}</Link><span>{row.character.name} · <Link className={styles.detailLink} href={`/runs/${row.runId}`}>모험 상세</Link></span></div><strong>{value(row)}</strong></article>)}</div>;
 }
 
 function Rank({ rank }: { rank: number }) { return <span className={styles.rank} aria-label={`${rank}위`}>{rank}</span>; }

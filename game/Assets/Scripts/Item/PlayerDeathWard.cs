@@ -27,6 +27,15 @@ namespace TrickalFanGame.Item
             if (health != null && IsConfigured) health.SetLethalDamageGuard(null);
         }
 
+        // Magic-1: the held artifacts are being replaced. The revive is once per Run, so a used one stays used even
+        // if the dagger comes back.
+        public void ClearArtifactConfiguration()
+        {
+            if (health != null && IsConfigured) health.SetLethalDamageGuard(null);
+            invulnerabilityDuration = 0f;
+            itemId = null;
+        }
+
         public void Configure(float configuredInvulnerabilityDuration, string configuredItemId = null)
         {
             if (IsConfigured || configuredInvulnerabilityDuration <= 0f)

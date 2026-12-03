@@ -65,10 +65,11 @@ namespace TrickalFanGame.Editor
             ValidateTable(table);
             ValidateDistribution(table);
             ValidateJjangsemShare(table);
+            ValidateGoldenRarity(assembler, table);
             ValidateClearGoldenChest(assembler, table);
             ValidateOpenedContents(assembler, table);
-            Debug.Log("Chest-2 verification passed: golden chests roll a 25% special reward that drops one golden " +
-                      "exclusive artifact the player can still acquire (none at the stack limit), diamond chests " +
+            Debug.Log("Chest-2 verification passed: golden chests always drop one artifact of at least Rare (golden " +
+                      "exclusives at their legendary weight) the player can still acquire, diamond chests " +
                       "always hold one spell with a 25% jjangsem share once one is implemented, only valid pool " +
                       "items drop, and a reopened or rebuilt chest drops nothing again.");
         }
@@ -142,8 +143,6 @@ namespace TrickalFanGame.Editor
                 int specials = 0;
                 int spells = 0;
                 int jjangsems = 0;
-                Dictionary<ItemDefinition, int> artifacts =
-                    table.GoldenExclusiveArtifacts.ToDictionary(artifact => artifact, _ => 0);
                 for (int index = 0; index < ContentSamples; index++)
                 {
                     int seed = Seed(index);
@@ -157,15 +156,7 @@ namespace TrickalFanGame.Editor
                            contents.Consumables.Count <= rule.MaximumCount,
                         $"{kind} chest must keep {rule.MinimumCount}~{rule.MaximumCount} consumables.");
 
-                    ItemDefinition reward = table.ResolveSpecialReward(contents, null);
-                    Assert((reward != null) == contents.HasSpecialReward &&
-                           (reward == null || table.IsGoldenExclusive(reward)),
-                        $"{kind} special reward must be a golden exclusive artifact exactly when the roll hits.");
-                    if (reward != null)
-                    {
-                        specials++;
-                        artifacts[reward]++;
-                    }
+                    if (contents.HasSpecialReward) specials++;
 
                     if (contents.Spell == null) continue;
                     spells++;
@@ -184,10 +175,6 @@ namespace TrickalFanGame.Editor
                     Assert(spells == ContentSamples, "Every diamond chest must hold exactly one spell.");
                 else
                     Assert(jjangsems == 0, $"{kind} chests must never hold a jjangsem spell (Contract-0 §3).");
-                if (kind == ChestKind.Golden)
-                    foreach (KeyValuePair<ItemDefinition, int> pair in artifacts)
-                        AssertNear(pair.Value / (float)specials, 1f / artifacts.Count, 0.02f,
-                            $"golden special reward share of {pair.Key.ItemId}");
                 if (spells > 0)
                     AssertNear(jjangsems / (float)spells, table.JjangsemSpells.Count > 0 ? rule.JjangsemShare : 0f,
                         0.006f, $"{kind} jjangsem share");
@@ -247,6 +234,43 @@ namespace TrickalFanGame.Editor
             }
         }
 
+        // Rarity-0 (2026-12-03): the golden special reward is one artifact of at least Rare from the pool's rare and
+        // legendary artifacts and the golden exclusives together, by the reward weights, so the two exclusives come out
+        // only at their legendary weight instead of from every golden chest.
+        private static void ValidateGoldenRarity(RoomGraphAssembler assembler, ChestContentTable table)
+        {
+            IReadOnlyList<ItemDefinition> pool = assembler.SelectionRewardPool;
+            List<ItemDefinition> candidates = table.GoldenCandidates(pool)
+                .Where(candidate => ArtifactRewardSelector.IsEligible(candidate, null)).ToList();
+            Assert(table.GoldenExclusiveArtifacts.All(candidates.Contains) &&
+                   candidates.All(candidate => candidate.Rarity >= ChestContentTable.GoldenMinimumRarity) &&
+                   candidates.Count > table.GoldenExclusiveArtifacts.Count,
+                "Golden candidates must be the exclusives and the pool's artifacts of at least Rare.");
+            ChestContents contents = table.RollContents(FindContentSeed(table, ChestKind.Golden,
+                candidate => candidate.HasSpecialReward), ChestKind.Golden);
+            const int samples = 6000;
+            Dictionary<ItemDefinition, int> counts = new();
+            for (int index = 0; index < samples; index++)
+            {
+                ItemDefinition reward = table.ResolveArtifact(contents, null, pool, 7310 + index, $"golden-{index}");
+                Assert(reward != null && reward.Rarity >= ChestContentTable.GoldenMinimumRarity &&
+                       candidates.Contains(reward),
+                    $"A golden chest must give an artifact of at least Rare, not {reward?.ItemId}.");
+                counts[reward] = counts.TryGetValue(reward, out int count) ? count + 1 : 1;
+            }
+
+            int total = candidates.Sum(candidate => ArtifactRewardSelector.GetWeight(candidate.Rarity));
+            foreach (ItemDefinition exclusive in table.GoldenExclusiveArtifacts)
+            {
+                float expected = ArtifactRewardSelector.GetWeight(exclusive.Rarity) / (float)total;
+                float actual = (counts.TryGetValue(exclusive, out int count) ? count : 0) / (float)samples;
+                AssertNear(actual, expected, 0.01f, $"golden share of {exclusive.ItemId}");
+            }
+
+            Debug.Log($"Chest-2 golden special reward: {candidates.Count} candidates; each golden exclusive " +
+                      $"{ArtifactRewardSelector.GetWeight(ItemRarity.Epic) / (float)total:P1} per golden chest.");
+        }
+
         // The real clear path: a combat room whose seed rolls a golden chest with the special reward drops its
         // consumables and one exclusive artifact once, and never again after reopening or rebuilding the floor.
         private static void ValidateClearGoldenChest(RoomGraphAssembler assembler, ChestContentTable table)
@@ -264,14 +288,15 @@ namespace TrickalFanGame.Editor
                 PlayerInventory inventory = player.GetComponent<PlayerInventory>();
                 int chestSeed = RoomClearRewardSpawner.DeriveChestSeed(node.ContentSeed);
                 ChestContents expected = table.RollContents(chestSeed, ChestKind.Golden);
-                ItemDefinition expectedReward = table.ResolveSpecialReward(expected, inventory);
-                Assert(expectedReward != null, "A fresh Run must be able to acquire the golden special reward.");
 
                 RoomClearRewardSpawner spawner = Spawner(assembler, node.RoomId);
                 Assert(spawner.TrySpawn() && spawner.LastSpawnedChest != null &&
                        spawner.LastSpawnedChest.Kind == ChestKind.Golden,
                     $"Clearing {node.RoomId} must place its golden chest.");
                 TreasureChest chest = spawner.LastSpawnedChest;
+                ItemDefinition expectedReward = table.ResolveArtifact(expected, inventory,
+                    assembler.SelectionRewardPool, assembler.Progress.RunSeed, $"{node.RoomId}:{chest.ChestId}:chest");
+                Assert(expectedReward != null, "A fresh Run must be able to acquire the golden special reward.");
                 Room(assembler, node.RoomId).Node.SetVisible(true);
                 Assert(Children(assembler, node.RoomId, ArtifactPrefix).Length == 0,
                     "A closed golden chest must not drop its special reward.");
@@ -280,8 +305,8 @@ namespace TrickalFanGame.Editor
                 GameObject[] artifacts = Children(assembler, node.RoomId, ArtifactPrefix);
                 Assert(chest.IsOpened && artifacts.Length == 1 &&
                        artifacts[0].GetComponent<ItemPickup>()?.Definition == expectedReward &&
-                       table.IsGoldenExclusive(expectedReward),
-                    "A golden chest whose roll hits must drop exactly one golden exclusive artifact pickup.");
+                       expectedReward.Rarity >= ChestContentTable.GoldenMinimumRarity,
+                    "A golden chest must drop exactly one artifact pickup of at least Rare.");
                 Assert(Children(assembler, node.RoomId, DropPrefix).Length == expected.Consumables.Count &&
                        Children(assembler, node.RoomId, SpellPrefix).Length == 0,
                     "The special reward must come on top of the golden chest's seeded consumables.");
@@ -333,10 +358,14 @@ namespace TrickalFanGame.Editor
                     "Every golden chest must hold its special reward.");
 
                 // A hit whose artifact is already at its stack limit drops no pickup the player cannot take.
-                int ownedSeed = FindContentSeed(table, ChestKind.Golden, contents =>
-                    contents.HasSpecialReward && table.ResolveSpecialReward(contents, null).MaxStacks > 0);
+                // Without an artifact pool (this site has none) only the golden exclusives are candidates.
+                int ownedSeed = FindContentSeed(table, ChestKind.Golden, contents => contents.HasSpecialReward);
                 ChestContents ownedContents = table.RollContents(ownedSeed, ChestKind.Golden);
-                ItemDefinition held = table.ResolveSpecialReward(ownedContents, null);
+                string ownedRewardId = $"{start.RoomId}:chest-reward-owned:chest";
+                ItemDefinition held = table.ResolveArtifact(ownedContents, null, null, assembler.Progress.RunSeed,
+                    ownedRewardId);
+                Assert(held != null && table.IsGoldenExclusive(held) && held.MaxStacks > 0,
+                    "Without a pool the golden reward must be a golden exclusive with a stack limit.");
                 owner.layer = LayerMask.NameToLayer("Player");
                 PlayerInventory inventory = owner.GetComponent<PlayerInventory>();
                 SetField(inventory, "runProgress", progressObject.GetComponent<RunProgress>());
@@ -346,18 +375,18 @@ namespace TrickalFanGame.Editor
                 InvokeLifecycle(inventory, "Awake");
                 for (int stack = 0; stack < held.MaxStacks; stack++)
                     Assert(inventory.TryAcquire(held), $"The verification player must acquire {held.ItemId}.");
-                ItemDefinition replacement = table.ResolveSpecialReward(ownedContents, inventory);
+                ItemDefinition replacement = table.ResolveArtifact(ownedContents, inventory, null,
+                    assembler.Progress.RunSeed, ownedRewardId);
                 Assert(replacement != held && (replacement == null || ArtifactRewardSelector.IsEligible(replacement, inventory)),
                     "The special reward must skip an artifact held at its stack limit.");
                 Assert(table.GoldenExclusiveArtifacts.Count > 1 || replacement == null,
                     "With every exclusive artifact at its stack limit there must be no special reward.");
-                // Balance-1: with the Run's artifact pool, a golden chest whose exclusive artifacts are spent gives a
-                // treasure pool artifact instead.
+                // With the Run's artifact pool the golden reward is still one artifact of at least Rare.
                 ItemDefinition fallback = table.ResolveArtifact(ownedContents, inventory, assembler.SelectionRewardPool,
                     runSeed, "chest-reward-owned");
                 Assert(fallback != null && fallback != held && ArtifactRewardSelector.IsEligible(fallback, inventory) &&
-                       (replacement != null ? fallback == replacement : !table.IsGoldenExclusive(fallback)),
-                    "A golden chest must fall back to the treasure pool when no exclusive artifact is left.");
+                       fallback.Rarity >= ChestContentTable.GoldenMinimumRarity,
+                    "A golden chest with the Run's pool must give an eligible artifact of at least Rare.");
 
                 RoomChestSite ownerSite = new(room, start.Template, state, assembler.Progress, owner.transform);
                 TreasureChest owned = Spawn(table, ownerSite, "chest-reward-owned", ChestKind.Golden, ownedSeed);

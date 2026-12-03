@@ -15,10 +15,11 @@ namespace TrickalFanGame.Combat
 
         public static CombatSpriteEffect Play(string artwork, Vector3 position, float width, float height,
             float seconds, Transform source, Renderer sortingSource, bool follow = false,
-            float angle = 0f, Vector2? pivot = null, bool flipX = false, Rect? clipBounds = null, float delay = 0f)
+            float angle = 0f, Vector2? pivot = null, bool flipX = false, Rect? clipBounds = null, float delay = 0f,
+            int columns = 4, int rows = 2)
         {
             if (!Application.isPlaying) return null;
-            Sprite[] frames = CombatEffectArtwork.Frames(artwork, 4, 2, pivot);
+            Sprite[] frames = CombatEffectArtwork.Frames(artwork, columns, rows, pivot);
             if (frames.Length == 0) return null;
             var owner = new GameObject("VFX " + artwork);
             owner.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, angle));

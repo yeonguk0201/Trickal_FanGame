@@ -134,7 +134,7 @@ namespace TrickalFanGame.Editor
                     pause.Overlay.alpha = 1f;
                     pause.LeaveConfirmation.alpha = 1f;
                     pause.ConfirmationTitle.text = "처음부터 다시 시작할까요?";
-                    pause.ConfirmationWarning.text = "현재 Run의 진행과 획득 아이템은 저장되지 않습니다.\n같은 캐릭터로 새 Run을 시작합니다.";
+                    pause.ConfirmationWarning.text = "현재 모험의 진행과 획득 아이템은 저장되지 않습니다.\n같은 캐릭터로 새 모험을 시작합니다.";
                     pause.ConfirmationActionLabel.text = "다시 시작";
                 });
             MenuScreenCapture.Capture("ingame-rounded-item-description", Week13FrontendSetup.GameScenePath,
