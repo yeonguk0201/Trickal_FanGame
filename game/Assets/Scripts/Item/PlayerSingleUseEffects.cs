@@ -616,6 +616,10 @@ namespace TrickalFanGame.Item
 
                     reason = string.Empty;
                     return true;
+                case ItemEffectType.CurrentRoomLuckBoost:
+                    // Usable anywhere, even where nothing rolls (docs/12 행복해져라~): the spell is then simply spent.
+                    reason = string.Empty;
+                    return true;
                 case ItemEffectType.StunAndCutRandomEnemies:
                     if (health == null || health.IsDead)
                     {
@@ -769,6 +773,9 @@ namespace TrickalFanGame.Item
                     break;
                 case ItemEffectType.GambleBasicStats:
                     CastFakeMagic();
+                    break;
+                case ItemEffectType.CurrentRoomLuckBoost:
+                    CastHappyBoost(effect.IntegerAmount);
                     break;
                 case ItemEffectType.ReduceAndRecoverDamageTaken:
                     // Using it again while active restarts the full window; heals already pending stay.
@@ -1403,6 +1410,24 @@ namespace TrickalFanGame.Item
                 playerStats.AddFakeMagicStep(change.Stat, change.Amount);
             Debug.Log($"[PlayerSingleUseEffects] Fake magic #{useIndex + 1}: " + string.Join(", ",
                 lastFakeMagicChanges.ConvertAll(change => $"{change.Stat} {change.Amount:+0.##;-0.##;0}")), this);
+        }
+
+        // Luck-2 (행복해져라~): one temporary luck source per player, ended by leaving the room. A second use in the same
+        // room applies the rule again to the luck it now finds and adds on top.
+        public const string HappyBoostLuckSource = "single-spell-be-happy";
+
+        public int LastHappyBoostGain { get; private set; }
+
+        private void CastHappyBoost(int boost)
+        {
+            PlayerLuck luck = TryGetComponent(out PlayerLuck existing) ? existing : gameObject.AddComponent<PlayerLuck>();
+            if (spellSlot != null && spellSlot.Progress != null) luck.BindRunProgress(spellSlot.Progress);
+            int gain = Luck.HappyBoostGain(luck.Total, boost);
+            int kept = luck.TryGetTemporaryLuck(HappyBoostLuckSource, out int amount, out _, out _) ? amount : 0;
+            luck.SetTemporaryLuck(HappyBoostLuckSource, kept + gain, TemporaryLuckExpiry.LeaveRoom);
+            LastHappyBoostGain = gain;
+            Debug.Log($"[PlayerSingleUseEffects] Happy boost: luck {Luck.Format(gain)} until the room is left " +
+                      $"(now {Luck.Format(luck.Total)}).", this);
         }
 
         private RoomGraphAssembler ResolveRoomAssembler()

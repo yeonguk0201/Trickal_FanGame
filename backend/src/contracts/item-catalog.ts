@@ -1384,6 +1384,17 @@ export const ITEM_CATALOG = [
       { type: 'Luck', integerAmount: -1 },
     ],
   },
+  // Luck-2 (docs/34): luck until the room is left; +1 at 0 or more, a negative luck flips its sign.
+  {
+    id: 'single-spell-be-happy',
+    name: '행복해져라~',
+    description:
+      '사용하면 현재 방에서 행운이 1 증가하고, 행운이 음수면 양수로 뒤집힙니다. 방을 나가면 해제됩니다.',
+    rarity: 'EPIC',
+    isActive: true,
+    maxStacks: 1,
+    effects: [{ type: 'CurrentRoomLuckBoost', integerAmount: 1 }],
+  },
   {
     id: 'item-06',
     name: '다중 투사체',

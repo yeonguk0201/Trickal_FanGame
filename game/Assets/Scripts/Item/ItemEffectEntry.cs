@@ -463,6 +463,7 @@ namespace TrickalFanGame.Item
 
                     break;
                 case ItemEffectType.GainGold:
+                case ItemEffectType.CurrentRoomLuckBoost:
                 case ItemEffectType.PowerRestoreSP:
                 case ItemEffectType.Pierce:
                 case ItemEffectType.MaxSP:
@@ -511,7 +512,8 @@ namespace TrickalFanGame.Item
                    type != ItemEffectType.RerollCurrentRoomRewards &&
                    type != ItemEffectType.ReplaceHeldArtifacts &&
                    type != ItemEffectType.GambleBasicStats &&
-                   type != ItemEffectType.Luck;
+                   type != ItemEffectType.Luck &&
+                   type != ItemEffectType.CurrentRoomLuckBoost;
         }
     }
 }

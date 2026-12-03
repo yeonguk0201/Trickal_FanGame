@@ -2914,6 +2914,24 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
   공격력·공격속도·이동속도·행운 `-1`을 본다. `Drop 우이의 네잎클로버`를 주우면 행운이 `0`으로 돌아와야 하고, 꽃을 더 주우면
   `-1`, `-2`로 내려가야 한다. 보물방·상점에서 두 아티팩트가 나오지 않아야 한다.
 
+### 행복해져라~ (Luck-2, 2026-12-03)
+
+- 34번 L15~L17: `single-spell-be-happy`(행복해져라~, 전설 1회용 스펠). 사용 시점 행운이 0 이상이면 +1, 음수면 부호 반전
+  (−3 → +3). 같은 방에서 다시 쓰면 그때 행운에 다시 적용해 누적하고, 다른 방에 들어가면 해제된다. 효과 98
+  `CurrentRoomLuckBoost`를 `PlayerSingleUseEffects`가 `PlayerLuck` 일시 행운 출처 `single-spell-be-happy`(`LeaveRoom`)로
+  더한다. 사용 조건이 없어 클리어한 방·상점·보물방에서도 소비된다.
+- 획득 경로: 상자 표 스펠 목록(상자·상점 스펠 칸)과 희귀 스펠을 떨어뜨리는 장애물 변형. 선택 보상 풀에는 없다.
+- 원화: `Resources/UserArtwork/single-spell-be-happy.png`(사용자 제공).
+- Setup: `Trickal Fan Game > Item > Setup Luck-2 Happy Spell`(에셋 GUID 유지, 상자 스펠 목록·장애물 변형 갱신, 원화 가져오기
+  설정, 글리프 보강).
+- 단독 검사: `Trickal Fan Game > Item > Verify Luck-2 Happy Spell`. 배치:
+  `TrickalFanGame.Editor.Luck2HappySpellVerification.SetupAndVerifyBatch`(Setup 2회 후 검사, 2026-12-03 종료 코드 0). 회귀 묶음:
+  `VerifyWithRegressionsBatch`(Luck-0·Chest-1·Shop-2·Rarity-0·Spell-6·Reroll-0·개발 패널·원화·Verify-0 계약). 2026-12-03 둘 다
+  종료 코드 0.
+- Play 확인: `F1 > — Spell slot — > Drop 행복해져라~`를 주워 사용하면 `— Player —`의 `LUCK +1`과
+  `single-spell-be-happy +1 until room left`가 보이고, 다시 쓰면 `+2`, 다른 방에 들어가면 `0`이다. `— Artifact — > Drop 빛바랜
+  꽃`을 세 번 주워 `LUCK -3`에서 쓰면 `+3`이 돼야 한다.
+
 ### NPC·아이템 UI 외형 보정
 
 - Edit Mode에서 `Trickal Fan Game > Menu > Setup NPC and Item UI Polish`: 기존 Game Scene과 상점 Prefab에 NPC 이름 숨김, 폭을 제한하고 대사 줄 수에 따라 세로로 늘어나는 기본 말풍선, 메뉴 원화 기반 재시작·나가기 확인창, 아이템 설명·획득 알림의 둥근 모서리를 적용한다. 기존 HUD를 재생성하지 않는다.

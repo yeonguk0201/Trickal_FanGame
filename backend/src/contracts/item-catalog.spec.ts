@@ -94,6 +94,7 @@ describe('Item catalog', () => {
       'jjangsem-ellis-fake-magic',
       'artifact-ui-four-leaf-clover',
       'artifact-faded-flower',
+      'single-spell-be-happy',
     ]);
     expect(active.map((item) => item.rarity)).toEqual([
       'COMMON',
@@ -185,8 +186,9 @@ describe('Item catalog', () => {
       'EPIC',
       'EPIC',
       'EPIC',
+      'EPIC',
     ]);
-    expect(new Set(active.map((item) => item.id)).size).toBe(89);
+    expect(new Set(active.map((item) => item.id)).size).toBe(90);
     expect(
       // Stack-0: for artifacts maxStacks is the effect cap (0 = some effect always grows).
       active.every((item) => item.maxStacks >= 0 && item.effects.length > 0),
@@ -849,6 +851,14 @@ describe('Item catalog', () => {
         maxStacks: 1,
         effects: [{ type: 'RerollCurrentRoomRewards' }],
       },
+      {
+        id: 'single-spell-be-happy',
+        name: '행복해져라~',
+        rarity: 'EPIC',
+        isActive: true,
+        maxStacks: 1,
+        effects: [{ type: 'CurrentRoomLuckBoost', integerAmount: 1 }],
+      },
     ]);
   });
 
@@ -1286,6 +1296,18 @@ describe('Item catalog', () => {
         { type: 'MoveSpeedPercent', magnitude: 0.05 },
         { type: 'Luck', integerAmount: -1 },
       ],
+    });
+  });
+
+  it('adds the Luck-2 happy spell as an Epic single-use spell', () => {
+    expect(
+      ITEM_CATALOG.find((item) => item.id === 'single-spell-be-happy'),
+    ).toMatchObject({
+      name: '행복해져라~',
+      rarity: 'EPIC',
+      isActive: true,
+      maxStacks: 1,
+      effects: [{ type: 'CurrentRoomLuckBoost', integerAmount: 1 }],
     });
   });
 

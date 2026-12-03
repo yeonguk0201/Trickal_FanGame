@@ -27,6 +27,9 @@
 | L12 | 나중에 Run 기록에 행운을 남김 | DTO 계약 변경이라 별도 조각 |
 | L13 | 빛바랜 꽃은 공격력 +25%·공격속도 +15%·이동속도 +5%·행운 −1(G1, 2026-12-03) | 확률 스탯(치명타 확률·치명타 피해)은 꽃 자신의 행운에 깎여 쓰지 않음. 스킬 피해는 공격력에 이미 곱해져 따로 두지 않음 |
 | L14 | 클로버·꽃 모두 스택 제한 없음(2026-12-03) | 스택마다 행운·스탯이 더해짐. 롤렛의 마술도구로 한 종류로 모여 행운이 ±10이 되는 것도 재미 요소로 둠 |
+| L15 | 행복해져라~는 사용 시점 행운이 0 이상이면 +1, 음수면 부호 반전(G2, 2026-12-03) | −3이면 +6이 더해져 +3. 그 방에서 이후 행운이 바뀌어도 더해진 양은 그대로 |
+| L16 | 행복해져라~는 **전설** 1회용 스펠(G2) | 상자·상점 스펠 칸·희귀 장애물에서 나옴. 선택 보상 풀에는 없음 |
+| L17 | 같은 방에서 다시 쓰면 그때 행운에 L15를 다시 적용해 누적(G2) | +1 → +2 → +3, −3 → +3 → +4. 방을 나가면 모두 해제 |
 
 ## 2. 적용 대상
 
@@ -90,7 +93,7 @@ Luck-0(2026-12-03)에서 확률을 쓰는 코드를 전수 확인해 정리했�
 | ---- | ---- | ---- | --------- | ---- |
 | Luck-0 | 행운 기반 | — | §2 대상 전수 확인·적용, §3 원칙(행운 0 동일·단조성 검증), 가짜마법 묶음 재추첨, 일시 행운 구조, 스탯 창 행운 표시, 개발 패널 `F1`에서 행운 ±조절과 현재 행운 표시 | 완료(2026-12-03 `Luck0LuckVerification.SetupAndVerifyBatch`·`VerifyWithRegressionsBatch` 통과, 사용자 Play 확인) |
 | Luck-1 | 우이의 네잎클로버·빛바랜 꽃 | Luck-0 | 전설 아티팩트 2종(`artifact-ui-four-leaf-clover`·`artifact-faded-flower`), 꽃의 스탯 강화 수치(L13), 해금 전에는 일반 드랍 후보에서 제외, 개발 패널 `— Artifact —` `Drop` 목록에 표시, Backend 카탈로그·seed 반영 | 완료(2026-12-03 `Luck1LuckArtifactVerification.SetupAndVerifyBatch`·`VerifyWithRegressionsBatch` 통과, 사용자 Play 확인) |
-| Luck-2 | 행복해져라~ | Luck-0 | 증가 방식 결정, 어디서나 사용 가능, 방을 나가면 해제, 개발 패널 `— Spell slot —` `Drop` 목록에 표시 | 미착수 |
+| Luck-2 | 행복해져라~ | Luck-0 | 증가 방식 결정, 어디서나 사용 가능, 방을 나가면 해제, 개발 패널 `— Spell slot —` `Drop` 목록에 표시 | 완료(2026-12-03 `Luck2HappySpellVerification.SetupAndVerifyBatch`·`VerifyWithRegressionsBatch` 통과, 사용자 Play 확인) |
 | Field-0 | 푸른 들판·황무지와 클로버·꽃 해금 | Luck-1, 해금 저장 구조 | 2층 이상 낮은 확률 비밀방 2종, 제단 클로버·황무지 꽃 보상, Run 결과 보유 판정, 계정 해금 저장(오프라인 우선)과 해금 뒤 전설 드랍 후보 포함 | 미착수 |
 | Luck-3 | Run 기록에 행운 남기기 | Luck-0 | Prisma·Backend DTO·Unity DTO·Web 표시, contract-drift-check | 미착수(나중) |
 
@@ -104,12 +107,21 @@ Luck-0(2026-12-03)에서 확률을 쓰는 코드를 전수 확인해 정리했�
 - **Luck-1 수동 확인**(Game Scene Play): `F1` → `— Artifact —`의 `Drop 빛바랜 꽃`(`[LOCKED]` 표시)을 주워 `LUCK -1`과 ESC
   `상세 스탯`의 공격력·공격속도·이동속도 상승, 행운 `-1`을 본다. `Drop 우이의 네잎클로버`로 행운 `0`, 꽃을 더 주워 `-1`·`-2`를
   확인한다. 보물방·상점에 두 아티팩트가 나오지 않아야 한다.
+- **Luck-2 구현**: `single-spell-be-happy`(행복해져라~), 효과 98 `CurrentRoomLuckBoost`(`integerAmount` = 0 이상일 때 더할
+  행운, 1). `PlayerSingleUseEffects`가 `Luck.HappyBoostGain`으로 더할 양을 정하고 `PlayerLuck`의 일시 행운 출처
+  `single-spell-be-happy`(`LeaveRoom`)에 누적한다. 사용 조건이 없어 어디서나 소비된다. 상자 표 스펠 목록·희귀 장애물
+  2종에 추가(Setup `Trickal Fan Game > Item > Setup Luck-2 Happy Spell`).
+- **Luck-2 수동 확인**(Game Scene Play): `F1` → `— Spell slot —`의 `Drop 행복해져라~`를 주워 클리어한 시작 방에서 사용하면
+  `— Player —`의 `LUCK +1`과 `single-spell-be-happy +1 until room left` 줄이 보인다. 한 번 더 쓰면 `+2`, 다른 방에 들어가면
+  `0`. `— Artifact —`의 `Drop 빛바랜 꽃`을 세 번 주워 `LUCK -3`에서 쓰면 `+3`이 돼야 한다. 슬롯 설명과 원화(개구리와 클로버를
+  든 소녀)가 보이는지 확인한다.
 - **해금 저장 구조**: 32번 §5의 Unlock-0은 스피키 해금으로 계획돼 있다. 해금 저장은 계정 해금·도전과제 공용으로 만들기로
   했으므로(32번 §5, 2026-12-03) Field-0과 Unlock-0 중 먼저 하는 쪽이 공용 구조를 만들고, 나중 조각은 그것을 쓴다.
 
 ## 5. 계약 영향
 
-- Luck-0·Luck-2: Unity 안에서만 처리한다. Prisma·DTO 변경 없음. 행복해져라~는 새 Item ID를 카탈로그·seed에 추가한다.
+- Luck-0·Luck-2: Unity 안에서만 처리한다. Prisma·DTO 변경 없음. 행복해져라~는 새 Item ID `single-spell-be-happy`를
+  카탈로그·seed에 추가했다(효과 `CurrentRoomLuckBoost`, `integerAmount` 1).
 - Luck-1: 새 Item ID 2개를 카탈로그(`backend/src/contracts/item-catalog.ts`)·seed에 추가한다. 해금 전 드랍 제외는 Unity 규칙이다.
 - Field-0: 계정 해금 저장이 Prisma·API·Unity DTO·Web에 걸친다. 착수 때 contract-drift-check를 한다. 해금 판정은 저장된 Run의
   보유 아이템에서 셀 수 있는지 먼저 확인한다(재전송된 Run은 한 번만 센다).
@@ -120,6 +132,6 @@ Luck-0(2026-12-03)에서 확률을 쓰는 코드를 전수 확인해 정리했�
 | 게이트 | 정할 것 | 막는 조각 |
 | ------ | ------- | --------- |
 | ~~G1 꽃의 스탯 강화~~ | 결정(2026-12-03): L13 | — |
-| G2 행복해져라~ | 증가 방식(행운 0일 때 더하기, 0이 아닐 때 곱하기 방향에서 음수 처리 포함), 등급, 만료 방식 | Luck-2 |
+| ~~G2 행복해져라 스펠~~ | 결정(2026-12-03): L15~L17, 만료는 방을 나갈 때 | — |
 | G3 비밀방 확률 | 푸른 들판·황무지가 비밀방 자리에 나올 확률, 두 방의 관계(한 층에 둘 다 가능한지) | Field-0 |
 | G4 해금 Run 판정 | 클리어 Run의 보유 아이템을 서버·로컬이 어떻게 확인할지 | Field-0 |

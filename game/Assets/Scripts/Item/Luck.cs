@@ -167,5 +167,9 @@ namespace TrickalFanGame.Item
 
         // Display text for the stat window: "0", "+1", "-2".
         public static string Format(int luck) => luck > 0 ? $"+{luck}" : luck.ToString();
+
+        // Luck-2 (행복해져라~, docs/34 L15): what one use adds to the luck it finds. At 0 or more it adds boost; a
+        // negative luck flips its sign, so it adds twice its size (−3 gains +6 and ends at +3).
+        public static int HappyBoostGain(int luck, int boost) => luck < 0 ? -2 * luck : boost;
     }
 }

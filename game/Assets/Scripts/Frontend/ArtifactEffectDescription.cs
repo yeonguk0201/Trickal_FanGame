@@ -345,6 +345,8 @@ namespace TrickalFanGame.Frontend
                     "50% 확률로 가진 아티팩트를 모두 새로 뽑거나, 모두 그중 하나로 바꿈 (아티팩트가 없으면 사용 불가)",
                 ItemEffectType.GambleBasicStats => "기본 능력치가 무작위로 크게 바뀜",
                 ItemEffectType.Luck => $"행운 {TrickalFanGame.Item.Luck.Format(effect.IntegerAmount)}",
+                ItemEffectType.CurrentRoomLuckBoost =>
+                    $"현재 방에서 행운 +{effect.IntegerAmount}, 행운이 음수면 양수로 뒤집음 (방 이탈 시 해제)",
                 _ => effect.EffectType.ToString(),
             };
         }

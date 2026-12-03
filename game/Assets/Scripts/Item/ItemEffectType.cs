@@ -247,5 +247,10 @@ namespace TrickalFanGame.Item
         // Luck-1 (우이의 네잎클로버, 빛바랜 꽃, docs/34): IntegerAmount = luck added per held stack (negative lowers it).
         // The share lives in PlayerLuck.ArtifactLuck and is rebuilt with the artifacts. No other value fields are used.
         Luck = 97,
+        // Luck-2 (행복해져라~, docs/34 L15~L17): raises luck until the player leaves the room it was used in. At luck 0
+        // or more it adds IntegerAmount; at a negative luck it flips the sign (−3 becomes +3). The luck at use time
+        // counts, and another use in the same room applies again on top. Usable anywhere (spent even where nothing
+        // rolls). The share is a PlayerLuck temporary source (LeaveRoom). No other value fields are used.
+        CurrentRoomLuckBoost = 98,
     }
 }
