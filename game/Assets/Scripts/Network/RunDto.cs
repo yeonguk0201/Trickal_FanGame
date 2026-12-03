@@ -21,6 +21,9 @@ namespace TrickalFanGame.Network
         // Elif-2 (contract 27 §5.2): the permanent elif this Run gained and spent. All zero is the same request as
         // a client without elif, so its fingerprint does not change.
         public RunElifDto elif = new();
+        // Luck-3: the player's luck when the Run ended (artifacts + temporary luck). 0 is the same request as a
+        // client without luck, so pending requests saved before Luck-3 keep their fingerprint.
+        public int luck;
     }
 
     [Serializable]

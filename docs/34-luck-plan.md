@@ -95,7 +95,7 @@ Luck-0(2026-12-03)에서 확률을 쓰는 코드를 전수 확인해 정리했�
 | Luck-1 | 우이의 네잎클로버·빛바랜 꽃 | Luck-0 | 전설 아티팩트 2종(`artifact-ui-four-leaf-clover`·`artifact-faded-flower`), 꽃의 스탯 강화 수치(L13), 해금 전에는 일반 드랍 후보에서 제외, 개발 패널 `— Artifact —` `Drop` 목록에 표시, Backend 카탈로그·seed 반영 | 완료(2026-12-03 `Luck1LuckArtifactVerification.SetupAndVerifyBatch`·`VerifyWithRegressionsBatch` 통과, 사용자 Play 확인) |
 | Luck-2 | 행복해져라~ | Luck-0 | 증가 방식 결정, 어디서나 사용 가능, 방을 나가면 해제, 개발 패널 `— Spell slot —` `Drop` 목록에 표시 | 완료(2026-12-03 `Luck2HappySpellVerification.SetupAndVerifyBatch`·`VerifyWithRegressionsBatch` 통과, 사용자 Play 확인) |
 | Field-0 | 푸른 들판·황무지와 클로버·꽃 해금 | Luck-1, 해금 저장 구조 | 2층 이상 낮은 확률 비밀방 2종, 제단 클로버·황무지 꽃 보상, Run 결과 보유 판정, 계정 해금 저장(오프라인 우선)과 해금 뒤 전설 드랍 후보 포함 | 미착수 |
-| Luck-3 | Run 기록에 행운 남기기 | Luck-0 | Prisma·Backend DTO·Unity DTO·Web 표시, contract-drift-check | 미착수(나중) |
+| Luck-3 | Run 기록에 행운 남기기 | Luck-0 | Prisma·Backend DTO·Unity DTO·Web 표시, contract-drift-check | 구현(2026-12-03 Backend Jest·build, Web lint·build, `Luck3RunLuckVerification.VerifyWithRegressionsBatch` 통과). 실제 저장·Web 표시 수동 확인 대기 |
 
 - **Luck-0 수동 확인**(Game Scene Play): `F1` → `— Player —`의 `Luck +1`·`Luck -1`·`Luck dev 0`으로 `LUCK` 줄이 바뀌고,
   `Temp +1 (room)`은 다른 방에 들어가면, `Temp +1 (10s)`는 10초 뒤 사라지는지 본다. ESC 일시정지 `상세 스탯` 마지막 줄에
@@ -115,6 +115,14 @@ Luck-0(2026-12-03)에서 확률을 쓰는 코드를 전수 확인해 정리했�
   `— Player —`의 `LUCK +1`과 `single-spell-be-happy +1 until room left` 줄이 보인다. 한 번 더 쓰면 `+2`, 다른 방에 들어가면
   `0`. `— Artifact —`의 `Drop 빛바랜 꽃`을 세 번 주워 `LUCK -3`에서 쓰면 `+3`이 돼야 한다. 슬롯 설명과 원화(개구리와 클로버를
   든 소녀)가 보이는지 확인한다.
+- **Luck-3 구현**: 기록하는 값은 **Run이 끝날 때의 행운**(`PlayerLuck.Total` = 아티팩트 + 일시 행운 + 개발 행운)이다.
+  Unity `CreateRunRequest.luck`(`RunSession.RunEndLuck`), 클리어·사망 요청 모두 전송. Backend `CreateRunDto.luck`
+  (선택, 정수, −1000~1000 검증 범위는 게임 상한이 아님), Prisma `Run.luck`(기본 0, 마이그레이션
+  `20261203000000_add_run_luck`), `GET /runs/:runId`의 `luck`, Web Run 상세의 `행운` 칸(`0`·`+n`·`-n`). 요청 지문은
+  엘리프와 같은 규칙으로 0이면 행운 전과 같다(대기 중 요청 재전송이 409가 되지 않음).
+- **Luck-3 수동 확인**: 로컬 Backend에 `pnpm prisma migrate deploy` 후 Game Scene Play → `F1` `— Player —` `Luck +1`을
+  두 번 누르고 모험을 끝낸다(사망 또는 클리어). Web `/runs/<runId>`에 `행운 +2`가 보이고, 행운 기록 전 Run은 `0`으로
+  보이는지 확인한다.
 - **해금 저장 구조**: 32번 §5의 Unlock-0은 스피키 해금으로 계획돼 있다. 해금 저장은 계정 해금·도전과제 공용으로 만들기로
   했으므로(32번 §5, 2026-12-03) Field-0과 Unlock-0 중 먼저 하는 쪽이 공용 구조를 만들고, 나중 조각은 그것을 쓴다.
 
@@ -125,7 +133,8 @@ Luck-0(2026-12-03)에서 확률을 쓰는 코드를 전수 확인해 정리했�
 - Luck-1: 새 Item ID 2개를 카탈로그(`backend/src/contracts/item-catalog.ts`)·seed에 추가한다. 해금 전 드랍 제외는 Unity 규칙이다.
 - Field-0: 계정 해금 저장이 Prisma·API·Unity DTO·Web에 걸친다. 착수 때 contract-drift-check를 한다. 해금 판정은 저장된 Run의
   보유 아이템에서 셀 수 있는지 먼저 확인한다(재전송된 Run은 한 번만 센다).
-- Luck-3: Run 결과 DTO에 행운 필드를 추가한다.
+- Luck-3: Run 저장 요청·Run 상세 응답에 `luck`(정수, 선택, 기본 0)을 추가했다. Prisma `runs.luck` 열, Unity
+  `CreateRunRequest.luck`, Web `RunDetailDto.luck`. 지문은 0일 때 기존과 같다. 문서 06·07번 반영.
 
 ## 6. 미결 게이트
 

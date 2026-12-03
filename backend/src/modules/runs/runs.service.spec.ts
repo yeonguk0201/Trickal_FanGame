@@ -84,6 +84,7 @@ describe('RunsService', () => {
         deathReason: null,
         elifGained: 2,
         elifSpent: 1,
+        luck: -2,
         runItems: [
           {
             itemId: 'item-01',
@@ -118,6 +119,7 @@ describe('RunsService', () => {
       user: { nickname: 'test-player' },
       character: { id: 'erpin', name: '에르핀' },
       elif: { gained: 2, spent: 1 },
+      luck: -2,
       items: [
         {
           itemId: 'item-01',

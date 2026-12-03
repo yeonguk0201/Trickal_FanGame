@@ -432,7 +432,8 @@ namespace TrickalFanGame.Network
                 isCleared = request.isCleared,
                 killCount = request.killCount,
                 items = request.items,
-                elif = request.elif
+                elif = request.elif,
+                luck = request.luck
             };
 
             return JsonUtility.ToJson(clearRequest);
@@ -453,6 +454,7 @@ namespace TrickalFanGame.Network
             public int killCount;
             public RunItemDto[] items;
             public RunElifDto elif;
+            public int luck;
         }
     }
 }

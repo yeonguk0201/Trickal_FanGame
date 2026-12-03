@@ -350,6 +350,7 @@ Database의 핵심 테이블이다.
 | elif_spent | INTEGER | 이 Run의 실제 엘리프 사용량(다른 Run이 먼저 산 업그레이드 단계 비용 제외). 기본 0 |
 | elif_shortfall | INTEGER | 잔액이 0 미만이 되어 차감하지 못한 양. 기본 0 |
 | elif_snapshot | JSONB | 최초 반영 직후 API에 반환한 엘리프 `meta` |
+| luck | INTEGER | Run이 끝날 때 플레이어의 행운(아티팩트·일시 행운 합). 기본 0. 마이그레이션 `20261203000000_add_run_luck` |
 | created_at | TIMESTAMP | 기록 생성 시간 |
 
 `client_run_id`에는 Unique 제약을 둔다. Unity가 네트워크 실패 후 같은 Run을 재전송하면 Backend는

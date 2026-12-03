@@ -79,6 +79,7 @@ export default function RunDetail({ runId, returnPage, initialRun, initialError 
         <Metric label="플레이 시간" value={formatPlayTime(run.playTime)} />
         <Metric label="도달 층" value={`${run.reachedFloor}층`} />
         <Metric label="처치 수" value={`${run.killCount}`} />
+        <Metric label="행운" value={formatLuck(run.luck)} />
         <Metric label="시작 시각" value={formatDate(run.startedAt)} />
         <Metric label="종료 시각" value={formatDate(run.endedAt)} />
       </section>
@@ -125,6 +126,12 @@ function deathLabel(reason: string | null): string {
     UNKNOWN: "원인 불명",
   };
   return reason ? labels[reason] ?? reason : "원인 불명";
+}
+
+// Same sign style as the in-game stat window: 0, +n, -n. Older servers omit luck.
+function formatLuck(luck: number | undefined): string {
+  const value = luck ?? 0;
+  return value > 0 ? `+${value}` : `${value}`;
 }
 
 function formatPlayTime(totalSeconds: number): string {

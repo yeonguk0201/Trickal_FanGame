@@ -396,7 +396,8 @@ namespace TrickalFanGame.Run
                 killCount = runProgress != null ? runProgress.KillCount : 0,
                 deathReason = deathReason,
                 items = BuildRunItems(endedAt),
-                elif = BuildRunElif()
+                elif = BuildRunElif(),
+                luck = RunEndLuck()
             };
 
             if (!shouldSaveResult)
@@ -642,6 +643,10 @@ namespace TrickalFanGame.Run
         }
 
         private RunElifDto BuildRunElif() => BuildRunElif(runProgress);
+
+        // Luck-3: the luck the Run ended with, read from the Run's player (the same total the game rolls with).
+        private int RunEndLuck() =>
+            playerHealth != null && playerHealth.TryGetComponent(out PlayerLuck luck) ? luck.Total : Luck.Current;
 
         // calculateRunExperience over the request's items. An item without a recorded rarity counts as Common;
         // the server's value replaces this one when the Run is saved.

@@ -252,7 +252,8 @@ X-Client-Profile-Id: <clientProfileId>
     "upgradePurchases": [
       { "upgradeId": "shop-upgrade-discount", "level": 1, "floor": 2, "order": 1 }
     ]
-  }
+  },
+  "luck": 1
 }
 ```
 
@@ -275,6 +276,7 @@ X-Client-Profile-Id: <clientProfileId>
 | `deathReason` | string/null | X | 사망 원인 |
 | `items` | array | O | 획득 아이템 목록 |
 | `elif` | object | X | 영구 엘리프 획득·사용·상점 업그레이드 구매(§8.3.1). 없으면 모두 0 |
+| `luck` | integer | X | Run이 끝날 때 플레이어의 행운(아티팩트·일시 행운 합, [34번](./34-luck-plan.md) Luck-3). 정수, −1000~1000. 없으면 0 |
 
 ---
 
@@ -428,6 +430,7 @@ Unity는 생성된 Run ID와 Backend가 계산한 캐릭터 진행 결과를 표
 `floor`, `order`, `acquiredAt`으로 계산한 SHA-256 지문으로 판정한다. `elif`가 있고 0이 아닌 값이 하나라도
 있으면 `gained`, `spent`, `order`로 정렬한 `upgradePurchases`도 지문에 넣는다. `elif`가 없거나 모두 0이면
 엘리프 도입 전과 같은 지문이 나오므로, 그 전에 저장되거나 대기 중인 요청의 재전송은 `409`가 되지 않는다.
+`luck`도 같은 규칙이다. 0이 아니면 지문에 넣고, 없거나 0이면 행운 도입 전과 같은 지문이 나온다.
 재전송에는 이후의 Run이나 스킬 강화로 바뀐 현재 진행이 아니라 최초 지급 직후 저장한 `experienceGained`와
 `progress`, `meta` 스냅샷을 반환하며 엘리프를 다시 반영하지 않는다.
 
@@ -909,6 +912,7 @@ GET /api/runs/run-uuid
       "gained": 2,
       "spent": 4
     },
+    "luck": 1,
     "items": [
       {
         "itemId": "item-01",
@@ -946,6 +950,8 @@ GET /api/runs/run-uuid
 `deathReason`은 `ENEMY`, `BOSS`, `HAZARD`, `UNKNOWN` 또는 클리어 Run의 `null`을 사용한다.
 
 `elif.gained`와 `elif.spent`는 그 Run의 엘리프 획득량과 실제 사용량이다. 엘리프 도입 전 Run은 0이다.
+
+`luck`은 Run이 끝날 때 플레이어의 행운이다. 행운 기록 도입(Luck-3) 전 Run은 0이다.
 
 ---
 
