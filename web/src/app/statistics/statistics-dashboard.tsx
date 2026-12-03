@@ -108,7 +108,7 @@ export default function StatisticsDashboard({ initialState }: { initialState: St
       <StatisticsSection title="캐릭터 통계" description="플레이 횟수와 클리어율" error={state.errors.characters} retry={load}>
         {state.characters && state.characters.length > 0 ? (
           <>
-            <BarChart label="캐릭터별 플레이 횟수" rows={state.characters.map((item) => ({ label: item.characterName, value: item.totalRuns, display: `${item.totalRuns}회` }))} />
+            <BarChart label="캐릭터별 플레이 횟수" rows={state.characters.map((item) => ({ key: item.characterId, label: item.characterName, value: item.totalRuns, display: `${item.totalRuns}회` }))} />
             <div className={styles.tableWrap}><table><thead><tr><th>캐릭터</th><th>플레이</th><th>클리어율</th><th>평균 도달</th></tr></thead><tbody>{state.characters.map((item) => <tr key={item.characterId}><th>{item.characterName}</th><td>{item.totalRuns}회</td><td>{percent(item.clearRate)}</td><td>{item.averageReachedFloor.toFixed(1)}층</td></tr>)}</tbody></table></div>
           </>
         ) : <EmptyState text="집계할 캐릭터 데이터가 없습니다." />}
@@ -117,7 +117,7 @@ export default function StatisticsDashboard({ initialState }: { initialState: St
       <StatisticsSection title="아티팩트 통계" description="선택률과 획득 후 클리어율" error={state.errors.items} retry={load}>
         {state.items && state.items.length > 0 ? (
           <>
-            <BarChart label="아티팩트 선택률" rows={state.items.map((item) => ({ label: item.itemName, value: item.selectionRate, display: percent(item.selectionRate) }))} max={100} />
+            <BarChart label="아티팩트 선택률" rows={state.items.map((item) => ({ key: item.itemId, label: item.itemName, value: item.selectionRate, display: percent(item.selectionRate) }))} max={100} />
             <div className={styles.tableWrap}><table><thead><tr><th>아티팩트</th><th>선택 모험</th><th>선택률</th><th>획득 후 클리어율</th></tr></thead><tbody>{state.items.map((item) => <tr key={item.itemId}><th>{item.itemName}</th><td>{item.acquiredRunCount}회</td><td>{percent(item.selectionRate)}</td><td>{percent(item.clearRateAfterAcquisition)}</td></tr>)}</tbody></table></div>
           </>
         ) : <EmptyState text="집계할 아티팩트 데이터가 없습니다." />}
@@ -155,9 +155,10 @@ function EmptyState({ text }: { text: string }) {
   return <div className={styles.empty}>{text}</div>;
 }
 
-function BarChart({ label, rows, max }: { label: string; rows: { label: string; value: number; display: string }[]; max?: number }) {
+// Rows key by a stable id when one exists: item names are not unique (그건 내 잔상 is both an artifact and a spell).
+function BarChart({ label, rows, max }: { label: string; rows: { key?: string; label: string; value: number; display: string }[]; max?: number }) {
   const scale = max ?? Math.max(1, ...rows.map((row) => row.value));
-  return <div className={styles.chart} role="img" aria-label={label}>{rows.map((row) => <div className={styles.barRow} key={row.label}><span title={row.label}>{row.label}</span><div className={styles.track}><i style={{ width: `${Math.min(100, (row.value / scale) * 100)}%` }} /></div><strong>{row.display}</strong></div>)}</div>;
+  return <div className={styles.chart} role="img" aria-label={label}>{rows.map((row) => <div className={styles.barRow} key={row.key ?? row.label}><span title={row.label}>{row.label}</span><div className={styles.track}><i style={{ width: `${Math.min(100, (row.value / scale) * 100)}%` }} /></div><strong>{row.display}</strong></div>)}</div>;
 }
 
 function percent(value: number) { return `${value.toFixed(1)}%`; }
