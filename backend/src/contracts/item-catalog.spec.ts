@@ -144,7 +144,7 @@ describe('Item catalog', () => {
       'EPIC',
       'EPIC',
       'EPIC',
-      'RARE',
+      'EPIC',
       'EPIC',
       'RARE',
       'RARE',
@@ -439,7 +439,7 @@ describe('Item catalog', () => {
       },
       {
         id: 'artifact-kanta-top',
-        rarity: 'RARE',
+        rarity: 'EPIC',
         maxStacks: 0,
       },
       {

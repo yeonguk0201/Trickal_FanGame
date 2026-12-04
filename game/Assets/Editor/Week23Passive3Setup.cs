@@ -10,6 +10,8 @@ namespace TrickalFanGame.Editor
     // Balance (user decision, 2026-11-13): no stack limit, every stack costs 5% basic attack damage, every
     // bounce keeps 55% (to another enemy) or 35% (back to the same enemy) of the damage, compounding, and a hit after
     // a bounce pushes with 25% knockback (ProjectileBounceSettings.BouncedKnockbackScale).
+    // Rarity (user decision, 2026-12-04): Epic, since one stack already gives about 1.76x basic attack damage on
+    // groups and 1.40x on a lone enemy, and every bounce triggers on-hit effects again.
     public static class Week23Passive3Setup
     {
         public const string Piece = "Passive-3";
@@ -37,7 +39,7 @@ namespace TrickalFanGame.Editor
             int group = Undo.GetCurrentGroup();
             Undo.SetCurrentGroupName("Setup Passive-3 Kanta Top");
 
-            ItemDefinition top = ArtifactSetupUtility.ConfigureArtifact(TopId, TopName, ItemRarity.Rare, TopMaxStacks,
+            ItemDefinition top = ArtifactSetupUtility.ConfigureArtifact(TopId, TopName, ItemRarity.Epic, TopMaxStacks,
                 new ItemEffectEntry(ItemEffectType.BounceBetweenEnemies,
                     configuredMagnitude: BasicAttackDamagePenalty,
                     configuredSecondaryMagnitude: RepeatDamageRatio, configuredIntegerAmount: BounceCount,
