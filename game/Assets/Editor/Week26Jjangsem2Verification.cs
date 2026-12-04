@@ -131,7 +131,7 @@ namespace TrickalFanGame.Editor
                 "Each Jjangsem-2 effect must reject missing or out-of-range values.");
 
             AssertItem(Week26Jjangsem2Setup.PastelLightId, "파스텔빛 소풍",
-                "현재 방에서 18초 동안 2.5초마다 모든 적에게 공격력 100% 피해 · 6초마다 SP 반 칸 회복 · 3초마다 HP 반 칸 회복 " +
+                "현재 방에서 18초 동안 2.5초마다 모든 적에게 공격력 100% 피해 · 6초마다 SP 1칸 회복 · 3초마다 HP 1칸 회복 " +
                 "(방 클리어·이탈 시 종료)",
                 item => item.Effects.Count == 3 &&
                         item.Effects[0].EffectType == ItemEffectType.CurrentRoomPulseDamage &&
@@ -139,10 +139,10 @@ namespace TrickalFanGame.Editor
                         Approximately(item.Effects[0].IntervalSeconds, 2.5f) &&
                         Approximately(item.Effects[0].DurationSeconds, 18f) &&
                         item.Effects[1].EffectType == ItemEffectType.CurrentRoomPulseSP &&
-                        item.Effects[1].IntegerAmount == 1 && Approximately(item.Effects[1].IntervalSeconds, 6f) &&
+                        item.Effects[1].IntegerAmount == 2 && Approximately(item.Effects[1].IntervalSeconds, 6f) &&
                         Approximately(item.Effects[1].DurationSeconds, 18f) &&
                         item.Effects[2].EffectType == ItemEffectType.CurrentRoomPulseHeal &&
-                        item.Effects[2].IntegerAmount == 1 && Approximately(item.Effects[2].IntervalSeconds, 3f) &&
+                        item.Effects[2].IntegerAmount == 2 && Approximately(item.Effects[2].IntervalSeconds, 3f) &&
                         Approximately(item.Effects[2].DurationSeconds, 18f));
             AssertItem(Week26Jjangsem2Setup.SuspiciousPotionId, "수상한 물약",
                 "현재 방의 적에게 받는 피해 10초간 50% 감소 (최소 반 칸) · 현재 방의 모든 적에게 중독 3중첩 (10초간 1초마다 " +
@@ -263,9 +263,9 @@ namespace TrickalFanGame.Editor
                 "Every 2.5 seconds every enemy, bosses included, must take 100% attack damage without a critical " +
                 "hit, before the first heal.");
             effects.AdvanceJjangsemRoomEffects(0.5f);
-            Assert(effects.PulseHealDeliveredTicks == 1 && Approximately(test.Health.CurrentHealth, hurt + 1f) &&
+            Assert(effects.PulseHealDeliveredTicks == 1 && Approximately(test.Health.CurrentHealth, hurt + 2f) &&
                    effects.PulseDamageDeliveredTicks == 1 && effects.PulseSPDeliveredTicks == 0,
-                "Every 3 seconds half a heart (1 HP unit) must be healed.");
+                "Every 3 seconds a heart (2 HP units) must be healed.");
             Time.timeScale = 0f;
             effects.AdvanceJjangsemRoomEffects(5f);
             Time.timeScale = 1f;
@@ -273,9 +273,9 @@ namespace TrickalFanGame.Editor
                 "Paused game time must not advance the pulses.");
             effects.AdvanceJjangsemRoomEffects(3f);
             Assert(effects.PulseDamageDeliveredTicks == 2 && effects.PulseHealDeliveredTicks == 2 &&
-                   effects.PulseSPDeliveredTicks == 1 && sp.CurrentSP == 0 && sp.HasHalfSP &&
+                   effects.PulseSPDeliveredTicks == 1 && sp.CurrentSP == 1 && !sp.HasHalfSP &&
                    Approximately(enemies[0].CurrentHealth, 80f),
-                "At 6 seconds half an SP slot must be gained.");
+                "At 6 seconds a whole SP slot must be gained.");
 
             Health late = test.CreateEnemy("Pastel Late", 100f, false);
             enemies.Add(late);
@@ -283,9 +283,9 @@ namespace TrickalFanGame.Editor
             Assert(!effects.IsPulseActive && effects.PulseDamageDeliveredTicks == 0 &&
                    Approximately(enemies[0].CurrentHealth, 30f) && Approximately(late.CurrentHealth, 50f),
                 "The pulse must deal seven hits in 18 seconds, reach enemies that appeared later and then end.");
-            Assert(Approximately(test.Health.CurrentHealth, Mathf.Min(test.Health.MaxHealth, hurt + 6f)),
-                "The pulse must heal six times (three hearts at most) in 18 seconds.");
-            Assert(sp.CurrentSP == 1 && sp.HasHalfSP, "The pulse must give 1.5 SP slots in 18 seconds.");
+            Assert(Approximately(test.Health.CurrentHealth, Mathf.Min(test.Health.MaxHealth, hurt + 12f)),
+                "The pulse must heal six times (six hearts at most) in 18 seconds.");
+            Assert(sp.CurrentSP == 3 && !sp.HasHalfSP, "The pulse must give 3 SP slots in 18 seconds.");
 
             // Clearing the room ends it early; so does leaving it.
             Assert(test.Slot.TryUse() == SpellSlotUseResult.Used && effects.IsPulseActive,

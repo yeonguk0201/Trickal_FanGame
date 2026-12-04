@@ -34,7 +34,7 @@ MonoBehaviour:
     magnitude: 0
     healthThreshold: 0
     secondaryMagnitude: 0
-    integerAmount: 1
+    integerAmount: 2
     minimumDistance: 0
     maximumDistance: 0
     radius: 0
@@ -46,7 +46,7 @@ MonoBehaviour:
     magnitude: 0
     healthThreshold: 0
     secondaryMagnitude: 0
-    integerAmount: 1
+    integerAmount: 2
     minimumDistance: 0
     maximumDistance: 0
     radius: 0

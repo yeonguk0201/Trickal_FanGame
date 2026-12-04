@@ -147,6 +147,11 @@ namespace TrickalFanGame.Item
                 pulseHealTotalTicks * pulseHealInterval, pulseSPTotalTicks * pulseSPInterval) - pulseElapsed)
             : 0f;
         public int PulseDamageDeliveredTicks => pulseDamageDeliveredTicks;
+        // Presentation only (파스텔빛 소풍 cakes): seconds until the next damage pulse, or -1 when none is left.
+        public float PulseSecondsToNextDamage => IsPulseActive && pulseDamageInterval > 0f &&
+                                                 pulseDamageDeliveredTicks < pulseDamageTotalTicks
+            ? Mathf.Max(0f, (pulseDamageDeliveredTicks + 1) * pulseDamageInterval - pulseElapsed)
+            : -1f;
         public int PulseHealDeliveredTicks => pulseHealDeliveredTicks;
         public int PulseSPDeliveredTicks => pulseSPDeliveredTicks;
         public bool IsEnemyDamageReductionActive => enemyDamageReductionRemainingSeconds > 0f;

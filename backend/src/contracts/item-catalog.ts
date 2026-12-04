@@ -808,7 +808,7 @@ export const ITEM_CATALOG = [
     name: '칸타의 팽이',
     description:
       '스택마다 기본 공격 피해가 5% 감소합니다. 기본 공격 투사체가 적을 맞히면 반경 3.5m 안의 가장 가까운 다른 적에게 2회 튕깁니다. 스택 제한이 없고 스택마다 튕김이 1회 늘어납니다. 다른 적으로 튕길 때마다 피해가 45% 줄고, 다른 적이 없으면 0.15초 뒤 같은 적을 다시 맞히며 그때마다 피해가 65% 줄어듭니다(곱연산). 튕긴 뒤의 적중은 넉백이 25%입니다.',
-    rarity: 'RARE',
+    rarity: 'EPIC',
     isActive: true,
     maxStacks: 0,
     effects: [
@@ -948,7 +948,7 @@ export const ITEM_CATALOG = [
     id: 'jjangsem-pastel-light',
     name: '파스텔빛 소풍',
     description:
-      '아직 클리어하지 않은 전투방·보스방에서 사용하면 18초 동안 2.5초마다 그 방의 모든 적에게 공격력의 100% 피해를 주고, 3초마다 하트 반 칸을, 6초마다 SP 반 칸을 회복합니다. 방을 클리어하거나 떠나면 끝납니다. 다이아몬드 상자에서만 얻을 수 있습니다.',
+      '아직 클리어하지 않은 전투방·보스방에서 사용하면 18초 동안 2.5초마다 그 방의 모든 적에게 공격력의 100% 피해를 주고, 3초마다 하트 1칸을, 6초마다 SP 1칸을 회복합니다. 방을 클리어하거나 떠나면 끝납니다. 다이아몬드 상자에서만 얻을 수 있습니다.',
     rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
@@ -961,13 +961,13 @@ export const ITEM_CATALOG = [
       },
       {
         type: 'CurrentRoomPulseSP',
-        integerAmount: 1,
+        integerAmount: 2,
         intervalSeconds: 6,
         durationSeconds: 18,
       },
       {
         type: 'CurrentRoomPulseHeal',
-        integerAmount: 1,
+        integerAmount: 2,
         intervalSeconds: 3,
         durationSeconds: 18,
       },

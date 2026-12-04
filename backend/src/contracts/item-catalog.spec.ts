@@ -595,13 +595,13 @@ describe('Item catalog', () => {
         },
         {
           type: 'CurrentRoomPulseSP',
-          integerAmount: 1,
+          integerAmount: 2,
           intervalSeconds: 6,
           durationSeconds: 18,
         },
         {
           type: 'CurrentRoomPulseHeal',
-          integerAmount: 1,
+          integerAmount: 2,
           intervalSeconds: 3,
           durationSeconds: 18,
         },
