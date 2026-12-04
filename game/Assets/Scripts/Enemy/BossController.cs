@@ -199,6 +199,15 @@ namespace TrickalFanGame.Enemy
             if (ownedObject != null && !ownedObjects.Contains(ownedObject)) ownedObjects.Add(ownedObject);
         }
 
+        // A summoned enemy (쫄따구) is owned like the boss's other objects and is also a target for effects aimed at
+        // every enemy in the room (교주의 권능, 짱셈스펠).
+        public void RegisterSummonedEnemy(GameObject summoned)
+        {
+            RegisterOwnedObject(summoned);
+            Health health = summoned != null ? summoned.GetComponent<Health>() : null;
+            GetComponentInParent<TrickalFanGame.Room.RoomController>()?.RegisterSummonedEnemy(health);
+        }
+
         public void SynchronizeActiveEndTime(float endsAt)
         {
             if (State == BossActionState.Active) stateEndsAt = endsAt;

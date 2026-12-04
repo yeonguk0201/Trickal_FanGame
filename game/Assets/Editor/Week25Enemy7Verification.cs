@@ -504,6 +504,8 @@ namespace TrickalFanGame.Editor
             {
                 GameObject room = new("Enemy-7 Boss Room");
                 room.transform.position = Origin;
+                room.AddComponent<BoxCollider2D>().isTrigger = true;
+                RoomController roomController = room.AddComponent<RoomController>();
                 GameObject loose = null;
                 try
                 {
@@ -528,7 +530,9 @@ namespace TrickalFanGame.Editor
                     EnemyDeathExplosion explosion = loose.GetComponent<EnemyDeathExplosion>();
                     InvokeAwake(explosion);
                     explosion.ConfigureOwner(boss);
-                    boss.RegisterOwnedObject(loose);
+                    boss.RegisterSummonedEnemy(loose);
+                    Assert(roomController.EffectTargets.Contains(survivor) && roomController.AliveEnemyCount == 0,
+                        "A boss's summon must be a target of room-wide effects without holding the room's clear.");
 
                     Health bossHealth = bossObject.GetComponent<Health>();
                     bossHealth.TakeDamage(new DamageContext(null, DamageSourceType.PlayerAttack,
@@ -544,9 +548,13 @@ namespace TrickalFanGame.Editor
                     Assert(loose != null && !survivor.IsDead && loose.transform.parent == room.transform &&
                            ((Vector2)loose.transform.position - Origin).sqrMagnitude < 0.0001f,
                         "A minion of the defeated Buseureogi must stay alive in place under the boss room.");
+                    Assert(roomController.EffectTargets.Contains(survivor),
+                        "A minion left by the defeated boss must stay a target of room-wide effects.");
                     Object.DestroyImmediate(bossObject);
                     Assert(loose != null, "Removing the defeated boss must not remove its released minion.");
                     survivor.TakeDamage(new DamageContext(null, DamageSourceType.PlayerAttack, 999f));
+                    Assert(!roomController.EffectTargets.Contains(survivor),
+                        "A dead summon must leave the room-wide effect targets.");
                     Assert(survivor.IsDead && explosion.LastBlast != null &&
                            explosion.LastBlast.transform.parent == room.transform,
                         "A released minion must still leave its blast, inside the boss room.");

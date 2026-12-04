@@ -1047,7 +1047,7 @@ namespace TrickalFanGame.Enemy
                 minion.GetComponent<TestEnemy>()?.ConfigureReward(false);
                 minion.GetComponent<EnemyBehaviorContext>()?.BeginCombat(target);
                 livingMinions.Add(minion);
-                boss?.RegisterOwnedObject(minion);
+                boss?.RegisterSummonedEnemy(minion);
             }
             // Sound pass 2026-11-21: the drawn sword is this boss's own summon sound, in place of the generic appear pop.
             if (count > 0) CombatSfx.Play(CombatSfxCue.BossCrayonSummon);

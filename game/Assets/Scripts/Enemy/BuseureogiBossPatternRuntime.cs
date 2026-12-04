@@ -273,7 +273,7 @@ namespace TrickalFanGame.Enemy
                     artwork.SetArtwork(new[] { "crumb-minion-pink", "crumb-minion-cream", "crumb-minion-chocolate" }
                         [(start + offset) % 3]);
                 minions.Add(instance);
-                boss?.RegisterOwnedObject(instance);
+                boss?.RegisterSummonedEnemy(instance);
                 instance.GetComponent<EnemyDeathExplosion>()?.ConfigureOwner(boss);
                 EnemyBehaviorContext context = instance.GetComponent<EnemyBehaviorContext>();
                 context?.BeginCombat(target);

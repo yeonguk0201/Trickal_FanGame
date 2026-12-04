@@ -24,6 +24,7 @@ namespace TrickalFanGame.Room
         [SerializeField] private DoorController[] doors = Array.Empty<DoorController>();
 
         private readonly Dictionary<Health, Action> enemyDeathHandlers = new();
+        private readonly List<Health> summonedEnemies = new();
         // Drop-0: the wave slot of each living champion, for its kill reward.
         private readonly Dictionary<Health, int> championSlots = new();
         private EncounterRuntimeWave[] encounterWaves = Array.Empty<EncounterRuntimeWave>();
@@ -36,6 +37,19 @@ namespace TrickalFanGame.Room
         public RoomState State { get; private set; } = RoomState.Waiting;
         public int AliveEnemyCount => enemyDeathHandlers.Count;
         public IReadOnlyCollection<Health> AliveEnemies => enemyDeathHandlers.Keys;
+
+        // Every living enemy an effect aimed at "the whole room" may hit: the Encounter's enemies plus what a boss
+        // summoned (부스러기·크레용 용사의 쫄따구), which also stay after the boss falls (Enemy-7).
+        public IEnumerable<Health> EffectTargets
+        {
+            get
+            {
+                foreach (Health enemy in enemyDeathHandlers.Keys) yield return enemy;
+                summonedEnemies.RemoveAll(enemy => enemy == null || enemy.IsDead);
+                foreach (Health enemy in summonedEnemies)
+                    if (!enemyDeathHandlers.ContainsKey(enemy)) yield return enemy;
+            }
+        }
         public bool HasStarted { get; private set; }
         public bool IsProgressionStopped { get; private set; }
         public int FloorNumber => floorNumber;
@@ -315,6 +329,7 @@ namespace TrickalFanGame.Room
             }
 
             enemyDeathHandlers.Clear();
+            summonedEnemies.Clear();
             championSlots.Clear();
             UnsubscribeFromPlayer();
             runState?.ResetEncounterProgress();
@@ -361,6 +376,14 @@ namespace TrickalFanGame.Room
             Action deathHandler = () => OnEnemyDied(enemyHealth);
             enemyDeathHandlers.Add(enemyHealth, deathHandler);
             enemyHealth.Died += deathHandler;
+        }
+
+        // A boss's summon: a target for room-wide effects, but it never holds the doors, counts toward the clear or
+        // counts as a kill, so the room still clears when the boss falls.
+        public void RegisterSummonedEnemy(Health summoned)
+        {
+            if (summoned == null || summoned.IsDead || summonedEnemies.Contains(summoned)) return;
+            summonedEnemies.Add(summoned);
         }
 
         // Enemy-6: an enemy that appears outside the Encounter (셰이디의 랜덤박스). It scales with the floor and
