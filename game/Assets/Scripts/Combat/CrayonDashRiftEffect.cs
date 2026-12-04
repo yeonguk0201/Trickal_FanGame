@@ -23,7 +23,8 @@ namespace TrickalFanGame.Combat
         private float warningAge;
         private float strikeAge = -1f;
 
-        public static CrayonDashRiftEffect Show(Vector2 center, float angle, Renderer sortingSource, int warningOrderOffset)
+        public static CrayonDashRiftEffect Show(Vector2 center, float angle, Renderer sortingSource, int warningOrderOffset,
+            float scale = 1f)
         {
             if (!Application.isPlaying) return null;
             Sprite[] warningFrames = CombatEffectArtwork.Frames(WarningArtwork);
@@ -38,6 +39,8 @@ namespace TrickalFanGame.Combat
             effect.warning.color = new Color(1f, 1f, 1f, 0f);
             effect.strike = effect.Layer("Strike", strikeSheet[0], sortingSource, 2);
             effect.strike.enabled = false;
+            // Sized layers first (Size divides out the parent's scale), then the golden hero's larger rift scales both.
+            owner.transform.localScale = new Vector3(scale, scale, 1f);
             return effect;
         }
 

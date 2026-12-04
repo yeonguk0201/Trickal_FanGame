@@ -1,0 +1,819 @@
+fileFormatVersion: 2
+guid: de6fb33433ac04946b32e7b910cd4859
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 4429183305927136578
+    second: crayon-sword-wave-gold_0
+  - first:
+      213: 6956189201334480747
+    second: crayon-sword-wave-gold_1
+  - first:
+      213: -9114397255959165421
+    second: crayon-sword-wave-gold_2
+  - first:
+      213: 3738779820538160661
+    second: crayon-sword-wave-gold_3
+  - first:
+      213: -1018771044056202891
+    second: crayon-sword-wave-gold_4
+  - first:
+      213: -4175420946836492302
+    second: crayon-sword-wave-gold_5
+  - first:
+      213: -8322459899584953767
+    second: crayon-sword-wave-gold_6
+  - first:
+      213: 2841968262645936675
+    second: crayon-sword-wave-gold_7
+  - first:
+      213: 558250935317356579
+    second: crayon-sword-wave-gold_8
+  - first:
+      213: -2024077276412966526
+    second: crayon-sword-wave-gold_9
+  - first:
+      213: 7236909069953339921
+    second: crayon-sword-wave-gold_10
+  - first:
+      213: -1358796728499264163
+    second: crayon-sword-wave-gold_11
+  - first:
+      213: 239637706536156094
+    second: crayon-sword-wave-gold_12
+  - first:
+      213: 4440822174870865427
+    second: crayon-sword-wave-gold_13
+  - first:
+      213: 7302351290427053659
+    second: crayon-sword-wave-gold_14
+  - first:
+      213: -8947691011501189815
+    second: crayon-sword-wave-gold_15
+  - first:
+      213: -6967977126075421535
+    second: crayon-sword-wave-gold_16
+  - first:
+      213: -7868876981773109639
+    second: crayon-sword-wave-gold_17
+  - first:
+      213: 5127590091729384289
+    second: crayon-sword-wave-gold_18
+  - first:
+      213: 8740758550191651781
+    second: crayon-sword-wave-gold_19
+  - first:
+      213: 3106790459566720754
+    second: crayon-sword-wave-gold_20
+  - first:
+      213: -6430475587952985599
+    second: crayon-sword-wave-gold_21
+  - first:
+      213: 3969501006670242997
+    second: crayon-sword-wave-gold_22
+  - first:
+      213: 1665405710935283702
+    second: crayon-sword-wave-gold_23
+  - first:
+      213: 2860398941239399483
+    second: crayon-sword-wave-gold_24
+  - first:
+      213: 4763192113522692029
+    second: crayon-sword-wave-gold_25
+  - first:
+      213: -6608147530207305203
+    second: crayon-sword-wave-gold_26
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_0
+      rect:
+        serializedVersion: 2
+        x: 651
+        y: 832
+        width: 234
+        height: 448
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 24590eaffbe977d30800000000000000
+      internalID: 4429183305927136578
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_1
+      rect:
+        serializedVersion: 2
+        x: 1061
+        y: 1270
+        width: 100
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b6f23ff1939598060800000000000000
+      internalID: 6956189201334480747
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_2
+      rect:
+        serializedVersion: 2
+        x: 1080
+        y: 1279
+        width: 92
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31642c06cf7238180800000000000000
+      internalID: -9114397255959165421
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_3
+      rect:
+        serializedVersion: 2
+        x: 1087
+        y: 770
+        width: 246
+        height: 572
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51663981070d2e330800000000000000
+      internalID: 3738779820538160661
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_4
+      rect:
+        serializedVersion: 2
+        x: 1486
+        y: 742
+        width: 296
+        height: 628
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 571839312299cd1f0800000000000000
+      internalID: -1018771044056202891
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_5
+      rect:
+        serializedVersion: 2
+        x: 1935
+        y: 742
+        width: 294
+        height: 628
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ffe51c65cced06c0800000000000000
+      internalID: -4175420946836492302
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_6
+      rect:
+        serializedVersion: 2
+        x: 2375
+        y: 742
+        width: 302
+        height: 628
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9524ecbc0dea08c80800000000000000
+      internalID: -8322459899584953767
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_7
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 1229
+        width: 39
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 322f1f5d313b07720800000000000000
+      internalID: 2841968262645936675
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_8
+      rect:
+        serializedVersion: 2
+        x: 683
+        y: 1196
+        width: 34
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 320ee17944e4fb700800000000000000
+      internalID: 558250935317356579
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_9
+      rect:
+        serializedVersion: 2
+        x: 238
+        y: 1156
+        width: 31
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 289077de07809e3e0800000000000000
+      internalID: -2024077276412966526
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_10
+      rect:
+        serializedVersion: 2
+        x: 260
+        y: 923
+        width: 177
+        height: 266
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1121f52d47aae6460800000000000000
+      internalID: 7236909069953339921
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_11
+      rect:
+        serializedVersion: 2
+        x: 664
+        y: 1156
+        width: 53
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d55a6db1395942de0800000000000000
+      internalID: -1358796728499264163
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_12
+      rect:
+        serializedVersion: 2
+        x: 251
+        y: 1149
+        width: 24
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ebb70e4793d535300800000000000000
+      internalID: 239637706536156094
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_13
+      rect:
+        serializedVersion: 2
+        x: 681
+        y: 1149
+        width: 42
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3160bd35d38f0ad30800000000000000
+      internalID: 4440822174870865427
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_14
+      rect:
+        serializedVersion: 2
+        x: 145
+        y: 38
+        width: 292
+        height: 628
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5615032fc9275560800000000000000
+      internalID: 7302351290427053659
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_15
+      rect:
+        serializedVersion: 2
+        x: 585
+        y: 38
+        width: 300
+        height: 628
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94514839e6a63d380800000000000000
+      internalID: -8947691011501189815
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_16
+      rect:
+        serializedVersion: 2
+        x: 1026
+        y: 577
+        width: 91
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ac2a35c8b5cc4f90800000000000000
+      internalID: -6967977126075421535
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_17
+      rect:
+        serializedVersion: 2
+        x: 1050
+        y: 38
+        width: 283
+        height: 628
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9767a2083122cc290800000000000000
+      internalID: -7868876981773109639
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_18
+      rect:
+        serializedVersion: 2
+        x: 1467
+        y: 577
+        width: 84
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 163b753750cd82740800000000000000
+      internalID: 5127590091729384289
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_19
+      rect:
+        serializedVersion: 2
+        x: 1495
+        y: 38
+        width: 286
+        height: 628
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5cbb1a347996d4970800000000000000
+      internalID: 8740758550191651781
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_20
+      rect:
+        serializedVersion: 2
+        x: 1909
+        y: 577
+        width: 76
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f60c0666798d1b20800000000000000
+      internalID: 3106790459566720754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_21
+      rect:
+        serializedVersion: 2
+        x: 1966
+        y: 38
+        width: 263
+        height: 628
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10abd3bd58c52c6a0800000000000000
+      internalID: -6430475587952985599
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_22
+      rect:
+        serializedVersion: 2
+        x: 2355
+        y: 38
+        width: 322
+        height: 628
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b4a22e5220861730800000000000000
+      internalID: 3969501006670242997
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_23
+      rect:
+        serializedVersion: 2
+        x: 129
+        y: 568
+        width: 108
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f7543f9ba5bc1710800000000000000
+      internalID: 1665405710935283702
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_24
+      rect:
+        serializedVersion: 2
+        x: 571
+        y: 569
+        width: 100
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b345a789ead22b720800000000000000
+      internalID: 2860398941239399483
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_25
+      rect:
+        serializedVersion: 2
+        x: 1015
+        y: 569
+        width: 90
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dbf4673adf14a1240800000000000000
+      internalID: 4763192113522692029
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-gold_26
+      rect:
+        serializedVersion: 2
+        x: 1460
+        y: 569
+        width: 79
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d026e9e25d42b44a0800000000000000
+      internalID: -6608147530207305203
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      crayon-sword-wave-gold_0: 4429183305927136578
+      crayon-sword-wave-gold_1: 6956189201334480747
+      crayon-sword-wave-gold_10: 7236909069953339921
+      crayon-sword-wave-gold_11: -1358796728499264163
+      crayon-sword-wave-gold_12: 239637706536156094
+      crayon-sword-wave-gold_13: 4440822174870865427
+      crayon-sword-wave-gold_14: 7302351290427053659
+      crayon-sword-wave-gold_15: -8947691011501189815
+      crayon-sword-wave-gold_16: -6967977126075421535
+      crayon-sword-wave-gold_17: -7868876981773109639
+      crayon-sword-wave-gold_18: 5127590091729384289
+      crayon-sword-wave-gold_19: 8740758550191651781
+      crayon-sword-wave-gold_2: -9114397255959165421
+      crayon-sword-wave-gold_20: 3106790459566720754
+      crayon-sword-wave-gold_21: -6430475587952985599
+      crayon-sword-wave-gold_22: 3969501006670242997
+      crayon-sword-wave-gold_23: 1665405710935283702
+      crayon-sword-wave-gold_24: 2860398941239399483
+      crayon-sword-wave-gold_25: 4763192113522692029
+      crayon-sword-wave-gold_26: -6608147530207305203
+      crayon-sword-wave-gold_3: 3738779820538160661
+      crayon-sword-wave-gold_4: -1018771044056202891
+      crayon-sword-wave-gold_5: -4175420946836492302
+      crayon-sword-wave-gold_6: -8322459899584953767
+      crayon-sword-wave-gold_7: 2841968262645936675
+      crayon-sword-wave-gold_8: 558250935317356579
+      crayon-sword-wave-gold_9: -2024077276412966526
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

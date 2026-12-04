@@ -492,6 +492,10 @@ MonoBehaviour:
   riftHitLength: 4.2
   riftHitWidth: 0.9
   riftBodyClearance: 1.2
+  goldenRiftScale: 1.2
+  swordWaveLength: 8
+  goldenSwordWaveLength: 11
+  swordWaveSpeed: 16
   pressureActionsBeforeSlash: 3
   slashCooldownPhaseOne: 9
   slashCooldownGolden: 7.5

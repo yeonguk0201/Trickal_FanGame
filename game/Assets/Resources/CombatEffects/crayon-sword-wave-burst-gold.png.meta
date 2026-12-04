@@ -1,0 +1,819 @@
+fileFormatVersion: 2
+guid: 9e5b4b47f719ac243bb09e3476af16aa
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 868836745722354469
+    second: crayon-sword-wave-burst-gold_0
+  - first:
+      213: 4342250398889682531
+    second: crayon-sword-wave-burst-gold_1
+  - first:
+      213: -213284007420806975
+    second: crayon-sword-wave-burst-gold_2
+  - first:
+      213: 6045572035771155265
+    second: crayon-sword-wave-burst-gold_3
+  - first:
+      213: -1301712706636318646
+    second: crayon-sword-wave-burst-gold_4
+  - first:
+      213: 2471932333544193304
+    second: crayon-sword-wave-burst-gold_5
+  - first:
+      213: -5701542116299083140
+    second: crayon-sword-wave-burst-gold_6
+  - first:
+      213: -1217753499061673589
+    second: crayon-sword-wave-burst-gold_7
+  - first:
+      213: -5346079223692602787
+    second: crayon-sword-wave-burst-gold_8
+  - first:
+      213: -7258875212834616819
+    second: crayon-sword-wave-burst-gold_9
+  - first:
+      213: 5925900552837612944
+    second: crayon-sword-wave-burst-gold_10
+  - first:
+      213: 5225559532511064895
+    second: crayon-sword-wave-burst-gold_11
+  - first:
+      213: -8111945847691020208
+    second: crayon-sword-wave-burst-gold_12
+  - first:
+      213: 4326709577158187990
+    second: crayon-sword-wave-burst-gold_13
+  - first:
+      213: -1468396548843567633
+    second: crayon-sword-wave-burst-gold_14
+  - first:
+      213: 4169997713738705289
+    second: crayon-sword-wave-burst-gold_15
+  - first:
+      213: -6813595846367390925
+    second: crayon-sword-wave-burst-gold_16
+  - first:
+      213: -8930008307994028665
+    second: crayon-sword-wave-burst-gold_17
+  - first:
+      213: -7472777932806368356
+    second: crayon-sword-wave-burst-gold_18
+  - first:
+      213: 9061880669047884676
+    second: crayon-sword-wave-burst-gold_19
+  - first:
+      213: 5548826774070357402
+    second: crayon-sword-wave-burst-gold_20
+  - first:
+      213: 72698827767321272
+    second: crayon-sword-wave-burst-gold_21
+  - first:
+      213: 2324136005731703639
+    second: crayon-sword-wave-burst-gold_22
+  - first:
+      213: 6072579208781750366
+    second: crayon-sword-wave-burst-gold_23
+  - first:
+      213: -761589497095140415
+    second: crayon-sword-wave-burst-gold_24
+  - first:
+      213: -1023851145830603869
+    second: crayon-sword-wave-burst-gold_25
+  - first:
+      213: -7011399677163347082
+    second: crayon-sword-wave-burst-gold_26
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_0
+      rect:
+        serializedVersion: 2
+        x: 111
+        y: 329
+        width: 111
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 52b569cba6abe0c00800000000000000
+      internalID: 868836745722354469
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_1
+      rect:
+        serializedVersion: 2
+        x: 356
+        y: 318
+        width: 133
+        height: 132
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3662e974bb5c24c30800000000000000
+      internalID: 4342250398889682531
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_2
+      rect:
+        serializedVersion: 2
+        x: 606
+        y: 312
+        width: 145
+        height: 144
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c8396543534a0df0800000000000000
+      internalID: -213284007420806975
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_3
+      rect:
+        serializedVersion: 2
+        x: 851
+        y: 307
+        width: 145
+        height: 154
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 143cc285cbf26e350800000000000000
+      internalID: 6045572035771155265
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_4
+      rect:
+        serializedVersion: 2
+        x: 71
+        y: 40
+        width: 86
+        height: 176
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a487459a0336fede0800000000000000
+      internalID: -1301712706636318646
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_5
+      rect:
+        serializedVersion: 2
+        x: 318
+        y: 32
+        width: 90
+        height: 192
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81d34b94c511e4220800000000000000
+      internalID: 2471932333544193304
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_6
+      rect:
+        serializedVersion: 2
+        x: 396
+        y: 172
+        width: 14
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c72701e37ad00e0b0800000000000000
+      internalID: -5701542116299083140
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_7
+      rect:
+        serializedVersion: 2
+        x: 568
+        y: 29
+        width: 77
+        height: 198
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b81a07005aba91fe0800000000000000
+      internalID: -1217753499061673589
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_8
+      rect:
+        serializedVersion: 2
+        x: 639
+        y: 167
+        width: 21
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d52d4b25549eec5b0800000000000000
+      internalID: -5346079223692602787
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_9
+      rect:
+        serializedVersion: 2
+        x: 650
+        y: 181
+        width: 13
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d0aca1ef37b434b90800000000000000
+      internalID: -7258875212834616819
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_10
+      rect:
+        serializedVersion: 2
+        x: 824
+        y: 50
+        width: 38
+        height: 156
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0954d22f7270d3250800000000000000
+      internalID: 5925900552837612944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_11
+      rect:
+        serializedVersion: 2
+        x: 864
+        y: 190
+        width: 21
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f337af765bae48840800000000000000
+      internalID: 5225559532511064895
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_12
+      rect:
+        serializedVersion: 2
+        x: 889
+        y: 170
+        width: 16
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 058fb2ffa349c6f80800000000000000
+      internalID: -8111945847691020208
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_13
+      rect:
+        serializedVersion: 2
+        x: 894
+        y: 172
+        width: 19
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6db5bc0cf6f8b0c30800000000000000
+      internalID: 4326709577158187990
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_14
+      rect:
+        serializedVersion: 2
+        x: 906
+        y: 187
+        width: 10
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe505c46e153f9be0800000000000000
+      internalID: -1468396548843567633
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_15
+      rect:
+        serializedVersion: 2
+        x: 634
+        y: 164
+        width: 19
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9892699b3deced930800000000000000
+      internalID: 4169997713738705289
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_16
+      rect:
+        serializedVersion: 2
+        x: 843
+        y: 151
+        width: 38
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 333d13e7dae3171a0800000000000000
+      internalID: -6813595846367390925
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_17
+      rect:
+        serializedVersion: 2
+        x: 874
+        y: 160
+        width: 19
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7859ab0d1cc321480800000000000000
+      internalID: -8930008307994028665
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_18
+      rect:
+        serializedVersion: 2
+        x: 864
+        y: 125
+        width: 22
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c93d2b5001c5b4890800000000000000
+      internalID: -7472777932806368356
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_19
+      rect:
+        serializedVersion: 2
+        x: 138
+        y: 65
+        width: 20
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48b0493e47442cd70800000000000000
+      internalID: 9061880669047884676
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_20
+      rect:
+        serializedVersion: 2
+        x: 856
+        y: 102
+        width: 23
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9de3a45d84610d40800000000000000
+      internalID: 5548826774070357402
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_21
+      rect:
+        serializedVersion: 2
+        x: 392
+        y: 58
+        width: 18
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8b298acd237420100800000000000000
+      internalID: 72698827767321272
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_22
+      rect:
+        serializedVersion: 2
+        x: 646
+        y: 54
+        width: 17
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 75b5557226df04020800000000000000
+      internalID: 2324136005731703639
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_23
+      rect:
+        serializedVersion: 2
+        x: 865
+        y: 70
+        width: 22
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e50ebd1dd92264450800000000000000
+      internalID: 6072579208781750366
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_24
+      rect:
+        serializedVersion: 2
+        x: 868
+        y: 61
+        width: 21
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1cbc9f0336a4e65f0800000000000000
+      internalID: -761589497095140415
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_25
+      rect:
+        serializedVersion: 2
+        x: 901
+        y: 52
+        width: 15
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a3e3e5becc8ac1f0800000000000000
+      internalID: -1023851145830603869
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: crayon-sword-wave-burst-gold_26
+      rect:
+        serializedVersion: 2
+        x: 862
+        y: 46
+        width: 21
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 673e360442182be90800000000000000
+      internalID: -7011399677163347082
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      crayon-sword-wave-burst-gold_0: 868836745722354469
+      crayon-sword-wave-burst-gold_1: 4342250398889682531
+      crayon-sword-wave-burst-gold_10: 5925900552837612944
+      crayon-sword-wave-burst-gold_11: 5225559532511064895
+      crayon-sword-wave-burst-gold_12: -8111945847691020208
+      crayon-sword-wave-burst-gold_13: 4326709577158187990
+      crayon-sword-wave-burst-gold_14: -1468396548843567633
+      crayon-sword-wave-burst-gold_15: 4169997713738705289
+      crayon-sword-wave-burst-gold_16: -6813595846367390925
+      crayon-sword-wave-burst-gold_17: -8930008307994028665
+      crayon-sword-wave-burst-gold_18: -7472777932806368356
+      crayon-sword-wave-burst-gold_19: 9061880669047884676
+      crayon-sword-wave-burst-gold_2: -213284007420806975
+      crayon-sword-wave-burst-gold_20: 5548826774070357402
+      crayon-sword-wave-burst-gold_21: 72698827767321272
+      crayon-sword-wave-burst-gold_22: 2324136005731703639
+      crayon-sword-wave-burst-gold_23: 6072579208781750366
+      crayon-sword-wave-burst-gold_24: -761589497095140415
+      crayon-sword-wave-burst-gold_25: -1023851145830603869
+      crayon-sword-wave-burst-gold_26: -7011399677163347082
+      crayon-sword-wave-burst-gold_3: 6045572035771155265
+      crayon-sword-wave-burst-gold_4: -1301712706636318646
+      crayon-sword-wave-burst-gold_5: 2471932333544193304
+      crayon-sword-wave-burst-gold_6: -5701542116299083140
+      crayon-sword-wave-burst-gold_7: -1217753499061673589
+      crayon-sword-wave-burst-gold_8: -5346079223692602787
+      crayon-sword-wave-burst-gold_9: -7258875212834616819
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

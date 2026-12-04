@@ -64,6 +64,17 @@ namespace TrickalFanGame.Enemy
         // The boss swings from in front of the cut, so its drawn body (about 1.1 to each side) stays this far off the
         // rift's line. It also keeps a player who stayed on the warning out of the leap's path hit.
         [SerializeField, Min(0f)] private float riftBodyClearance = 1.2f;
+        // 2026-12-05 user: the golden hero's rift is larger, drawing and hit area alike.
+        [SerializeField, Min(1f)] private float goldenRiftScale = 1.2f;
+
+        [Header("Dash sword wave")]
+        // 2026-12-05 user: each rift strike sends a sword wave on along the dash, so stepping back no longer dodges it.
+        // No warning of its own. It stops at the first wall. The wave is as large as the rift: its hit lane is the
+        // rift's hit length and its crescent the rift's drawn length, both grown by the golden rift scale.
+        // 2026-12-05 Play feedback: reach doubled from 4 / 5.5.
+        [SerializeField, Min(0.1f)] private float swordWaveLength = 8f;
+        [SerializeField, Min(0.1f)] private float goldenSwordWaveLength = 11f;
+        [SerializeField, Min(0.1f)] private float swordWaveSpeed = 16f;
 
         [Header("Pattern selection")]
         [SerializeField, Min(1)] private int pressureActionsBeforeSlash = 3;
@@ -122,6 +133,27 @@ namespace TrickalFanGame.Enemy
 
         private enum DashStage { None, Warning, Leap, StrikeDelay, Rest }
 
+        private sealed class SwordWave
+        {
+            public Vector2 Origin, Direction;
+            public float Length, Width, LaunchedAt, Travelled, LaneSpan;
+            // How far each lane across the wave runs before a wall (CrayonSwordWaveEffect.WallLanes lanes).
+            public float[] WallDistances;
+            // Where it stops: its reach, or sooner once every lane, drawing included, has gone into a wall.
+            public float EndTravel;
+            public bool Drifts;
+            public bool HitApplied;
+            // Which lanes' wall bursts have played, and the wave's size and color for them.
+            public bool[] ImpactPlayed;
+            public float Scale;
+            public bool Golden;
+            public CrayonSwordWaveEffect Effect;
+        }
+
+        private const float SwordWaveSweepSlack = 0.3f;
+        private static readonly List<RaycastHit2D> WaveWallHits = new List<RaycastHit2D>();
+        private readonly List<SwordWave> swordWaves = new List<SwordWave>();
+
         private readonly List<(Collider2D own, Collider2D player)> dashIgnoredPairs =
             new List<(Collider2D own, Collider2D player)>();
         private readonly List<GameObject> livingMinions = new List<GameObject>();
@@ -163,6 +195,8 @@ namespace TrickalFanGame.Enemy
         private bool riftPlaced;
         private Vector2 riftCenter;
         private float riftAngle;
+        private float riftScale = 1f;
+        private bool riftGolden;
         private Vector2 leapStart, leapEnd;
         private float leapStartedAt, leapDuration;
         private bool leapAdvances;
@@ -255,6 +289,17 @@ namespace TrickalFanGame.Enemy
             boss != null && boss.CurrentPhase >= 2 ? goldenDashWarningDuration : dashWarningDuration;
         public float RiftHitLength => riftHitLength;
         public float RiftHitWidth => riftHitWidth;
+        public float GoldenRiftScale => goldenRiftScale;
+        private bool IsGolden => boss != null && boss.CurrentPhase >= 2;
+        public float CurrentRiftScale => IsGolden ? goldenRiftScale : 1f;
+        public float SwordWaveSpeed => swordWaveSpeed;
+        public float CurrentSwordWaveLength => IsGolden ? goldenSwordWaveLength : swordWaveLength;
+        public float CurrentSwordWaveWidth => riftHitLength * CurrentRiftScale;
+        public int ActiveSwordWaveCount => swordWaves.Count;
+        // How far the last wave's center lane ran before a wall (its reach if none), for the verifier.
+        public float LastSwordWaveLength { get; private set; }
+        // How many wall bursts the last wave set off, for the verifier.
+        public int LastSwordWaveImpacts { get; private set; }
         public bool HasPlacedRift => riftPlaced;
         public Vector2 RiftCenter => riftCenter;
         public float RiftAngle => riftAngle;
@@ -299,6 +344,7 @@ namespace TrickalFanGame.Enemy
             ClearRecognitionDebug();
             StopChargeSound(0f);
             ResetDashState();
+            ClearSwordWaves();
             RestorePlayerCollision(true);
             if (health != null) health.SetInvulnerable(false);
         }
@@ -352,6 +398,14 @@ namespace TrickalFanGame.Enemy
             riftHitLength = Mathf.Max(0.1f, hitLength);
             riftHitWidth = Mathf.Max(0.1f, hitWidth);
             riftBodyClearance = Mathf.Max(0f, bodyClearance);
+        }
+
+        public void ConfigureSwordWave(float length, float goldenLength, float speed, float goldenRift)
+        {
+            swordWaveLength = Mathf.Max(0.1f, length);
+            goldenSwordWaveLength = Mathf.Max(0.1f, goldenLength);
+            swordWaveSpeed = Mathf.Max(0.1f, speed);
+            goldenRiftScale = Mathf.Max(1f, goldenRift);
         }
 
         // How far beyond its real reach the boss starts a swing (1 = only when the player is already inside).
@@ -426,6 +480,7 @@ namespace TrickalFanGame.Enemy
                 ClearTelegraph();
                 ResetSwingState();
                 ResetDashState();
+                ClearSwordWaves();
                 slashPending = false;
                 slashResolved = false;
                 health.SetInvulnerable(true);
@@ -505,6 +560,7 @@ namespace TrickalFanGame.Enemy
                 StopMovement();
                 ClearTelegraph();
                 ResetDashState();
+                ClearSwordWaves();
                 RestorePlayerCollision(true);
             }
             else if (state == BossActionState.Idle)
@@ -566,6 +622,7 @@ namespace TrickalFanGame.Enemy
             float deltaTime = Mathf.Clamp(now - lastTickTime, 0f, 0.1f);
             lastTickTime = now;
             RestorePlayerCollision(false);
+            TickSwordWaves(now);
             if (state == BossActionState.Telegraph)
             {
                 UpdateChargeArtwork();
@@ -794,7 +851,9 @@ namespace TrickalFanGame.Enemy
             riftCenter = target.position;
             riftAngle = ResolveRiftAngle(lockedDirection, completedDashes);
             riftPlaced = true;
-            riftEffect = CrayonDashRiftEffect.Show(riftCenter, riftAngle, visual, WarningOrderOffset);
+            riftGolden = IsGolden;
+            riftScale = CurrentRiftScale;
+            riftEffect = CrayonDashRiftEffect.Show(riftCenter, riftAngle, visual, WarningOrderOffset, riftScale);
             if (riftEffect != null) boss?.RegisterOwnedObject(riftEffect.gameObject);
         }
 
@@ -842,11 +901,13 @@ namespace TrickalFanGame.Enemy
         private void ResolveRiftStrike(float now)
         {
             if (!dashHitApplied && IsDamageableTarget() &&
-                IsInsideRift(target.position, riftCenter, riftAngle, riftHitLength, riftHitWidth))
+                IsInsideRift(target.position, riftCenter, riftAngle, riftHitLength * riftScale,
+                    riftHitWidth * riftScale))
             {
                 ApplyTargetDamage(dashDamageTier, DamageSourceType.EnemyMelee);
                 dashHitApplied = true;
             }
+            LaunchSwordWave(now);
             if (riftEffect != null) riftEffect.Strike();
             riftEffect = null;
             riftPlaced = false;
@@ -861,6 +922,142 @@ namespace TrickalFanGame.Enemy
             attackPoseIndex = -1;
             dashStage = DashStage.Rest;
             dashStateEndsAt = now + dashRestDuration;
+        }
+
+        // The wave starts at the rift's center and flies on along the dash. A player the leap or the rift already hit
+        // is not hit again by the same dash's wave. A wall stops only the lanes it stands in; the rest fly on.
+        private void LaunchSwordWave(float now)
+        {
+            Vector2 direction = lockedDirection.sqrMagnitude > 0.0001f ? lockedDirection.normalized : Vector2.right;
+            // Sized by the rift that was struck, so a phase change mid-chain cannot mismatch them.
+            float reach = riftGolden ? goldenSwordWaveLength : swordWaveLength;
+            float span = CrayonSwordWaveEffect.HalfLaneSpan * riftScale;
+            float depth = CrayonSwordWaveEffect.Depth * riftScale;
+            // Lanes are cast a little past the reach, so the fading drift is still cut by a wall just beyond it.
+            float[] walls = ResolveSwordWaveWalls(riftCenter, direction, span, reach + depth);
+            float farthest = 0f;
+            foreach (float distance in walls) farthest = Mathf.Max(farthest, distance);
+            var wave = new SwordWave
+            {
+                Origin = riftCenter,
+                Direction = direction,
+                Length = reach,
+                Width = riftHitLength * riftScale,
+                LaneSpan = span,
+                WallDistances = walls,
+                LaunchedAt = now,
+                HitApplied = dashHitApplied,
+                ImpactPlayed = new bool[walls.Length],
+                Scale = riftScale,
+                Golden = riftGolden,
+            };
+            LastSwordWaveImpacts = 0;
+            // Once the drawing's back edge has passed the farthest wall, nothing of it is left to show.
+            wave.Drifts = farthest + depth > reach;
+            wave.EndTravel = Mathf.Min(reach, farthest + depth);
+            LastSwordWaveLength = Mathf.Min(reach, WallDistanceAcross(wave, 0f));
+            wave.Effect = CrayonSwordWaveEffect.Show(wave.Origin, direction, riftScale, riftGolden, walls, visual);
+            if (wave.Effect != null) boss?.RegisterOwnedObject(wave.Effect.gameObject);
+            swordWaves.Add(wave);
+        }
+
+        // Parallel rays across the wave's width; walls (the Environment layer) stop a lane, pits do not. A lane that
+        // starts inside a wall is blocked from the start.
+        private static float[] ResolveSwordWaveWalls(Vector2 origin, Vector2 direction, float span, float length)
+        {
+            var filter = new ContactFilter2D { useTriggers = false };
+            filter.SetLayerMask(LayerMask.GetMask("Environment"));
+            Vector2 side = new Vector2(-direction.y, direction.x);
+            int lanes = CrayonSwordWaveEffect.WallLanes;
+            var distances = new float[lanes];
+            for (int lane = 0; lane < lanes; lane++)
+            {
+                Vector2 start = origin + side * Mathf.Lerp(-span, span, lane / (float)(lanes - 1));
+                WaveWallHits.Clear();
+                Physics2D.Raycast(start, direction, filter, WaveWallHits, length);
+                float free = length;
+                foreach (RaycastHit2D hit in WaveWallHits)
+                    if (hit.collider != null) free = Mathf.Min(free, hit.distance);
+                distances[lane] = free;
+            }
+            return distances;
+        }
+
+        // The same interpolation as CrayonSwordWave.shader, so the hit and the drawing are cut at the same place.
+        private static float WallDistanceAcross(SwordWave wave, float across)
+        {
+            int lanes = wave.WallDistances.Length;
+            float lane = Mathf.Clamp((across + wave.LaneSpan) / (2f * wave.LaneSpan) * (lanes - 1), 0f, lanes - 1);
+            int low = Mathf.Min((int)lane, lanes - 2);
+            return Mathf.Lerp(wave.WallDistances[low], wave.WallDistances[low + 1], lane - low);
+        }
+
+        // Runs in every state, so the last dash's wave still flies through the recovery.
+        private void TickSwordWaves(float now)
+        {
+            for (int index = swordWaves.Count - 1; index >= 0; index--)
+            {
+                SwordWave wave = swordWaves[index];
+                float travelled = Mathf.Min(wave.EndTravel, Mathf.Max(0f, now - wave.LaunchedAt) * swordWaveSpeed);
+                if (!wave.HitApplied && IsTargetInSwordWaveSweep(wave, travelled))
+                {
+                    ApplyTargetDamage(dashDamageTier, DamageSourceType.EnemyMelee);
+                    wave.HitApplied = true;
+                }
+                wave.Travelled = travelled;
+                PlaySwordWaveImpacts(wave);
+                if (wave.Effect != null) wave.Effect.MoveTo(wave.Origin + wave.Direction * travelled, travelled);
+                if (travelled < wave.EndTravel) continue;
+                if (wave.Effect != null)
+                {
+                    if (wave.Drifts) wave.Effect.Finish(wave.Direction * swordWaveSpeed);
+                    else CombatEffectArtwork.Release(wave.Effect.gameObject);
+                }
+                swordWaves.RemoveAt(index);
+            }
+        }
+
+        // The rim is a circle, so it meets a straight wall at its middle first and spreads outward. Every other lane
+        // inside the rim bursts when the rim reaches its wall; a lane that starts in a wall has nothing to burst.
+        private void PlaySwordWaveImpacts(SwordWave wave)
+        {
+            int lanes = wave.WallDistances.Length;
+            float radius = CrayonSwordWaveEffect.RimRadius * wave.Scale;
+            Vector2 side = new Vector2(-wave.Direction.y, wave.Direction.x);
+            for (int lane = 0; lane < lanes; lane += 2)
+            {
+                if (wave.ImpactPlayed[lane]) continue;
+                float across = Mathf.Lerp(-wave.LaneSpan, wave.LaneSpan, lane / (float)(lanes - 1));
+                float wall = wave.WallDistances[lane];
+                if (Mathf.Abs(across) >= radius || wall < 0.05f || wall >= wave.Length) continue;
+                float sag = radius - Mathf.Sqrt(radius * radius - across * across);
+                if (wave.Travelled < wall + sag) continue;
+                wave.ImpactPlayed[lane] = true;
+                LastSwordWaveImpacts++;
+                CrayonSwordWaveImpactEffect impact = CrayonSwordWaveImpactEffect.Play(
+                    wave.Origin + wave.Direction * wall + side * across, wave.Direction, wave.Scale, wave.Golden, visual);
+                if (impact != null) boss?.RegisterOwnedObject(impact.gameObject);
+            }
+        }
+
+        // The front swept a box across the lane since the last tick. Nothing behind the start counts, so stepping in
+        // toward the boss dodges it. A little slack covers a player walking back across the front between ticks.
+        private bool IsTargetInSwordWaveSweep(SwordWave wave, float travelled)
+        {
+            if (!IsDamageableTarget()) return false;
+            Vector2 offset = (Vector2)target.position - wave.Origin;
+            float along = Vector2.Dot(offset, wave.Direction);
+            float across = offset.y * wave.Direction.x - offset.x * wave.Direction.y;
+            float from = wave.Travelled > 0f ? wave.Travelled - SwordWaveSweepSlack : 0f;
+            return Mathf.Abs(across) <= wave.Width * 0.5f && along >= from && along <= travelled &&
+                   along <= WallDistanceAcross(wave, across);
+        }
+
+        private void ClearSwordWaves()
+        {
+            foreach (SwordWave wave in swordWaves)
+                if (wave.Effect != null) CombatEffectArtwork.Release(wave.Effect.gameObject);
+            swordWaves.Clear();
         }
 
         private bool IsDamageableTarget()
