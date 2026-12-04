@@ -19,9 +19,12 @@ namespace TrickalFanGame.Room
         private Vector2 returnArrival;
         private Func<bool> modalIsOpen;
         private SpriteRenderer artwork;
+        private SpriteRenderer shadow;
         private TextMeshPro prompt;
 
         public bool HasReturnRoute => returnRoom != null;
+        // Only a pit arrival needs a way back, so the ladder stays out of sight on any other visit.
+        public bool IsShown => artwork != null && artwork.enabled;
 
         public void Configure(RoomGraphController configuredGraph, RoomNode configuredRoom, Func<bool> isModalOpen)
         {
@@ -30,8 +33,9 @@ namespace TrickalFanGame.Room
             modalIsOpen = isModalOpen;
             if (artwork != null) return;
 
-            Draw("Shadow", "secret-return-ladder-shadow", new Vector2(0.81f, 0.35f), 1.86f, 0);
+            shadow = Draw("Shadow", "secret-return-ladder-shadow", new Vector2(0.81f, 0.35f), 1.86f, 0);
             artwork = Draw("Ladder", "secret-return-ladder", new Vector2(0.26f, 0.98f), 2.22f, 1);
+            RefreshVisibility();
 
             GameObject label = new("Interaction Prompt", typeof(RectTransform), typeof(TextMeshPro));
             label.transform.SetParent(transform, false);
@@ -65,11 +69,20 @@ namespace TrickalFanGame.Room
         {
             returnRoom = source;
             returnArrival = arrival;
+            RefreshVisibility();
+        }
+
+        private void RefreshVisibility()
+        {
+            bool shown = HasReturnRoute;
+            if (artwork != null) artwork.enabled = shown;
+            if (shadow != null) shadow.enabled = shown;
         }
 
         private void OnDisable()
         {
             returnRoom = null;
+            RefreshVisibility();
             if (prompt != null) prompt.gameObject.SetActive(false);
         }
 
@@ -77,6 +90,7 @@ namespace TrickalFanGame.Room
         {
             if (!CanInteract(player) || !graph.TryTeleport(room, returnRoom, returnArrival, player)) return false;
             returnRoom = null;
+            RefreshVisibility();
             return true;
         }
 
