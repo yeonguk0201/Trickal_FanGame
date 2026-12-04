@@ -86,6 +86,8 @@ namespace TrickalFanGame.Item
         private int strikeFloor, strikeRoom;
         private RoomNode strikeRoomNode;
 
+        private readonly Dictionary<ItemEffectType, ItemDefinition> lastSources = new();
+
         // 애착 담요
         private float blanketRemainingSeconds;
         private float blanketHealInterval;
@@ -196,8 +198,16 @@ namespace TrickalFanGame.Item
             if (!CanExecute(definition, out string reason))
                 throw new InvalidOperationException($"[PlayerPowerEffects] {definition?.ItemId}: {reason}");
 
-            foreach (ItemEffectEntry effect in definition.Effects) Apply(effect);
+            foreach (ItemEffectEntry effect in definition.Effects)
+            {
+                lastSources[effect.EffectType] = definition;
+                Apply(effect);
+            }
         }
+
+        // Buff-0 (presentation only): the power that last applied each effect type, for the HUD status icons.
+        public ItemDefinition LastSource(ItemEffectType type) =>
+            lastSources.TryGetValue(type, out ItemDefinition source) ? source : null;
 
         // Advances every timed effect. Paused game time (time scale 0) never advances them.
         public void Advance(float deltaSeconds)

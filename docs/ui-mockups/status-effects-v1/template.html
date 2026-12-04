@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지속 효과 줄 시안 v1</title>
+<style>
+@font-face { font-family: "ONE Mobile POP"; src: url("__FONT__") format("truetype"); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { display: grid; grid-template-columns: 1fr 340px; background: #1b1d24; color: #e8ebf2;
+  font: 13px/1.45 "Segoe UI", "Malgun Gothic", sans-serif; overflow: hidden; }
+body.preview { grid-template-columns: 1fr; }
+body.preview #panel, body.preview #toolbar { display: none; }
+#main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+#toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; background: #23262f;
+  border-bottom: 1px solid #333846; }
+#toolbar .sep { width: 1px; height: 22px; background: #3a3f4d; margin: 0 4px; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button { background: #323746; border: 1px solid #454b5d; border-radius: 6px; padding: 4px 9px; cursor: pointer; }
+button:hover { background: #3c4254; }
+button.on { background: #4c6ef5; border-color: #5c7cfa; }
+#viewport { flex: 1; position: relative; overflow: hidden; display: grid; place-items: center; min-height: 0; }
+#stageWrap { position: relative; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden;
+  font-family: "ONE Mobile POP", sans-serif; }
+#stage.bg-dark { background: radial-gradient(ellipse at 50% 60%, #1c2a3a 0%, #0b1020 70%); }
+#stage.bg-grass { background:
+  repeating-linear-gradient(45deg, rgba(255,255,255,.04) 0 24px, transparent 24px 48px),
+  radial-gradient(ellipse at 50% 55%, #9fcf74 0%, #6fa54f 75%); }
+#stage.bg-stone { background:
+  repeating-linear-gradient(0deg, rgba(0,0,0,.08) 0 2px, transparent 2px 96px),
+  repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 2px, transparent 2px 96px),
+  linear-gradient(#b9ab95, #a69680); }
+#stage.bg-check { background: repeating-conic-gradient(#3a3d46 0% 25%, #2c2f37 0% 50%) 0 0 / 32px 32px; }
+body.preview #stage.bg-check { background: transparent; }
+.layer { position: absolute; }
+.layer.ctx-box { background: rgba(56, 62, 78, .55); border: 2px solid rgba(190, 200, 220, .45); border-radius: 8px;
+  color: rgba(230,235,245,.75); display: grid; place-items: center; font-size: 22px; }
+.sel-outline { position: absolute; pointer-events: none; border: 2px dashed #ffd43b; z-index: 9998; }
+.handle { position: absolute; width: 14px; height: 14px; background: #ffd43b; border: 2px solid #1b1d24; border-radius: 3px;
+  pointer-events: auto; z-index: 9999; }
+body.preview .sel-outline { display: none; }
+.heart { position: absolute; }
+.heart i { position: absolute; inset: 0; -webkit-mask: url("__HEART__") center / contain no-repeat;
+  mask: url("__HEART__") center / contain no-repeat; }
+.sp { position: absolute; border-radius: 4px; }
+/* status tiles */
+.tile { position: absolute; transform-origin: 50% 50%; }
+.tile .bg { position: absolute; inset: 0; border-radius: inherit; }
+.tile img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; }
+.tile img.card { object-fit: cover; object-position: 50% 32%; }
+.tile img.object { object-fit: contain; padding: 9%; }
+.tile .sweep { position: absolute; inset: 0; border-radius: inherit; }
+.tile .rim { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.tile .stack { position: absolute; right: 6%; bottom: 2%; color: #fff; line-height: 1;
+  text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 2px #000; }
+.tile .door { position: absolute; left: 4%; bottom: 4%; }
+/* panel */
+#panel { overflow-y: auto; background: #20232b; border-left: 1px solid #333846; padding: 10px 12px 40px; }
+#panel h2 { font-size: 13px; margin: 16px 0 6px; color: #9fb3ff; letter-spacing: .02em; }
+#panel h2:first-child { margin-top: 2px; }
+.row { display: grid; grid-template-columns: 118px 1fr; gap: 6px; align-items: center; margin: 4px 0; }
+.row input[type=number], .row select, .row input[type=text] { width: 100%; background: #15171d; border: 1px solid #3a3f4d;
+  border-radius: 5px; padding: 3px 6px; }
+.row input[type=range] { width: 100%; }
+.rangebox { display: grid; grid-template-columns: 1fr 58px; gap: 6px; }
+.layerlist { border: 1px solid #333846; border-radius: 6px; overflow: hidden; }
+.layerlist div { display: flex; align-items: center; gap: 6px; padding: 4px 8px; cursor: pointer; border-top: 1px solid #2b2f3a; }
+.layerlist div:first-child { border-top: 0; }
+.layerlist div.sel { background: #33406b; }
+.layerlist div .eye { margin-left: auto; opacity: .8; padding: 0 4px; }
+.layerlist div.hidden span.n { opacity: .45; text-decoration: line-through; }
+.effects { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.effects button { display: flex; align-items: center; gap: 6px; text-align: left; padding: 3px 5px; font-size: 12px; }
+.effects button img { width: 26px; height: 26px; object-fit: cover; border-radius: 5px; flex: none; }
+.effects button small { display: block; color: #9aa3b8; font-size: 11px; }
+.btns { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+textarea { width: 100%; height: 130px; background: #15171d; border: 1px solid #3a3f4d; border-radius: 6px; padding: 6px;
+  font: 12px/1.4 Consolas, monospace; resize: vertical; }
+.note { color: #9aa3b8; font-size: 12px; margin: 4px 0; }
+#status { color: #9aa3b8; margin-left: auto; font-size: 12px; }
+#unityPos { color: #9aa3b8; font-size: 12px; }
+#previewHint { position: fixed; right: 10px; bottom: 8px; color: rgba(255,255,255,.5); font-size: 12px; display: none; }
+body.preview #previewHint { display: block; }
+</style>
+</head>
+<body>
+<div id="main">
+  <div id="toolbar">
+    <b>지속 효과 줄 v1</b><span class="sep"></span>
+    <button id="btnPreview">미리보기 (Esc 복귀)</button>
+    <button id="btnResetSel">선택 초기화</button>
+    <button id="btnResetAll">전체 초기화</button>
+    <span id="status"></span>
+  </div>
+  <div id="viewport"><div id="stageWrap"><div id="stage" class="bg-dark"></div></div></div>
+</div>
+<aside id="panel">
+  <h2>효과 재생</h2>
+  <div class="note">누르면 효과를 얻거나(이미 있으면 시간 갱신·중첩 +1) 합니다. 초 단위 효과는 원형 덮개로 남은 시간을 보여 주고, 방 효과는 방을 나가면 사라집니다.</div>
+  <div class="effects" id="effectButtons"></div>
+  <div class="btns">
+    <button id="btnLeave">방 나가기</button>
+    <button id="btnScene">검토용 장면</button>
+    <button id="btnClear">모두 지우기</button>
+  </div>
+  <div class="row"><label>시간 속도</label>
+    <select id="speed"><option value="0">정지 (점멸은 계속)</option><option value="0.5">0.5배</option><option value="1" selected>1배</option><option value="2">2배</option></select></div>
+
+  <h2>레이어</h2>
+  <div class="layerlist" id="layerList"></div>
+  <div id="layerProps"></div>
+
+  <h2>효과 칸 모양</h2>
+  <div id="styleProps"></div>
+
+  <h2>점멸·등장·종료</h2>
+  <div id="motionProps"></div>
+
+  <h2>참고 HUD·배경</h2>
+  <div id="contextProps"></div>
+
+  <h2>공유</h2>
+  <div class="btns">
+    <button id="btnExport">JSON 내보내기</button>
+    <button id="btnImport">JSON 적용</button>
+    <button id="btnRequest">수정 요청문</button>
+    <button id="btnCopy">복사</button>
+  </div>
+  <textarea id="io" spellcheck="false" placeholder="JSON 또는 수정 요청문"></textarea>
+  <div class="note">좌표: 캔버스 1920×1080, 좌상단 원점, 레이어 좌상단 기준, y는 아래로 증가. 회전은 쓰지 않는다. Unity 값은 ReferenceFrame 중앙 기준 anchoredPosition(레이어 중심, y 위로 증가)이다.</div>
+</aside>
+<div id="previewHint">Esc: 편집 화면으로</div>
+
+<script>
+"use strict";
+const EFFECTS = __EFFECTS__;
+const CANVAS = { width: 1920, height: 1080 };
+const STORAGE_KEY = "trickal-ui-mockup/status-effects-v1-r3";
+
+const DEFAULT_LAYERS = [
+  { id: "power-slot", name: "권능 칸 (기존)", kind: "box", label: "권능", x: 20, y: 20, w: 130, h: 136, z: 1, visible: true },
+  { id: "hearts", name: "체력 하트 (기존)", kind: "hearts", x: 162, y: 20, w: 540, h: 58, z: 2, visible: true },
+  { id: "sp-slots", name: "SP 칸 (기존)", kind: "sp", x: 162, y: 82, w: 300, h: 46, z: 2, visible: true },
+  { id: "resources", name: "재화 (기존)", kind: "box", label: "재화", x: 20, y: 164, w: 140, h: 200, z: 1, visible: true },
+  { id: "minimap", name: "미니맵 (기존)", kind: "box", label: "MAP", x: 1612, y: 20, w: 288, h: 216, z: 1, visible: true },
+  // Bottom-left with the 20px margin the top-left HUD keeps; 70px icons (user decision 2026-12-05, implemented
+  // as Buff-0). The box is the bottom row; extra rows stack upward.
+  { id: "status-row", name: "지속 효과 줄", kind: "status", x: 20, y: 990, w: 0, h: 70, z: 5, visible: true },
+];
+const DEFAULT_STYLE = {
+  perRow: 6, gap: 13, radius: 10, tileOpacity: 0.82, bgAlpha: 0.55,
+  rimAlpha: 0.28, sweepAlpha: 0.62, sweepMode: "elapsed", stackBadge: true, stackFont: 0.38,
+  roomMarker: "none", rarityBackground: true, order: "newRight",
+};
+const DEFAULT_MOTION = {
+  blinkStart: 3, blinkHzStart: 2, blinkHzEnd: 6, blinkMinOpacity: 0.2, fadeOut: 0.25, appear: 0.15, refreshPop: true,
+};
+const DEFAULT_CONTEXT = { background: "dark", maxHearts: 6, health: 4.5, shield: 1, spMax: 3, sp: 2 };
+
+const clone = (v) => JSON.parse(JSON.stringify(v));
+let layers = clone(DEFAULT_LAYERS), style = clone(DEFAULT_STYLE), motion = clone(DEFAULT_MOTION),
+  context = clone(DEFAULT_CONTEXT);
+let selectedId = "status-row";
+let storageOk = true;
+
+const $ = (id) => document.getElementById(id);
+const stage = $("stage"), stageWrap = $("stageWrap"), viewport = $("viewport");
+let scale = 1;
+
+/* ---------- persistence ---------- */
+function snapshot() { return { layers, style, motion, context, selectedId }; }
+function save() {
+  if (!storageOk) return;
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot())); }
+  catch (e) { storageOk = false; setStatus("자동 저장 불가: JSON 내보내기로 보관하세요"); }
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) applyState(JSON.parse(raw));
+  } catch (e) { storageOk = false; setStatus("자동 저장 불가: JSON 내보내기로 보관하세요"); }
+}
+function applyState(s) {
+  if (Array.isArray(s.layers)) {
+    layers = clone(DEFAULT_LAYERS).map((base) => {
+      const found = s.layers.find((l) => l.id === base.id);
+      if (!found) return base;
+      const out = { ...base };
+      for (const k of ["x", "y", "w", "h", "z"]) {
+        const v = Number(found[k] ?? found[k === "w" ? "width" : k === "h" ? "height" : k]);
+        if (Number.isFinite(v)) out[k] = v;
+      }
+      if (typeof found.visible === "boolean") out.visible = found.visible;
+      return out;
+    });
+  }
+  const merge = (target, src) => { if (src && typeof src === "object") for (const k in target) if (k in src) target[k] = src[k]; };
+  style = clone(DEFAULT_STYLE); merge(style, s.style || s.statusStyle);
+  motion = clone(DEFAULT_MOTION); merge(motion, s.motion);
+  context = clone(DEFAULT_CONTEXT); merge(context, s.context);
+  if (s.selectedId && layers.some((l) => l.id === s.selectedId)) selectedId = s.selectedId;
+}
+function setStatus(t) { $("status").textContent = t; }
+
+/* ---------- geometry ---------- */
+const layer = (id) => layers.find((l) => l.id === id);
+function heartGeometry(l) {
+  const count = Math.max(1, Math.ceil(context.maxHearts) + Math.ceil(context.shield));
+  const gap = 4;
+  const size = Math.max(4, Math.min(l.h, (l.w - gap * (count - 1)) / count));
+  return { count, size, gap, used: count * size + (count - 1) * gap };
+}
+function statusBox(l) {
+  const size = l.h, per = Math.max(1, style.perRow);
+  const w = per * size + (per - 1) * style.gap;
+  return { x: l.x, y: l.y, w, h: size, size };
+}
+function boxOf(l) {
+  if (l.kind === "status") return statusBox(l);
+  return { x: l.x, y: l.y, w: l.w, h: l.h };
+}
+
+/* ---------- static layer rendering ---------- */
+const layerEls = {};
+function renderLayers() {
+  for (const l of layers) {
+    let el = layerEls[l.id];
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "layer";
+      el.dataset.id = l.id;
+      stage.appendChild(el);
+      layerEls[l.id] = el;
+    }
+    const b = boxOf(l);
+    Object.assign(el.style, { left: b.x + "px", top: b.y + "px", width: b.w + "px", height: b.h + "px",
+      zIndex: l.z, display: l.visible ? "" : "none" });
+    if (l.kind === "box") { el.className = "layer ctx-box"; el.textContent = l.label; }
+    else if (l.kind === "hearts") renderHearts(el, l);
+    else if (l.kind === "sp") renderSp(el, l);
+  }
+  renderSelection();
+}
+function renderHearts(el, l) {
+  el.innerHTML = "";
+  const g = heartGeometry(l);
+  const fullCount = Math.ceil(context.maxHearts);
+  for (let i = 0; i < g.count; i++) {
+    const h = document.createElement("div");
+    h.className = "heart";
+    Object.assign(h.style, { left: i * (g.size + g.gap) + "px", top: (l.h - g.size) / 2 + "px",
+      width: g.size + "px", height: g.size + "px" });
+    const empty = document.createElement("i");
+    empty.style.background = "rgba(51,56,69,.9)";
+    h.appendChild(empty);
+    let fill = 0, color = "#ed4554";
+    if (i < fullCount) fill = Math.max(0, Math.min(1, context.health - i));
+    else { fill = Math.max(0, Math.min(1, context.shield - (i - fullCount))); color = "#73c7ff"; }
+    if (fill > 0) {
+      const f = document.createElement("i");
+      f.style.background = color;
+      f.style.clipPath = `inset(0 ${(1 - fill) * 100}% 0 0)`;
+      h.appendChild(f);
+    }
+    el.appendChild(h);
+  }
+}
+function renderSp(el, l) {
+  el.innerHTML = "";
+  const size = l.h, gap = 8;
+  for (let i = 0; i < context.spMax; i++) {
+    const s = document.createElement("div");
+    s.className = "sp";
+    Object.assign(s.style, { left: i * (size + gap) + "px", top: 0, width: size + "px", height: size + "px",
+      background: i < context.sp ? "#4dc7ff" : "rgba(46,71,97,.55)" });
+    el.appendChild(s);
+  }
+}
+
+/* ---------- selection & handles ---------- */
+let selEl = null;
+function renderSelection() {
+  if (!selEl) {
+    selEl = document.createElement("div");
+    selEl.className = "sel-outline";
+    for (const c of ["nw", "ne", "sw", "se"]) {
+      const h = document.createElement("div");
+      h.className = "handle";
+      h.dataset.corner = c;
+      selEl.appendChild(h);
+    }
+    stage.appendChild(selEl);
+  }
+  const l = layer(selectedId);
+  if (!l || !l.visible) { selEl.style.display = "none"; return; }
+  const b = boxOf(l);
+  selEl.style.display = "";
+  Object.assign(selEl.style, { left: b.x - 2 + "px", top: b.y - 2 + "px", width: b.w + 4 + "px", height: b.h + 4 + "px" });
+  const hs = 14 / scale;
+  for (const h of selEl.children) {
+    const c = h.dataset.corner;
+    Object.assign(h.style, { width: hs + "px", height: hs + "px", borderWidth: 2 / scale + "px",
+      left: c.includes("w") ? -hs / 2 + "px" : "", right: c.includes("e") ? -hs / 2 + "px" : "",
+      top: c.includes("n") ? -hs / 2 + "px" : "", bottom: c.includes("s") ? -hs / 2 + "px" : "" });
+  }
+}
+
+function toCanvas(ev) {
+  const r = stage.getBoundingClientRect();
+  return { x: (ev.clientX - r.left) / scale, y: (ev.clientY - r.top) / scale };
+}
+function hitLayer(p) {
+  const sorted = layers.filter((l) => l.visible).sort((a, b) => b.z - a.z);
+  for (const l of sorted) {
+    const b = boxOf(l);
+    if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return l;
+  }
+  return null;
+}
+
+let drag = null;
+stage.addEventListener("pointerdown", (ev) => {
+  if (document.body.classList.contains("preview")) return;
+  const p = toCanvas(ev);
+  const corner = ev.target.dataset && ev.target.dataset.corner;
+  let l = corner ? layer(selectedId) : hitLayer(p);
+  if (!l) return;
+  if (!corner) { selectedId = l.id; refreshPanel(); }
+  const b = boxOf(l);
+  drag = { id: l.id, corner, start: p, box: { ...b }, layer: { ...l } };
+  try { stage.setPointerCapture(ev.pointerId); } catch (e) { /* synthetic pointers have no capture */ }
+  ev.preventDefault();
+  renderLayers();
+});
+stage.addEventListener("pointermove", (ev) => {
+  if (!drag) return;
+  const p = toCanvas(ev), l = layer(drag.id);
+  const dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+  if (!drag.corner) {
+    l.x = Math.round(drag.layer.x + dx);
+    l.y = Math.round(drag.layer.y + dy);
+  } else {
+    const b = drag.box, c = drag.corner;
+    // The opposite corner stays fixed.
+    const fx = c.includes("w") ? b.x + b.w : b.x, fy = c.includes("n") ? b.y + b.h : b.y;
+    let w = Math.max(8, c.includes("w") ? b.w - dx : b.w + dx);
+    let h = Math.max(8, c.includes("n") ? b.h - dy : b.h + dy);
+    if (l.kind === "status") {
+      // Width follows the icon size, so the drag sets the icon size along the larger relative change.
+      const per = Math.max(1, style.perRow);
+      const fromW = (w - (per - 1) * style.gap) / per;
+      const size = Math.max(16, Math.round(Math.abs(w / b.w - 1) > Math.abs(h / b.h - 1) ? fromW : h));
+      w = per * size + (per - 1) * style.gap; h = size;
+    } else if (ev.shiftKey) {
+      const ratio = b.w / b.h;
+      if (Math.abs(w / b.w - 1) > Math.abs(h / b.h - 1)) h = w / ratio; else w = h * ratio;
+    }
+    w = Math.round(w); h = Math.round(h);
+    const nx = c.includes("w") ? fx - w : fx, ny = c.includes("n") ? fy - h : fy;
+    if (l.kind === "status") {
+      l.h = h; l.x = nx; l.y = ny;
+    } else { l.x = nx; l.y = ny; l.w = w; l.h = h; }
+  }
+  changed(false);
+});
+const endDrag = () => { if (drag) { drag = null; changed(true); } };
+stage.addEventListener("pointerup", endDrag);
+stage.addEventListener("pointercancel", endDrag);
+
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && document.body.classList.contains("preview")) { togglePreview(false); return; }
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+  const dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  if (!dirs[ev.key]) return;
+  const l = layer(selectedId);
+  if (!l) return;
+  const step = ev.shiftKey ? 10 : 1;
+  l.x += dirs[ev.key][0] * step;
+  l.y += dirs[ev.key][1] * step;
+  ev.preventDefault();
+  changed(true);
+});
+
+function changed(full) {
+  renderLayers();
+  if (full) refreshPanel(); else updateLayerFields();
+  save();
+}
+
+/* ---------- panel ---------- */
+function rowEl(label, control) {
+  const r = document.createElement("div");
+  r.className = "row";
+  const lab = document.createElement("label");
+  lab.textContent = label;
+  r.append(lab, control);
+  return r;
+}
+function numberInput(value, onInput, opts = {}) {
+  const i = document.createElement("input");
+  i.type = "number"; i.value = value;
+  if (opts.step) i.step = opts.step;
+  if (opts.min !== undefined) i.min = opts.min;
+  if (opts.readOnly) i.readOnly = true;
+  i.addEventListener("input", () => { const v = Number(i.value); if (Number.isFinite(v)) onInput(v); });
+  return i;
+}
+function range(obj, key, min, max, step, after) {
+  const box = document.createElement("div");
+  box.className = "rangebox";
+  const r = document.createElement("input");
+  r.type = "range"; r.min = min; r.max = max; r.step = step; r.value = obj[key];
+  const n = document.createElement("input");
+  n.type = "number"; n.min = min; n.max = max; n.step = step; n.value = obj[key];
+  const set = (v) => { obj[key] = v; r.value = v; n.value = v; if (after) after(); renderLayers(); save(); };
+  r.addEventListener("input", () => set(Number(r.value)));
+  n.addEventListener("input", () => { const v = Number(n.value); if (Number.isFinite(v)) set(v); });
+  box.append(r, n);
+  return box;
+}
+function select(obj, key, options, after) {
+  const s = document.createElement("select");
+  for (const [v, t] of options) {
+    const o = document.createElement("option");
+    o.value = v; o.textContent = t; s.appendChild(o);
+  }
+  s.value = String(obj[key]);
+  s.addEventListener("change", () => {
+    const raw = s.value;
+    obj[key] = raw === "true" ? true : raw === "false" ? false : raw;
+    if (after) after();
+    renderLayers(); save();
+  });
+  return s;
+}
+
+let layerFieldInputs = {};
+function refreshPanel() {
+  const list = $("layerList");
+  list.innerHTML = "";
+  for (const l of [...layers].sort((a, b) => b.z - a.z)) {
+    const d = document.createElement("div");
+    d.className = (l.id === selectedId ? "sel " : "") + (l.visible ? "" : "hidden");
+    const n = document.createElement("span");
+    n.className = "n"; n.textContent = l.name;
+    const eye = document.createElement("span");
+    eye.className = "eye"; eye.textContent = l.visible ? "보임" : "숨김";
+    eye.addEventListener("click", (ev) => { ev.stopPropagation(); l.visible = !l.visible; changed(true); });
+    d.append(n, eye);
+    d.addEventListener("click", () => { selectedId = l.id; changed(true); });
+    list.appendChild(d);
+  }
+
+  const props = $("layerProps");
+  props.innerHTML = "";
+  layerFieldInputs = {};
+  const l = layer(selectedId);
+  if (l) {
+    const status = l.kind === "status";
+    const add = (key, label, get, set, opts) => {
+      const i = numberInput(get(), (v) => { set(v); renderLayers(); updateLayerFields(key); save(); }, opts);
+      layerFieldInputs[key] = { input: i, get };
+      props.appendChild(rowEl(label, i));
+    };
+    add("x", "X (px)", () => l.x, (v) => (l.x = v));
+    add("y", "Y (px)", () => l.y, (v) => (l.y = v));
+    if (status) {
+      add("h", "아이콘 크기 (px)", () => l.h, (v) => (l.h = Math.max(16, v)), { min: 16 });
+      add("w", "줄 너비 (자동)", () => Math.round(statusBox(l).w), () => {}, { readOnly: true });
+    } else {
+      add("w", "너비 (px)", () => l.w, (v) => (l.w = Math.max(8, v)), { min: 8 });
+      add("h", "높이 (px)", () => l.h, (v) => (l.h = Math.max(8, v)), { min: 8 });
+    }
+    add("z", "겹침 순서", () => l.z, (v) => (l.z = Math.round(v)), { step: 1 });
+    const vis = document.createElement("input");
+    vis.type = "checkbox"; vis.checked = l.visible;
+    vis.addEventListener("change", () => { l.visible = vis.checked; changed(true); });
+    props.appendChild(rowEl("표시", vis));
+    const u = document.createElement("div");
+    u.id = "unityPos";
+    props.appendChild(u);
+  }
+  updateLayerFields();
+  buildStyleProps();
+}
+function updateLayerFields(skip) {
+  for (const k in layerFieldInputs) {
+    if (k === skip) continue;
+    const f = layerFieldInputs[k];
+    if (document.activeElement !== f.input) f.input.value = f.get();
+  }
+  const l = layer(selectedId), u = $("unityPos");
+  if (l && u) {
+    const b = boxOf(l);
+    const ux = Math.round(b.x + b.w / 2 - CANVAS.width / 2), uy = Math.round(CANVAS.height / 2 - (b.y + b.h / 2));
+    u.textContent = `Unity 중심 (${ux}, ${uy}) · 크기 ${Math.round(b.w)}×${Math.round(b.h)}`;
+  }
+}
+function buildStyleProps() {
+  const sp = $("styleProps"); sp.innerHTML = "";
+  sp.appendChild(rowEl("한 줄 최대 개수", range(style, "perRow", 1, 14, 1, updateLayerFields)));
+  sp.appendChild(rowEl("칸 간격", range(style, "gap", 0, 24, 1, updateLayerFields)));
+  sp.appendChild(rowEl("모서리 둥글기", range(style, "radius", 0, 30, 1)));
+  sp.appendChild(rowEl("칸 불투명도", range(style, "tileOpacity", 0.3, 1, 0.01)));
+  sp.appendChild(rowEl("칸 배경 진하기", range(style, "bgAlpha", 0, 1, 0.01)));
+  sp.appendChild(rowEl("테두리 진하기", range(style, "rimAlpha", 0, 1, 0.01)));
+  sp.appendChild(rowEl("덮개 진하기", range(style, "sweepAlpha", 0, 1, 0.01)));
+  sp.appendChild(rowEl("덮개 방식", select(style, "sweepMode",
+    [["elapsed", "지난 시간이 어두워짐"], ["remaining", "남은 시간이 어두움"]])));
+  sp.appendChild(rowEl("중첩 숫자", select(style, "stackBadge", [["true", "보임"], ["false", "숨김"]])));
+  sp.appendChild(rowEl("중첩 글자 크기", range(style, "stackFont", 0.2, 0.6, 0.01)));
+  sp.appendChild(rowEl("방 효과 표시", select(style, "roomMarker",
+    [["door", "모서리 문 표시"], ["border", "금색 테두리"], ["none", "구분 없음"]])));
+  sp.appendChild(rowEl("아티팩트 등급 배경", select(style, "rarityBackground", [["true", "켬"], ["false", "끔"]])));
+  sp.appendChild(rowEl("새 효과 위치", select(style, "order",
+    [["newRight", "오른쪽 끝에 추가"], ["newLeft", "왼쪽 앞에 추가"]])));
+
+  const mp = $("motionProps"); mp.innerHTML = "";
+  mp.appendChild(rowEl("점멸 시작 (남은 초)", range(motion, "blinkStart", 0, 6, 0.1)));
+  mp.appendChild(rowEl("점멸 시작 속도 (Hz)", range(motion, "blinkHzStart", 0.5, 10, 0.1)));
+  mp.appendChild(rowEl("점멸 끝 속도 (Hz)", range(motion, "blinkHzEnd", 0.5, 14, 0.1)));
+  mp.appendChild(rowEl("점멸 최저 불투명도", range(motion, "blinkMinOpacity", 0, 1, 0.01)));
+  mp.appendChild(rowEl("사라짐 시간 (초)", range(motion, "fadeOut", 0, 1, 0.01)));
+  mp.appendChild(rowEl("등장 시간 (초)", range(motion, "appear", 0, 0.6, 0.01)));
+  mp.appendChild(rowEl("갱신 시 튀어오름", select(motion, "refreshPop", [["true", "켬"], ["false", "끔"]])));
+
+  const cp = $("contextProps"); cp.innerHTML = "";
+  cp.appendChild(rowEl("배경", select(context, "background",
+    [["dark", "어두운 바닥"], ["grass", "밝은 풀밭"], ["stone", "밝은 돌바닥"], ["check", "투명 (체커)"]], applyBackground)));
+  cp.appendChild(rowEl("최대 체력 (하트)", range(context, "maxHearts", 1, 14, 1, updateLayerFields)));
+  cp.appendChild(rowEl("현재 체력", range(context, "health", 0, 14, 0.5)));
+  cp.appendChild(rowEl("보호막 (하트)", range(context, "shield", 0, 8, 0.5, updateLayerFields)));
+  cp.appendChild(rowEl("SP 칸 수", range(context, "spMax", 1, 6, 1)));
+  cp.appendChild(rowEl("현재 SP", range(context, "sp", 0, 6, 1)));
+}
+function applyBackground() { stage.className = "bg-" + context.background; }
+
+/* ---------- effect simulation ---------- */
+let active = [];   // { eff, total, remaining, stacks, age, popAge, endAge, blinkPhase }
+let simSpeed = 1, serial = 0;
+function applyEffect(eff) {
+  const cur = active.find((a) => a.eff.id === eff.id && a.endAge === null);
+  if (cur) {
+    cur.remaining = cur.total;
+    if (eff.maxStacks) cur.stacks = Math.min(eff.maxStacks, cur.stacks + 1);
+    cur.popAge = 0;
+    return;
+  }
+  const inst = { key: ++serial, eff, total: eff.duration, remaining: eff.duration, stacks: 1, age: 0,
+    popAge: null, endAge: null, blinkPhase: 0 };
+  if (style.order === "newLeft") active.unshift(inst); else active.push(inst);
+}
+function leaveRoom() { for (const a of active) if (a.eff.room && a.endAge === null) a.endAge = 0; }
+function reviewScene() {
+  active = [];
+  const pick = (id, remaining, stacks = 1) => {
+    const eff = EFFECTS.find((e) => e.id === id);
+    applyEffect(eff);
+    const a = active[style.order === "newLeft" ? 0 : active.length - 1];
+    a.age = 10; a.stacks = stacks;
+    if (eff.duration) a.remaining = remaining;
+  };
+  pick("active-sudden-acceleration", 9.5);
+  pick("jjangsem-bigwood-fruit", 4.2);
+  pick("active-poppin-star", 1.4, 3);
+  pick("jjangsem-pastel-light", 13);
+  pick("jjangsem-thread-of-reason", 0);
+  pick("single-spell-be-happy", 0, 2);
+  pick("artifact-levi-dagger", 2.6);
+  $("speed").value = "0"; simSpeed = 0;
+}
+
+// The rarity colors of UserArtwork.FrameColor: white, green, blue, purple.
+const RARITY_COLORS = [[255, 255, 255], [92, 219, 107], [87, 153, 255], [189, 107, 255]];
+function rarityGradient(rarity) {
+  const c = RARITY_COLORS[rarity] || RARITY_COLORS[0];
+  const light = c.map((v) => Math.round(v + (255 - v) * 0.3)), dark = c.map((v) => Math.round(v * 0.45));
+  return `linear-gradient(160deg, rgb(${light}) 0%, rgb(${c}) 45%, rgb(${dark}) 100%)`;
+}
+const tileEls = new Map();
+function tileStyleFor(a, dt) {
+  // Opacity and scale multipliers for appear, blink, refresh pop and end.
+  let opacity = 1, s = 1;
+  if (motion.appear > 0 && a.age < motion.appear) {
+    const t = a.age / motion.appear;
+    opacity *= t; s *= 0.8 + 0.2 * t;
+  }
+  if (a.total > 0 && a.endAge === null && a.remaining <= motion.blinkStart && motion.blinkStart > 0) {
+    const k = 1 - a.remaining / motion.blinkStart;
+    const hz = motion.blinkHzStart + (motion.blinkHzEnd - motion.blinkHzStart) * k;
+    a.blinkPhase += dt * hz;
+    const wave = 0.5 + 0.5 * Math.cos(2 * Math.PI * a.blinkPhase);
+    opacity *= motion.blinkMinOpacity + (1 - motion.blinkMinOpacity) * wave;
+  } else a.blinkPhase = 0;
+  if (motion.refreshPop && a.popAge !== null && a.popAge < 0.18) s *= 1 + 0.15 * (1 - a.popAge / 0.18);
+  if (a.endAge !== null) {
+    const t = motion.fadeOut > 0 ? Math.min(1, a.endAge / motion.fadeOut) : 1;
+    opacity *= 1 - t; s *= 1 - 0.1 * t;
+  }
+  return { opacity, s };
+}
+function buildTile(a) {
+  const el = document.createElement("div");
+  el.className = "tile";
+  el.title = a.eff.name + (a.eff.room ? (a.eff.duration ? " (방·시간제)" : " (방)") : "");
+  const bg = document.createElement("div"); bg.className = "bg";
+  const img = document.createElement("img"); img.src = a.eff.src; img.className = a.eff.fit; img.alt = a.eff.name;
+  const sweep = document.createElement("div"); sweep.className = "sweep";
+  const rim = document.createElement("div"); rim.className = "rim";
+  const stack = document.createElement("div"); stack.className = "stack";
+  const door = document.createElement("div"); door.className = "door";
+  door.innerHTML = '<svg viewBox="0 0 16 16" width="100%" height="100%"><rect x="0.5" y="0.5" width="15" height="15" rx="4" fill="#2a1d12" fill-opacity=".85"/><path d="M4.6 13.2V4.4c0-.4.3-.7.7-.7h5.4c.4 0 .7.3.7.7v8.8z" fill="#f3c969"/><circle cx="9.4" cy="8.9" r=".85" fill="#2a1d12"/></svg>';
+  el.append(bg, img, sweep, rim, stack, door);
+  el._parts = { bg, sweep, rim, stack, door };
+  return el;
+}
+function renderTiles(dt) {
+  const l = layer("status-row");
+  const b = statusBox(l);
+  const statusEl = layerEls["status-row"];
+  const seen = new Set();
+  const per = Math.max(1, style.perRow);
+  active.forEach((a, i) => {
+    let el = tileEls.get(a.key);
+    if (!el) { el = buildTile(a); tileEls.set(a.key, el); statusEl.appendChild(el); }
+    seen.add(a.key);
+    const size = b.size, col = i % per, rowN = Math.floor(i / per);
+    const { opacity, s } = tileStyleFor(a, dt);
+    Object.assign(el.style, { left: col * (size + style.gap) + "px", top: -rowN * (size + style.gap) + "px",
+      width: size + "px", height: size + "px", borderRadius: style.radius + "px",
+      opacity: (style.tileOpacity * opacity).toFixed(3), transform: `scale(${s.toFixed(3)})` });
+    const p = el._parts;
+    p.bg.style.background = a.eff.fit === "object" && style.rarityBackground
+      ? rarityGradient(a.eff.rarity) : `rgba(10,12,18,${style.bgAlpha})`;
+    const timed = a.total > 0;
+    if (timed) {
+      const elapsed = Math.min(1, Math.max(0, 1 - a.remaining / a.total));
+      const deg = (style.sweepMode === "elapsed" ? elapsed : 1 - elapsed) * 360;
+      const dark = `rgba(0,0,0,${style.sweepAlpha})`;
+      p.sweep.style.background = style.sweepMode === "elapsed"
+        ? `conic-gradient(${dark} 0deg ${deg}deg, transparent ${deg}deg 360deg)`
+        : `conic-gradient(transparent 0deg ${360 - deg}deg, ${dark} ${360 - deg}deg 360deg)`;
+    } else p.sweep.style.background = "none";
+    const roomBorder = a.eff.room && style.roomMarker === "border";
+    p.rim.style.boxShadow = roomBorder
+      ? `inset 0 0 0 ${Math.max(2, size * 0.06)}px rgba(243,201,105,.95)`
+      : `inset 0 0 0 1.5px rgba(255,255,255,${style.rimAlpha})`;
+    p.door.style.display = a.eff.room && style.roomMarker === "door" ? "" : "none";
+    p.door.style.width = p.door.style.height = size * 0.34 + "px";
+    const showStack = style.stackBadge && a.eff.maxStacks && a.stacks > 1;
+    p.stack.textContent = showStack ? a.stacks : "";
+    p.stack.style.fontSize = size * style.stackFont + "px";
+  });
+  for (const [key, el] of tileEls) if (!seen.has(key)) { el.remove(); tileEls.delete(key); }
+}
+let last = performance.now();
+function frame(now) {
+  const real = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  const dt = real * simSpeed;
+  for (const a of active) {
+    a.age += real;
+    if (a.popAge !== null) a.popAge += real;
+    if (a.endAge !== null) a.endAge += real;
+    else if (a.total > 0) { a.remaining -= dt; if (a.remaining <= 0) { a.remaining = 0; a.endAge = 0; } }
+  }
+  active = active.filter((a) => a.endAge === null || a.endAge < motion.fadeOut);
+  renderTiles(real);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- toolbar & sharing ---------- */
+function buildEffectButtons() {
+  const box = $("effectButtons");
+  for (const eff of EFFECTS) {
+    const b = document.createElement("button");
+    const img = document.createElement("img"); img.src = eff.src; img.alt = "";
+    const span = document.createElement("span");
+    span.textContent = eff.name;
+    const small = document.createElement("small");
+    small.textContent = (eff.duration ? eff.duration + "초" : "현재 방") + (eff.room && eff.duration ? " · 방" : "") +
+      (eff.maxStacks ? " · 중첩" : "");
+    span.appendChild(small);
+    b.append(img, span);
+    b.addEventListener("click", () => applyEffect(eff));
+    box.appendChild(b);
+  }
+}
+function exportJson() {
+  return {
+    version: 2, mockup: "status-effects-v1", canvas: { ...CANVAS },
+    coordinates: { origin: "top-left", layerAnchor: "top-left", yAxis: "down", rotation: "not used", statusRow: "the status-row box is the bottom row; extra rows stack upward",
+      unityCenter: "ReferenceFrame(1920x1080) centre anchoredPosition of the layer centre, y up" },
+    layers: layers.map((l) => {
+      const b = boxOf(l);
+      return { id: l.id, name: l.name, x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w),
+        height: Math.round(b.h), z: l.z, visible: l.visible,
+        unityCenter: { x: Math.round(b.x + b.w / 2 - 960), y: Math.round(540 - (b.y + b.h / 2)) } };
+    }),
+    statusStyle: style, motion, context,
+  };
+}
+function requestText() {
+  const l = layer("status-row"), b = statusBox(l);
+  const diff = (obj, base, names) => Object.keys(names).filter((k) => obj[k] !== base[k])
+    .map((k) => `${names[k]} ${base[k]} → ${obj[k]}`);
+  const styleNames = { perRow: "한 줄 최대 개수", gap: "칸 간격",
+    radius: "모서리 둥글기", tileOpacity: "칸 불투명도", bgAlpha: "칸 배경 진하기", rimAlpha: "테두리 진하기",
+    sweepAlpha: "덮개 진하기", sweepMode: "덮개 방식", stackBadge: "중첩 숫자", stackFont: "중첩 글자 크기",
+    roomMarker: "방 효과 표시", rarityBackground: "아티팩트 등급 배경", order: "새 효과 위치" };
+  const motionNames = { blinkStart: "점멸 시작 남은 초", blinkHzStart: "점멸 시작 Hz", blinkHzEnd: "점멸 끝 Hz",
+    blinkMinOpacity: "점멸 최저 불투명도", fadeOut: "사라짐 초", appear: "등장 초", refreshPop: "갱신 튀어오름" };
+  const lines = [
+    "[지속 효과 줄 시안 v1 수정 요청]",
+    `- 지속 효과 줄: 좌상단 (${Math.round(b.x)}, ${Math.round(b.y)}), 아이콘 ${b.size}px, 줄 너비 ${Math.round(b.w)}px ` +
+      `(Unity 중심 ${Math.round(b.x + b.w / 2 - 960)}, ${Math.round(540 - (b.y + b.h / 2))})`,
+  ];
+  for (const x of diff(style, DEFAULT_STYLE, styleNames)) lines.push("- " + x);
+  for (const x of diff(motion, DEFAULT_MOTION, motionNames)) lines.push("- " + x);
+  for (const l2 of layers) {
+    const d = DEFAULT_LAYERS.find((x) => x.id === l2.id);
+    if (l2.kind === "status") continue;
+    if (["x", "y", "w", "h", "z", "visible"].some((k) => l2[k] !== d[k]))
+      lines.push(`- ${l2.name}: (${l2.x}, ${l2.y}) ${l2.w}×${l2.h}, z ${l2.z}${l2.visible ? "" : ", 숨김"} (참고 레이어)`);
+  }
+  if (lines.length === 2) lines.push("- 그 밖의 값은 기본값 그대로");
+  return lines.join("\n");
+}
+$("btnExport").addEventListener("click", () => { $("io").value = JSON.stringify(exportJson(), null, 2); setStatus("JSON을 만들었습니다"); });
+$("btnRequest").addEventListener("click", () => { $("io").value = requestText(); setStatus("수정 요청문을 만들었습니다"); });
+$("btnImport").addEventListener("click", () => {
+  try {
+    const s = JSON.parse($("io").value);
+    if (s.version !== 2) throw new Error("version 2 JSON이 아닙니다");
+    // Exported layers carry the drawn box; the status row's width is derived, so only x/y/height apply.
+    applyState(s);
+    applyBackground(); renderLayers(); refreshPanel(); save();
+    setStatus("JSON을 적용했습니다");
+  } catch (e) { setStatus("JSON 적용 실패: " + e.message); }
+});
+$("btnCopy").addEventListener("click", async () => {
+  const t = $("io");
+  try { await navigator.clipboard.writeText(t.value); setStatus("복사했습니다"); }
+  catch (e) { t.focus(); t.select(); setStatus("클립보드 권한이 없어 선택만 했습니다: Ctrl+C로 복사하세요"); }
+});
+$("btnResetSel").addEventListener("click", () => {
+  const i = layers.findIndex((l) => l.id === selectedId);
+  if (i < 0) return;
+  layers[i] = clone(DEFAULT_LAYERS[i]);
+  if (layers[i].kind === "status") style = clone(DEFAULT_STYLE);
+  changed(true);
+});
+$("btnResetAll").addEventListener("click", () => {
+  layers = clone(DEFAULT_LAYERS); style = clone(DEFAULT_STYLE); motion = clone(DEFAULT_MOTION); context = clone(DEFAULT_CONTEXT);
+  applyBackground(); changed(true);
+});
+function togglePreview(on) {
+  document.body.classList.toggle("preview", on);
+  $("btnPreview").classList.toggle("on", on);
+  fit();
+}
+$("btnPreview").addEventListener("click", () => togglePreview(true));
+$("btnLeave").addEventListener("click", leaveRoom);
+$("btnScene").addEventListener("click", reviewScene);
+$("btnClear").addEventListener("click", () => { active = []; });
+$("speed").addEventListener("change", () => { simSpeed = Number($("speed").value); });
+
+function fit() {
+  const r = viewport.getBoundingClientRect();
+  scale = Math.min((r.width - 16) / CANVAS.width, (r.height - 16) / CANVAS.height);
+  stage.style.transform = `scale(${scale})`;
+  stageWrap.style.width = CANVAS.width * scale + "px";
+  stageWrap.style.height = CANVAS.height * scale + "px";
+  renderSelection();
+}
+window.addEventListener("resize", fit);
+
+load();
+applyBackground();
+buildEffectButtons();
+renderLayers();
+refreshPanel();
+fit();
+// The first screen is the frozen review scene; pick 1배 to let the timers run.
+reviewScene();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

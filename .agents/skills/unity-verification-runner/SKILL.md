@@ -49,6 +49,7 @@ description: TrickalFanGame Unity 변경에 맞는 현재 Editor 검증기를 �
 | 행운 아티팩트(Luck-1: 우이의 네잎클로버·빛바랜 꽃, `ItemEffectType.Luck`, `ArtifactUnlocks` 해금 전 추첨 제외, 재구성 시 행운 재계산) | `Luck1LuckArtifactVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`, Scene 저장함) | `Luck1LuckArtifactVerification.VerifyWithRegressionsBatch` |
 | 행복해져라~(Luck-2: `CurrentRoomLuckBoost`, `Luck.HappyBoostGain`, `PlayerLuck` 방 단위 일시 행운, 상자·장애물 스펠 목록) | `Luck2HappySpellVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`) | `Luck2HappySpellVerification.VerifyWithRegressionsBatch` |
 | 아티팩트 스택 규칙·효과 상한·보상 가중치(Stack-0: `ItemEffectStackRule`, `PlayerInventory` 스택 적용, `ArtifactRewardSelector.GetStackWeight`) | `Stack0ArtifactStackVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`) | `Stack0ArtifactStackVerification.VerifyWithRegressionsBatch` (`-nographics` 없이) |
+| 지속 효과 HUD(Buff-0: `PlayerStatusEffectSource`, `StatusEffectRowModel`, `GameStatusEffectsView`, 좌하단 효과 줄) | `Buff0StatusEffectsVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`, Scene 저장함) | `Buff0StatusEffectsVerification.VerifyWithRegressionsBatch` |
 | 사용자 제공 원화 연결 | `UserArtworkVerification.Verify` | — |
 | 아이템 에셋 추가·수정(Backend 카탈로그와 대조) | `BetaVerify0ContractVerification.Verify` | — |
 | Setup 코드를 고치거나 새로 만듦(재실행이 다른 값을 되돌리는지) | `BetaVerify0SetupRunner.RunAllBatch -verify0Filter <Setup 이름>` | 전체: `BetaVerify0SetupRunner.RunAllBatch` |

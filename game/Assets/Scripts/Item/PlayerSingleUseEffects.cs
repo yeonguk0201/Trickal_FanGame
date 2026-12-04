@@ -100,6 +100,7 @@ namespace TrickalFanGame.Item
         // 이성의 끈: a final damage multiplier bound to the room it was used in, like the room bonuses above.
         private string roomDamageMultiplierRoomId;
         private float roomDamageMultiplier = 1f;
+        private readonly Dictionary<ItemEffectType, ItemDefinition> lastSources = new();
 
         private readonly List<Health> lastSurpriseTargets = new();
         private readonly List<TarotStatChange> lastTarotChanges = new();
@@ -286,9 +287,18 @@ namespace TrickalFanGame.Item
 
             foreach (ItemEffectEntry effect in definition.Effects)
             {
+                lastSources[effect.EffectType] = definition;
                 Apply(effect);
             }
         }
+
+        // Buff-0 (presentation only): the spell that last applied each effect type, for the HUD status icons.
+        public ItemDefinition LastSource(ItemEffectType type) =>
+            lastSources.TryGetValue(type, out ItemDefinition source) ? source : null;
+
+        // Buff-0: the reduction only works in the room it was used in, so the HUD shows it only there.
+        public bool IsEnemyDamageReductionInCurrentRoom => IsEnemyDamageReductionActive && spellSlot != null &&
+            string.Equals(enemyDamageReductionRoomId, CurrentRoomId(spellSlot.Progress), StringComparison.Ordinal);
 
         // Advances the meditation timer. Paused game time (time scale 0) never advances it.
         public int AdvanceRegeneration(float deltaSeconds)
