@@ -864,7 +864,7 @@ export const ITEM_CATALOG = [
     id: 'active-security-blanket',
     name: '애착 담요',
     description:
-      '교주의 권능. 방 3개를 클리어하면 충전됩니다. 6초간 받는 피해가 반 칸 줄어들고(최소 반 칸), 3초마다 HP를 반 칸 회복합니다.',
+      '교주의 권능. 방 3개를 클리어하면 충전됩니다. 12초간 받는 피해가 반 칸 줄어들고(최소 반 칸), 3초마다 HP를 반 칸 회복합니다.',
     rarity: 'RARE',
     isActive: true,
     maxStacks: 1,
@@ -874,7 +874,7 @@ export const ITEM_CATALOG = [
         magnitude: 1,
         integerAmount: 1,
         intervalSeconds: 3,
-        durationSeconds: 6,
+        durationSeconds: 12,
       },
     ],
   },
