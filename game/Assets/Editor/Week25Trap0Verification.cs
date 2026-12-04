@@ -117,12 +117,15 @@ namespace TrickalFanGame.Editor
                 }
 
                 BoxCollider2D box = trap.GetComponent<BoxCollider2D>();
-                Assert(obstacle != null && box != null && !box.isTrigger && box.size == Vector2.one &&
+                Assert(obstacle != null && box != null && !box.isTrigger &&
+                       box.size == RoomTrap.ObstacleColliderSizeOf(kind) && box.offset == Vector2.zero &&
+                       (kind == RoomTrapKind.PoisonMushroom ? box.size == Vector2.one : box.size.x < RoomTrap.CellSize) &&
                        trap.gameObject.layer == environment && view.Mode == FairyKingdomArtworkMode.Obstacle &&
                        obstacle.RequiredHits == RoomTrap.RequiredHitsOf(kind) &&
                        RoomMovementClass.IsLowObstacle(box) != RoomTrap.BlocksFlightOf(kind) &&
                        (obstacle.DropTable != null) == (kind == RoomTrapKind.SpikedRock),
-                    $"Obstacle trap {kind} must be a solid 1x1 Environment obstacle with its hits, flight rule " +
+                    $"Obstacle trap {kind} must be a solid Environment obstacle (불 and 가시 돌 shrunk toward the " +
+                    "drawing, 독버섯 1x1) with its hits, flight rule " +
                     "and drop rule.");
             }
 

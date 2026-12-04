@@ -167,6 +167,13 @@ namespace TrickalFanGame.Frontend
                 floor = new Bounds(transform.position, new Vector3(trap.HitSize.x * Mathf.Abs(scale.x),
                     trap.HitSize.y * Mathf.Abs(scale.y), 0f));
             }
+            else if (trap != null)
+            {
+                // Trap-Hitbox: 불 and 가시 돌 collide on a shrunk box, but the drawing still stands on its cell.
+                Vector3 scale = transform.lossyScale;
+                floor = new Bounds(transform.position, new Vector3(RoomTrap.CellSize * Mathf.Abs(scale.x),
+                    RoomTrap.CellSize * Mathf.Abs(scale.y), 0f));
+            }
             float width = Mathf.Max(0.08f, floor.size.x * (pickup ? 0.8f : 0.95f)) * widthMultiplier;
             float y = surface != null ? surface.position.y : floor.min.y + Mathf.Min(0.08f, floor.size.y * 0.1f);
             if (floating) y -= 0.1f;

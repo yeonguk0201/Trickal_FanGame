@@ -68,6 +68,12 @@ namespace TrickalFanGame.Room
         public const int FireHits = 3;
         public const int SpikedRockHits = DestructibleObstacle.DefaultRequiredHits;
         public const int PoisonMushroomHits = 2;
+        // Trap-Hitbox (user decision 2026-12-05): 불 and 가시 돌 still hurt on any touch, but their solid box is
+        // shrunk toward the drawing (불 is drawn about 0.66 of the cell wide, 가시 돌 about 0.8), so walking a one-cell
+        // lane between them no longer hurts from empty space. They still occupy their whole cell for layout rules,
+        // and their shadow keeps the cell footprint.
+        public const float FireColliderSize = 0.7f;
+        public const float SpikedRockColliderSize = 0.8f;
         // Effect-0: bubbles rising in a 독 장판 cell (visual only).
         public const int PuddleBubbleCount = 3;
         public const string FireVariantId = "fire";
@@ -169,6 +175,15 @@ namespace TrickalFanGame.Room
             _ => 0,
         };
 
+        // The centered solid box of an obstacle trap; zero for a floor trap.
+        public static Vector2 ObstacleColliderSizeOf(RoomTrapKind kind) => kind switch
+        {
+            RoomTrapKind.Fire => Vector2.one * FireColliderSize,
+            RoomTrapKind.SpikedRock => Vector2.one * SpikedRockColliderSize,
+            RoomTrapKind.PoisonMushroom => Vector2.one * CellSize,
+            _ => Vector2.zero,
+        };
+
         // 불 stops a flying player; 가시 돌 and 독버섯 are flown over.
         public static bool BlocksFlightOf(RoomTrapKind kind) => kind == RoomTrapKind.Fire;
 
@@ -229,6 +244,13 @@ namespace TrickalFanGame.Room
             {
                 error = $"Obstacle trap '{trapId}' ({kind}) needs a DestructibleObstacle with the same ID, the kind " +
                         $"'{ObstacleVariantIdOf(kind)}', {RequiredHitsOf(kind)} hits and its flight rule.";
+                return false;
+            }
+
+            if (!TryGetComponent(out BoxCollider2D box) || box.offset != Vector2.zero ||
+                (box.size - ObstacleColliderSizeOf(kind)).sqrMagnitude > 0.000001f)
+            {
+                error = $"Obstacle trap '{trapId}' ({kind}) needs a centered box of {ObstacleColliderSizeOf(kind)}.";
                 return false;
             }
 
