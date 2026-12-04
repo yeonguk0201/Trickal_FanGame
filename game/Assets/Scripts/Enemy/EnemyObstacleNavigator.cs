@@ -147,6 +147,12 @@ namespace TrickalFanGame.Enemy
             return IsCastClear(from, to, ProjectileClearanceRadius, LineOfFireMask);
         }
 
+        // As above for a shot of a known hitbox radius, so a wide shot is not fired past a corner it would clip.
+        public static bool HasLineOfFire(Vector2 from, Vector2 to, float projectileRadius)
+        {
+            return IsCastClear(from, to, Mathf.Max(ProjectileClearanceRadius, projectileRadius), LineOfFireMask);
+        }
+
         private static bool IsCastClear(Vector2 from, Vector2 to, float radius, int mask)
         {
             Vector2 offset = to - from;

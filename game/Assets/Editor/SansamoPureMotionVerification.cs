@@ -64,6 +64,19 @@ namespace TrickalFanGame.Editor
                 player = Week18Obstacle0Verification.CreatePlayer(null, (Vector2)root.transform.position + Vector2.right * 5f);
                 controller.SetTarget(player.transform);
                 controller.ProjectileFired += shot => projectile = shot;
+                // A wall the pollen ball would graze, though a thin probe slips past, must hold the first shot.
+                Vector2 flower = motion.LaunchPosition;
+                Vector2 toPlayer = (Vector2)player.transform.position - flower;
+                Vector2 side = new Vector2(-toPlayer.y, toPlayer.x).normalized;
+                wall = new GameObject("Grazing obstruction") { layer = LayerMask.NameToLayer("Environment") };
+                wall.transform.position = flower + toPlayer * 0.5f + side * 0.125f;
+                wall.AddComponent<BoxCollider2D>().size = Vector2.one * 0.02f;
+                Physics2D.SyncTransforms();
+                controller.TickBehavior(99f);
+                Require(projectile == null && controller.ShotsRemaining == 0,
+                    "A shot whose ball would clip a wall must not start a burst.");
+                Object.DestroyImmediate(wall);
+                Physics2D.SyncTransforms();
                 controller.TickBehavior(100f);
                 Require(projectile != null && Vector2.Distance(projectile.transform.position, motion.LaunchPosition) < 0.001f,
                     "Projectile must spawn at the flower, not at the feet.");
@@ -77,6 +90,7 @@ namespace TrickalFanGame.Editor
                 Require(root.GetComponent<Rigidbody2D>().linearVelocity.sqrMagnitude > 0.01f,
                     "First shot must retain orbit movement.");
                 var body = root.GetComponent<Rigidbody2D>();
+                Invoke(motion, "FixedUpdate"); // re-baseline after the synced transforms above moved the body
                 body.position += Vector2.right * 0.02f;
                 Invoke(motion, "FixedUpdate");
                 Require(motion.IsMoving, "Active firing must not suppress the walk clock.");
@@ -88,9 +102,19 @@ namespace TrickalFanGame.Editor
                 Physics2D.SyncTransforms();
                 int remaining = controller.ShotsRemaining;
                 EnemyProjectile firstShot = projectile;
+                Require(controller.IsBurstInProgress, "The first shot must start the burst.");
                 controller.TickBehavior(101f);
-                Require(controller.ShotsRemaining == remaining && projectile == firstShot,
-                    "A blocked flower must not fire through a wall or consume a burst shot.");
+                Require(controller.ShotsRemaining == remaining - 1 && projectile != firstShot,
+                    "A started burst must keep firing on its rhythm even when cover blocks the flower.");
+                Require(body.linearVelocity.sqrMagnitude > 0.01f,
+                    "A blocked burst must keep moving toward a line of fire instead of holding still.");
+                Vector2 committedStep = body.linearVelocity;
+                Object.DestroyImmediate(wall);
+                Physics2D.SyncTransforms();
+                controller.TickBehavior(101f + MobileRangedEnemyController.BurstStepCommitDuration * 0.5f);
+                Require(body.linearVelocity == committedStep,
+                    "A burst step must be kept briefly when sight returns, or the enemy shuffles in place at cover.");
+                Object.DestroyImmediate(firstShot.gameObject);
                 Invoke(motion, "OnDisable");
                 Require(!renderer.forceRenderingOff && !root.GetComponentInChildren<MeshRenderer>().enabled,
                     "Disable must restore the source and hide the temporary mesh.");
