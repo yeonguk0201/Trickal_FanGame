@@ -26,8 +26,8 @@ namespace TrickalFanGame.Editor
         // 0 = no stack limit (Pool-1 keeps it in Pool1StackLimitSetup.UnlimitedSpecialItemIds).
         public const int TopMaxStacks = 0;
         public const string TopDescription =
-            "기본 공격 피해 -5% (스택마다), 기본 공격이 적을 맞히면 가까운 다른 적에게 2회 튕김 (스택마다 +1회, " +
-            "튕길 때마다 피해 -45%, 같은 적을 다시 맞히면 -65%, 튕긴 탄 넉백 25%)";
+            "기본 공격 피해 -5%, 기본 공격이 적을 맞히면 가까운 다른 적에게 2회 튕김 (튕길 때마다 피해 -45%, " +
+            "같은 적을 다시 맞히면 -65%)";
 
         [MenuItem("Trickal Fan Game/Week 23/Setup Passive-3 Kanta Top")]
         public static void Setup()

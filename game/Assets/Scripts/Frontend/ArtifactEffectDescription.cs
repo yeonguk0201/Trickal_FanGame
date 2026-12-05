@@ -258,11 +258,10 @@ namespace TrickalFanGame.Frontend
                 ItemEffectType.GainGoldOnAcquire => $"획득 시 골드 +{Number(effect.Magnitude)} (보유 한도 99까지)",
                 ItemEffectType.GainPermanentElifRollOnAcquire => "획득 시 엘리프 0~4개",
                 ItemEffectType.BounceBetweenEnemies =>
-                    (effect.Magnitude > 0f ? $"기본 공격 피해 -{Percent(effect.Magnitude)} (스택마다), " : "") +
-                    $"기본 공격이 적을 맞히면 가까운 다른 적에게 {effect.IntegerAmount}회 튕김 (스택마다 +1회, 튕길 " +
-                    $"때마다 피해 -{Percent(1f - effect.ScaleMultiplier)}, 같은 적을 다시 맞히면 " +
-                    $"-{Percent(1f - effect.SecondaryMagnitude)}, 튕긴 탄 넉백 " +
-                    $"{Percent(ProjectileBounceSettings.BouncedKnockbackScale)})",
+                    (effect.Magnitude > 0f ? $"기본 공격 피해 -{Percent(effect.Magnitude)}, " : "") +
+                    $"기본 공격이 적을 맞히면 가까운 다른 적에게 {effect.IntegerAmount}회 튕김 (튕길 때마다 " +
+                    $"피해 -{Percent(1f - effect.ScaleMultiplier)}, 같은 적을 다시 맞히면 " +
+                    $"-{Percent(1f - effect.SecondaryMagnitude)})",
                 ItemEffectType.SplitOnHit =>
                     $"적을 맞히면 그 적의 상하좌우 {effect.IntegerAmount}방향으로 분열 (분열탄 피해 " +
                     $"{Percent(effect.SecondaryMagnitude)})",
@@ -340,7 +339,7 @@ namespace TrickalFanGame.Frontend
                     "현재 층 비밀방을 골디 상점으로 바꾸고 그 안으로 이동 (전투 중·비밀방이 없거나 보상을 받았으면 사용 불가)",
                 ItemEffectType.RandomStatShift => TarotDescription(),
                 ItemEffectType.RerollCurrentRoomRewards =>
-                    "현재 방의 받지 않은 보상을 모두 다시 뽑음",
+                    "현재 방에서 드롭을 포함한 획득 가능한 보상을 모두 다시 뽑음",
                 ItemEffectType.ReplaceHeldArtifacts =>
                     "50% 확률로 가진 아티팩트를 모두 새로 뽑거나, 모두 그중 하나로 바꿈 (아티팩트가 없으면 사용 불가)",
                 ItemEffectType.GambleBasicStats => "기본 능력치가 무작위로 크게 바뀜",
