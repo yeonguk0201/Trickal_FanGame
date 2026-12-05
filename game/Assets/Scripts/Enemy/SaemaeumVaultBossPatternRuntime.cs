@@ -153,6 +153,9 @@ namespace TrickalFanGame.Enemy
 
         // Fraction of a jump at which the boss touches the ground and the landing damage resolves.
         private const float LandingContactProgress = 0.82f;
+        // A slight shake on every landing, weaker than the crayon hero's plunge (0.18 / 0.35 s).
+        public const float LandingShakeOffset = 0.09f;
+        public const float LandingShakeSeconds = 0.2f;
 
         private BossController boss;
         private Rigidbody2D body;
@@ -1102,6 +1105,7 @@ namespace TrickalFanGame.Enemy
             CombatSfx.StopVoice(jumpWhistleVoice, 0.05f);
             jumpWhistleVoice = 0;
             CombatSfx.Play(CombatSfxCue.VaultJumpLanding);
+            CameraShake.Play(LandingShakeOffset, LandingShakeSeconds);
             GetComponent<BossMovementAnimator>()?.NotifyLanding();
             PlayLandingShockwave(impactPosition);
             BossSummonedObstacle.BreakInCircle(impactPosition, landingRadius);

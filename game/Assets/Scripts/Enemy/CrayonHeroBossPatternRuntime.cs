@@ -224,6 +224,9 @@ namespace TrickalFanGame.Enemy
         // seconds and fades.
         public const float SlamMagicDelay = 0.27f;
         public const float SlamClashDelay = 0.39f;
+        // The charged slam shakes a little less than the leap plunge (CrayonPlungeImpactEffect, 0.18 / 0.35 s).
+        public const float SlamShakeOffset = 0.14f;
+        public const float SlamShakeSeconds = 0.28f;
         public const float TransformSoundSeconds = 3f;
         public const float TransformFadeSeconds = 1.5f;
         private int chargeVoice;
@@ -838,6 +841,7 @@ namespace TrickalFanGame.Enemy
             // Golden phase slams three directions at once; one sound covers them. The charge stops as the swing
             // lands, and the magic burst and the clash follow it.
             StopChargeSound(0.05f);
+            CameraShake.Play(SlamShakeOffset, SlamShakeSeconds);
             CombatSfx.Play(CombatSfxCue.BossSwordSlam);
             CombatSfx.PlayAfter(CombatSfxCue.BossSwordSlamMagic, SlamMagicDelay);
             CombatSfx.PlayAfter(CombatSfxCue.BossSwordSlamClash, SlamClashDelay);
