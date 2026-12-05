@@ -10,7 +10,7 @@ namespace TrickalFanGame.Enemy
 {
     [RequireComponent(typeof(BossController), typeof(Rigidbody2D), typeof(Health))]
     public sealed class CrayonHeroBossPatternRuntime : MonoBehaviour, IBossPatternRuntime,
-        IBossPatternSelectionPolicy
+        IBossPatternSelectionPolicy, IBossPatternRepeatPolicy
     {
         [Header("Map slash")]
         [SerializeField, Min(1f)] private float slashLength = 18f;
@@ -27,7 +27,7 @@ namespace TrickalFanGame.Enemy
         [SerializeField, Range(0.01f, 1f)] private float summonReactivationHealthFraction = 0.15f;
 
         [Header("Approach swing")]
-        [SerializeField, Min(0f)] private float approachSpeed = 3.2f;
+        [SerializeField, Min(0f)] private float approachSpeed = 5.5f;
         [SerializeField, Min(1f)] private float phaseTwoSpeedMultiplier = 1.35f;
         [SerializeField, Min(0.1f)] private float swingRange = 2.28f;
         [SerializeField, Min(0.1f)] private float swingWidth = 3f;
@@ -36,10 +36,11 @@ namespace TrickalFanGame.Enemy
         [SerializeField, Min(0.05f)] private float swingInterval = 0.7f;
         [SerializeField, Min(0.01f)] private float swingDirectionLockDuration = 0.12f;
         [SerializeField] private EnemyDamageTier swingDamageTier = EnemyDamageTier.Medium;
-        [SerializeField, Min(1f)] private float swingRecognitionMultiplier = 1.15f;
-        // While a sword swing winds up, strikes and follows through, the hero keeps walking at this share of its
-        // speed (2026-11-20 user: 40% slower). Walking up to the player before a swing stays at full speed.
-        [SerializeField, Range(0f, 1f)] private float swingMoveSpeedMultiplier = 0.6f;
+        [SerializeField, Min(1f)] private float swingRecognitionMultiplier = 1.05f;
+        // While a sword swing winds up, strikes and follows through, the hero barely creeps at this share of its
+        // speed (Boss-Pattern-2: fast pursuit, near stop while swinging so the player gets a counter window).
+        // Walking up to the player before a swing stays at full speed.
+        [SerializeField, Range(0f, 1f)] private float swingMoveSpeedMultiplier = 0.3f;
         public float SwingMoveSpeedMultiplier => swingMoveSpeedMultiplier;
         public void ConfigureSwingMoveSpeed(float multiplier) => swingMoveSpeedMultiplier = Mathf.Clamp01(multiplier);
         // Matches the follow-through pose (attack pose 3) after each strike.
@@ -84,6 +85,11 @@ namespace TrickalFanGame.Enemy
         [SerializeField, Min(0)] private int dashSelectionWeight = 30;
         [SerializeField, Min(0)] private int summonSelectionWeight = 10;
         [SerializeField, Min(0)] private int slashSelectionWeight = 15;
+        // Boss-Pattern-2: the dash is a gap closer. Its weight scales from the near multiplier (player already within
+        // swing recognition range) up to the far multiplier (player at dashFarDistance or beyond).
+        [SerializeField, Min(0f)] private float dashNearWeightMultiplier = 0.5f;
+        [SerializeField, Min(0f)] private float dashFarWeightMultiplier = 1.5f;
+        [SerializeField, Min(0.1f)] private float dashFarDistance = 7f;
 
         [Header("Arena and presentation")]
         [SerializeField, Min(0f)] private float arenaPadding = 0.7f;
@@ -424,6 +430,29 @@ namespace TrickalFanGame.Enemy
             slashSelectionWeight = Mathf.Max(0, slashWeight);
         }
 
+        public void ConfigureDashDistanceWeight(float nearMultiplier, float farMultiplier, float farDistance)
+        {
+            dashNearWeightMultiplier = Mathf.Max(0f, nearMultiplier);
+            dashFarWeightMultiplier = Mathf.Max(0f, farMultiplier);
+            dashFarDistance = Mathf.Max(0.1f, farDistance);
+        }
+
+        public float DashNearWeightMultiplier => dashNearWeightMultiplier;
+        public float DashFarWeightMultiplier => dashFarWeightMultiplier;
+        public float DashFarDistance => dashFarDistance;
+
+        public int ResolveDashSelectionWeight(float distanceToTarget)
+        {
+            float near = Mathf.Min(SwingTriggerRange, dashFarDistance - 0.01f);
+            float t = Mathf.InverseLerp(near, dashFarDistance, distanceToTarget);
+            return Mathf.RoundToInt(dashSelectionWeight *
+                                    Mathf.Lerp(dashNearWeightMultiplier, dashFarWeightMultiplier, t));
+        }
+
+        // Swings may follow swings; only the dash cooldown and distance weight keep the dash in check.
+        public bool AllowsConsecutive(BossPatternExecution execution) =>
+            execution == BossPatternExecution.CrayonHeroApproachSwing;
+
         public void BeginCombat(Transform configuredTarget, int seed, float now)
         {
             ResetAttackArtwork();
@@ -461,7 +490,9 @@ namespace TrickalFanGame.Enemy
             return execution switch
             {
                 BossPatternExecution.CrayonHeroApproachSwing => swingSelectionWeight,
-                BossPatternExecution.CrayonHeroDashChain => dashSelectionWeight,
+                BossPatternExecution.CrayonHeroDashChain => target == null
+                    ? dashSelectionWeight
+                    : ResolveDashSelectionWeight(Vector2.Distance(transform.position, target.position)),
                 BossPatternExecution.CrayonHeroSummonMinions => summonSelectionWeight,
                 BossPatternExecution.CrayonHeroMapSlash => slashSelectionWeight,
                 _ => 1,
@@ -695,9 +726,9 @@ namespace TrickalFanGame.Enemy
 
         public static int ResolveDashCountForRoll(int roll, bool golden)
         {
-            // 28번 §10.4: two or three dashes, always three when golden. The old 2:1 ratio of two to three is kept.
-            if (golden) return 3;
-            return Mathf.Clamp(roll, 0, 99) < 67 ? 2 : 3;
+            // 28번 §10.4: two or three dashes, three or four when golden (Boss-Pattern-2). Both keep a 2:1 ratio.
+            int low = golden ? 3 : 2;
+            return Mathf.Clamp(roll, 0, 99) < 67 ? low : low + 1;
         }
 
         // The side of a slash's line that is drawn first follows the dash direction and alternates each dash.

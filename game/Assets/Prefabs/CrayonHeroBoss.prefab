@@ -410,14 +410,14 @@ MonoBehaviour:
     additionalTelegraphDuration: 0
     activeDuration: 2.2
     recoveryDuration: 0.2
-    reuseCooldown: 0.2
+    reuseCooldown: 0
   - patternId: crayon-short-dash-chain
     execution: 11
     telegraphDuration: 0.35
     additionalTelegraphDuration: 0
     activeDuration: 0.75
     recoveryDuration: 0.8
-    reuseCooldown: 0.45
+    reuseCooldown: 4
   encounterSeed: 1
   attackInterval: 1.2
   projectileSpeed: 4
@@ -470,7 +470,7 @@ MonoBehaviour:
   summonsPerPattern: 4
   summonRadius: 2.5
   summonReactivationHealthFraction: 0.15
-  approachSpeed: 3.2
+  approachSpeed: 5.5
   phaseTwoSpeedMultiplier: 1.35
   swingRange: 2.4
   swingWidth: 3
@@ -479,8 +479,8 @@ MonoBehaviour:
   swingInterval: 0.7
   swingDirectionLockDuration: 0.12
   swingDamageTier: 1
-  swingRecognitionMultiplier: 1.15
-  swingMoveSpeedMultiplier: 0.6
+  swingRecognitionMultiplier: 1.05
+  swingMoveSpeedMultiplier: 0.3
   dashDuration: 0.05
   dashRestDuration: 0.7
   dashWidth: 1.2
@@ -503,6 +503,9 @@ MonoBehaviour:
   dashSelectionWeight: 30
   summonSelectionWeight: 10
   slashSelectionWeight: 15
+  dashNearWeightMultiplier: 0.5
+  dashFarWeightMultiplier: 1.5
+  dashFarDistance: 7
   arenaPadding: 0.7
   fallbackHalfExtents: {x: 7.5, y: 5.5}
   awakenedSprite: {fileID: 21300000, guid: 7badf55ec3f541969562e7b933298707, type: 3}

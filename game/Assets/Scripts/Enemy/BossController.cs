@@ -175,8 +175,11 @@ namespace TrickalFanGame.Enemy
                             transitionTime + ScaleDuration(CurrentPattern.RecoveryDuration));
                         break;
                     case BossActionState.Recovery:
-                        nextReusableTimes[currentPatternIndex] =
-                            transitionTime + ScaleDuration(CurrentPattern.ReuseCooldown);
+                        // ScaleDuration keeps a 0.01s floor; a zero reuse cooldown must mean "ready right away"
+                        // so a pattern allowed to repeat (IBossPatternRepeatPolicy) can follow itself.
+                        nextReusableTimes[currentPatternIndex] = CurrentPattern.ReuseCooldown > 0f
+                            ? transitionTime + ScaleDuration(CurrentPattern.ReuseCooldown)
+                            : transitionTime;
                         previousPatternIndex = currentPatternIndex;
                         currentPatternIndex = -1;
                         StartNextPattern(transitionTime);
@@ -381,7 +384,8 @@ namespace TrickalFanGame.Enemy
                 if (now >= nextReusableTimes[index]) candidates.Add(index);
             }
 
-            if (candidates.Count > 1 && candidates.Contains(previousPatternIndex))
+            if (candidates.Count > 1 && candidates.Contains(previousPatternIndex) &&
+                !AllowsConsecutive(patterns[previousPatternIndex].Execution))
                 candidates.Remove(previousPatternIndex);
 
             if (candidates.Count == 0)
@@ -393,6 +397,13 @@ namespace TrickalFanGame.Enemy
 
             currentPatternIndex = SelectWeightedPattern(candidates);
             SetState(BossActionState.Telegraph, now + CurrentPattern.GetTelegraphDuration(CurrentTempoMultiplier));
+        }
+
+        private bool AllowsConsecutive(BossPatternExecution execution)
+        {
+            foreach (IBossPatternRuntime runtime in patternRuntimes)
+                if (runtime is IBossPatternRepeatPolicy policy && policy.AllowsConsecutive(execution)) return true;
+            return false;
         }
 
         private int SelectWeightedPattern(IReadOnlyList<int> candidates)

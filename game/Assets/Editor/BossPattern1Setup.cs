@@ -11,7 +11,7 @@ namespace TrickalFanGame.Editor
     public static class BossPattern1Setup
     {
         public const string DashPatternId = "crayon-short-dash-chain";
-        public const float SwingRecognition = 1.15f;
+        public const float SwingRecognition = 1.05f;
         public const float PatternWarning = 0.35f;
         public const float PatternRecovery = 0.8f;
         public const float SwordWaveLength = 8f;

@@ -27,7 +27,7 @@ namespace TrickalFanGame.Editor
             ValidateSwordWave();
             Debug.Log("Boss-Pattern-1 verification passed: fixed rift warning, leap without push, delayed strike, one hit " +
                       "per dash, sword wave past the rift, larger golden rift and wave, per-phase warning and recovery, " +
-                      "swing recognition 1.15.");
+                      $"swing recognition {BossPattern1Setup.SwingRecognition}.");
         }
 
         public static void SetupAndVerifyBatch()
@@ -58,7 +58,8 @@ namespace TrickalFanGame.Editor
             var runtime = prefab.GetComponent<CrayonHeroBossPatternRuntime>();
             BossPatternDefinition pattern = prefab.GetComponent<BossController>().Patterns
                 .Single(item => item.PatternId == BossPattern1Setup.DashPatternId);
-            Require(Mathf.Approximately(runtime.SwingRecognitionMultiplier, 1.15f), "Swing recognition must be 1.15.");
+            Require(Mathf.Approximately(runtime.SwingRecognitionMultiplier, BossPattern1Setup.SwingRecognition),
+                $"Swing recognition must be {BossPattern1Setup.SwingRecognition}.");
             Require(Mathf.Approximately(runtime.SwingWindup, 0.3f), "Swing windup must stay 0.3.");
             Require(Mathf.Approximately(pattern.TelegraphDuration, 0.35f) &&
                     Mathf.Approximately(pattern.RecoveryDuration, 0.8f), "Dash pattern timing drifted.");
@@ -110,10 +111,10 @@ namespace TrickalFanGame.Editor
         private static void ValidateRules()
         {
             Require(Enumerable.Range(0, 100).All(roll =>
-                    CrayonHeroBossPatternRuntime.ResolveDashCountForRoll(roll, true) == 3) &&
+                    CrayonHeroBossPatternRuntime.ResolveDashCountForRoll(roll, true) is 3 or 4) &&
                 Enumerable.Range(0, 100).All(roll =>
                     CrayonHeroBossPatternRuntime.ResolveDashCountForRoll(roll, false) is 2 or 3),
-                "Dash count must be 2-3, and 3 when golden.");
+                "Dash count must be 2-3, and 3-4 when golden.");
             const float downRight = -36f, downLeft = 216f;
             Require(Mathf.Approximately(CrayonHeroBossPatternRuntime.ResolveRiftAngle(Vector2.left, 0), downLeft) &&
                     Mathf.Approximately(CrayonHeroBossPatternRuntime.ResolveRiftAngle(Vector2.left, 1), downRight) &&
