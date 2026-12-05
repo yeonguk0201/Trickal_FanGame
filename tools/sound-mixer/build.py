@@ -72,6 +72,9 @@ LABELS = {
     'BossCrayonCharge': ('보스', '크레용사 검 차징 (내려치기에서 끊김)'),
     'BossCrayonSummon': ('보스', '크레용사 쫄병 소환'),
     'BossCrayonTransform': ('보스', '크레용사 변신 (3초, 마지막 1.5초 페이드)'),
+    'BossCrayonLeap': ('보스', '크레용사 도약 (내려찍기·회오리 이륙)'),
+    'BossCrayonPlungeLand': ('보스', '크레용사 내려찍기 착지 (#3+#1 합성)'),
+    'BossCrayonTornadoLoop': ('보스', '크레용사 회오리 (회오리가 있는 동안 반복)'),
     'TruckEngine': ('보스', '황금 용사 트럭 엔진 (타이밍은 truck-defeat-editor)'),
     'TruckHorn': ('보스', '황금 용사 트럭 경적'),
     'TruckBrake': ('보스', '황금 용사 트럭 브레이크'),
@@ -115,6 +118,7 @@ CADENCE = {
     'AmbushMoveLoop': 0,
     'BossCrumbMove': 0.6,
     'SpikeRaise': 4.0,
+    'BossCrayonTornadoLoop': 0,
 }
 
 

@@ -54144,6 +54144,18 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 831afdf5dba52fe4893e6ff7c992cc5a, type: 3}
     volume: 0.5
     minimumInterval: 0.05
+  - cue: 83
+    clip: {fileID: 8300000, guid: 91da14058602c4f4d9bf669a5a6125d1, type: 3}
+    volume: 0.7
+    minimumInterval: 0.1
+  - cue: 84
+    clip: {fileID: 8300000, guid: 082cb67c6d7dbc74c9fb8a08c8795880, type: 3}
+    volume: 1
+    minimumInterval: 0.15
+  - cue: 85
+    clip: {fileID: 8300000, guid: 3a3937ea690a212479be3bb844ac265f, type: 3}
+    volume: 0.55
+    minimumInterval: 0.1
 --- !u!4 &1262702949
 Transform:
   m_ObjectHideFlags: 0

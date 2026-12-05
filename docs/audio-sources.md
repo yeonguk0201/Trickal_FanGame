@@ -271,3 +271,16 @@ Pop-Up by IENBA -- https://freesound.org/s/545477/ -- License: Attribution 4.0
   `Pool Return Jet Bubbling 1`(freesound #851180, CC0) 0.5~8.5초를 각각 뒤 1초를 앞에 등파워 크로스페이드해 이은 뒤,
   평균 음량(RMS)을 같게 맞춰 섞고 최대값 0.7로 정규화했다. Pool Return Jet은 18.75초부터 버블이 섞여 그 앞만 쓴다.
   원본은 `tmp/sound-candidates/`에 있다.
+- 2026-12-06 크레용 용사 도약 패턴(37번): 내려찍기·회오리 도약은 아래 소리만 쓴다(기존 칼 휘두름·내려치기·칼 부딪힘은 뺐다).
+  믹서에서 정한 도약 0.31·회오리 0.17은 보스 BGM에 묻혀 플레이에서 작게 들려 올렸다.
+  - 도약 `BossCrayonLeap`(`SFX_Boss_Crayon_Leap.mp3`, DRAGON-STUDIO `Whoosh Cinematic`, Pixabay #376875, 원본 그대로, 0.70):
+    내려찍기·회오리 도약의 이륙 준비가 시작될 때 재생한다. 돌진 연쇄의 짧은 도약에는 넣지 않았다.
+  - 내려찍기 착지 `BossCrayonPlungeLand`(`SFX_Boss_Crayon_Plunge_Land.wav`, 1.00): 사용자가 제공한 두 녹음
+    (`The_second_half_begi_#3`·`#1`, 각 8.06초)을 `AudioLoopCutter.Blends`로 섞었다. #3의 0~4.0초(끝 0.3초 페이드 아웃)와
+    #1의 3.7초~끝(앞 0.3초 페이드 인)을 1.2초 지점부터 겹친다. #1의 '후웅' 부분이
+    충격파보다 늦게 들려 원래 시각보다 2.5초 당겼고, #3의 잦아드는 끝과 겹친다.
+    볼륨 1로도 플레이에서 거의 안 들려 합성 결과를 3배(+9.5dB)로 키우고, 0.7을 넘는 봉우리는 0.98 아래로 부드럽게 눌렀다.
+  - 회오리 `BossCrayonTornadoLoop`(`SFX_Boss_Crayon_Tornado_Loop.wav`, 0.55): 사용자가 제공한 녹음
+    (`The_sound_of_a_torna_#1`, 30초)의 2초 지점부터 12초를 잘라 1.5초 크로스페이드로 이은 루프. 회오리가 하나라도 남아
+    있으면 반복하고, 모두 사라지면 0.5초에 걸쳐 줄인다.
+  - 원본은 `tmp/sound-candidates/`에 있어야 다시 만들 수 있다.
