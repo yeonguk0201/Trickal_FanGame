@@ -389,6 +389,8 @@ namespace TrickalFanGame.Editor
             Assert(ladder != null && ladder.GetComponentsInChildren<SpriteRenderer>(true)
                        .Count(renderer => renderer.sprite != null) == 2,
                 "The secret room must contain the ladder and its dedicated shadow.");
+            Assert(!ladder.IsShown && ladder.GetComponentsInChildren<SpriteRenderer>(true).All(sprite => !sprite.enabled),
+                "The ladder must stay hidden until the player drops in through a pit.");
 
             ResourceDropTable pitOnly = ScriptableObject.CreateInstance<ResourceDropTable>();
             try
@@ -423,7 +425,7 @@ namespace TrickalFanGame.Editor
                 Assert(pit.TryEnter(assembler.Graph.Player) && assembler.Graph.CurrentNode == secretRoom.Node &&
                        secretState.HasVisited && secretState.OpenedSecretPassages.Count == 0 &&
                        secret.DirectionalConnections.All(connection => IsSealed(secretRoom.FindSlot(connection.Direction))) &&
-                       ladder.HasReturnRoute &&
+                       ladder.HasReturnRoute && ladder.IsShown &&
                        IsAtPitLanding(assembler.Graph, secretRoom.Node),
                     "A pit must drop the player into the secret room mid-fight, leave its walls sealed, and arm the ladder.");
                 Assert(sourceRoom.Controller.State == RoomState.Waiting && !sourceRoom.Controller.HasStarted &&
@@ -435,7 +437,7 @@ namespace TrickalFanGame.Editor
                 Assert(!ladder.TryReturn(player), "The ladder must require the player to approach it.");
                 PlayerMovementAt(assembler, player.RootPositionForStanding(ladder.transform.position));
                 Assert(ladder.TryReturn(player) && assembler.Graph.CurrentNode == sourceRoom.Node &&
-                       !ladder.HasReturnRoute &&
+                       !ladder.HasReturnRoute && !ladder.IsShown &&
                        Vector2.Distance(player.StandingPosition, pit.transform.position) > SecretPit.EnterRadius &&
                        Vector2.Distance(player.StandingPosition, pit.transform.position) <= 3f,
                     "The ladder must return to a safe point near the same pit and consume the visit's return route.");

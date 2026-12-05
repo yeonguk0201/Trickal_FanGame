@@ -168,6 +168,12 @@ namespace TrickalFanGame.Editor
             (CombatSfxCue.ShieldAbsorb, "SFX_Shield_Absorb.mp3", 0.6f, 0.1f, 1.5f),
             // An 8-second seamless loop: a tap and a pool return jet mixed at equal loudness (docs/audio-sources.md).
             (CombatSfxCue.ShashaWaterLoop, "SFX_Shasha_Water_Loop.wav", 0.5f, 0.05f, 8.5f),
+            // 2026-12-06 crayon hero leaps. The landing is an 8-second blend and the tornado a 12-second loop
+            // (AudioLoopCutter). The mixer's 0.31 and 0.17 were lost under the boss music in play (2026-12-06 user),
+            // so the leap now sits level with the sword swing and the wind with the slam's magic layer.
+            (CombatSfxCue.BossCrayonLeap, "SFX_Boss_Crayon_Leap.mp3", 0.7f, 0.1f, 2.5f),
+            (CombatSfxCue.BossCrayonPlungeLand, "SFX_Boss_Crayon_Plunge_Land.wav", 1f, 0.15f, 8.5f),
+            (CombatSfxCue.BossCrayonTornadoLoop, "SFX_Boss_Crayon_Tornado_Loop.wav", 0.55f, 0.1f, 12.5f),
         };
 
         public static string PathFor(CombatSfxCue cue)

@@ -70,7 +70,7 @@ namespace TrickalFanGame.Editor
                     configuredDurationSeconds: 6f)),
             new PowerSpec(SecurityBlanketId, "애착 담요", 3,
                 new ItemEffectEntry(ItemEffectType.PowerProtectiveBlanket, configuredMagnitude: 1f,
-                    configuredIntegerAmount: 1, configuredIntervalSeconds: 3f, configuredDurationSeconds: 6f)),
+                    configuredIntegerAmount: 1, configuredIntervalSeconds: 3f, configuredDurationSeconds: 12f)),
             new PowerSpec(DivinePunishmentId, "찐짜천벌", 3,
                 // Shock slow and duration follow 앗땃따건 (24번 §4.8).
                 new ItemEffectEntry(ItemEffectType.PowerSmite, configuredMagnitude: 5f,

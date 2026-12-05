@@ -11,7 +11,7 @@ namespace TrickalFanGame.Item
         public static List<Health> Collect(RoomGraphController graph)
         {
             RoomController room = FindController(graph);
-            return room == null || room.IsProgressionStopped ? new List<Health>() : Filter(room.AliveEnemies);
+            return room == null || room.IsProgressionStopped ? new List<Health>() : Filter(room.EffectTargets);
         }
 
         public static List<Health> Filter(IEnumerable<Health> source)

@@ -216,5 +216,11 @@ namespace TrickalFanGame.Audio
         // 샤샤의 항아리: running water, looped on a voice of its own while the stream is held
         // (PlayerWaterStream.IsFiring, between bursts too) and faded out on release.
         ShashaWaterLoop,
+
+        // 2026-12-06 크레용 용사 도약 패턴: the whoosh as a plunge or whirlwind leap takes off; the plunge landing
+        // (two recordings crossfaded by AudioLoopCutter); and the wind looped while any whirlwind is out.
+        BossCrayonLeap,
+        BossCrayonPlungeLand,
+        BossCrayonTornadoLoop,
     }
 }

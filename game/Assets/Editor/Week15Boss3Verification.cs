@@ -21,6 +21,7 @@ namespace TrickalFanGame.Editor
             ValidateMapSlashAndApproachSwing();
             ValidateSummonDamageGateAndCleanup();
             ValidatePatternCadenceAndDash();
+            ValidateSwingRepeatAndDashSelection();
             ValidateGoldenTransitionAndTempo();
             ValidateFloorThreeRuntimeBinding();
             Debug.Log("Week 15 Boss-3 verification passed: Crayon Hero continuously pressures with weighted " +
@@ -58,14 +59,18 @@ namespace TrickalFanGame.Editor
             Assert(Mathf.Approximately(prefab.transform.localScale.x, Week15Boss1Setup.BossScale) &&
                    Mathf.Approximately(prefab.transform.localScale.y, Week15Boss1Setup.BossScale),
                 "Crayon Hero must use the same authored size as Buseureogi and Saemaeum Vault.");
-            Assert(boss.DisplayName == "크레용사용" && boss.PhaseCount == 2 && boss.Patterns.Count == 4,
-                "Boss-3 HUD identity or four-pattern/two-phase contract is missing.");
+            Assert(boss.DisplayName == "크레용사용" && boss.PhaseCount == 2 && boss.Patterns.Count == 6,
+                "Boss-3 HUD identity or six-pattern/two-phase contract is missing.");
             Assert(boss.Patterns.Select(item => item.Execution).SequenceEqual(new[]
                 {
                     BossPatternExecution.CrayonHeroMapSlash,
                     BossPatternExecution.CrayonHeroSummonMinions,
                     BossPatternExecution.CrayonHeroApproachSwing,
                     BossPatternExecution.CrayonHeroDashChain,
+                    // Boss-Pattern-3 (37번 §5).
+                    BossPatternExecution.CrayonHeroLeapPlunge,
+                    // Boss-Pattern-4 (37번 §4).
+                    BossPatternExecution.CrayonHeroLeapWhirlwind,
                 }), "Boss-3 patterns are not bound in the authored order.");
             Assert(runtime.SlashLength >= 18f && Mathf.Approximately(runtime.SlashWidth, 1.15f) &&
                    Mathf.Approximately(runtime.SlashLockedDelay, 0.2f) &&
@@ -73,12 +78,12 @@ namespace TrickalFanGame.Editor
                    Mathf.Approximately(runtime.SummonReactivationHealthFraction, 0.15f) &&
                    Mathf.Approximately(runtime.SwingWindup, 0.3f) &&
                    Mathf.Approximately(runtime.SwingInterval, 0.7f) &&
-                   Mathf.Approximately(runtime.SwingRange, 2.4f) &&
+                   Mathf.Approximately(runtime.SwingRange, 2.75f) &&
                    Mathf.Approximately(runtime.SwingWidth, 3f) &&
                    runtime.SwingStartOffset > collider.bounds.extents.x &&
-                   Mathf.Approximately(runtime.SwingTriggerRange, runtime.SwingAttackReach * 1.15f) &&
-                   Mathf.Approximately(runtime.CurrentApproachSpeed, 3.2f) &&
-                   Mathf.Approximately(runtime.SwingMoveSpeedMultiplier, 0.6f) &&
+                   Mathf.Approximately(runtime.SwingTriggerRange, runtime.SwingAttackReach * BossPattern1Setup.SwingRecognition) &&
+                   Mathf.Approximately(runtime.CurrentApproachSpeed, 5.5f) &&
+                   Mathf.Approximately(runtime.SwingMoveSpeedMultiplier, 0.55f) &&
                    runtime.SwingDamageTier == EnemyDamageTier.Medium &&
                    runtime.DashDamageTier == EnemyDamageTier.Light &&
                    prefab.GetComponent<ContactDamage>()?.DamageTier == EnemyDamageTier.Light &&
@@ -90,6 +95,13 @@ namespace TrickalFanGame.Editor
                 "Boss-3 summon stop time must remain approximately half of its first implementation.");
             Assert(Mathf.Approximately(boss.Patterns[3].RecoveryDuration, 0.8f),
                 "Boss-3 must stop for 0.8 seconds after the complete dash chain.");
+            Assert(Mathf.Approximately(boss.Patterns[2].ReuseCooldown, 0f) &&
+                   Mathf.Approximately(boss.Patterns[3].ReuseCooldown, Week15Boss3Setup.DashReuseCooldown) &&
+                   Week15Boss3Setup.DashReuseCooldown >= 3f &&
+                   Mathf.Approximately(runtime.DashNearWeightMultiplier, 0.5f) &&
+                   Mathf.Approximately(runtime.DashFarWeightMultiplier, 1.5f) &&
+                   Mathf.Approximately(runtime.DashFarDistance, 7f),
+                "Boss-Pattern-2 dash cooldown or distance weight drifted from the configured values.");
             Assert(prefab.GetComponent<SpriteRenderer>() == null &&
                    prefab.GetComponentInChildren<SpriteRenderer>()?.sprite == sprite,
                 "Boss-3 must keep the authored sprite on a visual child.");
@@ -160,6 +172,8 @@ namespace TrickalFanGame.Editor
                 runtime.BeginCombat(target.transform, 3304, 0f);
                 runtime.OnPatternStateChanged(BossActionState.Active,
                     BossPatternExecution.CrayonHeroApproachSwing, 3f);
+                // Boss-Pattern-5: the melee pattern picks swing, slash or thrust; this checks the swing.
+                runtime.ForceNextMeleeActions(CrayonMeleeAction.Swing);
                 runtime.TryExecute(BossPatternExecution.CrayonHeroApproachSwing);
                 before = target.GetComponent<Health>().CurrentHealth;
                 runtime.TickPattern(BossActionState.Active,
@@ -182,14 +196,15 @@ namespace TrickalFanGame.Editor
                     ?.GetComponent<LineRenderer>();
                 Assert(swingHitbox != null && swingHitbox.startColor.a >= 0.8f &&
                        swingHitbox.sortingOrder > root.GetComponentInChildren<SpriteRenderer>().sortingOrder &&
-                       Mathf.Abs(Vector2.Distance(root.transform.position,
+                       Mathf.Abs(Vector2.Distance(runtime.MeleeWarningOrigin,
                            swingHitbox.GetPosition(0)) - runtime.SwingStartOffset) < 0.01f &&
                        Mathf.Abs(Vector2.Distance(swingHitbox.GetPosition(0),
                            swingHitbox.GetPosition(1)) - runtime.SwingRange) < 0.01f &&
                        Mathf.Approximately(swingHitbox.startWidth, runtime.SwingWidth),
                     "Sword hitbox must be a large visible box beginning outside the boss body.");
-                target.transform.position = (Vector2)root.transform.position +
-                                            Vector2.right * (runtime.SwingStartOffset + 0.2f);
+                // Boss-Pattern-5: the swing hits from its warning's base, which creeps on along the locked direction.
+                target.transform.position = runtime.MeleeWarningOrigin +
+                                            Vector2.right * (runtime.SwingStartOffset + runtime.SwingRange * 0.5f);
                 runtime.TickPattern(BossActionState.Active,
                     BossPatternExecution.CrayonHeroApproachSwing, 0.49f);
                 Assert(Mathf.Approximately(target.GetComponent<Health>().CurrentHealth, before),
@@ -197,8 +212,8 @@ namespace TrickalFanGame.Editor
                 runtime.TickPattern(BossActionState.Active,
                     BossPatternExecution.CrayonHeroApproachSwing, 0.51f);
                 Assert(target.GetComponent<Health>().CurrentHealth < before &&
-                       runtime.CompletedSwings == 1 && runtime.SwingCountTarget is >= 2 and <= 3,
-                    "Sword swing must hit after its windup and continue a two-to-three swing pressure chain.");
+                       runtime.CompletedSwings == 1,
+                    "Sword swing must hit after its windup.");
             }
             finally
             {
@@ -259,10 +274,12 @@ namespace TrickalFanGame.Editor
                 out CrayonHeroBossPatternRuntime runtime, out _, out GameObject target);
             try
             {
+                // The map slash's own conditions; the Boss-Pattern-5 skill gate is checked in its verifier.
+                runtime.ConfigureMeleeCombo(new CrayonMeleeComboSettings { combosBeforeSkill = 0, skillCooldown = 0f,
+                    goldenSkillCooldown = 0f });
                 runtime.BeginCombat(target.transform, 4455, 0f);
                 Assert(!runtime.CanSelect(BossPatternExecution.CrayonHeroMapSlash) &&
                        runtime.GetSelectionWeight(BossPatternExecution.CrayonHeroApproachSwing) == 45 &&
-                       runtime.GetSelectionWeight(BossPatternExecution.CrayonHeroDashChain) == 30 &&
                        runtime.GetSelectionWeight(BossPatternExecution.CrayonHeroSummonMinions) == 10 &&
                        runtime.GetSelectionWeight(BossPatternExecution.CrayonHeroMapSlash) == 15,
                     "Boss-3 must begin with weighted pressure attacks rather than an immediate map slash.");
@@ -290,9 +307,11 @@ namespace TrickalFanGame.Editor
                            CrayonHeroBossPatternRuntime.ResolveDashCountForRoll(roll, false) == 2) == 67 &&
                        Enumerable.Range(0, 100).Count(roll =>
                            CrayonHeroBossPatternRuntime.ResolveDashCountForRoll(roll, false) == 3) == 33 &&
-                       Enumerable.Range(0, 100).All(roll =>
-                           CrayonHeroBossPatternRuntime.ResolveDashCountForRoll(roll, true) == 3),
-                    "Dash count must be two or three normally and three when golden.");
+                       Enumerable.Range(0, 100).Count(roll =>
+                           CrayonHeroBossPatternRuntime.ResolveDashCountForRoll(roll, true) == 3) == 67 &&
+                       Enumerable.Range(0, 100).Count(roll =>
+                           CrayonHeroBossPatternRuntime.ResolveDashCountForRoll(roll, true) == 4) == 33,
+                    "Dash count must be two or three normally and three or four when golden.");
 
                 // The full warning, leap and strike rules live in BossPattern1Verification.
                 runtime.BeginCombat(target.transform, 4466, 0f);
@@ -399,6 +418,114 @@ namespace TrickalFanGame.Editor
             Assert(spawned != null && spawned.DisplayName == "크레용사용" &&
                    spawned.GetComponent<CrayonHeroBossPatternRuntime>() != null,
                 "Generated floor-three boss room did not spawn Crayon Hero.");
+        }
+
+        private static void ValidateSwingRepeatAndDashSelection()
+        {
+            GameObject root = CreateRuntimeBoss(out BossController boss,
+                out CrayonHeroBossPatternRuntime runtime, out _, out GameObject target);
+            try
+            {
+                runtime.BeginCombat(target.transform, 4477, 0f);
+                Assert(runtime.AllowsConsecutive(BossPatternExecution.CrayonHeroApproachSwing) &&
+                       !runtime.AllowsConsecutive(BossPatternExecution.CrayonHeroDashChain) &&
+                       !runtime.AllowsConsecutive(BossPatternExecution.CrayonHeroMapSlash) &&
+                       !runtime.AllowsConsecutive(BossPatternExecution.CrayonHeroSummonMinions),
+                    "Only the approach swing may repeat back to back.");
+
+                target.transform.position = Vector2.zero;
+                int near = runtime.GetSelectionWeight(BossPatternExecution.CrayonHeroDashChain);
+                target.transform.position = Vector2.right * runtime.SwingTriggerRange;
+                int edge = runtime.GetSelectionWeight(BossPatternExecution.CrayonHeroDashChain);
+                target.transform.position = Vector2.right * (runtime.SwingTriggerRange + runtime.DashFarDistance) * 0.5f;
+                int middle = runtime.GetSelectionWeight(BossPatternExecution.CrayonHeroDashChain);
+                target.transform.position = Vector2.right * runtime.DashFarDistance;
+                int far = runtime.GetSelectionWeight(BossPatternExecution.CrayonHeroDashChain);
+                target.transform.position = Vector2.right * 40f;
+                int veryFar = runtime.GetSelectionWeight(BossPatternExecution.CrayonHeroDashChain);
+                Assert(near == 15 && edge == 15 && middle == 30 && far == 45 && veryFar == 45 &&
+                       runtime.GetSelectionWeight(BossPatternExecution.CrayonHeroApproachSwing) == 45,
+                    $"Dash weight must scale 15 → 45 from swing range to {runtime.DashFarDistance} " +
+                    $"(near {near}, edge {edge}, middle {middle}, far {far}, beyond {veryFar}).");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                UnityEngine.Object.DestroyImmediate(target);
+            }
+
+            Assert(CountSwingRepeats(false, out int dashRepeatsWithoutPolicy) == 0 && dashRepeatsWithoutPolicy == 0,
+                "Without a repeat policy BossController must never pick the same pattern twice in a row.");
+            int swingRepeats = CountSwingRepeats(true, out int dashRepeats);
+            Assert(swingRepeats > 0 && dashRepeats == 0,
+                "A repeat policy must let the swing follow itself while the dash still never repeats " +
+                $"(swing repeats {swingRepeats}, dash repeats {dashRepeats}).");
+        }
+
+        private static int CountSwingRepeats(bool allowSwingRepeat, out int dashRepeats)
+        {
+            GameObject root = new GameObject("Boss Repeat Probe");
+            GameObject target = new GameObject("Boss Repeat Probe Target");
+            try
+            {
+                Health health = root.AddComponent<Health>();
+                SetPrivateField(health, "maxHealth", 100f);
+                root.AddComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Kinematic;
+                BossController boss = root.AddComponent<BossController>();
+                Invoke(health, "Awake");
+                Invoke(boss, "Awake");
+                // Unity cannot attach Editor-folder components, so the probe joins the runtime list directly.
+                var runtimes = (System.Collections.Generic.List<IBossPatternRuntime>)typeof(BossController)
+                    .GetField("patternRuntimes", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .GetValue(boss);
+                runtimes.Add(new RepeatProbe { AllowSwingRepeat = allowSwingRepeat });
+                health.ResetHealth();
+                boss.ConfigurePatterns(new[]
+                {
+                    new BossPatternDefinition("probe-swing", BossPatternExecution.CrayonHeroApproachSwing,
+                        0.1f, 0.1f, 0.1f, 0f),
+                    new BossPatternDefinition("probe-dash", BossPatternExecution.CrayonHeroDashChain,
+                        0.1f, 0.1f, 0.1f, 0f),
+                });
+                var started = new System.Collections.Generic.List<string>();
+                boss.PatternStateChanged += (state, id) =>
+                {
+                    if (state == BossActionState.Telegraph) started.Add(id);
+                };
+                boss.BeginCombat(target.transform, 9101, 0f);
+                for (float now = 0.05f; now < 60f; now += 0.05f) boss.TickBehavior(now);
+                int swingRepeats = 0;
+                dashRepeats = 0;
+                for (int index = 1; index < started.Count; index++)
+                {
+                    if (started[index] != started[index - 1]) continue;
+                    if (started[index] == "probe-swing") swingRepeats++;
+                    else dashRepeats++;
+                }
+                Assert(started.Count > 40, $"The repeat probe only started {started.Count} patterns.");
+                return swingRepeats;
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                UnityEngine.Object.DestroyImmediate(target);
+            }
+        }
+
+        // Verification-only pattern runtime: equal weights, optionally letting the approach swing repeat. It isolates
+        // BossController's "no same pattern twice in a row" rule from any real pattern logic.
+        private sealed class RepeatProbe : IBossPatternRuntime, IBossPatternSelectionPolicy, IBossPatternRepeatPolicy
+        {
+            public bool AllowSwingRepeat;
+            public void BeginCombat(Transform target, int seed, float now) { }
+            public bool CanSelect(BossPatternExecution execution) => true;
+            public void OnPatternStateChanged(BossActionState state, BossPatternExecution execution, float endsAt) { }
+            public bool TryExecute(BossPatternExecution execution) => true;
+            public void TickPattern(BossActionState state, BossPatternExecution execution, float now) { }
+            public int GetSelectionWeight(BossPatternExecution execution) =>
+                execution == BossPatternExecution.CrayonHeroApproachSwing ? 3 : 2;
+            public bool AllowsConsecutive(BossPatternExecution execution) =>
+                AllowSwingRepeat && execution == BossPatternExecution.CrayonHeroApproachSwing;
         }
 
         private static GameObject CreateRuntimeBoss(out BossController boss,

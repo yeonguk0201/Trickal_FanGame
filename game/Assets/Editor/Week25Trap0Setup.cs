@@ -108,7 +108,7 @@ namespace TrickalFanGame.Editor
                 BoxCollider2D collider = GetOrAdd<BoxCollider2D>(trap);
                 collider.isTrigger = false;
                 collider.offset = Vector2.zero;
-                collider.size = Vector2.one;
+                collider.size = RoomTrap.ObstacleColliderSizeOf(kind);
                 ResourceDropTable table = kind == RoomTrapKind.SpikedRock
                     ? AssetDatabase.LoadAssetAtPath<ResourceDropTable>(Week18Obstacle1Setup.DropTablePath)
                     : null;

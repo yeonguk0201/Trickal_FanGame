@@ -99,7 +99,7 @@
     <table>
       <thead><tr>
         <th>음원</th><th class="hide-sm">파일</th><th>볼륨</th><th>재생</th>
-        <th class="hide-sm">시작·길이·페이드(초)</th><th class="hide-sm">반복 간격(초)</th>
+        <th class="hide-sm">시작·길이·페이드인·페이드아웃(초)</th><th class="hide-sm">반복 간격(초)</th>
       </tr></thead>
       <tbody id="candRows"></tbody>
     </table>
@@ -223,7 +223,7 @@ const candActive = new Set();
 const candTimers = new Set();
 const candRepeats = new Map();
 const candBase = k => {
-  const b = { volume: k.volume, start: k.start || 0, length: k.length || 0, fade: k.fade || 0, cadence: k.cadence };
+  const b = { volume: k.volume, start: k.start || 0, length: k.length || 0, fade: k.fade || 0, fadeIn: k.fadeIn || 0, cadence: k.cadence };
   if (k.spatial) Object.assign(b, { minVolume: k.spatial.min, near: k.spatial.near, far: k.spatial.far });
   (k.stages || []).forEach(([, m], i) => { b['stage' + i] = m; });
   if ((k.stages || []).length) Object.assign(b, { stageFade: k.stage_fade || 0, offFade: k.off_fade || 0 });
@@ -251,7 +251,7 @@ function playCandidate(k, length) {
     audio.currentTime = start;
     const span = cut > 0 ? cut : Math.max(0, audio.duration - start);
     const fade = Math.min(candField(k, 'fade'), span);
-    const attack = Math.min(k.fadeIn || 0, span);
+    const attack = Math.min(candField(k, 'fadeIn'), span);
     if (attack > 0 || fade > 0) {
       audio._fading = true;
       const step = () => {
@@ -486,22 +486,23 @@ function buildCandidates() {
           <button data-cand-repeat="${k.id}">반복</button><button class="reset" title="시작값으로">↺</button></div></td>
       <td class="hide-sm"><div class="actions"><input type="number" class="start" min="0" max="30" step="0.01" title="시작(초)">
           <input type="number" class="length" min="0" max="30" step="0.01" title="길이(초), 0 = 끝까지">
-          <input type="number" class="fade" min="0" max="30" step="0.1" title="끝 페이드아웃(초)"></div></td>
+          <input type="number" class="fadeIn" min="0" max="30" step="0.05" title="시작 페이드인(초)">
+          <input type="number" class="fade" min="0" max="30" step="0.05" title="끝 페이드아웃(초)"></div></td>
       <td class="hide-sm"><input type="number" class="cadence" min="0" max="10" step="0.01"></td>`;
     const [range, number] = tr.querySelectorAll('.vol input');
     const start = tr.querySelector('.start'), length = tr.querySelector('.length'), cadence = tr.querySelector('.cadence');
-    const fade = tr.querySelector('.fade');
+    const fade = tr.querySelector('.fade'), fadeIn = tr.querySelector('.fadeIn');
     const sync = () => {
       range.value = number.value = candField(k, 'volume');
       start.value = candField(k, 'start'); length.value = candField(k, 'length'); cadence.value = candField(k, 'cadence');
-      fade.value = candField(k, 'fade');
+      fade.value = candField(k, 'fade'); fadeIn.value = candField(k, 'fadeIn');
       tr.classList.toggle('changed', k.id in edits.cand);
     };
     rowSyncs[k.id] = sync;
     const setVol = v => { setCand(k, 'volume', round2(clamp01(+v || 0))); syncAll(k); refreshCandVolume(k); };
     range.addEventListener('input', () => setVol(range.value));
     number.addEventListener('change', () => setVol(number.value));
-    for (const [input, field] of [[start, 'start'], [length, 'length'], [fade, 'fade'], [cadence, 'cadence']])
+    for (const [input, field] of [[start, 'start'], [length, 'length'], [fadeIn, 'fadeIn'], [fade, 'fade'], [cadence, 'cadence']])
       input.addEventListener('change', () => { setCand(k, field, Math.max(0, round2(+input.value || 0))); sync(); });
     if (!k.src) tr.querySelectorAll('.play, [data-cand-repeat], input').forEach(x => x.disabled = true);
     else {
@@ -784,7 +785,7 @@ function renderExport() {
     if (!(k.id in edits.cand)) continue;
     const len = candField(k, 'length');
     lines.push(`// 후보 ${k.label} (${k.file}): 볼륨 ${candField(k, 'volume')}, 시작 ${candField(k, 'start')}초, ` +
-      `길이 ${len > 0 ? len + '초' : '끝까지'}, 페이드아웃 ${candField(k, 'fade')}초, 반복 간격 ${candField(k, 'cadence')}초` +
+      `길이 ${len > 0 ? len + '초' : '끝까지'}, 페이드인 ${candField(k, 'fadeIn')}초, 페이드아웃 ${candField(k, 'fade')}초, 반복 간격 ${candField(k, 'cadence')}초` +
       (k.spatial ? `, 거리: ${candField(k, 'near')}유닛 이내 ${candField(k, 'volume')} → ${candField(k, 'far')}유닛 이상 ${candField(k, 'minVolume')}` : '') +
       (stageCount(k) ? `, 단계: ${k.stages.map(([l], i) => `${l} ×${candField(k, 'stage' + i)}`).join(' / ')}` +
         `, 단계 전환 ${candField(k, 'stageFade')}초, 꺼짐 페이드 ${candField(k, 'offFade')}초` : ''));

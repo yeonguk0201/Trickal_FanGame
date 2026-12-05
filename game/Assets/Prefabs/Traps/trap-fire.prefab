@@ -80,7 +80,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1, y: 1}
+  m_Size: {x: 0.7, y: 0.7}
   m_EdgeRadius: 0
 --- !u!114 &6950007576996839748
 MonoBehaviour:
@@ -136,6 +136,7 @@ MonoBehaviour:
   trapId: trap-01
   kind: 2
   secondPhase: 0
+  timingStep: 0
   visual: {fileID: 537571835371212593}
   hitSize: {x: 1, y: 1}
 --- !u!1 &3554804098390271350

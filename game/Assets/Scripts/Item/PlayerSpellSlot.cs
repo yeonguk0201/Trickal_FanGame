@@ -40,6 +40,9 @@ namespace TrickalFanGame.Item
             inventory = GetComponent<PlayerInventory>();
             executor ??= GetComponent<ISingleUseItemExecutor>();
             if (runProgress == null) runProgress = FindFirstObjectByType<RunProgress>();
+            // The spell cast effects are presentation only, so they are added at play time instead of in the Prefab.
+            if (Application.isPlaying && GetComponent<PlayerSpellPresentation>() == null)
+                gameObject.AddComponent<PlayerSpellPresentation>();
         }
 
         private void Update()

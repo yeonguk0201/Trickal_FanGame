@@ -410,14 +410,28 @@ MonoBehaviour:
     additionalTelegraphDuration: 0
     activeDuration: 2.2
     recoveryDuration: 0.2
-    reuseCooldown: 0.2
+    reuseCooldown: 0
   - patternId: crayon-short-dash-chain
     execution: 11
     telegraphDuration: 0.35
     additionalTelegraphDuration: 0
     activeDuration: 0.75
     recoveryDuration: 0.8
-    reuseCooldown: 0.45
+    reuseCooldown: 4
+  - patternId: crayon-leap-plunge
+    execution: 17
+    telegraphDuration: 0.3
+    additionalTelegraphDuration: 0
+    activeDuration: 0.1
+    recoveryDuration: 0.8
+    reuseCooldown: 0
+  - patternId: crayon-leap-whirlwind
+    execution: 18
+    telegraphDuration: 0.45
+    additionalTelegraphDuration: 0
+    activeDuration: 0.1
+    recoveryDuration: 0.7
+    reuseCooldown: 0
   encounterSeed: 1
   attackInterval: 1.2
   projectileSpeed: 4
@@ -456,6 +470,106 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e05fe8e2f978a4340886219d86cfd00c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrickalFanGame.Enemy.CrayonHeroBossPatternRuntime
+  melee:
+    horizontalSlashLength: 2.35
+    horizontalSlashWidth: 5
+    thrustLength: 3.4
+    thrustWidth: 1.6
+    advanceDistance: 1.2
+    thrustAdvanceDuration: 0.3
+    strikeAdvanceDuration: 0.12
+    chaseFallback: 1.2
+    nearSwingWeight: 50
+    nearSlashWeight: 40
+    nearThrustWeight: 10
+    middleSlashWeight: 30
+    middleThrustWeight: 70
+    maxActions: 3
+    goldenMaxActions: 3
+    secondActionChance: 0.6
+    thirdActionChance: 0.4
+    goldenSecondActionChance: 0.7
+    goldenThirdActionChance: 0.5
+    actionGap: 0.2
+    goldenActionGap: 0.15
+    usedActionWeight: 0.6
+    recoveryPerChainedAction: 0.15
+    combosBeforeSkill: 2
+    skillCooldown: 6
+    goldenSkillCooldown: 5
+    slashLightHeight: 5
+    slashLightLengthScale: 1.3
+  plungeTakeoff: 0.3
+  plungeAirTime: 3
+  plungeRadius: 2.2
+  goldenPlungeRadius: 2.6
+  plungeDamageHearts: 5
+  plungeHold: 0.37
+  plungeRecovery: 0.8
+  goldenPlungeRecovery: 0.7
+  plungeSelectionWeight: 15
+  shockwaveGapWidth: 1.1
+  shockwaveGapGrowth: 0.12
+  shockwaveSpinDegrees: 40
+  goldenShockwaveSpinDegrees: 55
+  shockwaveGaps: 4
+  goldenShockwaveGaps: 4
+  shockwaveGapSeparationDegrees: 60
+  shockwaveThickness: 0.9
+  shockwaveSpeed: 4.5
+  goldenShockwaveSpeed: 5.5
+  shockwaveDamageTier: 0
+  goldenSecondShockwaveDelay: 0.45
+  shockwaveRange: 11
+  whirlwind:
+    takeoff: 0.45
+    airTime: 3
+    goldenAirTime: 3.5
+    actions: 2
+    goldenActions: 3
+    firstActionDelay: 0.25
+    actionSpacing: 1.25
+    goldenActionSpacing: 1.1
+    usedKindWeight: 0.6
+    landing: 0.25
+    recovery: 0.7
+    goldenRecovery: 0.6
+    selectionWeight: 15
+    damageTier: 0
+    launchedCount: 3
+    goldenLaunchedCount: 4
+    launchedInterval: 0.8
+    goldenLaunchedInterval: 0.6
+    launchedSpeed: 2.5
+    goldenLaunchedSpeed: 3
+    launchedHitRadius: 0.55
+    launchedPullRadius: 3.5
+    launchedLifetime: 7
+    zoneCount: 2
+    goldenZoneCount: 3
+    zoneWarning: 0.6
+    zoneDuration: 5
+    zoneFade: 0.5
+    zoneTickRadius: 0.8
+    zoneTickInterval: 0.5
+    zonePullRadius: 5
+    zoneSeparation: 2.5
+    spinningCount: 4
+    goldenSpinningCount: 6
+    spinningStartRadius: 0.9
+    spinningSpreadSpeed: 1.5
+    goldenSpinningSpreadSpeed: 1.8
+    spinningTurnDegrees: 60
+    spinningShown: 1.3
+    spinningHidden: 0.4
+    spinningHitRadius: 0.5
+    spinningPullRadius: 3
+    spinningLifetime: 6
+    launchedPull: 2
+    goldenLaunchedPull: 2.4
+    zonePull: 3.5
+    goldenZonePull: 4
+    pullCap: 4.5
   slashLength: 18
   slashWidth: 1.15
   goldenSlashWidth: 0.57
@@ -470,17 +584,17 @@ MonoBehaviour:
   summonsPerPattern: 4
   summonRadius: 2.5
   summonReactivationHealthFraction: 0.15
-  approachSpeed: 3.2
+  approachSpeed: 5.5
   phaseTwoSpeedMultiplier: 1.35
-  swingRange: 2.4
+  swingRange: 2.75
   swingWidth: 3
   swingStartGap: 0.15
   swingWindup: 0.3
   swingInterval: 0.7
   swingDirectionLockDuration: 0.12
   swingDamageTier: 1
-  swingRecognitionMultiplier: 1.15
-  swingMoveSpeedMultiplier: 0.6
+  swingRecognitionMultiplier: 1.05
+  swingMoveSpeedMultiplier: 0.55
   dashDuration: 0.05
   dashRestDuration: 0.7
   dashWidth: 1.2
@@ -492,6 +606,10 @@ MonoBehaviour:
   riftHitLength: 4.2
   riftHitWidth: 0.9
   riftBodyClearance: 1.2
+  goldenRiftScale: 1.2
+  swordWaveLength: 8
+  goldenSwordWaveLength: 11
+  swordWaveSpeed: 16
   pressureActionsBeforeSlash: 3
   slashCooldownPhaseOne: 9
   slashCooldownGolden: 7.5
@@ -499,6 +617,9 @@ MonoBehaviour:
   dashSelectionWeight: 30
   summonSelectionWeight: 10
   slashSelectionWeight: 15
+  dashNearWeightMultiplier: 0.5
+  dashFarWeightMultiplier: 1.5
+  dashFarDistance: 7
   arenaPadding: 0.7
   fallbackHalfExtents: {x: 7.5, y: 5.5}
   awakenedSprite: {fileID: 21300000, guid: 7badf55ec3f541969562e7b933298707, type: 3}
@@ -590,6 +711,62 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 5fb0eb48f07b1e34f91adadfca9eaa49, type: 3}
   - {fileID: 21300000, guid: 02853204a17ac11468455902c6321ae2, type: 3}
   - {fileID: 21300000, guid: e86f25c3eabc45140ac8f164536136eb, type: 3}
+  plungeFrames:
+  - {fileID: 21300000, guid: ec95fcfd2ae84fa09b5a303fcd704e80, type: 3}
+  - {fileID: 21300000, guid: af173ec8f05641a18953b5d6fcb9c07f, type: 3}
+  - {fileID: 21300000, guid: cf673b53fc624f149f6f626f78bbf8cf, type: 3}
+  - {fileID: 21300000, guid: 8a7e9856e31848c8bed2d189455efe34, type: 3}
+  - {fileID: 21300000, guid: 9ac77eff811d447b8ed04fea90016f65, type: 3}
+  - {fileID: 21300000, guid: 29f3d66854b945e0a8859677ff22e6c6, type: 3}
+  - {fileID: 21300000, guid: 654ab18a64c043c28fa0d6caaca79ca7, type: 3}
+  - {fileID: 21300000, guid: 2f3283d6b018450b9149ae3a017a020c, type: 3}
+  - {fileID: 21300000, guid: 2a73325ce5fa4d60b659b8bb2a1c053d, type: 3}
+  goldenPlungeFrames:
+  - {fileID: 21300000, guid: ec13e8c1ab5b425ca68389f1a146e298, type: 3}
+  - {fileID: 21300000, guid: db9a40fd370647bebd0f86098e7db824, type: 3}
+  - {fileID: 21300000, guid: fa0f7f2295734baab6079c862060f4ac, type: 3}
+  - {fileID: 21300000, guid: 062d7ab861474f47a5f3719a3cc693d8, type: 3}
+  - {fileID: 21300000, guid: dea7522f77be44f1a4ad7838e5e52197, type: 3}
+  - {fileID: 21300000, guid: 6bd10895be45437db9958858b1332c9e, type: 3}
+  - {fileID: 21300000, guid: d46a54b5692e48a1b328fe295f28cb64, type: 3}
+  - {fileID: 21300000, guid: 47c46fca39f0421f8d56db5434eaa207, type: 3}
+  - {fileID: 21300000, guid: c2979947ded64e759d8ca5fe43a889c2, type: 3}
+  whirlwindFrames:
+  - {fileID: 21300000, guid: edcbb90cd17d44b78d5ab3244ce515a8, type: 3}
+  - {fileID: 21300000, guid: e3bdd6ea5ed04c1aa2f8d448cb905dc0, type: 3}
+  - {fileID: 21300000, guid: 16bbc55d60b6485fa2bbb2eaecc1435b, type: 3}
+  - {fileID: 21300000, guid: 9d34c766d9914993a75d2a6243824584, type: 3}
+  - {fileID: 21300000, guid: e0c33e2fe5074042953031d74a6e65d9, type: 3}
+  - {fileID: 21300000, guid: 23472e0423b44481967b044a16e680b2, type: 3}
+  - {fileID: 21300000, guid: f4cafe3f76f24d8a9ffa94f912720de7, type: 3}
+  - {fileID: 21300000, guid: 4c8e72a415964fe29ef07a5fa4e4f96f, type: 3}
+  goldenWhirlwindFrames:
+  - {fileID: 21300000, guid: 22c9ac7849904136874f4ae8157e3bdf, type: 3}
+  - {fileID: 21300000, guid: 36f21a0f078b4d26be9fb8a6fa8ad41d, type: 3}
+  - {fileID: 21300000, guid: 4a65ed47424d49fdb45c2d408f7287d9, type: 3}
+  - {fileID: 21300000, guid: 7e8044f55ac940da8cdc81e0d8980588, type: 3}
+  - {fileID: 21300000, guid: 2be6424196ab44bda9d35173bcbbdd3c, type: 3}
+  - {fileID: 21300000, guid: b849fb4f9c78422da3c300b6ffbcfb3b, type: 3}
+  - {fileID: 21300000, guid: 7e0341ef0c074af1a4447a3199c2f33f, type: 3}
+  - {fileID: 21300000, guid: 85f2c1377671482493a8a2f5df998e69, type: 3}
+  comboFrames:
+  - {fileID: 21300000, guid: 02085854ede140f0912ac007dd8631ec, type: 3}
+  - {fileID: 21300000, guid: d1bc51fcb589403987486736250fa2bf, type: 3}
+  - {fileID: 21300000, guid: f74bc4dfe15f405dad41e2ebfba1e4ce, type: 3}
+  - {fileID: 21300000, guid: c1dff915a6d847b3a23790037c36a2f1, type: 3}
+  - {fileID: 21300000, guid: 114772a9d03f44ecb72c3526cbad619d, type: 3}
+  - {fileID: 21300000, guid: 6c56ea4e7ec9438e98b1b0bdb7a522fc, type: 3}
+  - {fileID: 21300000, guid: 0aebfc4f560f4f5cb4bc28d7c70e77f7, type: 3}
+  - {fileID: 21300000, guid: 95fb24186849456387c9916e1a43cceb, type: 3}
+  goldenComboFrames:
+  - {fileID: 21300000, guid: 95e0633b4f904d8dac463cb9adf29e71, type: 3}
+  - {fileID: 21300000, guid: cc63a915889b435bbc5d15e04b5ce16b, type: 3}
+  - {fileID: 21300000, guid: 05987eb92e6a434db90ddca9abd47d2f, type: 3}
+  - {fileID: 21300000, guid: e931e51e509c4b74bad15feca45be9e3, type: 3}
+  - {fileID: 21300000, guid: a787531559094910bd07711646c4f501, type: 3}
+  - {fileID: 21300000, guid: 7315f68825db4a2d90f66df337d854a4, type: 3}
+  - {fileID: 21300000, guid: 6da26968275d415599980cd923388149, type: 3}
+  - {fileID: 21300000, guid: 255054970f0a472fba71914719ea7561, type: 3}
   groundTreasures: []
   strideLength: 2.6
   hopHeight: 0.42

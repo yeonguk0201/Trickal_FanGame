@@ -29,13 +29,14 @@ namespace TrickalFanGame.Editor
         public const ItemRarity Rarity = ItemRarity.Epic;
 
         // 파스텔빛 (2026-10-05/06, tuned 2026-10-15/16): for 18 seconds, 100% attack damage to every enemy every
-        // 2.5 seconds, half a heart (1 HP unit) healed every 3 seconds and half an SP slot every 6 seconds.
+        // 2.5 seconds, a heart (2 HP units) healed every 3 seconds and an SP slot every 6 seconds (raised from half
+        // a heart and half a slot on 2026-12-05).
         public const float PastelDurationSeconds = 18f;
         public const float PastelDamageShare = 1f;
         public const float PastelDamageIntervalSeconds = 2.5f;
-        public const int PastelHealUnits = 1;
+        public const int PastelHealUnits = 2;
         public const float PastelHealIntervalSeconds = 3f;
-        public const int PastelSPHalves = 1;
+        public const int PastelSPHalves = 2;
         public const float PastelSPIntervalSeconds = 6f;
         // 수상한 물약: enemy hits -50% for 10 seconds, and (2026-10-15) three poison stacks on every enemy in the room,
         // each dealing 15% attack damage every second for 10 seconds (the 비비의 수은 tick rate).
