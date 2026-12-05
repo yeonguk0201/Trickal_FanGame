@@ -22,7 +22,7 @@ namespace TrickalFanGame.Editor
     // its room for 10 seconds (rounded up, never below half a heart) and poisons the room's enemies three stacks deep,
     // 이성의 끈 doubles direct player damage in its room but not 권능, status ticks, bombs or pulses, and 깜짝상자 stuns
     // two random enemies and cuts half their maximum health (a boss 20% of its maximum) without killing,
-    // shown like a hit; a stunned boss drops its pattern and restarts it from the telegraph. Each is refused and kept
+    // shown like a hit; a stunned boss drops its pattern and chooses a new one afterwards (Stun-1). Each is refused and kept
     // where it would do nothing, and only diamond chests hold them.
     public static class Week26Jjangsem2Verification
     {
@@ -77,7 +77,8 @@ namespace TrickalFanGame.Editor
                 ValidateSuspiciousPotion();
                 ValidateThreadOfReason();
                 ValidateSurpriseBox();
-                ValidateBossStunRestart();
+                ValidateBossStunReselect();
+                ValidateMovingRangedStunDropsBurst();
             }
             finally
             {
@@ -93,7 +94,8 @@ namespace TrickalFanGame.Editor
                       "poisons its enemies three stacks deep, 이성의 끈 doubles direct player damage in its room but " +
                       "not 권능, status ticks, bombs or pulses, 깜짝상자 stuns two random enemies for 2s and cuts " +
                       "half their maximum health (a boss 20%) without killing, shown like a hit, a " +
-                      "stunned boss restarts its pattern from the telegraph, each is refused and kept where it would " +
+                      "stunned boss drops its pattern and chooses a new one afterwards, a stunned moving shooter " +
+                      "drops its burst, each is refused and kept where it would " +
                       "do nothing, and only diamond chests hold them.");
         }
 
@@ -535,10 +537,12 @@ namespace TrickalFanGame.Editor
                 "An invulnerable enemy must not lose health to the cut.");
         }
 
-        // The shared stun (명치 꽂기, 깜짝상자) cancels a boss pattern under way; it restarts from the telegraph.
-        private static void ValidateBossStunRestart()
+        // Stun-1: the shared stun (명치 꽂기, 깜짝상자) cancels a boss pattern under way, and once the stun ends the boss
+        // chooses its next pattern afresh. The cancelled pattern counts as the previous one, so with another pattern
+        // ready the boss never restarts the one it lost.
+        private static void ValidateBossStunReselect()
         {
-            GameObject root = new("Jjangsem-2 Boss Stun");
+            GameObject root = new("Stun-1 Boss Stun");
             try
             {
                 GameObject target = new("Target");
@@ -560,36 +564,81 @@ namespace TrickalFanGame.Editor
 
                 float now = Time.time;
                 boss.BeginCombat(target.transform, 7, now);
-                string pattern = boss.CurrentPatternId;
-                Assert(boss.State == BossActionState.Telegraph && pattern != null, "The boss must start a telegraph.");
-                Assert(receiver.ApplyStun(2f) && boss.State == BossActionState.Idle && boss.HasStunInterruptedPattern,
+                string first = boss.CurrentPatternId;
+                Assert(boss.State == BossActionState.Telegraph && first != null, "The boss must start a telegraph.");
+                Assert(receiver.ApplyStun(2f) && boss.State == BossActionState.Idle && boss.HasStunCancelledPattern &&
+                       boss.CurrentPatternId == null,
                     "A stun must cancel the telegraphed pattern.");
                 boss.TickBehavior(now + 1.5f);
                 Assert(boss.State == BossActionState.Idle, "The boss must not act while stunned.");
                 receiver.Tick(now + 2.05f);
                 boss.TickBehavior(now + 2.1f);
-                Assert(boss.State == BossActionState.Telegraph && boss.CurrentPatternId == pattern &&
-                       Approximately(boss.StateEndsAt, now + 3.1f) && !boss.HasStunInterruptedPattern,
-                    "After the stun the same pattern must start again from its telegraph.");
+                string second = boss.CurrentPatternId;
+                Assert(boss.State == BossActionState.Telegraph && second != null && second != first &&
+                       Approximately(boss.StateEndsAt, now + 3.1f) && !boss.HasStunCancelledPattern,
+                    "After the stun the boss must choose a new pattern, not restart the cancelled one.");
 
                 boss.TickBehavior(now + 3.2f);
-                Assert(boss.State == BossActionState.Active, "The restarted telegraph must lead to the pattern.");
+                Assert(boss.State == BossActionState.Active && boss.CurrentPatternId == second,
+                    "The newly chosen pattern must run.");
                 Assert(receiver.ApplyStun(2f) && boss.State == BossActionState.Idle,
                     "A stun during the pattern must cancel it.");
                 receiver.Tick(now + 10f);
                 boss.TickBehavior(now + 10f);
-                Assert(boss.State == BossActionState.Telegraph && boss.CurrentPatternId == pattern,
-                    "A pattern cancelled while running must restart from its telegraph.");
+                Assert(boss.State == BossActionState.Telegraph && boss.CurrentPatternId == first,
+                    "A pattern cancelled while running must give way to a new choice after the stun.");
 
                 boss.TickBehavior(now + 11.1f);
                 boss.TickBehavior(now + 12.2f);
                 Assert(boss.State == BossActionState.Recovery, "The boss must reach its recovery.");
                 Assert(receiver.ApplyStun(0.5f) && boss.State == BossActionState.Recovery &&
-                       !boss.HasStunInterruptedPattern, "A stun during recovery has no pattern to cancel.");
+                       !boss.HasStunCancelledPattern, "A stun during recovery has no pattern to cancel.");
             }
             finally
             {
                 Object.DestroyImmediate(root);
+            }
+        }
+
+        // Stun-1: a moving shooter (빠른 원거리) stunned mid-burst drops the rest of the burst; after the stun it starts a
+        // new burst with a fresh shot count instead of firing the shots it had left.
+        private static void ValidateMovingRangedStunDropsBurst()
+        {
+            GameObject root = new("Stun-1 Moving Ranged Stun");
+            List<EnemyProjectile> fired = new();
+            try
+            {
+                Vector2 origin = Week18Obstacle0Verification.Origin;
+                GameObject player = Week18Obstacle0Verification.CreatePlayer(root.transform,
+                    origin + Vector2.right * 5f);
+                GameObject enemy = Week18Obstacle0Verification.CreateEnemy<MobileRangedEnemyController>(root.transform,
+                    out _, out MobileRangedEnemyController shooter);
+                shooter.Configure(3f, 12f, 5f, 0.8f, 0.35f, 0.2f, 1.5f, 0.4f, 6.5f, EnemyDamageTier.Medium, 5f,
+                    0.5f);
+                shooter.SetTarget(player.transform);
+                shooter.ProjectileFired += fired.Add;
+                Physics2D.SyncTransforms();
+
+                shooter.TickBehavior(0f);
+                Assert(fired.Count == 1 && shooter.IsBurstInProgress,
+                    "The moving shooter must start a burst for the stun check.");
+                KnockbackReceiver receiver = enemy.GetComponent<KnockbackReceiver>();
+                Assert(receiver.ApplyStun(5f), "The moving shooter must take the stun.");
+                shooter.TickBehavior(0.2f);
+                Assert(fired.Count == 1 && !shooter.IsBurstInProgress && shooter.ShotsRemaining == 0,
+                    "A stun must drop the rest of the burst.");
+                receiver.Stop();
+                shooter.TickBehavior(0.4f);
+                Assert(fired.Count == 2 && shooter.IsBurstInProgress &&
+                       (shooter.ShotsRemaining == 2 || shooter.ShotsRemaining == 3),
+                    "After the stun the moving shooter must start a new burst with a fresh shot count.");
+            }
+            finally
+            {
+                foreach (EnemyProjectile projectile in fired.Where(projectile => projectile != null))
+                    Object.DestroyImmediate(projectile.gameObject);
+                Object.DestroyImmediate(root);
+                Physics2D.SyncTransforms();
             }
         }
 

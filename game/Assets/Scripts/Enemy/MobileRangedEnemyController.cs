@@ -156,6 +156,9 @@ namespace TrickalFanGame.Enemy
             target = behavior.Target;
             if (behavior.IsMovementSuppressed)
             {
+                // Stun-1: a knockback or stun ends the burst under way. Afterwards a new burst (with its own shot
+                // count) starts on the usual timing instead of the old one picking up where it stopped.
+                if (knockback != null && knockback.IsActive) DropBurst();
                 behavior.StopForSuppression();
                 return;
             }
@@ -414,6 +417,15 @@ namespace TrickalFanGame.Enemy
             // The projectile may be slid off a wall toward the feet, so the line is judged from where it really starts.
             origin = EnemyProjectile.ClearLaunchPosition(gameObject, origin, ShotRadius);
             return IsShotClear(root, origin) && IsShotClear(origin, target.position);
+        }
+
+        private void DropBurst()
+        {
+            if (shotsRemaining <= 0 && !burstStarted) return;
+            shotsRemaining = 0;
+            burstStarted = false;
+            burstStepUntil = float.NegativeInfinity;
+            presentation?.SetPhase(EnemyAttackPhase.Idle);
         }
 
         private void TickBurst(float currentTime)

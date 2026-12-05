@@ -63,9 +63,9 @@ namespace TrickalFanGame.Enemy
         private int currentPhase = 1;
         private int pendingPhase;
         private bool combatStarted;
-        // Jjangsem-2: a stun (명치 꽂기, 깜짝상자) cancels the pattern being telegraphed or carried out, and that pattern
-        // starts again from its telegraph once the stun ends.
-        private int stunInterruptedPatternIndex = -1;
+        // Stun-1: a stun (명치 꽂기, 깜짝상자) cancels the pattern being telegraphed or carried out. Once the stun ends
+        // the boss chooses its next pattern afresh instead of restarting the cancelled one.
+        private bool stunCancelledPattern;
 
         public event Action Died;
         public event Action<int, int> PhaseChanged;
@@ -79,7 +79,7 @@ namespace TrickalFanGame.Enemy
         public BossActionState State { get; private set; } = BossActionState.Idle;
         public float StateEndsAt => stateEndsAt;
         public string CurrentPatternId => CurrentPattern?.PatternId;
-        public bool HasStunInterruptedPattern => stunInterruptedPatternIndex >= 0;
+        public bool HasStunCancelledPattern => stunCancelledPattern;
         public int EncounterSeed => encounterSeed;
         public float PhaseTransitionDuration => Mathf.Max(0f, phaseTransitionDuration);
         public float PhaseTwoTempoMultiplier => Mathf.Clamp(phaseTwoTempoMultiplier, 0.1f, 1f);
@@ -146,7 +146,7 @@ namespace TrickalFanGame.Enemy
             currentPatternIndex = -1;
             previousPatternIndex = -1;
             pendingPhase = 0;
-            stunInterruptedPatternIndex = -1;
+            stunCancelledPattern = false;
             foreach (IBossPatternRuntime runtime in patternRuntimes)
                 runtime.BeginCombat(configuredTarget, configuredSeed, now);
             StartNextPattern(now);
@@ -155,7 +155,7 @@ namespace TrickalFanGame.Enemy
         public void TickBehavior(float now)
         {
             if (!combatStarted || IsActionSuppressed || State == BossActionState.Defeated) return;
-            if (stunInterruptedPatternIndex >= 0) RestartInterruptedPattern(now);
+            if (stunCancelledPattern) ChooseAfterStun(now);
 
             foreach (IBossPatternRuntime runtime in patternRuntimes)
                 runtime.TickPattern(State, CurrentPattern?.Execution ?? BossPatternExecution.SignalOnly, now);
@@ -275,7 +275,7 @@ namespace TrickalFanGame.Enemy
             combatStarted = false;
             target = null;
             currentPatternIndex = -1;
-            stunInterruptedPatternIndex = -1;
+            stunCancelledPattern = false;
             pendingPhase = 0;
             SetState(BossActionState.Idle, 0f);
             CleanupOwnedObjects();
@@ -354,7 +354,7 @@ namespace TrickalFanGame.Enemy
             currentPatternIndex = -1;
             previousPatternIndex = -1;
             pendingPhase = 0;
-            stunInterruptedPatternIndex = -1;
+            stunCancelledPattern = false;
             combatStarted = false;
             State = BossActionState.Idle;
         }
@@ -479,37 +479,33 @@ namespace TrickalFanGame.Enemy
             SetPhase(phase);
         }
 
-        // Idle tells every pattern runtime to drop its telegraph, movement and attack state. The pattern keeps its
-        // reuse time, so after the stun it runs again from the start rather than a new pattern being chosen.
+        // Idle tells every pattern runtime to drop its telegraph, movement and attack state. The cancelled pattern
+        // counts as the previous one for the next choice, as a finished pattern would, but its reuse time is left
+        // as it was (it only starts when a pattern finishes its recovery).
         private void OnStunned()
         {
             if (!combatStarted || health == null || health.IsDead || currentPatternIndex < 0 ||
                 (State != BossActionState.Telegraph && State != BossActionState.Active))
                 return;
 
-            stunInterruptedPatternIndex = currentPatternIndex;
+            previousPatternIndex = currentPatternIndex;
+            stunCancelledPattern = true;
             SetState(BossActionState.Idle, float.PositiveInfinity);
+            currentPatternIndex = -1;
         }
 
-        private void RestartInterruptedPattern(float now)
+        private void ChooseAfterStun(float now)
         {
-            currentPatternIndex = stunInterruptedPatternIndex;
-            stunInterruptedPatternIndex = -1;
-            if (CurrentPattern == null)
-            {
-                currentPatternIndex = -1;
-                StartNextPattern(now);
-                return;
-            }
-
-            SetState(BossActionState.Telegraph, now + CurrentPattern.GetTelegraphDuration(CurrentTempoMultiplier));
+            stunCancelledPattern = false;
+            currentPatternIndex = -1;
+            StartNextPattern(now);
         }
 
         private void OnDied()
         {
             combatStarted = false;
             currentPatternIndex = -1;
-            stunInterruptedPatternIndex = -1;
+            stunCancelledPattern = false;
             pendingPhase = 0;
             SetState(BossActionState.Defeated, 0f);
             if (keepsOwnedObjectsOnDefeat) ReleaseOwnedObjects();
@@ -549,7 +545,7 @@ namespace TrickalFanGame.Enemy
             if (pendingPhase >= phase || State == BossActionState.PhaseTransition) return;
             pendingPhase = phase;
             currentPatternIndex = -1;
-            stunInterruptedPatternIndex = -1;
+            stunCancelledPattern = false;
             knockback?.Stop();
             SetState(BossActionState.PhaseTransition, now + PhaseTransitionDuration);
         }
