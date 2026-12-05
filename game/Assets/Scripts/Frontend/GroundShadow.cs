@@ -31,6 +31,11 @@ namespace TrickalFanGame.Frontend
         private SpriteRenderer shadow;
         private SpriteRenderer source;
         private Collider2D footprint;
+        // The footprint's last size and place from the root while its collider was on. A boss in the air (Boss-Pattern-3
+        // plunge) turns its colliders off for a moment; its shadow keeps the same size instead of the drawing's.
+        private bool hasLastFootprint;
+        private Vector2 lastFootprintOffset;
+        private Vector3 lastFootprintSize;
         private Health health;
         private PlacedBomb bomb;
         private PlayerFlight flight;
@@ -156,6 +161,17 @@ namespace TrickalFanGame.Frontend
 
             bool hasFootprint = footprint != null && footprint.enabled;
             Bounds floor = hasFootprint ? footprint.bounds : source.bounds;
+            if (hasFootprint)
+            {
+                hasLastFootprint = true;
+                lastFootprintOffset = floor.center - transform.position;
+                lastFootprintSize = floor.size;
+            }
+            else if (footprint != null && hasLastFootprint && GetComponent<TrickalFanGame.Enemy.BossController>() != null)
+            {
+                floor = new Bounds((Vector2)transform.position + lastFootprintOffset, lastFootprintSize);
+                hasFootprint = true;
+            }
             // Use collision footprint, not tree height, animation frame or the shop's talking range.
             if (useSpriteFootprint || !hasFootprint) floor = source.bounds;
             // 잠복형's moving mound: keep the still mound's outline so flying clods do not resize the shadow.

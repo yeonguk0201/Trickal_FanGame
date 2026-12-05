@@ -26,6 +26,12 @@ namespace TrickalFanGame.Enemy
         SaemaeumGoldCage,
         // 2026-11-21: stands still and sweeps rows of gold pillars across the floor (line, # or three-way fan).
         SaemaeumPillarWave,
+        // Boss-Pattern-3 (37번 §5): teleports up, warns a circle at the player's feet, plunges onto it and sends a
+        // gapped shockwave ring out.
+        CrayonHeroLeapPlunge,
+        // Boss-Pattern-4 (37번 §4): leaps up on its wings, hovers and sends out whirlwinds (launched, zone,
+        // spinning), then comes down where it rose.
+        CrayonHeroLeapWhirlwind,
     }
 
     [Serializable]

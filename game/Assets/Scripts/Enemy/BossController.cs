@@ -211,6 +211,24 @@ namespace TrickalFanGame.Enemy
             GetComponentInParent<TrickalFanGame.Room.RoomController>()?.RegisterSummonedEnemy(health);
         }
 
+        // Development (boss test room): drops the pattern under way and starts the named one from its telegraph,
+        // ignoring its reuse time and selection conditions. False when it cannot start now.
+        public bool ForcePattern(string patternId, float now)
+        {
+            if (!combatStarted || health == null || health.IsDead || State == BossActionState.PhaseTransition ||
+                State == BossActionState.Defeated)
+                return false;
+            int index = Array.FindIndex(patterns, pattern => pattern != null && pattern.PatternId == patternId);
+            if (index < 0) return false;
+            if (currentPatternIndex >= 0) previousPatternIndex = currentPatternIndex;
+            currentPatternIndex = -1;
+            stunCancelledPattern = false;
+            SetState(BossActionState.Idle, now);
+            currentPatternIndex = index;
+            SetState(BossActionState.Telegraph, now + CurrentPattern.GetTelegraphDuration(CurrentTempoMultiplier));
+            return true;
+        }
+
         public void SynchronizeActiveEndTime(float endsAt)
         {
             if (State == BossActionState.Active) stateEndsAt = endsAt;
@@ -222,6 +240,12 @@ namespace TrickalFanGame.Enemy
         {
             if (State == BossActionState.Telegraph && CurrentPattern != null)
                 stateEndsAt += Mathf.Max(0.01f, duration) - CurrentPattern.GetTelegraphDuration(CurrentTempoMultiplier);
+        }
+
+        // Adds to the recovery being entered, on top of its tempo-scaled length (Boss-Pattern-5 combo opening).
+        public void ExtendEnteringRecoveryDuration(float extra)
+        {
+            if (State == BossActionState.Recovery && extra > 0f) stateEndsAt += extra;
         }
 
         public void OverrideEnteringRecoveryDuration(float duration)

@@ -1069,7 +1069,7 @@ Play 피드백 "대쉬 공격이 너무 약하고 피하기 쉽다": 검흔 판�
 | Boss-Room-0 | 크레용사용 large 전용 보스방 | 없음 | 구현(2026-11-30, [30번](./30-beta-release-plan.md) §3) |
 | Attribute-0 | 불효자손·산사모 5속성 신규 5종, 불효자손-광기 개명·체력 하향(§11) | Density-1 | 구현(2026-11-23). 사용자 Play 확인 완료(2026-11-24) |
 
-크레용사용 추격 조정·도약 패턴(Boss-Pattern-2~4)은 [37번](./37-crayon-hero-leap-patterns-plan.md)에서 다룬다.
+크레용사용 추격 조정·도약 패턴·근접 콤보(Boss-Pattern-2~5)는 [37번](./37-crayon-hero-leap-patterns-plan.md)에서 다룬다.
 
 권능 상향은 30번 Sound-1(권능 효과음) 뒤 Play로 다시 판단한다. 엘리프는 §10.1대로 유지한다.
 

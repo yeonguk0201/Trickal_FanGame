@@ -59,14 +59,18 @@ namespace TrickalFanGame.Editor
             Assert(Mathf.Approximately(prefab.transform.localScale.x, Week15Boss1Setup.BossScale) &&
                    Mathf.Approximately(prefab.transform.localScale.y, Week15Boss1Setup.BossScale),
                 "Crayon Hero must use the same authored size as Buseureogi and Saemaeum Vault.");
-            Assert(boss.DisplayName == "크레용사용" && boss.PhaseCount == 2 && boss.Patterns.Count == 4,
-                "Boss-3 HUD identity or four-pattern/two-phase contract is missing.");
+            Assert(boss.DisplayName == "크레용사용" && boss.PhaseCount == 2 && boss.Patterns.Count == 6,
+                "Boss-3 HUD identity or six-pattern/two-phase contract is missing.");
             Assert(boss.Patterns.Select(item => item.Execution).SequenceEqual(new[]
                 {
                     BossPatternExecution.CrayonHeroMapSlash,
                     BossPatternExecution.CrayonHeroSummonMinions,
                     BossPatternExecution.CrayonHeroApproachSwing,
                     BossPatternExecution.CrayonHeroDashChain,
+                    // Boss-Pattern-3 (37번 §5).
+                    BossPatternExecution.CrayonHeroLeapPlunge,
+                    // Boss-Pattern-4 (37번 §4).
+                    BossPatternExecution.CrayonHeroLeapWhirlwind,
                 }), "Boss-3 patterns are not bound in the authored order.");
             Assert(runtime.SlashLength >= 18f && Mathf.Approximately(runtime.SlashWidth, 1.15f) &&
                    Mathf.Approximately(runtime.SlashLockedDelay, 0.2f) &&
@@ -74,12 +78,12 @@ namespace TrickalFanGame.Editor
                    Mathf.Approximately(runtime.SummonReactivationHealthFraction, 0.15f) &&
                    Mathf.Approximately(runtime.SwingWindup, 0.3f) &&
                    Mathf.Approximately(runtime.SwingInterval, 0.7f) &&
-                   Mathf.Approximately(runtime.SwingRange, 2.4f) &&
+                   Mathf.Approximately(runtime.SwingRange, 2.75f) &&
                    Mathf.Approximately(runtime.SwingWidth, 3f) &&
                    runtime.SwingStartOffset > collider.bounds.extents.x &&
                    Mathf.Approximately(runtime.SwingTriggerRange, runtime.SwingAttackReach * BossPattern1Setup.SwingRecognition) &&
                    Mathf.Approximately(runtime.CurrentApproachSpeed, 5.5f) &&
-                   Mathf.Approximately(runtime.SwingMoveSpeedMultiplier, 0.3f) &&
+                   Mathf.Approximately(runtime.SwingMoveSpeedMultiplier, 0.55f) &&
                    runtime.SwingDamageTier == EnemyDamageTier.Medium &&
                    runtime.DashDamageTier == EnemyDamageTier.Light &&
                    prefab.GetComponent<ContactDamage>()?.DamageTier == EnemyDamageTier.Light &&
@@ -168,6 +172,8 @@ namespace TrickalFanGame.Editor
                 runtime.BeginCombat(target.transform, 3304, 0f);
                 runtime.OnPatternStateChanged(BossActionState.Active,
                     BossPatternExecution.CrayonHeroApproachSwing, 3f);
+                // Boss-Pattern-5: the melee pattern picks swing, slash or thrust; this checks the swing.
+                runtime.ForceNextMeleeActions(CrayonMeleeAction.Swing);
                 runtime.TryExecute(BossPatternExecution.CrayonHeroApproachSwing);
                 before = target.GetComponent<Health>().CurrentHealth;
                 runtime.TickPattern(BossActionState.Active,
@@ -190,14 +196,15 @@ namespace TrickalFanGame.Editor
                     ?.GetComponent<LineRenderer>();
                 Assert(swingHitbox != null && swingHitbox.startColor.a >= 0.8f &&
                        swingHitbox.sortingOrder > root.GetComponentInChildren<SpriteRenderer>().sortingOrder &&
-                       Mathf.Abs(Vector2.Distance(root.transform.position,
+                       Mathf.Abs(Vector2.Distance(runtime.MeleeWarningOrigin,
                            swingHitbox.GetPosition(0)) - runtime.SwingStartOffset) < 0.01f &&
                        Mathf.Abs(Vector2.Distance(swingHitbox.GetPosition(0),
                            swingHitbox.GetPosition(1)) - runtime.SwingRange) < 0.01f &&
                        Mathf.Approximately(swingHitbox.startWidth, runtime.SwingWidth),
                     "Sword hitbox must be a large visible box beginning outside the boss body.");
-                target.transform.position = (Vector2)root.transform.position +
-                                            Vector2.right * (runtime.SwingStartOffset + 0.2f);
+                // Boss-Pattern-5: the swing hits from its warning's base, which creeps on along the locked direction.
+                target.transform.position = runtime.MeleeWarningOrigin +
+                                            Vector2.right * (runtime.SwingStartOffset + runtime.SwingRange * 0.5f);
                 runtime.TickPattern(BossActionState.Active,
                     BossPatternExecution.CrayonHeroApproachSwing, 0.49f);
                 Assert(Mathf.Approximately(target.GetComponent<Health>().CurrentHealth, before),
@@ -205,8 +212,8 @@ namespace TrickalFanGame.Editor
                 runtime.TickPattern(BossActionState.Active,
                     BossPatternExecution.CrayonHeroApproachSwing, 0.51f);
                 Assert(target.GetComponent<Health>().CurrentHealth < before &&
-                       runtime.CompletedSwings == 1 && runtime.SwingCountTarget is >= 2 and <= 3,
-                    "Sword swing must hit after its windup and continue a two-to-three swing pressure chain.");
+                       runtime.CompletedSwings == 1,
+                    "Sword swing must hit after its windup.");
             }
             finally
             {
@@ -267,6 +274,9 @@ namespace TrickalFanGame.Editor
                 out CrayonHeroBossPatternRuntime runtime, out _, out GameObject target);
             try
             {
+                // The map slash's own conditions; the Boss-Pattern-5 skill gate is checked in its verifier.
+                runtime.ConfigureMeleeCombo(new CrayonMeleeComboSettings { combosBeforeSkill = 0, skillCooldown = 0f,
+                    goldenSkillCooldown = 0f });
                 runtime.BeginCombat(target.transform, 4455, 0f);
                 Assert(!runtime.CanSelect(BossPatternExecution.CrayonHeroMapSlash) &&
                        runtime.GetSelectionWeight(BossPatternExecution.CrayonHeroApproachSwing) == 45 &&

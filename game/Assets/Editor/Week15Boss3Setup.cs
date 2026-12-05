@@ -96,6 +96,8 @@ namespace TrickalFanGame.Editor
                         BossPatternExecution.CrayonHeroApproachSwing, 0.05f, 2.2f, 0.2f, 0f),
                     new BossPatternDefinition("crayon-short-dash-chain",
                         BossPatternExecution.CrayonHeroDashChain, 0.35f, 0.75f, 0.8f, DashReuseCooldown),
+                    BossPattern3Setup.CreatePattern(),
+                    BossPattern4Setup.CreatePattern(),
                 });
 
                 CrayonHeroBossPatternRuntime runtime = contents.GetComponent<CrayonHeroBossPatternRuntime>();
@@ -109,14 +111,16 @@ namespace TrickalFanGame.Editor
                     Load<GameObject>(ShieldPrefabPath),
                 }, 4, 2.5f, 0.15f);
                 // Boss-Pattern-2: faster than the player's base 5 so distance alone cannot dodge the swing.
-                runtime.ConfigureSwing(5.5f, 1.35f, 2.4f, 3f, 0.15f, 0.3f, 0.7f, 0.12f, EnemyDamageTier.Medium);
+                runtime.ConfigureSwing(5.5f, 1.35f, 2.75f, 3f, 0.15f, 0.3f, 0.7f, 0.12f, EnemyDamageTier.Medium);
                 runtime.ConfigureSwingRecognition(BossPattern1Setup.SwingRecognition);
-                runtime.ConfigureSwingMoveSpeed(0.3f);
+                runtime.ConfigureSwingMoveSpeed(0.55f);
                 runtime.ConfigureDash(0.05f, 0.7f, 1.2f, EnemyDamageTier.Light);
                 runtime.ConfigureDashRift(0.35f, 0.3f, 0.1f, 0.8f, 4.2f, 0.9f, 1.2f);
                 runtime.ConfigureSelection(3, 9f, 7.5f, 45, 30, 10, 15);
                 runtime.ConfigureDashDistanceWeight(0.5f, 1.5f, 7f);
                 runtime.ConfigureAwakening(new[] { 0.3f, 0.7f, 1f, 0.25f }, 0.65f, 0.02f);
+                BossPattern3Setup.ConfigureRuntime(runtime);
+                runtime.ConfigureWhirlwind(BossPattern4Setup.CreateSettings());
 
                 if (PrefabUtility.SaveAsPrefabAsset(contents, BossPrefabPath) == null)
                     throw new InvalidOperationException("Could not save the Crayon Hero boss prefab.");
