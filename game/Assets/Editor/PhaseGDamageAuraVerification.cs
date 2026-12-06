@@ -109,8 +109,9 @@ namespace TrickalFanGame.Editor
             Health killTarget,
             Health farTarget)
         {
-            Assert(inventory.TryAcquire(pillow) && inventory.TryAcquire(pillow),
-                "Two Pillow stacks (heal every kill) are required to verify that aura kills use the shared player-kill route.");
+            for (int stack = 0; stack < 6; stack++)
+                Assert(inventory.TryAcquire(pillow),
+                    "Six Pillow stacks (heal every kill) are required to verify that aura kills use the shared player-kill route.");
             Assert(inventory.TryAcquire(mask) && inventory.TryAcquire(mask) && inventory.TryAcquire(mask),
                 "All three Mask stacks should be acquirable.");
             Assert(!inventory.TryAcquire(mask),
@@ -160,7 +161,7 @@ namespace TrickalFanGame.Editor
                    killingBlow.DeliveryType == DamageDeliveryType.Periodic,
                 "An aura kill must preserve the player source and dedicated periodic damage context exactly once.");
             Assert(Approximately(playerHealth.CurrentHealth, 9f),
-                "The shared kill event must let two Pillow stacks heal one half-heart unit on the aura kill.");
+                "The shared kill event must let six Pillow stacks heal one half-heart unit on the aura kill.");
             Assert(Approximately(farTarget.CurrentHealth, 100f),
                 "An enemy outside the 2.5m radius must not receive aura damage.");
 

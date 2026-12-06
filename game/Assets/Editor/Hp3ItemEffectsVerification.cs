@@ -14,7 +14,7 @@ namespace TrickalFanGame.Editor
     public static class Hp3ItemEffectsVerification
     {
         private const string BalloonArmorDescription = "최대 HP +1칸 · 획득 시 최대 HP 50% 방어막";
-        private const string PillowDescription = "적 2마리 처치마다 HP 반 칸 회복 (스택마다 필요 처치 -1)";
+        private const string PillowDescription = "적 6마리 처치마다 HP 반 칸 회복 (스택마다 필요 처치 -1)";
         private const string MaskDescription = "반경 2.5m 적에게 1초마다 공격력의 20% 피해";
 
         [MenuItem("Trickal Fan Game/HP/Setup HP-3 Item Effects")]
@@ -51,8 +51,8 @@ namespace TrickalFanGame.Editor
         {
             ItemEffectEntry pillow = LoadSingleEffect("item-08");
             Assert(pillow.EffectType == ItemEffectType.HealOnKillEveryN && (int)pillow.EffectType == 26 &&
-                   Mathf.Approximately(pillow.Magnitude, 1f) && pillow.IntegerAmount == 2,
-                "item-08 must heal one half-heart unit every 2 kills through effect 26.");
+                   Mathf.Approximately(pillow.Magnitude, 1f) && pillow.IntegerAmount == 6,
+                "item-08 must heal one half-heart unit every 6 kills through effect 26.");
 
             ItemEffectEntry mask = LoadSingleEffect("item-14");
             Assert(mask.EffectType == ItemEffectType.AttackDamageAura && (int)mask.EffectType == 27 &&

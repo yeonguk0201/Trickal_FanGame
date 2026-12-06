@@ -74,10 +74,10 @@ namespace TrickalFanGame.Editor
                 new ItemEffectStackRule(ItemEffectType.ShieldOnCombatRoomEntry, configuredStackLimit: 7,
                     configuredStepStartStack: 3, configuredStepInterval: 2, configuredStepCount: 3,
                     configuredMagnitudePerStep: 1f)),
-            // Every 2 kills, then every kill from 2 stacks.
+            // Every 6 kills, one fewer per stack: every kill at 6 stacks (2026-12-07 사용자 결정, 2 → 6 kills).
             new ArtifactStackSpec(KomiPillowId,
-                new ItemEffectStackRule(ItemEffectType.HealOnKillEveryN, configuredStackLimit: 2,
-                    configuredStepStartStack: 2, configuredStepInterval: 1, configuredStepCount: 1,
+                new ItemEffectStackRule(ItemEffectType.HealOnKillEveryN, configuredStackLimit: 6,
+                    configuredStepStartStack: 2, configuredStepInterval: 1, configuredStepCount: 5,
                     configuredIntegerAmountPerStep: -1)),
             // 효과가 계속 자라는 효과 전용.
             // Lightning +20%p per stack; every 10 hits, one fewer at 2, 4, ..., 16 down to every 2 hits.

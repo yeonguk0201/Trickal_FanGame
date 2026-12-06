@@ -114,8 +114,8 @@ namespace TrickalFanGame.Editor
                 $"Effect caps belong to the effect-only artifacts only, got {string.Join(", ", capped)}.");
             Assert(LoadItem(Stack0ArtifactStackSetup.LifeGemId).MaxStacks == 12 &&
                    LoadItem(Stack0ArtifactStackSetup.BeltId).MaxStacks == 7 &&
-                   LoadItem(Stack0ArtifactStackSetup.KomiPillowId).MaxStacks == 2,
-                "생명의 보석 12, 긴급 보호 벨트 7 and 코미의 베개 2 must be their effect caps.");
+                   LoadItem(Stack0ArtifactStackSetup.KomiPillowId).MaxStacks == 6,
+                "생명의 보석 12, 긴급 보호 벨트 7 and 코미의 베개 6 must be their effect caps.");
 
             // A rule may only grow an effect the runtime can grow, and only an artifact can carry rules.
             ItemDefinition spell = ScriptableObject.CreateInstance<ItemDefinition>();
@@ -170,8 +170,11 @@ namespace TrickalFanGame.Editor
                 "도깨비 감투 must reach a 50% threshold at 9 stacks while its speed keeps growing.");
             Assert(Resolve(Stack0ArtifactStackSetup.NerFlagId, ItemEffectType.HealOnLowerGradeSkillEveryN, 3).IntegerAmount == 1,
                 "네르의 엘드르 깃발 must heal every cast at 3 stacks.");
-            Assert(Resolve(Stack0ArtifactStackSetup.KomiPillowId, ItemEffectType.HealOnKillEveryN, 2).IntegerAmount == 1,
-                "코미의 베개 must heal every kill at 2 stacks.");
+            Assert(Resolve(Stack0ArtifactStackSetup.KomiPillowId, ItemEffectType.HealOnKillEveryN, 1).IntegerAmount == 6 &&
+                   Resolve(Stack0ArtifactStackSetup.KomiPillowId, ItemEffectType.HealOnKillEveryN, 2).IntegerAmount == 5 &&
+                   Resolve(Stack0ArtifactStackSetup.KomiPillowId, ItemEffectType.HealOnKillEveryN, 6).IntegerAmount == 1 &&
+                   Resolve(Stack0ArtifactStackSetup.KomiPillowId, ItemEffectType.HealOnKillEveryN, 9).IntegerAmount == 1,
+                "코미의 베개 must heal every 6 kills, one fewer per stack, and every kill from 6 stacks.");
         }
 
         private static ItemEffectEntry Resolve(string itemId, ItemEffectType type, int stacks)
@@ -216,8 +219,8 @@ namespace TrickalFanGame.Editor
                 Assert(Near(aura.AttackDamagePercent, 0.35f) && Near(aura.Radius, 3.1f) && aura.StackCount == 4,
                     "Four 광기의 가면 must deal 35% in 3.1 m.");
 
-                Acquire(inventory, Stack0ArtifactStackSetup.KomiPillowId, 3);
-                Assert(stats.PeriodicKillHealInterval == 1, "코미의 베개 must heal every kill from 2 stacks.");
+                Acquire(inventory, Stack0ArtifactStackSetup.KomiPillowId, 7);
+                Assert(stats.PeriodicKillHealInterval == 1, "코미의 베개 must heal every kill from 6 stacks.");
 
                 Acquire(inventory, Stack0ArtifactStackSetup.NerFlagId, 4);
                 Assert(player.GetComponent<PlayerSkillCastHeal>().RequiredCastCount == 1,
@@ -315,9 +318,11 @@ namespace TrickalFanGame.Editor
             {
                 PlayerInventory inventory = CreatePlayer(root.transform, Vector2.zero).GetComponent<PlayerInventory>();
                 ItemDefinition pillow = LoadItem(Stack0ArtifactStackSetup.KomiPillowId);
-                Assert(inventory.TryAcquire(pillow) && ArtifactRewardSelector.IsEligible(pillow, inventory) &&
-                       inventory.TryAcquire(pillow) && !ArtifactRewardSelector.IsEligible(pillow, inventory),
-                    "코미의 베개 must be offered until its effect cap of 2.");
+                for (int stack = 0; stack < 5; stack++)
+                    Assert(inventory.TryAcquire(pillow) && ArtifactRewardSelector.IsEligible(pillow, inventory),
+                        "코미의 베개 must keep being offered below its effect cap of 6.");
+                Assert(inventory.TryAcquire(pillow) && !ArtifactRewardSelector.IsEligible(pillow, inventory),
+                    "코미의 베개 must be offered until its effect cap of 6.");
                 ItemDefinition rim = LoadItem(Stack0ArtifactStackSetup.RimScytheId);
                 for (int index = 0; index < 20; index++) inventory.TryAcquire(rim);
                 Assert(ArtifactRewardSelector.IsEligible(rim, inventory),

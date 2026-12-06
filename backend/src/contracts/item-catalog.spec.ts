@@ -278,8 +278,8 @@ describe('Item catalog', () => {
       ITEM_CATALOG.find((item) => item.id === 'item-02')?.effects[0],
     ).toEqual({ type: 'MaxHealthFlat', magnitude: 2 });
     expect(ITEM_CATALOG.find((item) => item.id === 'item-08')).toMatchObject({
-      maxStacks: 2,
-      effects: [{ type: 'HealOnKillEveryN', magnitude: 1, integerAmount: 2 }],
+      maxStacks: 6,
+      effects: [{ type: 'HealOnKillEveryN', magnitude: 1, integerAmount: 6 }],
     });
     expect(ITEM_CATALOG.find((item) => item.id === 'item-14')).toMatchObject({
       maxStacks: 0,
@@ -1370,7 +1370,7 @@ describe('Item catalog', () => {
         .filter((item) => item.maxStacks > 0)
         .map((item) => [item.id, item.maxStacks]),
     ).toEqual([
-      ['item-08', 2],
+      ['item-08', 6],
       ['artifact-life-gem', 12],
       ['artifact-sist-fake-wings', 1],
       ['artifact-emergency-protection-belt', 7],

@@ -136,20 +136,20 @@ export const ITEM_CATALOG = [
     id: 'item-08',
     name: '코미의 베개',
     description:
-      '적 2마리 처치마다 HP를 반 칸 회복합니다. 스택마다 필요한 처치 수가 1 줄어듭니다.',
+      '적 6마리 처치마다 HP를 반 칸 회복합니다. 스택마다 필요한 처치 수가 1 줄어듭니다.',
     rarity: 'RARE',
     isActive: true,
-    maxStacks: 2,
+    maxStacks: 6,
     effects: [
       {
         type: 'HealOnKillEveryN',
         magnitude: 1,
-        integerAmount: 2,
+        integerAmount: 6,
         stack: {
-          limit: 2,
+          limit: 6,
           stepStartStack: 2,
           stepInterval: 1,
-          stepCount: 1,
+          stepCount: 5,
           integerAmountPerStep: -1,
         },
       },

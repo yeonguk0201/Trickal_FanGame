@@ -22,7 +22,7 @@ MonoBehaviour:
     magnitude: 1
     healthThreshold: 0
     secondaryMagnitude: 0
-    integerAmount: 2
+    integerAmount: 6
     minimumDistance: 0
     maximumDistance: 0
     radius: 0
@@ -33,20 +33,20 @@ MonoBehaviour:
   effectType: 26
   effectValue: 1
   stackMode: 0
-  maxStacks: 2
+  maxStacks: 6
   activeChargeRooms: 0
   poolSources: 4
   exclusiveCharacterId: 
   exclusiveEffects: []
   stackRules:
   - effectType: 26
-    stackLimit: 2
+    stackLimit: 6
     magnitudePerStack: 0
     secondaryMagnitudePerStack: 0
     radiusPerStack: 0
     stepStartStack: 2
     stepInterval: 1
-    stepCount: 1
+    stepCount: 5
     integerAmountPerStep: -1
     magnitudePerStep: 0
     healthThresholdPerStep: 0
