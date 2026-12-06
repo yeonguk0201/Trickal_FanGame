@@ -196,9 +196,9 @@ namespace TrickalFanGame.Item
         // 티그의 도전장: moves the player to the current floor's boss room at its door entry and starts the boss fight.
         // A room left mid-fight resets like 그건 내 잔상. Refused inside the boss room. No value fields are used.
         TeleportToBossRoom = 83,
-        // 골디의 초대장: turns the current floor's secret room into the 골디 shop (if it is not one already) and moves
-        // the player inside. Refused during combat, on a floor without a secret room or when its reward was taken.
-        // No value fields.
+        // 골디의 초대장: turns the current floor's secret room into the 골디 shop without moving the player (the name
+        // stays as a stable contract key). Refused during combat, inside the secret room, on a floor without a secret
+        // room, when it is already the 골디 shop or when its reward was taken. No value fields.
         TeleportToGoldiShop = 84,
         // 앨리스의 타로카드: raises one or two random stats and sometimes lowers others for the rest of the Run
         // (TarotCardDraw holds the odds and amounts). The draw comes from the Run seed and the use count.

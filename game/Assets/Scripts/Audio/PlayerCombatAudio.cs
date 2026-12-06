@@ -178,10 +178,9 @@ namespace TrickalFanGame.Audio
         {
             if (definition == null) return false;
             foreach (ItemEffectEntry effect in definition.Effects)
-                if (effect != null && effect.EffectType is ItemEffectType.TeleportToBossRoom
-                        or ItemEffectType.TeleportToGoldiShop)
+                if (effect != null && effect.EffectType == ItemEffectType.TeleportToBossRoom)
                     return true;
-            return definition.EffectType is ItemEffectType.TeleportToBossRoom or ItemEffectType.TeleportToGoldiShop;
+            return definition.EffectType == ItemEffectType.TeleportToBossRoom;
         }
 
         // Configurable power sounds are scheduled by their effects.

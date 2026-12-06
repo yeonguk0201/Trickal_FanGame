@@ -336,7 +336,7 @@ namespace TrickalFanGame.Frontend
                     $"{Number(effect.Magnitude)}, 방 이탈 시 해제)",
                 ItemEffectType.TeleportToBossRoom => "현재 층 보스방으로 즉시 이동해 보스전 시작 (보스방 안에서는 사용 불가)",
                 ItemEffectType.TeleportToGoldiShop =>
-                    "현재 층 비밀방을 골디 상점으로 바꾸고 그 안으로 이동 (전투 중·비밀방이 없거나 보상을 받았으면 사용 불가)",
+                    "현재 층 비밀방을 골디 상점으로 바꿈 (전투 중·비밀방이 없거나 보상을 받았으면 사용 불가)",
                 ItemEffectType.RandomStatShift => TarotDescription(),
                 ItemEffectType.RerollCurrentRoomRewards =>
                     "현재 방에서 드롭을 포함한 획득 가능한 보상을 모두 다시 뽑음",

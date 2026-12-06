@@ -1063,7 +1063,7 @@ export const ITEM_CATALOG = [
     id: 'single-spell-goldi-invitation',
     name: '골디의 초대장',
     description:
-      '사용하면 현재 층의 비밀방을 골디 상점으로 바꾸고 그 안으로 이동합니다(이미 골디 상점이면 이동만). 전투 중이거나, 비밀방이 없는 층이나 보상을 이미 받은 비밀방에서는 사용할 수 없습니다.',
+      '사용하면 현재 층의 비밀방을 골디 상점으로 바꿉니다. 전투 중이거나, 비밀방이 없는 층이나 보상을 이미 받은 비밀방에서는 사용할 수 없습니다.',
     rarity: 'RARE',
     isActive: true,
     maxStacks: 1,

@@ -620,7 +620,7 @@ namespace TrickalFanGame.Item
                 case ItemEffectType.TeleportToBossRoom:
                     return CanMoveTo(GeneratedRoomRole.Boss, out reason, out _);
                 case ItemEffectType.TeleportToGoldiShop:
-                    return CanMoveTo(GeneratedRoomRole.Secret, out reason, out _);
+                    return CanConvertSecretRoomToGoldiShop(out reason, out _);
                 case ItemEffectType.RandomStatShift:
                 case ItemEffectType.GambleBasicStats:
                     if (playerStats == null || spellSlot == null || spellSlot.Progress == null)
@@ -781,7 +781,7 @@ namespace TrickalFanGame.Item
                     MoveTo(GeneratedRoomRole.Boss);
                     break;
                 case ItemEffectType.TeleportToGoldiShop:
-                    MoveTo(GeneratedRoomRole.Secret);
+                    ConvertSecretRoomToGoldiShop();
                     break;
                 case ItemEffectType.RandomStatShift:
                     DrawTarotCard();
@@ -1262,9 +1262,8 @@ namespace TrickalFanGame.Item
             return true;
         }
 
-        // 티그의 도전장 and 골디의 초대장: move first, then reset a room left mid-fight (only 티그의 도전장 may leave one), so
-        // a refused move never leaves a reset room behind. The boss fight starts on arrival; the secret room becomes the
-        // 골디 shop before the move.
+        // 티그의 도전장: move first, then reset a room left mid-fight, so a refused move never leaves a reset room behind.
+        // The boss fight starts on arrival.
         private void MoveTo(GeneratedRoomRole role)
         {
             if (!CanMoveTo(role, out string reason, out GeneratedRoomNode target))
@@ -1276,15 +1275,10 @@ namespace TrickalFanGame.Item
             RoomController sourceRoom = FindRoomController(source);
             bool leavesFight = sourceRoom != null && sourceRoom.State == RoomState.Combat &&
                                !sourceRoom.IsProgressionStopped;
-            if (role == GeneratedRoomRole.Secret && !target.IsGoldiShop &&
-                !ResolveRoomAssembler().TryConvertSecretRoomToGoldiShop(target, out string error))
-                throw new InvalidOperationException("[PlayerSingleUseEffects] Goldi shop refused: " + error);
 
             PlayerMovement player = GetComponent<PlayerMovement>();
             Vector2 arrival = DoorEntryPosition(destination, target);
-            bool moved = role == GeneratedRoomRole.Secret
-                ? graph.TryEnterSecretWithReturn(destination, arrival, player, player.StandingPosition)
-                : graph.TryTeleport(source, destination, arrival, player);
+            bool moved = graph.TryTeleport(source, destination, arrival, player);
             if (!moved)
                 throw new InvalidOperationException($"[PlayerSingleUseEffects] Move to {target.RoomId} failed.");
 
@@ -1306,7 +1300,80 @@ namespace TrickalFanGame.Item
                       (LastAbandonedRoomId != null ? $", {LastAbandonedRoomId} reset." : "."), this);
         }
 
-        // The boss room or the floor's secret room (골디 shop), on the floor the graph is showing, from any other room.
+        // 골디의 초대장 (2026-12-07 사용자 결정): only turns the current floor's secret room into the 골디 shop. The player
+        // stays where they are and still has to find the secret room the usual way.
+        private void ConvertSecretRoomToGoldiShop()
+        {
+            if (!CanConvertSecretRoomToGoldiShop(out string reason, out GeneratedRoomNode secretRoom))
+                throw new InvalidOperationException("[PlayerSingleUseEffects] Goldi shop refused: " + reason);
+            if (!ResolveRoomAssembler().TryConvertSecretRoomToGoldiShop(secretRoom, out string error))
+                throw new InvalidOperationException("[PlayerSingleUseEffects] Goldi shop refused: " + error);
+        }
+
+        // The floor the graph is showing must have a secret room that is not the 골디 shop yet, can become one, and
+        // is not the room the player stands in.
+        private bool CanConvertSecretRoomToGoldiShop(out string reason, out GeneratedRoomNode secretRoom)
+        {
+            secretRoom = null;
+            RunProgress progress = spellSlot != null ? spellSlot.Progress : null;
+            RoomGraphController graph = ResolveRoomGraph();
+            if (health == null || health.IsDead || graph == null || progress == null ||
+                (graph.Progress != null && graph.Progress != progress))
+            {
+                reason = "The player is not in a room graph.";
+                return false;
+            }
+
+            GeneratedRoomNode current = FindCurrentNode(progress);
+            RoomNode source = graph.CurrentNode;
+            if (current == null || source == null ||
+                !string.Equals(source.RoomId, current.RoomId, StringComparison.Ordinal))
+            {
+                reason = "The player is not in a generated room.";
+                return false;
+            }
+
+            // A shopping invitation, not a combat tool (user decision, 2026-10-16).
+            RoomController currentRoom = FindRoomController(source);
+            if (currentRoom != null && currentRoom.State == RoomState.Combat && !currentRoom.IsProgressionStopped)
+            {
+                reason = "It cannot be used during combat.";
+                return false;
+            }
+
+            GeneratedFloor floor = progress.GeneratedGraph.FindFloor(current.FloorNumber);
+            if (floor != null)
+                foreach (GeneratedRoomNode node in floor.Nodes)
+                    if (node != null && node.Role == GeneratedRoomRole.Secret) secretRoom = node;
+            if (secretRoom == null)
+            {
+                reason = "This floor has no secret room.";
+                return false;
+            }
+
+            if (secretRoom.IsGoldiShop)
+            {
+                reason = "The secret room is already the 골디 shop.";
+                return false;
+            }
+
+            if (string.Equals(secretRoom.RoomId, current.RoomId, StringComparison.Ordinal))
+            {
+                reason = "The player is already in the secret room.";
+                return false;
+            }
+
+            RoomGraphAssembler assembler = ResolveRoomAssembler();
+            if (assembler == null)
+            {
+                reason = "No room assembler can build the 골디 shop.";
+                return false;
+            }
+
+            return assembler.CanHoldGoldiShop(secretRoom, out reason);
+        }
+
+        // The boss room on the floor the graph is showing, from any other room.
         private bool CanMoveTo(GeneratedRoomRole role, out string reason, out GeneratedRoomNode target)
         {
             target = null;
@@ -1344,26 +1411,6 @@ namespace TrickalFanGame.Item
                 reason = role == GeneratedRoomRole.Boss ? "The player is already in the boss room."
                     : "The player is already in the secret room.";
                 return false;
-            }
-
-            if (role == GeneratedRoomRole.Secret)
-            {
-                // 골디의 초대장 is a shopping trip, not an escape (user decision, 2026-10-16).
-                RoomController currentRoom = FindRoomController(source);
-                if (currentRoom != null && currentRoom.State == RoomState.Combat && !currentRoom.IsProgressionStopped)
-                {
-                    reason = "It cannot be used during combat.";
-                    return false;
-                }
-
-                RoomGraphAssembler assembler = ResolveRoomAssembler();
-                if (assembler == null)
-                {
-                    reason = "No room assembler can build the 골디 shop.";
-                    return false;
-                }
-
-                if (!assembler.CanHoldGoldiShop(target, out reason)) return false;
             }
 
             RoomNode destination = FindRuntimeNode(graph, target.RoomId);
