@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: artifact-kanta-top
   displayName: "\uCE78\uD0C0\uC758 \uD33D\uC774"
   kind: 0
-  rarity: 2
+  rarity: 3
   isActive: 1
   effects:
   - effectType: 62

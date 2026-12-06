@@ -9,8 +9,8 @@ using UnityEngine;
 namespace TrickalFanGame.Enemy
 {
     [RequireComponent(typeof(BossController), typeof(Rigidbody2D), typeof(Health))]
-    public sealed class CrayonHeroBossPatternRuntime : MonoBehaviour, IBossPatternRuntime,
-        IBossPatternSelectionPolicy
+    public sealed partial class CrayonHeroBossPatternRuntime : MonoBehaviour, IBossPatternRuntime,
+        IBossPatternSelectionPolicy, IBossPatternRepeatPolicy
     {
         [Header("Map slash")]
         [SerializeField, Min(1f)] private float slashLength = 18f;
@@ -27,7 +27,7 @@ namespace TrickalFanGame.Enemy
         [SerializeField, Range(0.01f, 1f)] private float summonReactivationHealthFraction = 0.15f;
 
         [Header("Approach swing")]
-        [SerializeField, Min(0f)] private float approachSpeed = 3.2f;
+        [SerializeField, Min(0f)] private float approachSpeed = 5.5f;
         [SerializeField, Min(1f)] private float phaseTwoSpeedMultiplier = 1.35f;
         [SerializeField, Min(0.1f)] private float swingRange = 2.28f;
         [SerializeField, Min(0.1f)] private float swingWidth = 3f;
@@ -36,15 +36,18 @@ namespace TrickalFanGame.Enemy
         [SerializeField, Min(0.05f)] private float swingInterval = 0.7f;
         [SerializeField, Min(0.01f)] private float swingDirectionLockDuration = 0.12f;
         [SerializeField] private EnemyDamageTier swingDamageTier = EnemyDamageTier.Medium;
-        [SerializeField, Min(1f)] private float swingRecognitionMultiplier = 1.15f;
-        // While a sword swing winds up, strikes and follows through, the hero keeps walking at this share of its
-        // speed (2026-11-20 user: 40% slower). Walking up to the player before a swing stays at full speed.
-        [SerializeField, Range(0f, 1f)] private float swingMoveSpeedMultiplier = 0.6f;
+        [SerializeField, Min(1f)] private float swingRecognitionMultiplier = 1.05f;
+        // While a sword swing winds up, strikes and follows through, the hero barely creeps at this share of its
+        // speed (Boss-Pattern-2: fast pursuit, near stop while swinging so the player gets a counter window).
+        // Walking up to the player before a swing stays at full speed.
+        [SerializeField, Range(0f, 1f)] private float swingMoveSpeedMultiplier = 0.55f;
         public float SwingMoveSpeedMultiplier => swingMoveSpeedMultiplier;
         public void ConfigureSwingMoveSpeed(float multiplier) => swingMoveSpeedMultiplier = Mathf.Clamp01(multiplier);
         // Matches the follow-through pose (attack pose 3) after each strike.
         private const float SwingFollowThroughDuration = 0.2f;
-        public bool IsSwingAttacking => swingPreparing || lastTickTime - attackFollowThroughStartedAt < SwingFollowThroughDuration;
+        public bool IsSwingAttacking => swingPreparing ||
+            meleeStage is MeleeStage.Strike or MeleeStage.FollowThrough or MeleeStage.Gap ||
+            lastTickTime - attackFollowThroughStartedAt < SwingFollowThroughDuration;
         private float SwingMoveMultiplier => IsSwingAttacking ? swingMoveSpeedMultiplier : 1f;
 
         [Header("Dash chain")]
@@ -64,6 +67,17 @@ namespace TrickalFanGame.Enemy
         // The boss swings from in front of the cut, so its drawn body (about 1.1 to each side) stays this far off the
         // rift's line. It also keeps a player who stayed on the warning out of the leap's path hit.
         [SerializeField, Min(0f)] private float riftBodyClearance = 1.2f;
+        // 2026-12-05 user: the golden hero's rift is larger, drawing and hit area alike.
+        [SerializeField, Min(1f)] private float goldenRiftScale = 1.2f;
+
+        [Header("Dash sword wave")]
+        // 2026-12-05 user: each rift strike sends a sword wave on along the dash, so stepping back no longer dodges it.
+        // No warning of its own. It stops at the first wall. The wave is as large as the rift: its hit lane is the
+        // rift's hit length and its crescent the rift's drawn length, both grown by the golden rift scale.
+        // 2026-12-05 Play feedback: reach doubled from 4 / 5.5.
+        [SerializeField, Min(0.1f)] private float swordWaveLength = 8f;
+        [SerializeField, Min(0.1f)] private float goldenSwordWaveLength = 11f;
+        [SerializeField, Min(0.1f)] private float swordWaveSpeed = 16f;
 
         [Header("Pattern selection")]
         [SerializeField, Min(1)] private int pressureActionsBeforeSlash = 3;
@@ -73,6 +87,11 @@ namespace TrickalFanGame.Enemy
         [SerializeField, Min(0)] private int dashSelectionWeight = 30;
         [SerializeField, Min(0)] private int summonSelectionWeight = 10;
         [SerializeField, Min(0)] private int slashSelectionWeight = 15;
+        // Boss-Pattern-2: the dash is a gap closer. Its weight scales from the near multiplier (player already within
+        // swing recognition range) up to the far multiplier (player at dashFarDistance or beyond).
+        [SerializeField, Min(0f)] private float dashNearWeightMultiplier = 0.5f;
+        [SerializeField, Min(0f)] private float dashFarWeightMultiplier = 1.5f;
+        [SerializeField, Min(0.1f)] private float dashFarDistance = 7f;
 
         [Header("Arena and presentation")]
         [SerializeField, Min(0f)] private float arenaPadding = 0.7f;
@@ -122,6 +141,27 @@ namespace TrickalFanGame.Enemy
 
         private enum DashStage { None, Warning, Leap, StrikeDelay, Rest }
 
+        private sealed class SwordWave
+        {
+            public Vector2 Origin, Direction;
+            public float Length, Width, LaunchedAt, Travelled, LaneSpan;
+            // How far each lane across the wave runs before a wall (CrayonSwordWaveEffect.WallLanes lanes).
+            public float[] WallDistances;
+            // Where it stops: its reach, or sooner once every lane, drawing included, has gone into a wall.
+            public float EndTravel;
+            public bool Drifts;
+            public bool HitApplied;
+            // Which lanes' wall bursts have played, and the wave's size and color for them.
+            public bool[] ImpactPlayed;
+            public float Scale;
+            public bool Golden;
+            public CrayonSwordWaveEffect Effect;
+        }
+
+        private const float SwordWaveSweepSlack = 0.3f;
+        private static readonly List<RaycastHit2D> WaveWallHits = new List<RaycastHit2D>();
+        private readonly List<SwordWave> swordWaves = new List<SwordWave>();
+
         private readonly List<(Collider2D own, Collider2D player)> dashIgnoredPairs =
             new List<(Collider2D own, Collider2D player)>();
         private readonly List<GameObject> livingMinions = new List<GameObject>();
@@ -150,10 +190,6 @@ namespace TrickalFanGame.Enemy
         private float healthAtLastSummon;
         private bool swingPreparing;
         private bool swingDirectionLocked;
-        private float swingResolvesAt;
-        private float nextSwingStartsAt;
-        private int swingCountTarget;
-        private int completedSwings;
         private bool dashInMotion;
         private bool dashHitApplied;
         private float dashStateEndsAt;
@@ -163,6 +199,8 @@ namespace TrickalFanGame.Enemy
         private bool riftPlaced;
         private Vector2 riftCenter;
         private float riftAngle;
+        private float riftScale = 1f;
+        private bool riftGolden;
         private Vector2 leapStart, leapEnd;
         private float leapStartedAt, leapDuration;
         private bool leapAdvances;
@@ -186,6 +224,9 @@ namespace TrickalFanGame.Enemy
         // seconds and fades.
         public const float SlamMagicDelay = 0.27f;
         public const float SlamClashDelay = 0.39f;
+        // The charged slam shakes a little less than the leap plunge (CrayonPlungeImpactEffect, 0.18 / 0.35 s).
+        public const float SlamShakeOffset = 0.14f;
+        public const float SlamShakeSeconds = 0.28f;
         public const float TransformSoundSeconds = 3f;
         public const float TransformFadeSeconds = 1.5f;
         private int chargeVoice;
@@ -215,6 +256,9 @@ namespace TrickalFanGame.Enemy
         {
             attackPoseIndex = -1;
             summonPoseIndex = -1;
+            plungePoseIndex = -1;
+            whirlwindPoseIndex = -1;
+            comboPoseIndex = -1;
             attackFollowThroughStartedAt = float.NegativeInfinity;
             chargingSlash = false;
         }
@@ -244,8 +288,8 @@ namespace TrickalFanGame.Enemy
         public float SwingWindup => swingWindup;
         public float SwingInterval => swingInterval;
         public float SwingDirectionLockDuration => swingDirectionLockDuration;
-        public int SwingCountTarget => swingCountTarget;
-        public int CompletedSwings => completedSwings;
+        // Strikes started in the current melee combo (Boss-Pattern-5).
+        public int CompletedSwings => meleeActionsDone;
         public bool IsSwingPreparing => swingPreparing;
         public float DashDuration => dashDuration;
         public float DashRestDuration => dashRestDuration;
@@ -255,6 +299,17 @@ namespace TrickalFanGame.Enemy
             boss != null && boss.CurrentPhase >= 2 ? goldenDashWarningDuration : dashWarningDuration;
         public float RiftHitLength => riftHitLength;
         public float RiftHitWidth => riftHitWidth;
+        public float GoldenRiftScale => goldenRiftScale;
+        private bool IsGolden => boss != null && boss.CurrentPhase >= 2;
+        public float CurrentRiftScale => IsGolden ? goldenRiftScale : 1f;
+        public float SwordWaveSpeed => swordWaveSpeed;
+        public float CurrentSwordWaveLength => IsGolden ? goldenSwordWaveLength : swordWaveLength;
+        public float CurrentSwordWaveWidth => riftHitLength * CurrentRiftScale;
+        public int ActiveSwordWaveCount => swordWaves.Count;
+        // How far the last wave's center lane ran before a wall (its reach if none), for the verifier.
+        public float LastSwordWaveLength { get; private set; }
+        // How many wall bursts the last wave set off, for the verifier.
+        public int LastSwordWaveImpacts { get; private set; }
         public bool HasPlacedRift => riftPlaced;
         public Vector2 RiftCenter => riftCenter;
         public float RiftAngle => riftAngle;
@@ -299,6 +354,9 @@ namespace TrickalFanGame.Enemy
             ClearRecognitionDebug();
             StopChargeSound(0f);
             ResetDashState();
+            ClearSwordWaves();
+            ResetPlungeState(true);
+            ResetWhirlwindState(true);
             RestorePlayerCollision(true);
             if (health != null) health.SetInvulnerable(false);
         }
@@ -354,6 +412,14 @@ namespace TrickalFanGame.Enemy
             riftBodyClearance = Mathf.Max(0f, bodyClearance);
         }
 
+        public void ConfigureSwordWave(float length, float goldenLength, float speed, float goldenRift)
+        {
+            swordWaveLength = Mathf.Max(0.1f, length);
+            goldenSwordWaveLength = Mathf.Max(0.1f, goldenLength);
+            swordWaveSpeed = Mathf.Max(0.1f, speed);
+            goldenRiftScale = Mathf.Max(1f, goldenRift);
+        }
+
         // How far beyond its real reach the boss starts a swing (1 = only when the player is already inside).
         public void ConfigureSwingRecognition(float multiplier) =>
             swingRecognitionMultiplier = Mathf.Max(1f, multiplier);
@@ -370,6 +436,29 @@ namespace TrickalFanGame.Enemy
             slashSelectionWeight = Mathf.Max(0, slashWeight);
         }
 
+        public void ConfigureDashDistanceWeight(float nearMultiplier, float farMultiplier, float farDistance)
+        {
+            dashNearWeightMultiplier = Mathf.Max(0f, nearMultiplier);
+            dashFarWeightMultiplier = Mathf.Max(0f, farMultiplier);
+            dashFarDistance = Mathf.Max(0.1f, farDistance);
+        }
+
+        public float DashNearWeightMultiplier => dashNearWeightMultiplier;
+        public float DashFarWeightMultiplier => dashFarWeightMultiplier;
+        public float DashFarDistance => dashFarDistance;
+
+        public int ResolveDashSelectionWeight(float distanceToTarget)
+        {
+            float near = Mathf.Min(SwingTriggerRange, dashFarDistance - 0.01f);
+            float t = Mathf.InverseLerp(near, dashFarDistance, distanceToTarget);
+            return Mathf.RoundToInt(dashSelectionWeight *
+                                    Mathf.Lerp(dashNearWeightMultiplier, dashFarWeightMultiplier, t));
+        }
+
+        // Swings may follow swings; only the dash cooldown and distance weight keep the dash in check.
+        public bool AllowsConsecutive(BossPatternExecution execution) =>
+            execution == BossPatternExecution.CrayonHeroApproachSwing;
+
         public void BeginCombat(Transform configuredTarget, int seed, float now)
         {
             ResetAttackArtwork();
@@ -385,7 +474,10 @@ namespace TrickalFanGame.Enemy
             summonAvailable = true;
             healthAtLastSummon = health != null ? health.CurrentHealth : 0f;
             ResetSwingState();
+            ResetSkillGate();
             ResetDashState();
+            ResetPlungeState(true);
+            ResetWhirlwindState(true);
             queuedMoveFixedTime = float.NaN;
             ResolveArenaBounds();
             ApplyPhasePresentation();
@@ -393,6 +485,7 @@ namespace TrickalFanGame.Enemy
 
         public bool CanSelect(BossPatternExecution execution)
         {
+            if (IsSkill(execution) && !IsSkillGateOpen) return false;
             return execution switch
             {
                 BossPatternExecution.CrayonHeroMapSlash =>
@@ -407,9 +500,13 @@ namespace TrickalFanGame.Enemy
             return execution switch
             {
                 BossPatternExecution.CrayonHeroApproachSwing => swingSelectionWeight,
-                BossPatternExecution.CrayonHeroDashChain => dashSelectionWeight,
+                BossPatternExecution.CrayonHeroDashChain => target == null
+                    ? dashSelectionWeight
+                    : ResolveDashSelectionWeight(Vector2.Distance(transform.position, target.position)),
                 BossPatternExecution.CrayonHeroSummonMinions => summonSelectionWeight,
                 BossPatternExecution.CrayonHeroMapSlash => slashSelectionWeight,
+                BossPatternExecution.CrayonHeroLeapPlunge => plungeSelectionWeight,
+                BossPatternExecution.CrayonHeroLeapWhirlwind => whirlwind.selectionWeight,
                 _ => 1,
             };
         }
@@ -417,6 +514,7 @@ namespace TrickalFanGame.Enemy
         public void OnPatternStateChanged(BossActionState state, BossPatternExecution execution, float stateEndsAt)
         {
             ResolveComponents();
+            TrackSkillGate(state, execution);
             if (state == BossActionState.PhaseTransition)
             {
                 StopChargeSound();
@@ -426,6 +524,9 @@ namespace TrickalFanGame.Enemy
                 ClearTelegraph();
                 ResetSwingState();
                 ResetDashState();
+                ClearSwordWaves();
+                ResetPlungeState(true);
+                ResetWhirlwindState(true);
                 slashPending = false;
                 slashResolved = false;
                 health.SetInvulnerable(true);
@@ -466,6 +567,14 @@ namespace TrickalFanGame.Enemy
                     completedDashes = 0;
                     PlaceDashWarning();
                 }
+                else if (execution == BossPatternExecution.CrayonHeroLeapPlunge)
+                {
+                    BeginPlungeTakeoff();
+                }
+                else if (execution == BossPatternExecution.CrayonHeroLeapWhirlwind)
+                {
+                    BeginWhirlwindTakeoff();
+                }
                 return;
             }
 
@@ -492,8 +601,21 @@ namespace TrickalFanGame.Enemy
                     if (execution == BossPatternExecution.CrayonHeroDashChain)
                         boss?.OverrideEnteringRecoveryDuration(dashChainRecovery);
                 }
+                // Boss-Pattern-5: the opening after a combo grows with the actions chained before it.
+                if (execution == BossPatternExecution.CrayonHeroApproachSwing && ChainedMeleeActions > 0)
+                    boss?.ExtendEnteringRecoveryDuration(ChainedMeleeActions * melee.recoveryPerChainedAction);
                 ResetSwingState();
                 ResetDashState();
+                if (execution == BossPatternExecution.CrayonHeroLeapPlunge)
+                {
+                    StopMovement();
+                    EndPlungeForRecovery();
+                }
+                else if (execution == BossPatternExecution.CrayonHeroLeapWhirlwind)
+                {
+                    StopMovement();
+                    EndWhirlwindForRecovery();
+                }
                 slashPending = false;
                 return;
             }
@@ -505,17 +627,24 @@ namespace TrickalFanGame.Enemy
                 StopMovement();
                 ClearTelegraph();
                 ResetDashState();
+                ClearSwordWaves();
+                ResetPlungeState(true);
+                ResetWhirlwindState(true);
                 RestorePlayerCollision(true);
             }
             else if (state == BossActionState.Idle)
             {
-                // A stun (Jjangsem-2) or a cancelled fight drops the pattern under way; it restarts from its telegraph.
+                // A stun (Jjangsem-2) or a cancelled fight drops the pattern under way (Stun-1: a new one is chosen).
+                // A plunge or whirlwind leap in the air drops the hero where it is; rings and whirlwinds already out
+                // keep going (37번 §4 for how each whirlwind ends).
                 StopChargeSound();
                 ResetAttackArtwork();
                 StopMovement();
                 ClearTelegraph();
                 ResetSwingState();
                 ResetDashState();
+                ResetPlungeState(false);
+                ResetWhirlwindState(false);
                 chargingSlash = false;
                 slashPending = false;
                 slashResolved = false;
@@ -544,9 +673,7 @@ namespace TrickalFanGame.Enemy
                     return true;
                 case BossPatternExecution.CrayonHeroApproachSwing:
                     ClearTelegraph();
-                    ResetSwingState();
-                    swingCountTarget = 2 + NextRandom(2);
-                    nextSwingStartsAt = lastTickTime;
+                    BeginMeleeCombo(lastTickTime);
                     return true;
                 case BossPatternExecution.CrayonHeroDashChain:
                     dashCountTarget = ResolveDashCountForRoll(NextRandom(100), boss != null && boss.CurrentPhase >= 2);
@@ -556,6 +683,10 @@ namespace TrickalFanGame.Enemy
                     // Leap length depends on the distance, so the chain itself ends the Active state.
                     boss?.SynchronizeActiveEndTime(float.PositiveInfinity);
                     return true;
+                case BossPatternExecution.CrayonHeroLeapPlunge:
+                    return BeginPlungeAir(lastTickTime);
+                case BossPatternExecution.CrayonHeroLeapWhirlwind:
+                    return BeginWhirlwindAir(lastTickTime);
                 default:
                     return false;
             }
@@ -566,9 +697,16 @@ namespace TrickalFanGame.Enemy
             float deltaTime = Mathf.Clamp(now - lastTickTime, 0f, 0.1f);
             lastTickTime = now;
             RestorePlayerCollision(false);
+            TickSwordWaves(now);
+            TickShockwaves(now);
+            TickWhirlwinds(now);
             if (state == BossActionState.Telegraph)
             {
                 UpdateChargeArtwork();
+                if (execution == BossPatternExecution.CrayonHeroLeapPlunge)
+                    plungePoseIndex = ResolveTakeoffPose(now - plungeTakeoffStartedAt);
+                if (execution == BossPatternExecution.CrayonHeroLeapWhirlwind)
+                    whirlwindPoseIndex = ResolveWhirlwindTakeoffPose(now - whirlwindTakeoffStartedAt);
                 if (execution == BossPatternExecution.CrayonHeroSummonMinions)
                     summonPoseIndex = (now - summonStartedAt) / Mathf.Max(0.001f, summonTelegraphEndsAt - summonStartedAt) < 0.35f ? 0 : 1;
                 if (execution == BossPatternExecution.CrayonHeroMapSlash)
@@ -591,10 +729,16 @@ namespace TrickalFanGame.Enemy
                         TickMapSlash(now);
                         break;
                     case BossPatternExecution.CrayonHeroApproachSwing:
-                        TickApproachSwing(now, deltaTime);
+                        TickMeleeCombo(now, deltaTime);
                         break;
                     case BossPatternExecution.CrayonHeroDashChain:
                         TickDashChain(now);
+                        break;
+                    case BossPatternExecution.CrayonHeroLeapPlunge:
+                        TickPlunge(now);
+                        break;
+                    case BossPatternExecution.CrayonHeroLeapWhirlwind:
+                        TickWhirlwindPattern(now);
                         break;
                 }
                 return;
@@ -602,6 +746,8 @@ namespace TrickalFanGame.Enemy
 
             if (state == BossActionState.Recovery)
             {
+                if (execution != BossPatternExecution.CrayonHeroLeapPlunge) plungePoseIndex = -1;
+                whirlwindPoseIndex = -1;
                 if (now - attackFollowThroughStartedAt >= 0.2f)
                 {
                     attackPoseIndex = -1;
@@ -638,9 +784,9 @@ namespace TrickalFanGame.Enemy
 
         public static int ResolveDashCountForRoll(int roll, bool golden)
         {
-            // 28번 §10.4: two or three dashes, always three when golden. The old 2:1 ratio of two to three is kept.
-            if (golden) return 3;
-            return Mathf.Clamp(roll, 0, 99) < 67 ? 2 : 3;
+            // 28번 §10.4: two or three dashes, three or four when golden (Boss-Pattern-2). Both keep a 2:1 ratio.
+            int low = golden ? 3 : 2;
+            return Mathf.Clamp(roll, 0, 99) < 67 ? low : low + 1;
         }
 
         // The side of a slash's line that is drawn first follows the dash direction and alternates each dash.
@@ -695,6 +841,7 @@ namespace TrickalFanGame.Enemy
             // Golden phase slams three directions at once; one sound covers them. The charge stops as the swing
             // lands, and the magic burst and the clash follow it.
             StopChargeSound(0.05f);
+            CameraShake.Play(SlamShakeOffset, SlamShakeSeconds);
             CombatSfx.Play(CombatSfxCue.BossSwordSlam);
             CombatSfx.PlayAfter(CombatSfxCue.BossSwordSlamMagic, SlamMagicDelay);
             CombatSfx.PlayAfter(CombatSfxCue.BossSwordSlamClash, SlamClashDelay);
@@ -705,56 +852,6 @@ namespace TrickalFanGame.Enemy
             attackPoseIndex = 10;
             SetAllTelegraphColors(new Color(1f, 0.08f, 0.02f, 0.95f),
                 new Color(1f, 0.45f, 0.02f, 0.95f));
-        }
-
-        private void TickApproachSwing(float now, float deltaTime)
-        {
-            if (!swingPreparing)
-                attackPoseIndex = now - attackFollowThroughStartedAt < 0.08f ? 2 :
-                    now - attackFollowThroughStartedAt < 0.2f ? 3 : -1;
-            if (target == null || completedSwings >= swingCountTarget) return;
-            MoveTowardTarget(deltaTime, SwingMoveMultiplier);
-            Vector2 offset = (Vector2)target.position - (Vector2)transform.position;
-            if (!swingPreparing)
-            {
-                if (now < nextSwingStartsAt || offset.magnitude > SwingTriggerRange) return;
-                UpdateAimDirection();
-                swingPreparing = true;
-                swingDirectionLocked = false;
-                swingResolvesAt = now + swingWindup;
-                attackPoseIndex = 0;
-                ShowSwingTelegraph();
-                if (swingWarning != null) swingWarning.SetTiming(swingWindup, swingWindup, false);
-                return;
-            }
-
-            if (!swingDirectionLocked)
-            {
-                if (now < swingResolvesAt - swingDirectionLockDuration) UpdateAimDirection();
-                else swingDirectionLocked = true;
-            }
-            UpdateSwingTelegraphPositions();
-            if (swingWarning != null)
-                swingWarning.SetTiming(swingResolvesAt - now, swingWindup, swingDirectionLocked);
-            if (now < swingResolvesAt)
-            {
-                attackPoseIndex = now < swingResolvesAt - swingWindup * 0.5f ? 0 : 1;
-                return;
-            }
-            ResolveDirectionalHit(SwingStartOffset, swingRange, swingWidth, swingDamageTier,
-                DamageSourceType.EnemyMelee, lockedDirection);
-            CombatSpriteEffect.Play("sword-slash", (Vector2)transform.position +
-                lockedDirection * (SwingStartOffset + swingRange * 0.5f),
-                swingRange * 2f, Mathf.Max(swingWidth * 2f, ResolveEffectBodyWidth() * 1.2f), 0.35f, transform, visual,
-                angle: Mathf.Atan2(lockedDirection.y, lockedDirection.x) * Mathf.Rad2Deg);
-            CombatSfx.Play(CombatSfxCue.BossSwordSwing);
-            completedSwings++;
-            attackPoseIndex = 2;
-            attackFollowThroughStartedAt = now;
-            swingPreparing = false;
-            swingDirectionLocked = false;
-            nextSwingStartsAt = now + Mathf.Max(0f, swingInterval - swingWindup);
-            ClearTelegraph();
         }
 
         private void TickDashChain(float now)
@@ -794,7 +891,9 @@ namespace TrickalFanGame.Enemy
             riftCenter = target.position;
             riftAngle = ResolveRiftAngle(lockedDirection, completedDashes);
             riftPlaced = true;
-            riftEffect = CrayonDashRiftEffect.Show(riftCenter, riftAngle, visual, WarningOrderOffset);
+            riftGolden = IsGolden;
+            riftScale = CurrentRiftScale;
+            riftEffect = CrayonDashRiftEffect.Show(riftCenter, riftAngle, visual, WarningOrderOffset, riftScale);
             if (riftEffect != null) boss?.RegisterOwnedObject(riftEffect.gameObject);
         }
 
@@ -842,11 +941,13 @@ namespace TrickalFanGame.Enemy
         private void ResolveRiftStrike(float now)
         {
             if (!dashHitApplied && IsDamageableTarget() &&
-                IsInsideRift(target.position, riftCenter, riftAngle, riftHitLength, riftHitWidth))
+                IsInsideRift(target.position, riftCenter, riftAngle, riftHitLength * riftScale,
+                    riftHitWidth * riftScale))
             {
                 ApplyTargetDamage(dashDamageTier, DamageSourceType.EnemyMelee);
                 dashHitApplied = true;
             }
+            LaunchSwordWave(now);
             if (riftEffect != null) riftEffect.Strike();
             riftEffect = null;
             riftPlaced = false;
@@ -861,6 +962,142 @@ namespace TrickalFanGame.Enemy
             attackPoseIndex = -1;
             dashStage = DashStage.Rest;
             dashStateEndsAt = now + dashRestDuration;
+        }
+
+        // The wave starts at the rift's center and flies on along the dash. A player the leap or the rift already hit
+        // is not hit again by the same dash's wave. A wall stops only the lanes it stands in; the rest fly on.
+        private void LaunchSwordWave(float now)
+        {
+            Vector2 direction = lockedDirection.sqrMagnitude > 0.0001f ? lockedDirection.normalized : Vector2.right;
+            // Sized by the rift that was struck, so a phase change mid-chain cannot mismatch them.
+            float reach = riftGolden ? goldenSwordWaveLength : swordWaveLength;
+            float span = CrayonSwordWaveEffect.HalfLaneSpan * riftScale;
+            float depth = CrayonSwordWaveEffect.Depth * riftScale;
+            // Lanes are cast a little past the reach, so the fading drift is still cut by a wall just beyond it.
+            float[] walls = ResolveSwordWaveWalls(riftCenter, direction, span, reach + depth);
+            float farthest = 0f;
+            foreach (float distance in walls) farthest = Mathf.Max(farthest, distance);
+            var wave = new SwordWave
+            {
+                Origin = riftCenter,
+                Direction = direction,
+                Length = reach,
+                Width = riftHitLength * riftScale,
+                LaneSpan = span,
+                WallDistances = walls,
+                LaunchedAt = now,
+                HitApplied = dashHitApplied,
+                ImpactPlayed = new bool[walls.Length],
+                Scale = riftScale,
+                Golden = riftGolden,
+            };
+            LastSwordWaveImpacts = 0;
+            // Once the drawing's back edge has passed the farthest wall, nothing of it is left to show.
+            wave.Drifts = farthest + depth > reach;
+            wave.EndTravel = Mathf.Min(reach, farthest + depth);
+            LastSwordWaveLength = Mathf.Min(reach, WallDistanceAcross(wave, 0f));
+            wave.Effect = CrayonSwordWaveEffect.Show(wave.Origin, direction, riftScale, riftGolden, walls, visual);
+            if (wave.Effect != null) boss?.RegisterOwnedObject(wave.Effect.gameObject);
+            swordWaves.Add(wave);
+        }
+
+        // Parallel rays across the wave's width; walls (the Environment layer) stop a lane, pits do not. A lane that
+        // starts inside a wall is blocked from the start.
+        private static float[] ResolveSwordWaveWalls(Vector2 origin, Vector2 direction, float span, float length)
+        {
+            var filter = new ContactFilter2D { useTriggers = false };
+            filter.SetLayerMask(LayerMask.GetMask("Environment"));
+            Vector2 side = new Vector2(-direction.y, direction.x);
+            int lanes = CrayonSwordWaveEffect.WallLanes;
+            var distances = new float[lanes];
+            for (int lane = 0; lane < lanes; lane++)
+            {
+                Vector2 start = origin + side * Mathf.Lerp(-span, span, lane / (float)(lanes - 1));
+                WaveWallHits.Clear();
+                Physics2D.Raycast(start, direction, filter, WaveWallHits, length);
+                float free = length;
+                foreach (RaycastHit2D hit in WaveWallHits)
+                    if (hit.collider != null) free = Mathf.Min(free, hit.distance);
+                distances[lane] = free;
+            }
+            return distances;
+        }
+
+        // The same interpolation as CrayonSwordWave.shader, so the hit and the drawing are cut at the same place.
+        private static float WallDistanceAcross(SwordWave wave, float across)
+        {
+            int lanes = wave.WallDistances.Length;
+            float lane = Mathf.Clamp((across + wave.LaneSpan) / (2f * wave.LaneSpan) * (lanes - 1), 0f, lanes - 1);
+            int low = Mathf.Min((int)lane, lanes - 2);
+            return Mathf.Lerp(wave.WallDistances[low], wave.WallDistances[low + 1], lane - low);
+        }
+
+        // Runs in every state, so the last dash's wave still flies through the recovery.
+        private void TickSwordWaves(float now)
+        {
+            for (int index = swordWaves.Count - 1; index >= 0; index--)
+            {
+                SwordWave wave = swordWaves[index];
+                float travelled = Mathf.Min(wave.EndTravel, Mathf.Max(0f, now - wave.LaunchedAt) * swordWaveSpeed);
+                if (!wave.HitApplied && IsTargetInSwordWaveSweep(wave, travelled))
+                {
+                    ApplyTargetDamage(dashDamageTier, DamageSourceType.EnemyMelee);
+                    wave.HitApplied = true;
+                }
+                wave.Travelled = travelled;
+                PlaySwordWaveImpacts(wave);
+                if (wave.Effect != null) wave.Effect.MoveTo(wave.Origin + wave.Direction * travelled, travelled);
+                if (travelled < wave.EndTravel) continue;
+                if (wave.Effect != null)
+                {
+                    if (wave.Drifts) wave.Effect.Finish(wave.Direction * swordWaveSpeed);
+                    else CombatEffectArtwork.Release(wave.Effect.gameObject);
+                }
+                swordWaves.RemoveAt(index);
+            }
+        }
+
+        // The rim is a circle, so it meets a straight wall at its middle first and spreads outward. Every other lane
+        // inside the rim bursts when the rim reaches its wall; a lane that starts in a wall has nothing to burst.
+        private void PlaySwordWaveImpacts(SwordWave wave)
+        {
+            int lanes = wave.WallDistances.Length;
+            float radius = CrayonSwordWaveEffect.RimRadius * wave.Scale;
+            Vector2 side = new Vector2(-wave.Direction.y, wave.Direction.x);
+            for (int lane = 0; lane < lanes; lane += 2)
+            {
+                if (wave.ImpactPlayed[lane]) continue;
+                float across = Mathf.Lerp(-wave.LaneSpan, wave.LaneSpan, lane / (float)(lanes - 1));
+                float wall = wave.WallDistances[lane];
+                if (Mathf.Abs(across) >= radius || wall < 0.05f || wall >= wave.Length) continue;
+                float sag = radius - Mathf.Sqrt(radius * radius - across * across);
+                if (wave.Travelled < wall + sag) continue;
+                wave.ImpactPlayed[lane] = true;
+                LastSwordWaveImpacts++;
+                CrayonSwordWaveImpactEffect impact = CrayonSwordWaveImpactEffect.Play(
+                    wave.Origin + wave.Direction * wall + side * across, wave.Direction, wave.Scale, wave.Golden, visual);
+                if (impact != null) boss?.RegisterOwnedObject(impact.gameObject);
+            }
+        }
+
+        // The front swept a box across the lane since the last tick. Nothing behind the start counts, so stepping in
+        // toward the boss dodges it. A little slack covers a player walking back across the front between ticks.
+        private bool IsTargetInSwordWaveSweep(SwordWave wave, float travelled)
+        {
+            if (!IsDamageableTarget()) return false;
+            Vector2 offset = (Vector2)target.position - wave.Origin;
+            float along = Vector2.Dot(offset, wave.Direction);
+            float across = offset.y * wave.Direction.x - offset.x * wave.Direction.y;
+            float from = wave.Travelled > 0f ? wave.Travelled - SwordWaveSweepSlack : 0f;
+            return Mathf.Abs(across) <= wave.Width * 0.5f && along >= from && along <= travelled &&
+                   along <= WallDistanceAcross(wave, across);
+        }
+
+        private void ClearSwordWaves()
+        {
+            foreach (SwordWave wave in swordWaves)
+                if (wave.Effect != null) CombatEffectArtwork.Release(wave.Effect.gameObject);
+            swordWaves.Clear();
         }
 
         private bool IsDamageableTarget()
@@ -949,7 +1186,8 @@ namespace TrickalFanGame.Enemy
             if (dashIgnoredPairs.Count == 0) return;
             if (!force)
             {
-                if (dashStage == DashStage.Leap || dashStage == DashStage.StrikeDelay) return;
+                if (dashStage == DashStage.Leap || dashStage == DashStage.StrikeDelay || IsMeleeLunging ||
+                    plungeStage == PlungeStage.Air || whirlwindStage == WhirlwindStage.Air) return;
                 foreach ((Collider2D own, Collider2D player) in dashIgnoredPairs)
                     if (own != null && player != null && own.enabled && player.enabled &&
                         own.gameObject.activeInHierarchy && player.gameObject.activeInHierarchy &&
@@ -1026,6 +1264,15 @@ namespace TrickalFanGame.Enemy
             targetHealth.TakeDamage(HealthUnits.CreateEnemyDamageContext(gameObject, sourceType, damageTier, hitCount));
         }
 
+        // A fixed amount that ignores the floor and elite tier steps (the leap plunge).
+        private void ApplyTargetDamageUnits(int units, DamageSourceType sourceType)
+        {
+            Health targetHealth = target != null ? target.GetComponentInParent<Health>() : null;
+            if (targetHealth == null || targetHealth.IsDead) return;
+            targetHealth.GetComponent<PlayerDeathReason>()?.SetReason("BOSS");
+            targetHealth.TakeDamage(new DamageContext(gameObject, sourceType, units));
+        }
+
         private void SummonMinions()
         {
             livingMinions.RemoveAll(item => item == null);
@@ -1047,7 +1294,7 @@ namespace TrickalFanGame.Enemy
                 minion.GetComponent<TestEnemy>()?.ConfigureReward(false);
                 minion.GetComponent<EnemyBehaviorContext>()?.BeginCombat(target);
                 livingMinions.Add(minion);
-                boss?.RegisterOwnedObject(minion);
+                boss?.RegisterSummonedEnemy(minion);
             }
             // Sound pass 2026-11-21: the drawn sword is this boss's own summon sound, in place of the generic appear pop.
             if (count > 0) CombatSfx.Play(CombatSfxCue.BossCrayonSummon);
@@ -1105,8 +1352,9 @@ namespace TrickalFanGame.Enemy
         private void ShowSwingTelegraph()
         {
             LineRenderer line = EnsurePrimaryLine("Crayon Hero Sword Swing Hitbox");
-            ChargeWarningVisual.Bind(line, swingWidth, false);
-            ConfigureLine(line, 0, swingWidth, new Color(1f, 0.05f, 0.05f, 0.82f),
+            float width = MeleeWidth(meleeAction);
+            ChargeWarningVisual.Bind(line, width, false);
+            ConfigureLine(line, 0, width, new Color(1f, 0.05f, 0.05f, 0.82f),
                 new Color(1f, 0.2f, 0.05f, 0.9f));
             // The line keeps the hitbox data; the drawn area sits on the floor under the boss and the player.
             swingWarning = MeleeWarningVisual.Bind(line, WarningCornerRadius, 0f, WarningOrderOffset);
@@ -1116,9 +1364,10 @@ namespace TrickalFanGame.Enemy
         private void UpdateSwingTelegraphPositions()
         {
             if (telegraphLine == null) return;
-            Vector2 start = (Vector2)transform.position + lockedDirection * SwingStartOffset;
+            Vector2 start = (swingPreparing ? meleeWarningOrigin : (Vector2)transform.position) +
+                            lockedDirection * SwingStartOffset;
             telegraphLine.SetPosition(0, start);
-            telegraphLine.SetPosition(1, start + lockedDirection * swingRange);
+            telegraphLine.SetPosition(1, start + lockedDirection * CurrentMeleeWarningLength);
         }
 
         private void ShowSummonTelegraph()
@@ -1266,10 +1515,7 @@ namespace TrickalFanGame.Enemy
         {
             swingPreparing = false;
             swingDirectionLocked = false;
-            swingResolvesAt = 0f;
-            nextSwingStartsAt = 0f;
-            swingCountTarget = 0;
-            completedSwings = 0;
+            ResetMeleeComboState();
         }
 
         private void ResetDashState()
@@ -1287,7 +1533,9 @@ namespace TrickalFanGame.Enemy
         {
             return execution == BossPatternExecution.CrayonHeroApproachSwing ||
                    execution == BossPatternExecution.CrayonHeroDashChain ||
-                   execution == BossPatternExecution.CrayonHeroSummonMinions;
+                   execution == BossPatternExecution.CrayonHeroSummonMinions ||
+                   execution == BossPatternExecution.CrayonHeroLeapPlunge ||
+                   execution == BossPatternExecution.CrayonHeroLeapWhirlwind;
         }
 
         private void ResolveArenaBounds()

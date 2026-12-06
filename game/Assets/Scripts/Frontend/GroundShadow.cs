@@ -31,6 +31,11 @@ namespace TrickalFanGame.Frontend
         private SpriteRenderer shadow;
         private SpriteRenderer source;
         private Collider2D footprint;
+        // The footprint's last size and place from the root while its collider was on. A boss in the air (Boss-Pattern-3
+        // plunge) turns its colliders off for a moment; its shadow keeps the same size instead of the drawing's.
+        private bool hasLastFootprint;
+        private Vector2 lastFootprintOffset;
+        private Vector3 lastFootprintSize;
         private Health health;
         private PlacedBomb bomb;
         private PlayerFlight flight;
@@ -156,6 +161,17 @@ namespace TrickalFanGame.Frontend
 
             bool hasFootprint = footprint != null && footprint.enabled;
             Bounds floor = hasFootprint ? footprint.bounds : source.bounds;
+            if (hasFootprint)
+            {
+                hasLastFootprint = true;
+                lastFootprintOffset = floor.center - transform.position;
+                lastFootprintSize = floor.size;
+            }
+            else if (footprint != null && hasLastFootprint && GetComponent<TrickalFanGame.Enemy.BossController>() != null)
+            {
+                floor = new Bounds((Vector2)transform.position + lastFootprintOffset, lastFootprintSize);
+                hasFootprint = true;
+            }
             // Use collision footprint, not tree height, animation frame or the shop's talking range.
             if (useSpriteFootprint || !hasFootprint) floor = source.bounds;
             // 잠복형's moving mound: keep the still mound's outline so flying clods do not resize the shadow.
@@ -166,6 +182,13 @@ namespace TrickalFanGame.Frontend
                 Vector3 scale = transform.lossyScale;
                 floor = new Bounds(transform.position, new Vector3(trap.HitSize.x * Mathf.Abs(scale.x),
                     trap.HitSize.y * Mathf.Abs(scale.y), 0f));
+            }
+            else if (trap != null)
+            {
+                // Trap-Hitbox: 불 and 가시 돌 collide on a shrunk box, but the drawing still stands on its cell.
+                Vector3 scale = transform.lossyScale;
+                floor = new Bounds(transform.position, new Vector3(RoomTrap.CellSize * Mathf.Abs(scale.x),
+                    RoomTrap.CellSize * Mathf.Abs(scale.y), 0f));
             }
             float width = Mathf.Max(0.08f, floor.size.x * (pickup ? 0.8f : 0.95f)) * widthMultiplier;
             float y = surface != null ? surface.position.y : floor.min.y + Mathf.Min(0.08f, floor.size.y * 0.1f);

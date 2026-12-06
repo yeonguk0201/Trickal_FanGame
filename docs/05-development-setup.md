@@ -563,12 +563,12 @@ Web에 `DATABASE_URL`, Supabase database password, service role key를 넣지 �
 - Encounter-4 적 수 확장: 메뉴 `Trickal Fan Game > Week 19 > Setup Encounter-4 Expanded Encounters`가 Normal Room Template 13종의 SpawnPoint를 기존 1~3번 뒤에 추가(Small 4, Basic·Wide·Tall 5, Large 6)하고 방 Prefab의 `Spawn N` Transform과 RoomController 목록을 맞추며, 난이도 표에 방 전체 2~7·웨이브당 4·후방 사격 3 제한을 넣고, 프로필별 `swarm`·`elite-pair` Encounter 10개와 Encounter 콘텐츠 버전 9를 멱등 구성한다. 자동 검증은 Unity `-batchmode -nographics -quit -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.Week19Encounter4Verification.SetupAndVerifyBatch -logFile <로그 경로>`. Setup 2회 GUID와 `Spawn N` 개수 유지, 기존 1~3번 좌표·역할 보존, Layout 검증, 선언 위협과 규모 제한, 잘못된 규모 4종의 명시적 실패, 15가지 출입구 조합의 `swarm`·`elite-pair` 배치, 512 seed의 적 수 2~7·웨이브 4 이하·지점 중복 없음과 네 조합 선택, 64 seed 결정성, 실제 웨이브 바인딩을 검사한다. Room-3·Room-6·Obstacle-2 Setup을 다시 실행하면 해당 방의 SpawnPoint가 3개로 돌아가므로 Encounter-4 Setup을 다시 실행한다(Spawn-1·Spawn-2 Setup은 추가 지점 역할과 추가 Encounter를 보존한다).
 - Special-1 잠긴 보물방: 보물방은 독립 seed의 50% 후보로 잠기되, 보물방을 제외해도 시작방에서 보스방까지 갈 수 있는 선택 경로에서만 잠긴다. 잠긴 보물방 방향의 황금색 문에 닿으면 열쇠 1개를 자동 소비해 Run 동안 영구 해제하며, 열쇠가 없으면 통과하지 않는다. 자동 검증은 Unity `-batchmode -nographics -quit -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.Week20Special1Verification.Verify -logFile <로그 경로>`. 512 seed 결정성·잠김/열림 노출·필수 보스 경로 우회, 열쇠 부족·정확히 1개 소비·Run 종료 후 소비 차단, 중복 소비 방지와 층 재구성 뒤 해제 상태 복원을 검사한다. 수동 확인은 `FrontendScene`에서 Play 후 열쇠 없이 황금색 보물방 문이 열리지 않는지, 열쇠를 얻고 다시 닿으면 1개만 줄며 진입하는지, 나갔다 다시 들어갈 때 추가 소비가 없는지 확인한다.
 - Special-2 플레이어 폭탄: 메뉴 `Trickal Fan Game > Week 20 > Setup Special-2 Player Bomb`이 `Assets/Prefabs/PlacedBomb.prefab`과 Game Scene 플레이어의 단일 `PlayerBombController`를 GUID를 보존하며 멱등 구성한다. `F`를 누르면 폭탄 1개를 즉시 소비해 현재 위치에 설치하고, 0.75초 뒤 반경 2(Obstacle-6에서 2.5 → 2)에서 적에게 고정 30 피해, 플레이어에게 1칸(2 단위) 자해, 파괴 가능한 장애물 즉시 파괴를 한 번 적용한다. 자동 검증은 Unity `-batchmode -nographics -quit -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.Week20Special2Verification.SetupAndVerifyBatch -logFile <로그 경로>`. Setup 2회 Scene·Prefab GUID와 컴포넌트 단일성, 빈 자원·대기 중 중복·보상 선택·궁극기·사망·Run 종료 거부, 정확한 1개 소비·퓨즈 경계·범위 안팎·복수 콜라이더 단일 피해·자해·장애물 상태 보존을 검사한다. 수동 확인은 `FrontendScene`에서 Play 후 폭탄을 획득해 `F`로 설치하고, 0.75초 뒤 주황색 반경 표시와 함께 근처 적·플레이어·장애물에만 효과가 적용되는지, 설치 중 연타해도 하나만 소비되는지 확인한다.
-- Special-3 비밀방: 메뉴 `Trickal Fan Game > Week 20 > Setup Special-3 Secret Rooms`가 `Assets/Prefabs/SecretPit.prefab`(Pickup 레이어 트리거)을 GUID를 보존하며 멱등 구성하고, 기본 짱돌·마리 폭탄박스 드롭 표의 `pit` 후보를 이 Prefab에 연결하며, Room 콘텐츠 버전 6·Encounter 콘텐츠 버전 10으로 올린다. 층마다 독립 seed 50%로 비밀방(보물방과 같은 3택1 보상, Basic `16 × 9`)을 하나 추가하며, 시작방·보스방과 닿지 않는 빈 칸 중 인접 방이 가장 많은 칸에 두고 닿는 방 전부와 숨김 통로로 잇는다. 폭탄 폭발 반경이 닿은 벽의 통로만 열리고, 폭탄으로 열린 통로는 양쪽에서 동일하게 열린다. 보상 비밀방·교단방·골디 상점의 사다리는 구덩이나 골디의 초대장으로 진입했을 때 귀환 경로를 갖는다. 자동 검증은 Unity `-batchmode -nographics -quit -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.Week20Special3Verification.SetupAndVerifyBatch -logFile <로그 경로>`. Setup 2회 Prefab·Scene GUID, 드롭 표 가중치·구덩이 연결, 512 seed×3층의 결정성·최대 1개·약 50% 생성·인접 최다 칸·시작/보스 비인접·숨김 통로가 보스 거리를 줄이지 않음, 비밀방 없는 층의 구덩이 재가중, 폭탄 범위 밖 미개방·닿은 벽만 개방·양쪽 동시 개방, 폭탄으로 연 문을 통과해도 다른 문은 밀폐 유지, 구덩이 진입 시 문 밀폐 유지와 사다리 귀환, 전투방 구덩이 진입 시 출발 방 리셋과 구덩이 가장자리 접촉 거부, 발견 후 구덩이 지름길, 층 재구성 뒤 통로·구덩이 복원을 검사한다. 수동 확인은 `FrontendScene`에서 여러 seed로 Play해 비밀방 인접 벽에 폭탄을 터뜨리면 갈색 통로가 열리고 미니맵에 비밀방(`H`)이 그때 나타나는지, 구덩이 중앙을 밟으면 비밀방 중앙보다 조금 아래에 떨어지고 비밀문은 닫혀 있는지, 사다리 앞에서 `E`를 누르면 같은 구덩이 옆으로 돌아오는지, 비밀방 보상 3택1이 한 번만 지급되는지 확인한다. 비밀방 seed·폭탄·구덩이는 아래 Game Scene 개발 패널(`F1`)로 준비하되, 벽 위치 강조를 끈 상태로도 한 번 확인한다.
+- Special-3 비밀방: 메뉴 `Trickal Fan Game > Week 20 > Setup Special-3 Secret Rooms`가 `Assets/Prefabs/SecretPit.prefab`(Pickup 레이어 트리거)을 GUID를 보존하며 멱등 구성하고, 기본 짱돌·마리 폭탄박스 드롭 표의 `pit` 후보를 이 Prefab에 연결하며, Room 콘텐츠 버전 6·Encounter 콘텐츠 버전 10으로 올린다. 층마다 독립 seed 50%로 비밀방(보물방과 같은 3택1 보상, Basic `16 × 9`)을 하나 추가하며, 시작방·보스방과 닿지 않는 빈 칸 중 인접 방이 가장 많은 칸에 두고 닿는 방 전부와 숨김 통로로 잇는다. 폭탄 폭발 반경이 닿은 벽의 통로만 열리고, 폭탄으로 열린 통로는 양쪽에서 동일하게 열린다. 보상 비밀방·교단방·골디 상점의 사다리는 구덩이로 진입했을 때 귀환 경로를 갖는다. 자동 검증은 Unity `-batchmode -nographics -quit -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.Week20Special3Verification.SetupAndVerifyBatch -logFile <로그 경로>`. Setup 2회 Prefab·Scene GUID, 드롭 표 가중치·구덩이 연결, 512 seed×3층의 결정성·최대 1개·약 50% 생성·인접 최다 칸·시작/보스 비인접·숨김 통로가 보스 거리를 줄이지 않음, 비밀방 없는 층의 구덩이 재가중, 폭탄 범위 밖 미개방·닿은 벽만 개방·양쪽 동시 개방, 폭탄으로 연 문을 통과해도 다른 문은 밀폐 유지, 구덩이 진입 시 문 밀폐 유지와 사다리 귀환, 전투방 구덩이 진입 시 출발 방 리셋과 구덩이 가장자리 접촉 거부, 발견 후 구덩이 지름길, 층 재구성 뒤 통로·구덩이 복원을 검사한다. 수동 확인은 `FrontendScene`에서 여러 seed로 Play해 비밀방 인접 벽에 폭탄을 터뜨리면 갈색 통로가 열리고 미니맵에 비밀방(`H`)이 그때 나타나는지, 구덩이 중앙을 밟으면 비밀방 중앙보다 조금 아래에 떨어지고 비밀문은 닫혀 있는지, 사다리 앞에서 `E`를 누르면 같은 구덩이 옆으로 돌아오는지, 비밀방 보상 3택1이 한 번만 지급되는지 확인한다. 비밀방 seed·폭탄·구덩이는 아래 Game Scene 개발 패널(`F1`)로 준비하되, 벽 위치 강조를 끈 상태로도 한 번 확인한다.
 - Special-4 상점: 메뉴 `Trickal Fan Game > Week 20 > Setup Special-4 Shop`이 `Assets/Rooms/Definitions/shop-standard.asset`(RoomType Shop), `Assets/Items/Shop/shop-catalog.asset`(가격표), `Assets/Prefabs/ShopRoom.prefab`(Shop-0 이후 시스트 1명, Pickup 레이어 트리거. 이전에는 상품대 4개)을 GUID를 보존하며 멱등 구성하고, Basic 템플릿에 Shop 타입을 허용하며, Game Scene 생성기 정의 목록·Room 콘텐츠 버전 7·Encounter 콘텐츠 버전 11과 조립기의 상점 참조를 설정한다. 층마다 독립 seed 60%로 시작방·일반 전투방 옆에 열쇠 잠금 상점을 붙이고, 아티팩트 3개(일반 10·고급 15·희귀 20·영웅 25 골드)와 소모품 3개를 판다(Shop-0 이전에는 2개 + 2개). 소모품은 딸기맛 캡슐(하트 픽업, 3)·열쇠(5)·폭탄(5)·소다맛 캡슐(SP 픽업, 3, 2026-11-13 추가) 중 서로 다른 3개다. 이름·가격만 바꿀 때는 Scene·Prefab을 건드리지 않는 `Trickal Fan Game > Week 20 > Setup Special-4 Shop Catalog`(`Week20Special4Setup.SetupCatalog`)로 카탈로그와 글꼴 글리프만 갱신한다. 자동 검증은 Unity `-batchmode -quit -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.Week20Special4Verification.SetupAndVerifyBatch -logFile <로그 경로>`. Setup 2회 Prefab·카탈로그·정의·Scene GUID, 가격표와 픽업 연결, 시스트 트리거·이름·안내 문구와 옛 상품대 제거, 512 seed×3층의 결정성·최대 1개·약 60% 생성·마지막 번호의 막다른 잠금 방·상점 없는 생성기와 기존 방·통로 동일, 비밀방 비연결, 재고의 결정성·서로 다른 상품·등급 가격·부족 시 소모품 보충, 열쇠 없는 진입 거부·1개 소비, 골드 부족 거부, 아이템 1회 구매·재구매 거부, 소모품 바닥 드롭, 층 재구성 뒤 재고·판매 상태·열린 문·골드 유지, Run 종료 후 구매 거부를 검사한다. 수동 확인은 `FrontendScene`에서 Play하고 개발 패널(`F1`)의 `Find shop F1`·`Restart Run with this seed`·`+10 Key/Gold`·`Go to shop door`로 상점 문 앞에 가서, 미니맵 `$`와 황금색 문을 확인한다. 상점 안의 구매 화면 확인은 아래 Shop-0 항목을 따른다.
 - Game Scene 개발 패널: Editor Play 또는 Development Build의 Game Scene에서 `F1`로 연다(정식 빌드 제외, Setup 불필요). `Find secret F1`·`Find shop F1`·`Find Goldi shop F1`이 입력한 seed(비어 있으면 현재 seed) 다음부터 1층에 비밀방·상점·골디 상점이 있는 seed를 찾고, `Restart Run with this seed`가 그 seed로 Run을 다시 시작한다(Frontend를 거치지 않고 Game Scene을 직접 Play한 경우 씬을 다시 로드). `+10 Bomb/Key/Elif`, `Full HP/SP`, `Invulnerable`, `Kill current wave`(방의 정상 사망 처리로 웨이브·클리어·보상 진행), `Show secret room and walls`(미니맵에 비밀방·숨김 통로 표시, 닫힌 비밀 벽을 분홍색으로 강조), `Next broken obstacle drops a pit`(비밀방이 있는 층에서 다음 첫 파괴 1회만 구덩이, 층 재구성 시에는 원래 드롭 결과로 복원), `Go to secret neighbor`/`Go to secret room`(전투 중이 아닐 때 방 이동, 비밀방 진입은 실제 발견으로 처리), `Go to shop door`(상점 문이 있는 방으로 이동), `Boss F1`/`Boss F2`/`Boss F3`(전투 중이 아닐 때 해당 층을 포탈과 같은 경로로 로드한 뒤 보스방으로 이동. 앞 층을 건너뛰거나 이전 층으로 돌아갈 수 있고, 아이템 없이 도착하므로 필요하면 `Invulnerable`·드롭 버튼을 함께 쓴다)를 제공한다. 훅 자동 검증은 Unity `-batchmode -nographics -quit -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.Week20DevPanelVerification.Verify -logFile <로그 경로>`. 보스방 이동은 Game Scene의 생성 층이 필요해 별도 진입점 `Week20DevPanelVerification.VerifyBossJumpBatch`(Game Scene을 열고 3→1→2층 보스방 이동, 같은 방·전투 중 거부, 전투 시작 시 보스 소환을 검사. 저장하지 않음)로 검증한다.
 - Obstacle-4 요정왕국 장애물·Layout: 메뉴 `Trickal Fan Game > Week 20 > Setup Obstacle-4 Fairy Kingdom Obstacles and Layouts`가 기존 Large 장애물 Layout 3종과 신규 Small·Basic·Wide·Tall Layout 4종의 짱돌을 특수 장애물 후보 슬롯으로 구성한다. 장애물 방마다 seed로 40%를 추첨해 최대 한 슬롯만 분홍색 `marie-bomb-box`로 바꾸며, 상자는 20% 확률로 폭탄 가중치 60인 전용 표를 사용한다. 자동 검증은 Unity `-batchmode -nographics -quit -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.Week20Obstacle4Verification.SetupAndVerifyBatch -logFile <로그 경로>`, 기존 장애물·난이도·Encounter·폭탄까지 포함한 회귀는 `VerifyWithRegressionsBatch`를 사용한다. 수동 확인은 `FrontendScene`에서 여러 seed로 Play해 네 크기의 신규 Layout이 실제로 나오고, 문과 필수 통로가 열려 있으며, 한 방에 분홍색 마리 상자가 두 개 이상 나오지 않고 일반 짱돌보다 폭탄을 체감상 자주 주는지 확인한다.
 - Move-1 벽 비빔 저항 제거: 메뉴 `Trickal Fan Game > Week 20 > Setup Move-1 Frictionless Actors and Player Collider`가 `Assets/Settings/FrictionlessActor.physicsMaterial2D`(마찰 0, 반발 0)를 Physics2D Default Material로 지정하고, 플레이어가 있는 4개 Scene의 플레이어 `CircleCollider2D` 반지름을 0.5로 맞춘다(0.38도 시험했으며 마찰 제거 단독 효과를 확인하는 중). 재질을 지정하지 않은 플레이어·적·장애물 콜라이더 전체에 적용된다. 자동 검증은 Unity `-batchmode -nographics -quit -projectPath <game 경로> -executeMethod TrickalFanGame.Editor.Week20Move1Verification.SetupAndVerifyBatch -logFile <로그 경로>`. Setup 2회 재질 GUID 보존, Default Material 연결, 마찰 있는 재질로 덮어쓴 액터 Prefab 부재, 4개 Scene 플레이어 반지름, 벽 대각선 비빔 시뮬레이션에서 접선 속도 95% 이상 유지(기존 마찰 0.4 대조군 60%)를 검사한다. 수동 확인은 `FrontendScene`에서 Play 후 벽·장애물에 대각선으로 붙어 이동해도 속도가 줄지 않는지, 대각선으로 엇갈린 장애물 사이와 벽-장애물 틈을 끼지 않고 지나가는지, 적도 장애물을 따라 끼지 않고 돌아 나오는지 확인한다.
-- 보스 테스트방: `Trickal Fan Game > Debug > Open Boss Test Room`에서 Play Mode를 시작한다. 오른쪽 패널에서 보스 3종을 바꾸고, 활성 아이템·스펠 16종과 호환용 `item-06`을 각각 `+1`로 획득해 같은 보스전에서 효과를 비교할 수 있다. `HP 25% (Life Gem)`과 `Next Floor`는 생명의 보석의 층당 1회 재발동을 빠르게 확인한다. 크레용사용 선택 후 `Show Crayon Recognition Radius`를 켜면 약 `6.36`의 검격 인지 반경이 파란 원으로 표시된다. 보스는 원 안에서도 계속 접근하며 2~3회 검격해야 한다. 대시는 첫 `0.2초`와 연속 대시 사이 `0.1초` 동안 플레이어를 추적 조준한 뒤 고정 방향으로 출발하고, 전체 연계가 끝난 뒤에는 `0.3초` 동안 완전히 멈춰야 한다. 첫 소환 뒤 최대 HP 15% 피해를 줄 때마다 원거리 2+근거리 2 소환이 다시 후보가 되며, 황금 내려찍기는 세 예고선의 근거리 중첩에서 치명 등급 피해를 최대 3회(1층 기준 9칸) 줘야 한다. Edit Mode의 `Trickal Fan Game > Debug > Verify Boss Test Room`은 보스 3종 생성, 17개 개별 획득 항목과 크레용사용 인지 반경 표시 토글을 검사한다.
+- 보스 테스트방: `Trickal Fan Game > Debug > Open Boss Test Room`에서 Play Mode를 시작한다. 오른쪽 패널에서 보스 3종을 바꾸고, 활성 아이템·스펠 16종과 호환용 `item-06`을 각각 `+1`로 획득해 같은 보스전에서 효과를 비교할 수 있다. `HP 25% (Life Gem)`과 `Next Floor`는 생명의 보석의 층당 1회 재발동을 빠르게 확인한다. 크레용사용 선택 후 `Show Crayon Recognition Radius`를 켜면 약 `6.36`의 검격 인지 반경이 파란 원으로 표시된다. 보스는 원 안에서도 계속 접근하며 2~3회 검격해야 한다. 대시는 첫 `0.2초`와 연속 대시 사이 `0.1초` 동안 플레이어를 추적 조준한 뒤 고정 방향으로 출발하고, 전체 연계가 끝난 뒤에는 `0.3초` 동안 완전히 멈춰야 한다. 첫 소환 뒤 최대 HP 15% 피해를 줄 때마다 원거리 2+근거리 2 소환이 다시 후보가 되며, 황금 내려찍기는 세 예고선의 근거리 중첩에서 치명 등급 피해를 최대 3회(1층 기준 9칸) 줘야 한다. Edit Mode의 `Trickal Fan Game > Debug > Verify Boss Test Room`은 보스 3종 생성, 17개 개별 획득 항목과 크레용사용 인지 반경 표시 토글을 검사한다. 패널의 `Patterns` 목록에서 `Start <패턴 ID>`를 누르면 진행 중인 패턴을 끊고 그 패턴을 예고부터 바로 시작한다(재사용 대기·선택 조건 무시, `BossController.ForcePattern`). `Boss HP 49% (phase 2)`는 2단계가 있는 보스를 바로 2단계로 넘긴다(Boss-Pattern-3). `Start crayon-leap-whirlwind` 아래의 `only Launched`/`only Zone`/`only Spinning`은 도약-회오리의 모든 동작을 그 종류 하나로 시작한다(Boss-Pattern-4).
 - Boss-2 수동 플레이: `ItemTestScene`에 `Assets/Prefabs/SaemaeumVaultBoss.prefab`을 임시 배치하고 다른 적을 비활성화한 뒤 Play한다. 작은 탄성 이동과 깊은 점프 웅크림이 구분되고, 계속 이동하면 연속 착지를 피할 수 있으며 가만히 있으면 맞아야 한다. 최종 착지와 회복 중 공격 기회가 있고, HP 50% 이하 전환 뒤에는 회복하지 않으며 접근·점프 리듬이 빨라져야 한다. 확인 뒤 임시 Scene 변경은 저장하지 않는다.
 - 같은 프로젝트를 연 Unity가 있으면 배치 실행이 잠길 수 있다. 기존 Editor를 강제 종료하지 않고 수동 메뉴를 실행하거나 독립된 복사본에서 검증한다.
 - Boss-2 점프 후속 확인: `Trickal Fan Game > Week 15 > Verify Boss-2 Saemaeum Vault`는 공중 Trigger, 포물선 높이, 근거리 착지 피해와 종료·취소 복원을 추가 검사한다. Play에서 착지 예고 안에 서면 공중 몸체에 먼저 밀려나지 않고 착지 순간 피해·넉백을 받아야 하며, 예고 밖으로 이동하면 피할 수 있어야 한다. 몸체는 도약 중 상승했다 착지점으로 내려와야 한다.
@@ -919,15 +919,15 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   계약·설명·글리프, 짱셈 목록 단독 소속과 다이아몬드 상자 등장, 파스텔빛의 사용 방 조건·미소비·간격 뒤 첫 틱·2.5초 간격 7회 피해와 6회
   회복·SP 반 칸 3회·나중에 나온 적과 보스 피격·일시정지·클리어/이탈/사망 종료, 수상한 물약의 반 칸 단위 올림·최소 반 칸·함정 제외·방 밖
   미적용·10초 갱신과 종료·사용 시 방 안 적 중독 3중첩, 이성의 끈의 출처별 2배/제외(권능 제외)·다른 보너스와 곱연산·같은 방 재사용 거부·이탈/Run 종료 해제, 깜짝상자의
-  적 없음 미소비·서로 다른 2명·보스 포함·최대 체력 50%(보스 20%) 감소·피격과 같은 피해 표시 이벤트·처치 없음·무적 제외·2초 스턴, 스턴 중 보스 패턴 취소와 같은 패턴의
-  예고부터 재시작을 검사한다. 관련 회귀는 `VerifyWithRegressionsBatch`(Jjangsem-0·1, Slot-0, Spell-1, Power-1, Enemy-7,
+  적 없음 미소비·서로 다른 2명·보스 포함·최대 체력 50%(보스 20%) 감소·피격과 같은 피해 표시 이벤트·처치 없음·무적 제외·2초 스턴, 스턴 중 보스 패턴 취소와 스턴 뒤 새 패턴
+  선택(Stun-1, 2026-12-05), 빠른 원거리의 스턴 중 연사 중단과 스턴 뒤 새 연사를 검사한다. 관련 회귀는 `VerifyWithRegressionsBatch`(Jjangsem-0·1, Slot-0, Spell-1, Power-1, Enemy-7,
   Boss-0~4, Chest-2·1, 개발 패널)다. 2026-10-15 두 배치가 종료 코드 0으로 통과했고 Backend Jest(140개)도 통과했다. 2026-10-15·16 수치
   조정 뒤에도 두 배치가 종료 코드 0으로, Backend Jest(140개)와 `pnpm build`가 다시 통과했다.
   수동 확인: Game Scene Play → `F1` → `— Spell slot —`의 `Drop 파스텔빛`·`Drop 수상한 물약`·`Drop 이성의 끈`·`Drop 깜짝상자`로
   주워 Left Shift로 쓴다. 시작방·클리어한 방에서는 앞의 셋이 사용되지 않고, 적이 없는 방에서는 깜짝상자가 사용되지 않아야
-  한다. 전투방에서 패널 줄에 `Pastel`·`Potion`·`Reason` 상태가 보이고, 파스텔빛은 2.5초마다 적 체력이 깎이고 3초마다 하트 반
-  칸이, 6초마다 SP 반 칸이 차고, 수상한 물약은 적에게 중독(패널 `poison x3`)이 걸리고 1칸 피해가 반 칸으로, 이성의 끈 중 공격 피해가 두 배로 보여야 한다. 깜짝상자는 적 2명이 멈추고
-  최대 체력의 절반만큼 체력이 줄며 피해 숫자와 일반 적 체력바가 보이고, 보스는 최대 체력의 20%만큼 줄며, 보스에게 쓰면 예고 중이던 패턴이 끊겼다가 2초 뒤 예고부터 다시 나와야 한다. 시각 이펙트는 아직 없다.
+  한다. 전투방에서 패널 줄에 `Pastel`·`Potion`·`Reason` 상태가 보이고, 파스텔빛은 2.5초마다 적 체력이 깎이고 3초마다 하트 1칸이,
+  6초마다 SP 1칸이 차고(2026-12-05 상향), 수상한 물약은 적에게 중독(패널 `poison x3`)이 걸리고 1칸 피해가 반 칸으로, 이성의 끈 중 공격 피해가 두 배로 보여야 한다. 깜짝상자는 적 2명이 멈추고
+  최대 체력의 절반만큼 체력이 줄며 피해 숫자와 일반 적 체력바가 보이고, 보스는 최대 체력의 20%만큼 줄며, 보스에게 쓰면 예고 중이던 패턴이 끊기고 2초 뒤 다른 패턴의 예고가 나와야 한다(Stun-1). 시각 이펙트는 아직 없다.
 
 - Spell-6 스펠 5종: 메뉴 `Trickal Fan Game > Week 26 > Setup Spell-6 Five Spells`가
   `Assets/Items/single-spell-netti-map.asset`(효과 80·81), `single-spell-eshur-grimoire.asset`(82),
@@ -943,9 +943,8 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   비중복, 네티의 지도의 미니맵 전체 공개(비밀방은 표시만, 숨은 통로 선 없음·통로 미개방)와 골드 5·99에서도 사용, 에슈르의 마도서의
   시작방·클리어한 방 미소비·계수 0.5 합산 1.0·범위 4·실제 기본 공격 탄에 유도 전달·방 이탈 해제, 티그의 도전장의 이동 차단 시
   미소비·보스방 문 진입점 도착·즉시 보스전·떠난 전투방 초기화(처치 미집계)·보스방 안 미소비·클리어한 보스방 이동, 골디의 초대장의
-  전투 중·비밀방 없는 층·보상 받은 비밀방 미소비·골디 상점 변환(골디 재고, 보물 보상 비활성, 깨어난 뒤에도 골디 상점지기 그림·이름)·숨은
-  통로 개방·안에서 미소비·
-  두 번째 사용은 이동만, 앨리스의 타로카드의 순번별 추첨과 누적·Run 초기화, 유도 조향(계수당 초당 360°, 속력 유지, 앞쪽 180°,
+  전투 중·비밀방 없는 층·보상 받은 비밀방 미소비·제자리에서 골디 상점 변환(이동 없음, 골디 재고, 보물 보상 비활성, 깨어난 뒤에도 골디
+  상점지기 그림·이름)·숨은 통로 미개방·이미 골디 상점이면 미소비·비밀방 안에서 미소비, 앨리스의 타로카드의 순번별 추첨과 누적·Run 초기화, 유도 조향(계수당 초당 360°, 속력 유지, 앞쪽 180°,
   범위 밖·뒤쪽·이미 맞힌 적 제외)과 타로 능력치 증감·탄속·사거리 하한 0.1을 검사한다. 관련 회귀는 `VerifyWithRegressionsBatch`
   (Spell-1·2·5, Jjangsem-2, Special-3, Shop-1, Room-5 미니맵, Range-0, Passive-3, Obstacle-5, Chest-2·1, 개발 패널)다.
   2026-10-16 `SetupAndVerifyBatch`가 종료 코드 0으로 통과했고 Backend Jest(140개)도 통과했다. 같은 날 `VerifyWithRegressionsBatch`도 종료 코드 0으로 통과했다.
@@ -954,8 +953,9 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   `H`(또는 `G`) 칸만 선 없이 보이며 골드가 5 오른다(99에서도 사용되고 99 유지). 에슈르의 마도서는 시작방에서 사용되지 않고,
   전투방에서 패널에 `Homing 0.5 r4`가 보이며 기본 공격이 앞쪽 적 쪽으로 휘고, 방을 나가면 표시가 사라진다. 티그의 도전장은
   전투 중에 쓰면 보스방 문 앞으로 이동해 바로 보스전이 시작되고, 떠난 방에 다시 들어가면 첫 웨이브부터 나온다. 보스방
-  안에서는 사용되지 않는다. 골디의 초대장은 비밀방이 있는 층(`F1`의 `Find secret F1`으로 seed를 찾는다)에서 그 방으로 이동하며 골디가
-  서 있는 상점이 되고 미니맵에 `G`로 보인다. 전투 중, 비밀방이 없는 층, 보상을 이미 받은 비밀방에서는 사용되지 않는다. 앨리스의
+  안에서는 사용되지 않는다. 골디의 초대장은 비밀방이 있는 층(`F1`의 `Find secret F1`으로 seed를 찾는다)에서 쓰면 플레이어는 제자리에 있고,
+  폭탄이나 패널의 비밀방 버튼으로 비밀방에 들어가면 골디가 서 있는 상점이 되어 있으며 미니맵에 `G`로 보인다. 전투 중, 비밀방이
+  없는 층, 보상을 이미 받은 비밀방, 이미 골디 상점인 층에서는 사용되지 않는다. 앨리스의
   타로카드는 패널 아래 줄에 `Tarot x1`과 바뀐 능력치(예: `AttackDamage +0.08`)가 보이고 같은 seed로 다시 시작해 같은 순서로
   쓰면 같은 결과가 나와야 한다. 시각 이펙트는 아직 없다.
 
@@ -1449,7 +1449,10 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   묶음이 종료 코드 0으로 통과했고 사용자 Play 확인을 마쳤다. 서버 없이도 엘리프를 쓸 수 있다(마지막 확인 잔액 또는 0에서
   시작). 수동 확인: Game Scene Play → `F1` → `— Elif —`에서 `+5 Elif (dev)`. `— Shop —`의 `Go to shop door`로 상점에 들어가 `Shop here: first item → elif price`로
   엘리프 가격 칸을 만들고 시스트 화면에서 `N 엘리프` 가격·구매, `Q`(또는 `투자 [Q]`)로 투자 목록을 열어 상품 칸 추가·상점
-  할인을 사고 `Q`/`Esc`로 돌아와 아랫줄 새 칸과 할인 가격을 본다. `Set upgrade level`의 `Lv0~3`은 이번 Run에만 적용된다.
+  할인을 사고 `Q`/`Esc`로 돌아와 아랫줄 새 칸과 할인 가격을 본다. `Set upgrade level`의 `Lv0~N`은 이번 Run에만 적용된다.
+  상점 할인(8단계 확률형 세일)은 상점 안에서 `— Elif —`의 `Shop sale:` 줄로 지금 상점의 세일 여부·세일 상품·단계 규칙을 보고, 세일
+  상품 칸 가격 캡슐이 `골드 아이콘 → 빨간 대각선으로 지운 원래 가격 → 화살표 → 할인 가격` 순서로 보이는지 확인한다(칸 요소는 메뉴
+  `Trickal Fan Game > UI > Apply Clover Shop UI`가 만든다).
 
 - Curve-0 체급 곡선(Unity): Setup 없이 런타임 수치만 바꾼다. 일반 적 체력 배율은 모든 층 ×1.0, 보스(`BossController`)만
   ×1.0/×1.5/×2.0(`FloorDifficultyScaler`), 적 피해표는 1·2층 기본값과 3층 한 단계(`HealthUnits`,
@@ -2961,6 +2964,16 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
 - 예고 0.35초 + 도약 0.17초 + 도착 후 0.1초 뒤 검흔이 발생한다. 캐릭터는 크기 참고용 정지 원화이며 도약 동작을 시뮬레이션하지 않는다. 실제 보스 공격·피해·판정·방 경계와는 아직 연결하지 않은 미술 검수용 시안이다.
 - 배치: `TrickalFanGame.Editor.CrayonRiftPreview.VerifyAndExportBatch`는 셰이더 오류·시간 전환·되감기·작은 예고·레이어 독립 표시를 검사하고 `output/crayon-slash-v3/frame-000.png`부터 85장을 50fps로 출력한다. `-riftOutput <절대 경로>`로 출력 폴더를 바꿀 수 있다. 렌더링하므로 `-nographics`를 사용하지 않는다. 원화는 `Assets/Editor/CrayonSlashConcept-v1.png`에서 검수 도구가 주입한다.
 
+### 크레용사용 회오리 미리보기 (2026-12-05)
+
+- Edit Mode 메뉴: `Trickal Fan Game > Effects > Preview Crayon Whirlwind` → `Open / reset Scene preview`.
+- 별도 임시 Scene에서 도약-회오리의 세 회오리(왼쪽부터 발사형 A, 장판형 B, 회전형 C)를 게임과 같은 `CrayonWhirlwindEffect`로
+  그린다. 바닥·공중 보스·플레이어 원화를 크기 참고로 함께 둔다. `Golden phase`, 바닥·몸통 층 표시, C 깜빡임, 투명도,
+  나이 슬라이더와 `Forming`/`Formed`/`Blinked out`, 반복 재생·속도를 조절한다. 피해·빨아들임·에셋 저장은 없다.
+- 배치: `TrickalFanGame.Editor.CrayonWhirlwindPreview.ExportFramesBatch`는 기본·황금 각각 0.1~2.4초 8장을
+  `output/crayon-whirlwind-v1/`에 PNG로 렌더한다. `-whirlwindOutput <절대 경로>`로 폴더를 바꾼다. 렌더링하므로
+  `-nographics`를 쓰지 않는다.
+
 ### Blender Python 외부 이펙트 제작 (2026-11-23)
 
 - 저장소 루트에서 `python tools/blender/run.py` 실행. Blender 4.5.9 LTS가 별도 프로세스에서 기술 샘플을 생성한다. `output/blender-smoke/preview.png`, `connection-sample.blend`, `manifest.json`, `blender.log`를 확인한다.
@@ -2968,3 +2981,16 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
 - 로컬 포터블 위치는 `tmp/blender/blender-4.5.9-windows-x64/blender.exe`. 다른 설치본은 `--blender <실행 파일>` 또는 `BLENDER_EXE`로 지정한다. `tmp/` 삭제 시 재설치가 필요하다.
 - 편집은 Blender에서 `.blend` 파일을 열어 한다. 현재 연결은 Python 배치 방식이며 열린 UI의 실시간 제어 또는 MCP 등록은 하지 않았다. 유료 애드온이나 별도 AI API 호출은 필요하지 않다.
 - 기본 명령의 실제 렌더·파일 생성·PNG 알파 확인을 통과했다. 게임 에셋 자동 임포트와 Unity 변경은 없다. 세부 설치·체크섬·작업 규칙은 `tools/blender/README.md`.
+
+### Unity MCP 연결 (2026-12-05)
+
+- 패키지: `com.coplaydev.unity-mcp`(`v10.3.0`, git 의존성). 서버는 uv가 `mcpforunityserver`를 받아 실행한다. uv는 `winget install astral-sh.uv`로 설치한다.
+- Claude Code 등록(PC마다 한 번): `claude mcp add --transport http unityMCP http://localhost:8080/mcp`. 로컬 범위라 저장소에는 저장되지 않는다.
+- 사용: Unity Hub에서 프로젝트를 연 뒤 `Window > MCP for Unity`에서 HTTP 서버를 시작한다. Claude Code에서 `/mcp`로 `unityMCP` 연결을 확인한다. Unity가 uv를 못 찾으면 uv 설치 후 Hub·Unity를 다시 시작한다.
+- 주요 도구: `manage_editor`(play·stop·pause), `manage_camera` `screenshot`(`include_image=true`면 이미지를 바로 돌려줌), `read_console`, `manage_components`, `execute_menu_item`.
+- Unity 배치 실행과 같은 프로젝트를 동시에 쓸 수 없다. 배치 검증 전에는 Editor를 닫거나 MCP로 Editor 안에서 실행한다.
+
+### Effekseer 이펙트 에디터 (2026-12-05)
+
+- 실행: `tmp/effekseer/Effekseer1.80.8/Effekseer1.80.8Win/Tool/Effekseer.exe`. 샘플은 같은 폴더의 `Sample/`. `tmp/` 삭제 시 <https://github.com/effekseer/Effekseer/releases/download/1808/Effekseer1.80.8Win.zip>을 다시 받는다.
+- Unity 런타임 플러그인(`https://github.com/effekseer/EffekseerForUnity_Release.git?path=Assets/Effekseer`)은 URP 2D Renderer 호환 확인 전이라 미설치.

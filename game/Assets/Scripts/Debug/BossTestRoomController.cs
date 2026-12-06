@@ -315,6 +315,7 @@ namespace TrickalFanGame.Debugging
             // Boss selection
             GUILayout.Label("Boss Selection", GUI.skin.box);
             panelScroll = GUILayout.BeginScrollView(panelScroll);
+            DrawPatternButtons(activeBoss);
 
             for (int i = 0; i < bossPrefabs.Length; i++)
             {
@@ -363,6 +364,66 @@ namespace TrickalFanGame.Debugging
             }
             GUILayout.Label("아이템은 보스를 바꿔도 유지됩니다. 초기화는 Play Mode를 다시 시작하세요.");
             GUILayout.EndArea();
+        }
+
+        // Boss-Pattern-3: start any of the boss's patterns at once, and reach its second phase.
+        private void DrawPatternButtons(BossController activeBoss)
+        {
+            if (activeBoss == null) return;
+            GUILayout.Label($"Patterns — now {activeBoss.CurrentPatternId ?? "-"} ({activeBoss.State})", GUI.skin.box);
+            foreach (BossPatternDefinition pattern in activeBoss.Patterns)
+            {
+                if (pattern == null) continue;
+                if (GUILayout.Button("Start " + pattern.PatternId)) activeBoss.ForcePattern(pattern.PatternId, Time.time);
+                // Boss-Pattern-4: the whirlwind leap with every action of one kind.
+                if (pattern.Execution == BossPatternExecution.CrayonHeroLeapWhirlwind &&
+                    activeBoss.TryGetComponent(out CrayonHeroBossPatternRuntime crayon))
+                {
+                    GUILayout.BeginHorizontal();
+                    foreach (CrayonWhirlwindKind kind in new[]
+                             {
+                                 CrayonWhirlwindKind.Launched, CrayonWhirlwindKind.Zone, CrayonWhirlwindKind.Spinning,
+                             })
+                    {
+                        if (!GUILayout.Button("  only " + kind)) continue;
+                        crayon.ForceNextWhirlwindKinds(kind, kind, kind);
+                        activeBoss.ForcePattern(pattern.PatternId, Time.time);
+                    }
+                    GUILayout.EndHorizontal();
+                }
+                // Boss-Pattern-5: the melee combo with one action, or a fixed three-action chain.
+                if (pattern.Execution == BossPatternExecution.CrayonHeroApproachSwing &&
+                    activeBoss.TryGetComponent(out CrayonHeroBossPatternRuntime melee))
+                {
+                    GUILayout.BeginHorizontal();
+                    foreach (CrayonMeleeAction action in new[]
+                             {
+                                 CrayonMeleeAction.Swing, CrayonMeleeAction.HorizontalSlash, CrayonMeleeAction.Thrust,
+                             })
+                    {
+                        if (!GUILayout.Button("  only " + action)) continue;
+                        melee.ForceNextMeleeActions(action);
+                        activeBoss.ForcePattern(pattern.PatternId, Time.time);
+                    }
+                    GUILayout.EndHorizontal();
+                    if (GUILayout.Button("  chain Slash > Thrust > Swing"))
+                    {
+                        melee.ForceNextMeleeActions(CrayonMeleeAction.HorizontalSlash, CrayonMeleeAction.Thrust,
+                            CrayonMeleeAction.Swing);
+                        activeBoss.ForcePattern(pattern.PatternId, Time.time);
+                    }
+                }
+            }
+            if (activeBoss.PhaseCount >= 2 && activeBoss.CurrentPhase < 2 && activeBoss.Health != null &&
+                GUILayout.Button("Boss HP 49% (phase 2)"))
+                DamageBossToPhaseTwo(activeBoss);
+        }
+
+        public static void DamageBossToPhaseTwo(BossController activeBoss)
+        {
+            Health health = activeBoss.Health;
+            float damage = health.CurrentHealth - health.MaxHealth * 0.49f;
+            if (damage > 0f) health.TakeDamage(damage);
         }
 
         private void OnDrawGizmosSelected()

@@ -136,20 +136,20 @@ export const ITEM_CATALOG = [
     id: 'item-08',
     name: '코미의 베개',
     description:
-      '적 2마리 처치마다 HP를 반 칸 회복합니다. 스택마다 필요한 처치 수가 1 줄어듭니다.',
+      '적 6마리 처치마다 HP를 반 칸 회복합니다. 스택마다 필요한 처치 수가 1 줄어듭니다.',
     rarity: 'RARE',
     isActive: true,
-    maxStacks: 2,
+    maxStacks: 6,
     effects: [
       {
         type: 'HealOnKillEveryN',
         magnitude: 1,
-        integerAmount: 2,
+        integerAmount: 6,
         stack: {
-          limit: 2,
+          limit: 6,
           stepStartStack: 2,
           stepInterval: 1,
-          stepCount: 1,
+          stepCount: 5,
           integerAmountPerStep: -1,
         },
       },
@@ -524,7 +524,7 @@ export const ITEM_CATALOG = [
     id: 'artifact-ner-eldr-flag',
     name: '네르의 엘드르 깃발',
     description:
-      '최대 HP가 스택당 1칸 증가합니다. 저학년 스킬을 3회 시전할 때마다 HP를 반 칸 회복하며, 스택마다 필요한 시전 횟수가 1회 줄어듭니다.',
+      '최대 HP가 1칸 증가합니다. 저학년 스킬을 3회 시전할 때마다 HP를 반 칸 회복합니다.',
     rarity: 'EPIC',
     isActive: true,
     maxStacks: 0,
@@ -807,8 +807,8 @@ export const ITEM_CATALOG = [
     id: 'artifact-kanta-top',
     name: '칸타의 팽이',
     description:
-      '스택마다 기본 공격 피해가 5% 감소합니다. 기본 공격 투사체가 적을 맞히면 반경 3.5m 안의 가장 가까운 다른 적에게 2회 튕깁니다. 스택 제한이 없고 스택마다 튕김이 1회 늘어납니다. 다른 적으로 튕길 때마다 피해가 45% 줄고, 다른 적이 없으면 0.15초 뒤 같은 적을 다시 맞히며 그때마다 피해가 65% 줄어듭니다(곱연산). 튕긴 뒤의 적중은 넉백이 25%입니다.',
-    rarity: 'RARE',
+      '기본 공격 피해가 5% 감소합니다. 기본 공격 투사체가 적을 맞히면 반경 3.5m 안의 가장 가까운 다른 적에게 2회 튕깁니다. 다른 적으로 튕길 때마다 피해가 45% 줄고, 다른 적이 없으면 0.15초 뒤 같은 적을 다시 맞히며 그때마다 피해가 65% 줄어듭니다(곱연산).',
+    rarity: 'EPIC',
     isActive: true,
     maxStacks: 0,
     effects: [
@@ -864,7 +864,7 @@ export const ITEM_CATALOG = [
     id: 'active-security-blanket',
     name: '애착 담요',
     description:
-      '교주의 권능. 방 3개를 클리어하면 충전됩니다. 6초간 받는 피해가 반 칸 줄어들고(최소 반 칸), 3초마다 HP를 반 칸 회복합니다.',
+      '교주의 권능. 방 3개를 클리어하면 충전됩니다. 12초간 받는 피해가 반 칸 줄어들고(최소 반 칸), 3초마다 HP를 반 칸 회복합니다.',
     rarity: 'RARE',
     isActive: true,
     maxStacks: 1,
@@ -874,7 +874,7 @@ export const ITEM_CATALOG = [
         magnitude: 1,
         integerAmount: 1,
         intervalSeconds: 3,
-        durationSeconds: 6,
+        durationSeconds: 12,
       },
     ],
   },
@@ -948,7 +948,7 @@ export const ITEM_CATALOG = [
     id: 'jjangsem-pastel-light',
     name: '파스텔빛 소풍',
     description:
-      '아직 클리어하지 않은 전투방·보스방에서 사용하면 18초 동안 2.5초마다 그 방의 모든 적에게 공격력의 100% 피해를 주고, 3초마다 하트 반 칸을, 6초마다 SP 반 칸을 회복합니다. 방을 클리어하거나 떠나면 끝납니다. 다이아몬드 상자에서만 얻을 수 있습니다.',
+      '아직 클리어하지 않은 전투방·보스방에서 사용하면 18초 동안 2.5초마다 그 방의 모든 적에게 공격력의 100% 피해를 주고, 3초마다 하트 1칸을, 6초마다 SP 1칸을 회복합니다. 방을 클리어하거나 떠나면 끝납니다. 다이아몬드 상자에서만 얻을 수 있습니다.',
     rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
@@ -961,13 +961,13 @@ export const ITEM_CATALOG = [
       },
       {
         type: 'CurrentRoomPulseSP',
-        integerAmount: 1,
+        integerAmount: 2,
         intervalSeconds: 6,
         durationSeconds: 18,
       },
       {
         type: 'CurrentRoomPulseHeal',
-        integerAmount: 1,
+        integerAmount: 2,
         intervalSeconds: 3,
         durationSeconds: 18,
       },
@@ -1063,7 +1063,7 @@ export const ITEM_CATALOG = [
     id: 'single-spell-goldi-invitation',
     name: '골디의 초대장',
     description:
-      '사용하면 현재 층의 비밀방을 골디 상점으로 바꾸고 그 안으로 이동합니다(이미 골디 상점이면 이동만). 전투 중이거나, 비밀방이 없는 층이나 보상을 이미 받은 비밀방에서는 사용할 수 없습니다.',
+      '사용하면 현재 층의 비밀방을 골디 상점으로 바꿉니다. 전투 중이거나, 비밀방이 없는 층이나 보상을 이미 받은 비밀방에서는 사용할 수 없습니다.',
     rarity: 'RARE',
     isActive: true,
     maxStacks: 1,
@@ -1298,7 +1298,7 @@ export const ITEM_CATALOG = [
     id: 'artifact-mari-dynamite',
     name: '마리의 다이너마이트',
     description:
-      '들고 있는 폭탄과 이후 얻는 폭탄이 모두 마리의 다이너마이트로 바뀝니다. 다이너마이트는 반경 2.75m에 60 피해를 주고(폭탄은 반경 2m에 30), 터질 때 불꽃 3개가 튀어 떨어진 자리에서 각각 반경 1m에 10 피해를 줍니다. 퓨즈와 자해 피해는 폭탄과 같습니다.',
+      '폭탄이 모두 더 강력한 마리의 다이너마이트로 바뀝니다. 터지면 불꽃이 튀어 추가 피해를 줍니다.',
     rarity: 'RARE',
     isActive: true,
     maxStacks: 1,
@@ -1330,7 +1330,7 @@ export const ITEM_CATALOG = [
     id: 'single-spell-listy-game-controller',
     name: '리스티의 게임 컨트롤러',
     description:
-      '현재 방에서 받지 않은 보상(3택1·상점 상품·바닥 아이템)을 모두 다시 뽑습니다.',
+      '현재 방에서 드롭을 포함한 획득 가능한 보상을 모두 다시 뽑습니다.',
     rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,

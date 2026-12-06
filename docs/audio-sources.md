@@ -41,6 +41,16 @@ Trickal Fan Game에 실제로 적용하기로 확정한 음원의 출처와 라�
 | `freesound_community-horn-hooter-94444.mp3` → `SFX_Truck_Horn.mp3` | Pixabay #94444 | freesound_community | Pixabay Content License | 불필요 |
 | `olenchic--110063.mp3` → `SFX_Truck_Brake.mp3` | Pixabay #110063 | olenchic | Pixabay Content License | 불필요 |
 | `dragon-studio-car-crash-sound-effect-376874.mp3` → `SFX_Truck_Crash.mp3` | Pixabay #376874 | dragon-studio | Pixabay Content License | 불필요 |
+| `echoes_of_lumen-chase-music-595718.mp3` → `BGM_GameOver.mp3` | Pixabay #595718 | echoes_of_lumen | Pixabay Content License | 불필요 |
+| `echoes_of_lumen-tense-music-597571.mp3` → `BGM_Shop.mp3` | Pixabay #597571 | echoes_of_lumen | Pixabay Content License | 불필요 |
+| `atlasaudio-delicate-piano-645577.mp3` → `BGM_Chapel.mp3` | Pixabay #645577 | atlasaudio | Pixabay Content License | 불필요 |
+| `atlasaudio-cinematic-corporate-645572.mp3` → `BGM_Victory.mp3` | Pixabay #645572 | atlasaudio | Pixabay Content License | 불필요 |
+| `nastelbom-sport-rock-638566.mp3` → `BGM_Boss_CrayonHero.mp3` | Pixabay #638566 | nastelbom | Pixabay Content License | 불필요 |
+| `alex-morgan-powerful-heroic-epic-music-583262.mp3` → `BGM_Boss_CrayonHero_Golden.mp3` | Pixabay #583262 | alex-morgan | Pixabay Content License | 불필요 |
+| `alex-morgan-gaming-stream-arcade-session-578484.mp3` → `BGM_Boss_Buseureogi.mp3` | Pixabay #578484 | alex-morgan | Pixabay Content License | 불필요 |
+| `alex-morgan-speed-garage-601092.mp3` → `BGM_Boss_SaemaeumVault.mp3` | Pixabay #601092 | alex-morgan | Pixabay Content License | 불필요 |
+| `floraphonic-happy-pop-1-185286.mp3` → `SFX_Dialogue_Advance.wav` | Pixabay #185286 | floraphonic | Pixabay Content License | 불필요 |
+| `A_single_short_cute__#1` → `SFX_Dialogue_Blip.wav`, `Soft_cute_pop_sound__#4` → `SFX_Dialogue_Open.wav` | ElevenLabs Sound Effects (사용자 생성, 2026-12-07) | 사용자 | ElevenLabs 이용 약관 | 비상업 프로젝트라 문제없음(2026-12-07 사용자 확인) |
 
 ### 크레딧 표기 의무 — 배포 전 필수
 
@@ -115,7 +125,15 @@ Pop-Up by IENBA -- https://freesound.org/s/545477/ -- License: Attribution 4.0
 | 잠긴 문 열림 | `DoorOpen` | `SFX/SFX_Door_Open.wav` | 외부: yodguard-locked-door-4 |
 | 아이템 바닥 드롭 | `ItemDrop` | `SFX/SFX_Item_Drop.wav` | 외부: wine-cork-pop |
 | 전투 BGM | — (`GameAudioController`) | `BGM/BGM_Combat.ogg` | 외부: cartoon-quirky-christmas-gift-unwrapping |
-| 보스방 BGM (VS 효과음 뒤 시작) | — (`GameAudioController.BossBgm`) | `BGM/BGM_Boss.mp3` | 외부: thriller-cinematic-background-high-tension-score |
+| 보스방 BGM (VS 효과음 뒤 시작, 전용 곡이 없는 보스용) | — (`GameAudioController.BossBgm`) | `BGM/BGM_Boss.mp3` | 외부: thriller-cinematic-background-high-tension-score |
+| 부스러기 보스 BGM | — (`BossController.BossMusic`) | `BGM/BGM_Boss_Buseureogi.mp3` | 외부: gaming-stream-arcade-session |
+| 새마음금고 보스 BGM | — (`BossController.BossMusic`) | `BGM/BGM_Boss_SaemaeumVault.mp3` | 외부: speed-garage |
+| 크레용사용 1페이즈 BGM | — (`BossController.BossMusic`) | `BGM/BGM_Boss_CrayonHero.mp3` | 외부: sport-rock |
+| 황금 크레용사용(2페이즈) BGM | — (`BossController.PhaseTwoMusic`) | `BGM/BGM_Boss_CrayonHero_Golden.mp3` | 외부: powerful-heroic-epic-music |
+| 상점·골디 상점·보물방 BGM | — (`GameAudioController.ShopBgm`) | `BGM/BGM_Shop.mp3` | 외부: tense-music |
+| 교단 BGM | — (`GameAudioController.ChapelBgm`) | `BGM/BGM_Chapel.mp3` | 외부: delicate-piano |
+| GAME OVER BGM | — (`GameAudioController.GameOverBgm`) | `BGM/BGM_GameOver.mp3` | 외부: chase-music |
+| VICTORY BGM | — (`GameAudioController.VictoryBgm`) | `BGM/BGM_Victory.mp3` | 외부: cinematic-corporate |
 
 ### 외부 음원 반입 (2026-10-20)
 
@@ -179,7 +197,10 @@ Pop-Up by IENBA -- https://freesound.org/s/545477/ -- License: Attribution 4.0
 |---|---|
 | 홈 화면 BGM | `Assets/Audio/BGM/BGM_Home.ogg` |
 | 전투 BGM | `Assets/Audio/BGM/BGM_Combat.ogg` |
-| 보스방 BGM | `Assets/Audio/BGM/BGM_Boss.mp3` |
+| 보스방 BGM (전용 곡 없는 보스) | `Assets/Audio/BGM/BGM_Boss.mp3` |
+| 보스별 BGM (Music-1) | `Assets/Audio/BGM/BGM_Boss_Buseureogi.mp3`, `BGM_Boss_SaemaeumVault.mp3`, `BGM_Boss_CrayonHero.mp3`, `BGM_Boss_CrayonHero_Golden.mp3` |
+| 상점·보물방 / 교단 BGM (Music-1) | `Assets/Audio/BGM/BGM_Shop.mp3`, `BGM_Chapel.mp3` |
+| GAME OVER / VICTORY BGM (Music-1) | `Assets/Audio/BGM/BGM_GameOver.mp3`, `BGM_Victory.mp3` |
 | UI 클릭 효과음 | `Assets/Audio/SFX/SFX_UI_Click.wav` |
 
 - 음원만 교체할 때는 위 파일명을 유지하면 Scene 참조와 런타임 코드를 바꿀 필요가 없다.
@@ -271,3 +292,43 @@ Pop-Up by IENBA -- https://freesound.org/s/545477/ -- License: Attribution 4.0
   `Pool Return Jet Bubbling 1`(freesound #851180, CC0) 0.5~8.5초를 각각 뒤 1초를 앞에 등파워 크로스페이드해 이은 뒤,
   평균 음량(RMS)을 같게 맞춰 섞고 최대값 0.7로 정규화했다. Pool Return Jet은 18.75초부터 버블이 섞여 그 앞만 쓴다.
   원본은 `tmp/sound-candidates/`에 있다.
+- 2026-12-06 크레용 용사 도약 패턴(37번): 내려찍기·회오리 도약은 아래 소리만 쓴다(기존 칼 휘두름·내려치기·칼 부딪힘은 뺐다).
+  믹서에서 정한 도약 0.31·회오리 0.17은 보스 BGM에 묻혀 플레이에서 작게 들려 올렸다.
+  - 도약 `BossCrayonLeap`(`SFX_Boss_Crayon_Leap.mp3`, DRAGON-STUDIO `Whoosh Cinematic`, Pixabay #376875, 원본 그대로, 0.70):
+    내려찍기·회오리 도약의 이륙 준비가 시작될 때 재생한다. 돌진 연쇄의 짧은 도약에는 넣지 않았다.
+  - 내려찍기 착지 `BossCrayonPlungeLand`(`SFX_Boss_Crayon_Plunge_Land.wav`, 1.00): 사용자가 제공한 두 녹음
+    (`The_second_half_begi_#3`·`#1`, 각 8.06초)을 `AudioLoopCutter.Blends`로 섞었다. #3의 0~4.0초(끝 0.3초 페이드 아웃)와
+    #1의 3.7초~끝(앞 0.3초 페이드 인)을 1.2초 지점부터 겹친다. #1의 '후웅' 부분이
+    충격파보다 늦게 들려 원래 시각보다 2.5초 당겼고, #3의 잦아드는 끝과 겹친다.
+    볼륨 1로도 플레이에서 거의 안 들려 합성 결과를 3배(+9.5dB)로 키우고, 0.7을 넘는 봉우리는 0.98 아래로 부드럽게 눌렀다.
+  - 회오리 `BossCrayonTornadoLoop`(`SFX_Boss_Crayon_Tornado_Loop.wav`, 0.55): 사용자가 제공한 녹음
+    (`The_sound_of_a_torna_#1`, 30초)의 2초 지점부터 12초를 잘라 1.5초 크로스페이드로 이은 루프. 회오리가 하나라도 남아
+    있으면 반복하고, 모두 사라지면 0.5초에 걸쳐 줄인다.
+  - 원본은 `tmp/sound-candidates/`에 있어야 다시 만들 수 있다.
+- 2026-12-06 권능 배터리 줍기 `BatteryPickup`(`SFX_Battery_Pickup.mp3`, 사용자가 제공한 `battery_charge_sound_#4`, 원본
+  그대로, 약 0.9초): 골드 줍기와 같은 볼륨 0.70·간격 0.08초로 배터리를 주울 때 재생한다(`PowerBatteryPickup.Collect`).
+- 2026-12-06 Music-1 BGM 추가(사용자가 Pixabay에서 받아 용도를 지정한 8곡, 원본 그대로, `Music1Setup`이 연결):
+  - 상점·골디 상점·보물방(열쇠 보물방과 3택1 보상이 있는 비밀방)에 들어가면 그 방 곡으로, 교단(열린 상태)에
+    들어가면 교단 곡으로 바뀐다. 쫓겨나 닫힌 교단과 1층 시작 방 옆의 첫 보물방은 층 BGM이다. 다른 방으로 나가면
+    층 BGM이 멈췄던 지점부터 다시 나온다. 전환은 0.5초 페이드아웃 뒤 0.8초 페이드인.
+  - 보스는 프리팹마다 자기 곡(`BossController.BossMusic`)을 VS 효과음의 큰 부분(약 2.5초)이 지난 3초 뒤부터 1.5초에 걸쳐 페이드인한다. VS 효과음은 8초지만 5초 이후는
+    거의 들리지 않아, 끝까지 기다리면 무음이 길게 느껴졌다(2026-12-07 사용자 피드백). 크레용사용은 변신(페이즈 전환)이
+    시작되면 1페 곡이 1.2초에 걸쳐 줄고, 2페이즈가 시작되면 황금 크레용사용 곡이 0.8초에 걸쳐 커진다.
+  - 플레이어가 죽으면 듣던 곡이 1.2초에 걸쳐 줄고 GAME OVER 곡이 1.5초에 걸쳐 커진다. 마지막 보스를 잡으면 같은
+    방식으로 VICTORY 곡으로 바뀌되, 에르핀이 기뻐 뛰는 시점보다 먼저 시작하지 않는다. 확인을 눌러 결과 화면으로 가면
+    결과 화면의 기존 BGM이 나온다.
+  - 새 8곡은 BGM 설정 볼륨보다 작게 재생한다(`GameAudioController` 곡별 볼륨, `Music1Setup.TrackVolumes`):
+    상점·보물방 0.65배, 부스러기 0.5배, 크레용사용 1페 0.7배, 나머지 0.8배.
+  - 검증: `Music1Verification.Verify`(배정·라우팅), Setup 포함 `Music1Verification.SetupAndVerifyBatch`(Scene·Prefab 저장).
+- 2026-12-07 새마음금고 젤리 장판 던지기 `VaultSlimeThrow`: 젤리 덩이마다 한 번씩 내던 소리를 패턴 한 번에 네 번으로
+  바꿨다. 첫 소리는 끝까지(약 0.33초) 듣고, 나머지 세 번은 0.08초 간격으로 겹쳐 "훙 후후훙"으로 들리게 한다
+  (`SaemaeumVaultBossPatternRuntime.PlaySlimeThrowSounds`).
+- 2026-12-07 스피키 보상 골드: 골드 줍기 소리(`GoldPickup`)를 낸다(`SpeakyGift.Apply`). 꿀밤(하트 감소)은 피격음이고,
+  폭탄·열쇠 지급과 SP·골드 빼앗기는 아직 소리가 없다.
+- 2026-12-07 대화창 효과음(네르·스피키 등 모든 화자 공통, `GameDialogueView`):
+  - `DialogueOpen`(`SFX_Dialogue_Open.wav`, 0.16초): 대화창이 열릴 때.
+  - `DialogueBlip`(`SFX_Dialogue_Blip.wav`, 0.11초): 글자가 나타날 때. 공백·문장부호는 소리를 내지 않고, 최소 간격
+    0.07초로 촘촘한 줄이 지글거리지 않게 한다. 매번 음높이를 0.92~1.1배로 바꿔 "뚜뚜두두"처럼 들리게 한다.
+  - `DialogueAdvance`(`SFX_Dialogue_Advance.wav`, 0.08초): 다음 줄로 넘기거나 마지막 줄에서 닫을 때. 타이핑 중
+    눌러 줄 전체를 한 번에 보일 때는 소리가 없다.
+  - 받은 mp3의 앞 무음(약 0.1초)과 조용한 꼬리를 자르고 2ms 페이드인·15ms 페이드아웃을 넣어 wav로 저장했다.

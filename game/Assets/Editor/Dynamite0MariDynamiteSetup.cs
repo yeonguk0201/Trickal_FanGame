@@ -24,7 +24,7 @@ namespace TrickalFanGame.Editor
 
         public static readonly Week23Artifact2Setup.ArtifactSpec Spec =
             new(ItemId, "마리의 다이너마이트", ItemRarity.Rare, 1,
-                "폭탄이 마리의 다이너마이트로 바뀜 (피해 60, 반경 2.75m) · 폭발 시 불꽃 3개가 튀어 각각 피해 10",
+                "폭탄이 더 강력한 마리의 다이너마이트로 바뀜 · 터지면 불꽃이 튀어 추가 피해",
                 new ItemEffectEntry(ItemEffectType.MariDynamite, EnemyDamage,
                     configuredSecondaryMagnitude: SparkDamage, configuredIntegerAmount: SparkCount,
                     configuredRadius: ExplosionRadius));

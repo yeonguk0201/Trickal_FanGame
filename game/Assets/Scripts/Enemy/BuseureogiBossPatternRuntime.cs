@@ -20,6 +20,9 @@ namespace TrickalFanGame.Enemy
         public const int ObstaclesPerThrow = 3;
         public const float CreamProjectileArtworkWorldScale = 0.5f;
         private const int RandomPlacementAttemptsPerObstacle = 32;
+        // A weak shake when a throw's obstacles land (one shake per throw).
+        public const float ObstacleShakeOffset = 0.05f;
+        public const float ObstacleShakeSeconds = 0.15f;
 
         [Header("Spawned content")]
         [SerializeField] private GameObject minionPrefab;
@@ -273,7 +276,7 @@ namespace TrickalFanGame.Enemy
                     artwork.SetArtwork(new[] { "crumb-minion-pink", "crumb-minion-cream", "crumb-minion-chocolate" }
                         [(start + offset) % 3]);
                 minions.Add(instance);
-                boss?.RegisterOwnedObject(instance);
+                boss?.RegisterSummonedEnemy(instance);
                 instance.GetComponent<EnemyDeathExplosion>()?.ConfigureOwner(boss);
                 EnemyBehaviorContext context = instance.GetComponent<EnemyBehaviorContext>();
                 context?.BeginCombat(target);
@@ -357,7 +360,11 @@ namespace TrickalFanGame.Enemy
             }
             ClearPendingObstacleTelegraph();
             // Sound-2: every obstacle of a throw lands on the same frame; one sound covers them.
-            if (spawned > 0) CombatSfx.Play(CombatSfxCue.BossObstacleLanding);
+            if (spawned > 0)
+            {
+                CombatSfx.Play(CombatSfxCue.BossObstacleLanding);
+                CameraShake.Play(ObstacleShakeOffset, ObstacleShakeSeconds);
+            }
             return spawned > 0;
         }
 

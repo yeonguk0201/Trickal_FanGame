@@ -42,7 +42,7 @@ namespace TrickalFanGame.Editor
             ValidateBounceBetweenEnemies();
             ValidateSameEnemyRepeat();
             ValidateCourseOrder();
-            Debug.Log("Passive-3 verification passed: effect type 62 is appended, 칸타의 팽이 is a Rare artifact " +
+            Debug.Log("Passive-3 verification passed: effect type 62 is appended, 칸타의 팽이 is an Epic artifact " +
                       "without a stack limit in the selection reward pool with 2 bounces and one more per stack, " +
                       "every stack costs 5% basic attack damage, a shot that hit an enemy turns to the nearest " +
                       "other enemy within 3.5 and two enemies are hit in turn, each bounce to another enemy keeps " +
@@ -73,12 +73,12 @@ namespace TrickalFanGame.Editor
             ItemDefinition top = LoadItem(Week23Passive3Setup.TopId);
             ItemEffectEntry effect = top.Effects.Count == 1 ? top.Effects[0] : null;
             Assert(top.DisplayName == Week23Passive3Setup.TopName && top.Kind == ItemKind.Artifact &&
-                   top.Rarity == ItemRarity.Rare && top.IsActive && top.MaxStacks == 0 && effect != null &&
+                   top.Rarity == ItemRarity.Epic && top.IsActive && top.MaxStacks == 0 && effect != null &&
                    effect.EffectType == ItemEffectType.BounceBetweenEnemies && effect.IntegerAmount == 2 &&
                    Mathf.Approximately(effect.Radius, 3.5f) && Mathf.Approximately(effect.ScaleMultiplier, 0.55f) &&
                    Mathf.Approximately(effect.SecondaryMagnitude, 0.35f) &&
                    Mathf.Approximately(effect.IntervalSeconds, 0.15f) && Mathf.Approximately(effect.Magnitude, 0.05f),
-                "칸타의 팽이 must be a Rare artifact without a stack limit with 2 bounces, radius 3.5, 55% kept per " +
+                "칸타의 팽이 must be an Epic artifact without a stack limit with 2 bounces, radius 3.5, 55% kept per " +
                 "bounce to another enemy, 35% kept per repeat, a 0.15s delay and a 5% basic attack penalty per stack.");
             Assert(Mathf.Approximately(ProjectileBounceSettings.BouncedKnockbackScale, 0.25f),
                 "A hit after a bounce must push with 25% of the normal knockback.");

@@ -155,15 +155,28 @@ namespace TrickalFanGame.Player
                 spriteRenderer.flipX = direction.x > 0f;
         }
 
+        // Boss-Pattern-4 (37번 §4): a velocity added to the player's own movement, such as a whirlwind's suction. The
+        // source sets it every frame; it lapses on its own shortly after the source stops. Not applied during a dash
+        // or a knockback.
+        public const float ExternalPullLifetime = 0.1f;
+        private Vector2 externalPull;
+        private float externalPullUntil = float.NegativeInfinity;
+        public Vector2 ExternalPull => Time.time <= externalPullUntil ? externalPull : Vector2.zero;
+
+        public void ApplyExternalPull(Vector2 velocity)
+        {
+            externalPull = velocity;
+            externalPullUntil = Time.time + ExternalPullLifetime;
+        }
+
         private void FixedUpdate()
         {
             if (knockback != null && knockback.IsActive) return;
-            float speedMultiplier = actionState.IsDashing || actionState.IsCoastRecovering
-                ? actionState.DashSpeedMultiplier
-                : 1f;
+            bool dashing = actionState.IsDashing || actionState.IsCoastRecovering;
+            float speedMultiplier = dashing ? actionState.DashSpeedMultiplier : 1f;
             body.linearVelocity = health.IsDead
                 ? Vector2.zero
-                : movement * CurrentMoveSpeed * speedMultiplier;
+                : movement * CurrentMoveSpeed * speedMultiplier + (dashing ? Vector2.zero : ExternalPull);
         }
 
         public void StopImmediately()

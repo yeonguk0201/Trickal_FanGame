@@ -346,9 +346,12 @@ namespace TrickalFanGame.Editor
                 Assert(Mathf.Approximately(health.CurrentHealth, afterHits + 1f) && rig.Effects.BlanketDeliveredTicks == 1,
                     "애착 담요 heals half a heart every three seconds.");
                 rig.Effects.Advance(3f);
-                Assert(Mathf.Approximately(health.CurrentHealth, afterHits + 2f) && !rig.Effects.IsBlanketActive &&
+                Assert(Mathf.Approximately(health.CurrentHealth, afterHits + 2f) && rig.Effects.IsBlanketActive,
+                    "애착 담요 still lasts after six seconds.");
+                rig.Effects.Advance(6f);
+                Assert(Mathf.Approximately(health.CurrentHealth, afterHits + 4f) && !rig.Effects.IsBlanketActive &&
                        health.PowerDamageReduction == 0f,
-                    "애착 담요 heals one heart in total and ends after six seconds.");
+                    "애착 담요 heals two hearts in total and ends after twelve seconds.");
             }
             finally
             {

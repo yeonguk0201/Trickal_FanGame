@@ -248,7 +248,7 @@ describe('RunsService', () => {
     ],
     [
       'a level above the catalog maximum',
-      { upgradeId: 'shop-upgrade-discount', level: 4, floor: 1, order: 1 },
+      { upgradeId: 'shop-upgrade-discount', level: 9, floor: 1, order: 1 },
       5,
     ],
     [
@@ -258,7 +258,7 @@ describe('RunsService', () => {
     ],
     [
       'spent below the upgrade cost',
-      { upgradeId: 'shop-upgrade-discount', level: 1, floor: 1, order: 1 },
+      { upgradeId: 'shop-upgrade-extra-slot', level: 1, floor: 1, order: 1 },
       1,
     ],
   ])(

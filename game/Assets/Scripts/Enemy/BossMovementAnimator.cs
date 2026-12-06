@@ -23,6 +23,15 @@ namespace TrickalFanGame.Enemy
         [SerializeField] private Sprite[] goldenAttackFrames = Array.Empty<Sprite>();
         [SerializeField] private Sprite[] goldenWalkFrames = Array.Empty<Sprite>();
         [SerializeField] private Sprite[] awakeningFrames = Array.Empty<Sprite>();
+        // Boss-Pattern-3: teleport leap 0..3, arrival 0..1, sword plunge 0..2 (CrayonHeroBossPatternRuntime.PlungePoseIndex).
+        [SerializeField] private Sprite[] plungeFrames = Array.Empty<Sprite>();
+        [SerializeField] private Sprite[] goldenPlungeFrames = Array.Empty<Sprite>();
+        // Boss-Pattern-4: whirlwind leap 0..4, hover 0..2 (CrayonHeroBossPatternRuntime.WhirlwindPoseIndex).
+        [SerializeField] private Sprite[] whirlwindFrames = Array.Empty<Sprite>();
+        [SerializeField] private Sprite[] goldenWhirlwindFrames = Array.Empty<Sprite>();
+        // Boss-Pattern-5: horizontal slash 0..3, thrust 0..3 (CrayonHeroBossPatternRuntime.ComboPoseIndex).
+        [SerializeField] private Sprite[] comboFrames = Array.Empty<Sprite>();
+        [SerializeField] private Sprite[] goldenComboFrames = Array.Empty<Sprite>();
         [SerializeField] private SpriteRenderer[] groundTreasures = Array.Empty<SpriteRenderer>();
         [SerializeField, Min(0.1f)] private float strideLength = 1.4f;
         [SerializeField, Min(0f)] private float hopHeight = 0.45f;
@@ -71,6 +80,44 @@ namespace TrickalFanGame.Enemy
         public int GoldenWalkFrameCount => goldenWalkFrames.Length;
         public Sprite GetGoldenWalkFrame(int i) => goldenWalkFrames[i];
         public void ConfigureGoldenWalking(Sprite[] frames) => goldenWalkFrames = frames ?? Array.Empty<Sprite>();
+        public const int PlungeFrameCount = 9;
+        // The plunge frames were drawn larger than the walk frames on the same canvas (figure area against
+        // CrayonHero_Walk_0 / Golden_Walk_0: teleport x1.09, plunge up to x1.25, golden plunge x1.1). They are shown
+        // at these scales about the drawings' ground line, so the hero keeps one size through the pattern.
+        public static readonly float[] PlungeFrameScales = { 0.92f, 0.92f, 0.92f, 0.92f, 0.86f, 0.86f, 0.82f, 0.82f, 0.82f };
+        public static readonly float[] GoldenPlungeFrameScales =
+            { 0.91f, 0.91f, 0.91f, 0.91f, 0.92f, 0.92f, 0.92f, 0.91f, 0.91f };
+        // Row of the feet in the 1024-tall crayon hero canvases, from the top.
+        public const float CrayonGroundRow = 732f;
+        public float CurrentPlungeFrameScale { get; private set; } = 1f;
+        public int NormalPlungeFrameCount => plungeFrames.Length;
+        public int GoldenPlungeFrameCount => goldenPlungeFrames.Length;
+        public Sprite GetPlungeFrame(int i, bool golden) => golden ? goldenPlungeFrames[i] : plungeFrames[i];
+        public void ConfigurePlunge(Sprite[] normal, Sprite[] golden)
+        {
+            plungeFrames = normal ?? Array.Empty<Sprite>();
+            goldenPlungeFrames = golden ?? Array.Empty<Sprite>();
+        }
+        // The whirlwind frames were drawn to the standing artwork's world scale and feet, so they show at 1.
+        public const int WhirlwindFrameCount = 8;
+        public int NormalWhirlwindFrameCount => whirlwindFrames.Length;
+        public int GoldenWhirlwindFrameCount => goldenWhirlwindFrames.Length;
+        public Sprite GetWhirlwindFrame(int i, bool golden) => golden ? goldenWhirlwindFrames[i] : whirlwindFrames[i];
+        public void ConfigureWhirlwind(Sprite[] normal, Sprite[] golden)
+        {
+            whirlwindFrames = normal ?? Array.Empty<Sprite>();
+            goldenWhirlwindFrames = golden ?? Array.Empty<Sprite>();
+        }
+        // The slash and thrust frames share the standing artwork's canvas, scale and feet, so they show at 1.
+        public const int ComboFrameCount = 8;
+        public int NormalComboFrameCount => comboFrames.Length;
+        public int GoldenComboFrameCount => goldenComboFrames.Length;
+        public Sprite GetComboFrame(int i, bool golden) => golden ? goldenComboFrames[i] : comboFrames[i];
+        public void ConfigureCombo(Sprite[] normal, Sprite[] golden)
+        {
+            comboFrames = normal ?? Array.Empty<Sprite>();
+            goldenComboFrames = golden ?? Array.Empty<Sprite>();
+        }
         public int AwakeningFrameCount => awakeningFrames.Length;
         public Sprite GetAwakeningFrame(int i) => awakeningFrames[i];
         public void ConfigureAwakening(Sprite[] transition)
@@ -189,7 +236,7 @@ namespace TrickalFanGame.Enemy
                 source.flipX = displacement.x > 0f;
             bool suppressed = boss.IsActionSuppressed || boss.State == BossActionState.PhaseTransition ||
                               boss.State == BossActionState.Defeated || (vault != null && vault.IsJumping) ||
-                              (knight != null && knight.IsDashInMotion);
+                              (knight != null && (knight.IsDashInMotion || knight.IsPlungeAirborne || knight.IsWhirlwindAirborne));
             bool travelled = !suppressed && distance > 0.0001f && distance < 0.7f;
             stillSteps = travelled ? 0 : suppressed ? StillStepsBeforeStop : Mathf.Min(stillSteps + 1, StillStepsBeforeStop);
             moving = !suppressed && stillSteps < StillStepsBeforeStop;
@@ -218,7 +265,8 @@ namespace TrickalFanGame.Enemy
                 return;
             }
             bool animate = moving && (boss == null || (!boss.IsActionSuppressed && boss.State != BossActionState.PhaseTransition)) &&
-                           (vault == null || !vault.IsJumping) && (knight == null || !knight.IsDashInMotion);
+                           (vault == null || !vault.IsJumping) &&
+                           (knight == null || (!knight.IsDashInMotion && !knight.IsPlungeAirborne && !knight.IsWhirlwindAirborne));
             RenderPose(cycle, animate);
             if (style != BossMovementStyle.CrayonWalk && artwork != null)
             {
@@ -260,6 +308,7 @@ namespace TrickalFanGame.Enemy
             artwork.transform.localPosition = Vector3.zero;
             artwork.transform.localScale = Vector3.one;
             artwork.transform.localRotation = Quaternion.identity;
+            CurrentPlungeFrameScale = 1f;
             foreach (SpriteRenderer treasure in groundTreasures)
             {
                 treasure.enabled = source.enabled && !originalRenderingOff;
@@ -296,6 +345,39 @@ namespace TrickalFanGame.Enemy
                     return;
                 }
                 bool golden = boss.CurrentPhase >= 2 && knight != null && knight.AwakenedSprite != null;
+                if (knight != null && knight.IsPlungeHidden)
+                {
+                    // Between the teleport and the arrival nothing of the hero shows; its ground shadow stays.
+                    artwork.enabled = false;
+                    return;
+                }
+                Sprite[] plunges = golden ? goldenPlungeFrames : plungeFrames;
+                if (knight != null && knight.PlungePoseIndex >= 0 && plunges.Length == PlungeFrameCount &&
+                    plunges[knight.PlungePoseIndex] != null && !boss.IsActionSuppressed &&
+                    boss.State != BossActionState.Defeated)
+                {
+                    if (Mathf.Abs(knight.LockedDirection.x) > 0.001f) source.flipX = knight.LockedDirection.x > 0f;
+                    artwork.flipX = source.flipX;
+                    Sprite plunge = plunges[knight.PlungePoseIndex];
+                    artwork.sprite = plunge;
+                    float scale = (golden ? GoldenPlungeFrameScales : PlungeFrameScales)[knight.PlungePoseIndex];
+                    CurrentPlungeFrameScale = scale;
+                    float groundFromBottom = plunge.rect.height * (1f - CrayonGroundRow / 1024f);
+                    float ground = (groundFromBottom - plunge.pivot.y) / plunge.pixelsPerUnit;
+                    artwork.transform.localScale = new Vector3(scale, scale, 1f);
+                    artwork.transform.localPosition = new Vector3(0f, ground * (1f - scale), 0f);
+                    return;
+                }
+                Sprite[] whirls = golden ? goldenWhirlwindFrames : whirlwindFrames;
+                if (knight != null && knight.WhirlwindPoseIndex >= 0 && whirls.Length == WhirlwindFrameCount &&
+                    whirls[knight.WhirlwindPoseIndex] != null && !boss.IsActionSuppressed &&
+                    boss.State != BossActionState.Defeated)
+                {
+                    if (Mathf.Abs(knight.LockedDirection.x) > 0.001f) source.flipX = knight.LockedDirection.x > 0f;
+                    artwork.flipX = source.flipX;
+                    artwork.sprite = whirls[knight.WhirlwindPoseIndex];
+                    return;
+                }
                 Sprite[] summons = golden ? goldenSummonFrames : summonFrames;
                 if (knight != null && knight.SummonPoseIndex >= 0 && summons.Length == 4 &&
                     !boss.IsActionSuppressed && boss.State != BossActionState.Defeated)
@@ -303,6 +385,16 @@ namespace TrickalFanGame.Enemy
                     if (Mathf.Abs(knight.LockedDirection.x) > 0.001f) source.flipX = knight.LockedDirection.x > 0f;
                     artwork.flipX = source.flipX;
                     artwork.sprite = summons[knight.SummonPoseIndex];
+                    return;
+                }
+                Sprite[] combos = golden ? goldenComboFrames : comboFrames;
+                if (knight != null && knight.ComboPoseIndex >= 0 && combos.Length == ComboFrameCount &&
+                    combos[knight.ComboPoseIndex] != null && !boss.IsActionSuppressed &&
+                    boss.State != BossActionState.PhaseTransition && boss.State != BossActionState.Defeated)
+                {
+                    if (Mathf.Abs(knight.LockedDirection.x) > 0.001f) source.flipX = knight.LockedDirection.x > 0f;
+                    artwork.flipX = source.flipX;
+                    artwork.sprite = combos[knight.ComboPoseIndex];
                     return;
                 }
                 Sprite[] attacks = golden ? goldenAttackFrames : crayonAttackFrames;

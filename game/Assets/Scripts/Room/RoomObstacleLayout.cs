@@ -529,9 +529,12 @@ namespace TrickalFanGame.Room
                 return false;
             }
 
-            Vector2 half = box.size * 0.5f;
-            Vector2 first = root.InverseTransformPoint(owner.transform.TransformPoint(box.offset - half));
-            Vector2 second = root.InverseTransformPoint(owner.transform.TransformPoint(box.offset + half));
+            // Trap-Hitbox: 불 and 가시 돌 have a box smaller than the drawing's cell, but still take the whole cell.
+            bool cellTrap = owner.TryGetComponent(out RoomTrap trap) && !trap.IsFloorTrap;
+            Vector2 half = (cellTrap ? Vector2.one * RoomTrap.CellSize : box.size) * 0.5f;
+            Vector2 center = cellTrap ? Vector2.zero : box.offset;
+            Vector2 first = root.InverseTransformPoint(owner.transform.TransformPoint(center - half));
+            Vector2 second = root.InverseTransformPoint(owner.transform.TransformPoint(center + half));
             bounds = Rect.MinMaxRect(Mathf.Min(first.x, second.x), Mathf.Min(first.y, second.y),
                 Mathf.Max(first.x, second.x), Mathf.Max(first.y, second.y));
             error = null;

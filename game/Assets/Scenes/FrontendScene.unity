@@ -456,7 +456,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uD2B8\uB9AD\uCEEC \uD32C\uAC8C\uC784"
+  m_text: "\uB358\uC804 \uC564 \uBCFC"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: aad6b9102e560694c818823312ad2582, type: 2}
   m_sharedMaterial: {fileID: -4200542294600229185, guid: aad6b9102e560694c818823312ad2582, type: 2}
@@ -13382,7 +13382,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uBCFC\uB530\uAD6C\uC758 \uBC88\uC81C"
+  m_text: "\uB358\uC804 \uC564 \uBCFC"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: aad6b9102e560694c818823312ad2582, type: 2}
   m_sharedMaterial: {fileID: -4200542294600229185, guid: aad6b9102e560694c818823312ad2582, type: 2}
@@ -26682,6 +26682,27 @@ MonoBehaviour:
   homeBgm: {fileID: 8300000, guid: 2deed3d24963da0408d86f7191d86f47, type: 3}
   combatBgm: {fileID: 8300000, guid: f6ecc53ccba89c344acb793ea2337754, type: 3}
   bossBgm: {fileID: 8300000, guid: 6cb9c9762cdd1654ea11129427f110be, type: 3}
+  gameOverBgm: {fileID: 8300000, guid: 215296e1336a766469408c4f0fcb0a6f, type: 3}
+  victoryBgm: {fileID: 8300000, guid: 260c461c40d422249a481581475fa8c9, type: 3}
+  shopBgm: {fileID: 8300000, guid: 1d27c5186842c2240b78480413d5a4db, type: 3}
+  chapelBgm: {fileID: 8300000, guid: 405aab4eb9d4e99449e8502eb548abda, type: 3}
+  musicVolumes:
+  - clip: {fileID: 8300000, guid: 215296e1336a766469408c4f0fcb0a6f, type: 3}
+    volume: 0.8
+  - clip: {fileID: 8300000, guid: 260c461c40d422249a481581475fa8c9, type: 3}
+    volume: 0.8
+  - clip: {fileID: 8300000, guid: 1d27c5186842c2240b78480413d5a4db, type: 3}
+    volume: 0.65
+  - clip: {fileID: 8300000, guid: 405aab4eb9d4e99449e8502eb548abda, type: 3}
+    volume: 0.8
+  - clip: {fileID: 8300000, guid: 8850cb06c1ddb554ba08ba8ceb0c33da, type: 3}
+    volume: 0.7
+  - clip: {fileID: 8300000, guid: b192629241bd3d448aa1a699c8f00ad6, type: 3}
+    volume: 0.8
+  - clip: {fileID: 8300000, guid: b8b1e4c21c4a1914d9531eb6d63d5803, type: 3}
+    volume: 0.8
+  - clip: {fileID: 8300000, guid: 26a98538683ae0544953cbe831b9a288, type: 3}
+    volume: 0.5
   uiClick: {fileID: 8300000, guid: ab1ccdf5ccabb444f8c347b416af2346, type: 3}
   bgmSource: {fileID: 1711810916}
   sfxSource: {fileID: 1711810915}
@@ -27005,6 +27026,34 @@ MonoBehaviour:
   - cue: 82
     clip: {fileID: 8300000, guid: 831afdf5dba52fe4893e6ff7c992cc5a, type: 3}
     volume: 0.5
+    minimumInterval: 0.05
+  - cue: 83
+    clip: {fileID: 8300000, guid: 91da14058602c4f4d9bf669a5a6125d1, type: 3}
+    volume: 0.7
+    minimumInterval: 0.1
+  - cue: 84
+    clip: {fileID: 8300000, guid: 082cb67c6d7dbc74c9fb8a08c8795880, type: 3}
+    volume: 1
+    minimumInterval: 0.15
+  - cue: 85
+    clip: {fileID: 8300000, guid: 3a3937ea690a212479be3bb844ac265f, type: 3}
+    volume: 0.55
+    minimumInterval: 0.1
+  - cue: 86
+    clip: {fileID: 8300000, guid: efb9bd76d6f812949b73567b8bd26ecb, type: 3}
+    volume: 0.7
+    minimumInterval: 0.08
+  - cue: 87
+    clip: {fileID: 8300000, guid: 055a8759c699ece489937d70aa07eb81, type: 3}
+    volume: 0.7
+    minimumInterval: 0.1
+  - cue: 88
+    clip: {fileID: 8300000, guid: 749d3c3cdcd4af34f837fd050beec669, type: 3}
+    volume: 0.45
+    minimumInterval: 0.07
+  - cue: 89
+    clip: {fileID: 8300000, guid: fafdb67be85d2c84fbe893c57e52aa9e, type: 3}
+    volume: 0.6
     minimumInterval: 0.05
 --- !u!4 &1711810918
 Transform:

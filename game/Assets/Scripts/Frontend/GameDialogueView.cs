@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TMPro;
+using TrickalFanGame.Audio;
 using TrickalFanGame.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -30,6 +31,9 @@ namespace TrickalFanGame.Frontend
     public sealed class GameDialogueView : MonoBehaviour
     {
         public const float DefaultCharactersPerSecond = 40f;
+        // 2026-12-07: each blip's pitch varies a little so one recording types out as "뚜뚜두두".
+        public const float BlipPitchMin = 0.92f;
+        public const float BlipPitchMax = 1.1f;
 
         private static readonly List<GameDialogueView> openViews = new();
 
@@ -116,6 +120,7 @@ namespace TrickalFanGame.Frontend
             IsOpen = true;
             openedFrame = Time.frameCount;
             if (playerActionState != null) playerActionState.SetDialogueBlocked(true);
+            CombatSfx.Play(CombatSfxCue.DialogueOpen);
             ShowLine(0);
             return true;
         }
@@ -132,6 +137,7 @@ namespace TrickalFanGame.Frontend
                 return true;
             }
 
+            CombatSfx.Play(CombatSfxCue.DialogueAdvance);
             if (LineIndex + 1 < lines.Count)
             {
                 ShowLine(LineIndex + 1);
@@ -161,12 +167,31 @@ namespace TrickalFanGame.Frontend
             if (!IsOpen) return;
             if (!IsLineFullyShown)
             {
+                int before = Mathf.FloorToInt(revealed);
                 revealed = Mathf.Min(CurrentText.Length, revealed + Time.unscaledDeltaTime * charactersPerSecond);
+                if (RevealsSpokenLetter(CurrentText, before, Mathf.FloorToInt(revealed))) PlayBlip();
                 ApplyReveal();
             }
 
             // The key that opened the box must not skip its first line.
             if (Time.frameCount != openedFrame && WasAdvancePressed()) Advance();
+        }
+
+        // A letter or digit came into view between `from` and `to`; spaces and punctuation stay silent.
+        public static bool RevealsSpokenLetter(string text, int from, int to)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            for (int index = Mathf.Max(0, from); index < Mathf.Min(to, text.Length); index++)
+                if (char.IsLetterOrDigit(text[index])) return true;
+            return false;
+        }
+
+        // The cue's minimum interval drops blips that come too close, so a fast line does not buzz.
+        private static void PlayBlip()
+        {
+            CombatSfx.CountRequest(CombatSfxCue.DialogueBlip);
+            GameAudioController.Instance?.PlayCombatVoice(CombatSfxCue.DialogueBlip, false,
+                UnityEngine.Random.Range(BlipPitchMin, BlipPitchMax));
         }
 
         private static bool WasAdvancePressed()

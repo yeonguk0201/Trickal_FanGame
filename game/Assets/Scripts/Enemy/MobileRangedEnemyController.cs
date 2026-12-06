@@ -37,10 +37,16 @@ namespace TrickalFanGame.Enemy
         private float nextShotTime;
         private float presentationEndsAt;
         private int shotsRemaining;
+        // True once a burst's first shot has left; the rest of that burst fires even if cover blocks the line.
+        private bool burstStarted;
+        private Vector2 burstStep;
+        private float burstStepUntil = float.NegativeInfinity;
         private int orbitDirection = 1;
         private float lastOrbitReverseTime = float.NegativeInfinity;
 
         public const float OrbitReverseCooldown = 0.6f;
+        // How long a step chosen during a burst is kept before it is chosen again.
+        public const float BurstStepCommitDuration = 0.35f;
         // How far ahead an orbit step is checked for walls and for keeping the line of fire.
         public const float OrbitProbeDistance = 0.6f;
 
@@ -54,6 +60,7 @@ namespace TrickalFanGame.Enemy
         public float MaximumPredictionTime => maximumPredictionTime;
         public EnemyDamageTier ProjectileDamageTier => projectileDamageTier;
         public int ShotsRemaining => shotsRemaining;
+        public bool IsBurstInProgress => burstStarted && shotsRemaining > 0;
         public int OrbitDirection => orbitDirection;
         public bool IsActionSuppressed => behavior == null || behavior.IsActionSuppressed;
 
@@ -92,6 +99,8 @@ namespace TrickalFanGame.Enemy
         {
             if (body != null) body.linearVelocity = Vector2.zero;
             shotsRemaining = 0;
+            burstStarted = false;
+            burstStepUntil = float.NegativeInfinity;
             nextShotTime = 0f;
             presentation?.SetPhase(EnemyAttackPhase.Idle);
         }
@@ -116,6 +125,8 @@ namespace TrickalFanGame.Enemy
             projectileLifetime = Mathf.Max(0.01f, configuredProjectileLifetime);
             maximumPredictionTime = Mathf.Max(0f, configuredMaximumPredictionTime);
             shotsRemaining = 0;
+            burstStarted = false;
+            burstStepUntil = float.NegativeInfinity;
             nextShotTime = 0f;
             orbitDirection = 1;
             lastOrbitReverseTime = float.NegativeInfinity;
@@ -145,6 +156,9 @@ namespace TrickalFanGame.Enemy
             target = behavior.Target;
             if (behavior.IsMovementSuppressed)
             {
+                // Stun-1: a knockback or stun ends the burst under way. Afterwards a new burst (with its own shot
+                // count) starts on the usual timing instead of the old one picking up where it stopped.
+                if (knockback != null && knockback.IsActive) DropBurst();
                 behavior.StopForSuppression();
                 return;
             }
@@ -160,7 +174,9 @@ namespace TrickalFanGame.Enemy
                 presentation?.SetPhase(EnemyAttackPhase.Idle);
 
             bool hasLineOfFire = TickMovement(currentTime);
-            if (hasLineOfFire) TickBurst(currentTime);
+            // Only the first shot needs a clear line. A started burst finishes on its own rhythm, so losing sight
+            // mid-burst never splits it into shots fired before and after walking back into the open.
+            if (hasLineOfFire || IsBurstInProgress) TickBurst(currentTime);
         }
 
         public void NotifyBlocked()
@@ -233,7 +249,14 @@ namespace TrickalFanGame.Enemy
             // not settle where it believes it can shoot but every shot is refused.
             GetShotOrigins(out Vector2 root, out Vector2 origin, out Vector2 mirroredOrigin);
             bool hasSight = HasShotLine(Vector2.zero, root, origin, mirroredOrigin);
-            if (stance.ShouldSeekSight(hasSight, currentTime))
+            bool seekSight = stance.ShouldSeekSight(hasSight, currentTime);
+            if (IsBurstInProgress)
+            {
+                TickBurstMovement(currentTime, offset / distance, distance, hasSight, root, origin, mirroredOrigin);
+                return hasSight;
+            }
+
+            if (seekSight)
             {
                 body.linearVelocity = navigator.GetMoveDirection(transform.position, target.position, terrain,
                     currentTime) * (moveSpeed * EnemyStatusEffects.MoveSpeedMultiplierOf(this));
@@ -248,14 +271,7 @@ namespace TrickalFanGame.Enemy
             }
 
             Vector2 direction = offset / distance;
-            Vector2 radial = Vector2.zero;
-            int radialMode = stance.UpdateRadial(distance, preferredDistance, distanceTolerance);
-            if (radialMode > 0)
-                radial = direction;
-            else if (radialMode < 0 &&
-                     EnemyObstacleNavigator.TryFindRetreatDirection(transform.position, -direction, terrain,
-                         out Vector2 retreat))
-                radial = retreat;
+            Vector2 radial = RadialMovement(direction, distance);
 
             // An orbit step that would walk into a wall or behind cover is not taken. Without this check the enemy
             // circles out of sight, walks back into sight, and repeats every frame at an obstacle's edge.
@@ -271,6 +287,80 @@ namespace TrickalFanGame.Enemy
                 ? movement.normalized * (moveSpeed * EnemyStatusEffects.MoveSpeedMultiplierOf(this))
                 : Vector2.zero;
             return true;
+        }
+
+        private Vector2 RadialMovement(Vector2 direction, float distance)
+        {
+            int radialMode = stance.UpdateRadial(distance, preferredDistance, distanceTolerance);
+            if (radialMode > 0) return direction;
+            if (radialMode < 0 &&
+                EnemyObstacleNavigator.TryFindRetreatDirection(transform.position, -direction, terrain,
+                    out Vector2 retreat))
+                return retreat;
+            return Vector2.zero;
+        }
+
+        // A burst keeps the enemy moving: it strafes while it can shoot and walks toward a line of fire when cover
+        // blocks it. A chosen step is kept for BurstStepCommitDuration while it stays clear of walls; re-choosing
+        // every physics step made it flip left and right in place at an obstacle or shadow edge.
+        private void TickBurstMovement(float currentTime, Vector2 direction, float distance, bool hasSight,
+            Vector2 root, Vector2 origin, Vector2 mirroredOrigin)
+        {
+            Vector2 radial = RadialMovement(direction, distance);
+            if (currentTime >= burstStepUntil || !IsWallClear(burstStep))
+            {
+                if (hasSight)
+                {
+                    burstStep = ComposeMovement(direction, radial);
+                    if (!IsStepSafe(burstStep, root, origin, mirroredOrigin))
+                        burstStep = FindBurstStep(direction, radial, root, origin, mirroredOrigin);
+                }
+                else
+                {
+                    burstStep = navigator.GetMoveDirection(transform.position, target.position, terrain,
+                        currentTime);
+                }
+
+                burstStepUntil = currentTime + BurstStepCommitDuration;
+            }
+
+            body.linearVelocity = burstStep.sqrMagnitude > 0.001f
+                ? burstStep.normalized * (moveSpeed * EnemyStatusEffects.MoveSpeedMultiplierOf(this))
+                : Vector2.zero;
+        }
+
+        private bool IsWallClear(Vector2 movement)
+        {
+            if (movement.sqrMagnitude <= 0.001f) return false;
+            Vector2 position = transform.position;
+            return EnemyObstacleNavigator.HasClearPath(position, position + movement.normalized * OrbitProbeDistance,
+                terrain);
+        }
+
+        // While bursting the enemy never stands still: the first step that keeps the shot line wins, then any step
+        // that is merely clear of walls, so it strafes even when cornered.
+        private Vector2 FindBurstStep(Vector2 direction, Vector2 radial, Vector2 root, Vector2 origin,
+            Vector2 mirroredOrigin)
+        {
+            orbitDirection *= -1;
+            Vector2 reversed = ComposeMovement(direction, radial);
+            orbitDirection *= -1;
+            Vector2 tangent = new Vector2(-direction.y, direction.x) * orbitDirection;
+            Vector2[] candidates = { reversed, tangent, -tangent, radial, direction, -direction };
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                if (!IsStepSafe(candidates[i], root, origin, mirroredOrigin)) continue;
+                if (i == 0) orbitDirection *= -1;
+                return candidates[i];
+            }
+
+            Vector2 fallback = ComposeMovement(direction, radial);
+            foreach (Vector2 candidate in new[] { fallback, reversed, tangent, -tangent, direction, -direction })
+            {
+                if (IsWallClear(candidate)) return candidate;
+            }
+
+            return Vector2.zero;
         }
 
         private Vector2 ComposeMovement(Vector2 direction, Vector2 radial)
@@ -305,18 +395,37 @@ namespace TrickalFanGame.Enemy
         {
             Vector2 goal = target.position;
             // A visible flower must not shoot through a wall just because the feet have line of sight.
-            return EnemyObstacleNavigator.HasLineOfFire(root + step, origin + step) &&
-                   EnemyObstacleNavigator.HasLineOfFire(origin + step, goal) &&
+            return IsShotClear(root + step, origin + step) &&
+                   IsShotClear(origin + step, goal) &&
                    (mirroredOrigin == origin ||
-                    (EnemyObstacleNavigator.HasLineOfFire(root + step, mirroredOrigin + step) &&
-                     EnemyObstacleNavigator.HasLineOfFire(mirroredOrigin + step, goal)));
+                    (IsShotClear(root + step, mirroredOrigin + step) &&
+                     IsShotClear(mirroredOrigin + step, goal)));
+        }
+
+        // Checked with the pollen ball's real hitbox. The thin default probe let shots leave past corners that the
+        // ball itself clips, so they were fired along paths that never reach the player.
+        private float ShotRadius => EnemyProjectile.LaunchRadiusOf(gameObject, true, ProjectileSizing.PollenShotScale);
+
+        private bool IsShotClear(Vector2 from, Vector2 to)
+        {
+            return EnemyObstacleNavigator.HasLineOfFire(from, to, ShotRadius);
         }
 
         private bool TryGetShotLine(out Vector2 origin)
         {
             GetShotOrigins(out Vector2 root, out origin, out _);
-            return EnemyObstacleNavigator.HasLineOfFire(root, origin) &&
-                   EnemyObstacleNavigator.HasLineOfFire(origin, target.position);
+            // The projectile may be slid off a wall toward the feet, so the line is judged from where it really starts.
+            origin = EnemyProjectile.ClearLaunchPosition(gameObject, origin, ShotRadius);
+            return IsShotClear(root, origin) && IsShotClear(origin, target.position);
+        }
+
+        private void DropBurst()
+        {
+            if (shotsRemaining <= 0 && !burstStarted) return;
+            shotsRemaining = 0;
+            burstStarted = false;
+            burstStepUntil = float.NegativeInfinity;
+            presentation?.SetPhase(EnemyAttackPhase.Idle);
         }
 
         private void TickBurst(float currentTime)
@@ -325,26 +434,27 @@ namespace TrickalFanGame.Enemy
             if (shotsRemaining <= 0)
                 shotsRemaining = SelectBurstShotCount(UnityEngine.Random.value, fourShotChance);
 
-            if (!FirePredictive(currentTime))
+            if (!FirePredictive(currentTime, burstStarted))
             {
                 nextShotTime = currentTime + Mathf.Min(0.1f, shotInterval);
                 return;
             }
             shotsRemaining--;
+            burstStarted = shotsRemaining > 0;
             nextShotTime = currentTime +
                            EnemyVariant.AttackIntervalOf(this, shotsRemaining > 0 ? shotInterval : burstRestDuration);
             if (shotsRemaining <= 0) body.linearVelocity = Vector2.zero;
         }
 
-        private bool FirePredictive(float currentTime)
+        private bool FirePredictive(float currentTime, bool evenIfBlocked)
         {
-            if (!TryGetShotLine(out Vector2 origin)) return false;
+            if (!TryGetShotLine(out Vector2 origin) && !evenIfBlocked) return false;
             Rigidbody2D targetBody = target.GetComponent<Rigidbody2D>();
             Vector2 targetVelocity = targetBody != null ? targetBody.linearVelocity : Vector2.zero;
             Vector2 direction = CalculatePredictiveDirection(origin, target.position, targetVelocity,
                 projectileSpeed, maximumPredictionTime);
             Vector2 predictedPoint = origin + direction * Vector2.Distance(origin, target.position);
-            if (!EnemyObstacleNavigator.HasLineOfFire(origin, predictedPoint))
+            if (!IsShotClear(origin, predictedPoint))
                 direction = ((Vector2)target.position - origin).normalized;
 
             // 산사모 순수 fires its drawn pollen shot from the flower; others keep a tinted copy of their drawing.

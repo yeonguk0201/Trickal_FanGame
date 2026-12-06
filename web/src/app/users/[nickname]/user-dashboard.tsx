@@ -323,7 +323,7 @@ function StatusPage({ title, message, action }: {
 }) {
   return (
     <main className={styles.statusPage}>
-      <p className={styles.eyebrow}>Trickal Run Archive</p>
+      <p className={styles.eyebrow}>던전 앤 볼 전적</p>
       <h1>{title}</h1>
       {message && <p>{message}</p>}
       {action}

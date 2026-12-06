@@ -13,4 +13,10 @@ namespace TrickalFanGame.Enemy
     {
         int GetSelectionWeight(BossPatternExecution execution);
     }
+
+    // BossController normally never picks the same pattern twice in a row. A runtime can exempt patterns from that rule.
+    public interface IBossPatternRepeatPolicy
+    {
+        bool AllowsConsecutive(BossPatternExecution execution);
+    }
 }

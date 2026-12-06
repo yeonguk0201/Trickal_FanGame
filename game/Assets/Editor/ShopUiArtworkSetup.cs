@@ -38,6 +38,18 @@ namespace TrickalFanGame.Editor
         private const string CellBox = "slot2-frame";
         private const string SelectedCellBox = "slot1-frame";
         private const string RowBox = "invest-row2-frame";
+        // 상점 할인: on sale the pill reads coin, slashed listed price, arrow, sale price. The coin moves left and the
+        // price right by these shifts (layout px; the coin box is slot2-coin, the price box slot2-price).
+        public const string ListedPriceName = "Listed Price";
+        public const string ListedSlashName = "Listed Slash";
+        public const string SaleArrowName = "Sale Arrow";
+        private static readonly Box ListedPriceBox = new(1134f, 364f, 36f, 36f, 0f);
+        private static readonly Box SaleArrowBox = new(1170f, 364f, 22f, 36f, 0f);
+        public static readonly Vector2 SaleCurrencyShift = new(-22f, 0f);
+        public static readonly Vector2 SalePriceShift = new(34f, 0f);
+        public static readonly Vector2 ListedSlashSize = new(38f, 5f);
+        public const float ListedSlashAngle = 28f;
+        public static readonly Color ListedSlashColor = new(0.86f, 0.3f, 0.26f, 1f);
         private const string SelectedRowBox = "invest-row1-frame";
 
         [MenuItem("Trickal Fan Game/UI/Apply Clover Shop UI")]
@@ -193,12 +205,39 @@ namespace TrickalFanGame.Editor
             Art(content, "Price Pill", "price-pill", "slot2-price-pill", CellBox);
             Image currency = Picture(content, "Currency Icon", gold, "slot2-coin", CellBox);
             Style(cell.PriceText, "slot2-price", 24f, TextColor, TextAlignmentOptions.Left, parent: CellBox);
-            Order(content, "Star Left", "Star Right", "Name", "Icon", "Price Pill", "Currency Icon", "Price");
+            TMP_Text listed = SaleText(content, ListedPriceName, ListedPriceBox, 21f, SoftTextColor, "25");
+            RectTransform slashRect = Node(listed.transform, ListedSlashName, Vector2.zero, ListedSlashSize);
+            slashRect.localRotation = Quaternion.Euler(0f, 0f, ListedSlashAngle);
+            Image slash = Ensure<Image>(slashRect.gameObject);
+            Undo.RecordObject(slash, "Style " + slash.name);
+            slash.sprite = null;
+            slash.color = ListedSlashColor;
+            slash.raycastTarget = false;
+            TMP_Text arrow = SaleText(content, SaleArrowName, SaleArrowBox, 22f, TextColor, ShopView.SaleArrow);
+            Order(content, "Star Left", "Star Right", "Name", "Icon", "Price Pill", ListedPriceName, SaleArrowName,
+                "Currency Icon", "Price");
 
             ShopHoverTarget hover = Ensure<ShopHoverTarget>(root.gameObject);
             cell.ConfigureVisuals(index, cell.Button, cell.Content, selected, cell.Icon, cell.IconText, cell.NameText,
                 cell.PriceText);
             cell.ConfigureArtwork(background, currency, gold, elif, hover);
+            Undo.RecordObject(cell, "Configure sale " + cell.name);
+            cell.ConfigureSale(listed, slash, arrow, SalePriceShift, SaleCurrencyShift);
+        }
+
+        private static TMP_Text SaleText(Transform parent, string name, Box box, float size, Color color,
+            string value)
+        {
+            RectTransform rect = Node(parent, name, Relative(box, CellBox), box.Size);
+            TMP_Text text = Ensure<TextMeshProUGUI>(rect.gameObject);
+            StyleText(text, size, color);
+            text.fontStyle = FontStyles.Normal;
+            text.enableAutoSizing = false;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Overflow;
+            text.raycastTarget = false;
+            text.text = value;
+            return text;
         }
 
         private static void ApplyInvest(ShopView view, RectTransform panel, Sprite elif)
@@ -552,7 +591,7 @@ namespace TrickalFanGame.Editor
         public static string RequiredGlyphs() =>
             ShopView.PurchaseTitle + ShopView.CancelLabel + ShopView.ArtworkInputHint + ShopView.ArtworkGoldiInputHint +
             ShopView.InvestLabel + ShopView.InvestBackLabel + ShopView.InvestTitle + ShopView.MaxLevelLabel +
-            ShopView.ElifLockedLabel + ShopView.BuyLabel + ShopView.TakeLabel + "현재스택제한없음다음:0123456789/()·%" +
+            ShopView.ElifLockedLabel + ShopView.BuyLabel + ShopView.TakeLabel + "현재스택제한없음다음:0123456789/()·%" + ShopView.SaleArrow +
             ShopView.DescribeConsumable("heart") + ShopView.DescribeConsumable("sp") +
             ShopView.DescribeConsumable("bomb") + ShopView.DescribeConsumable("key") + "일반고급희귀전설";
 

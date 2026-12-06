@@ -1,4 +1,5 @@
 using System;
+using TrickalFanGame.Audio;
 using TrickalFanGame.Enemy;
 using TrickalFanGame.Player;
 using UnityEngine;
@@ -131,6 +132,8 @@ namespace TrickalFanGame.Run
             focusCamera = Camera.main;
             confirmed = onConfirmed;
             IsVictory = false;
+            // Music-1: the music fades out as she falls and the GAME OVER track fades in.
+            GameAudioController.Instance?.PlayRunEndMusic(false);
             StopBosses();
             if (focusTarget != null)
             {
@@ -244,6 +247,8 @@ namespace TrickalFanGame.Run
         private void StartVictoryJump()
         {
             victoryCueRead = true;
+            // Music-1: the boss track fades out and the VICTORY track fades in as she jumps for joy.
+            GameAudioController.Instance?.PlayRunEndMusic(true, BossDefeatPresentation.VictoryCueRemaining);
             if (focusTarget == null) return;
             PlayerWalkAnimator erpin = focusTarget.GetComponent<PlayerWalkAnimator>();
             float delay = BossDefeatPresentation.VictoryCueRemaining;

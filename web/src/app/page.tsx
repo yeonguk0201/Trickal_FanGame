@@ -20,7 +20,7 @@ export default function Home() {
   return (
     <main className={styles.page}>
       <section className={styles.hero}>
-        <p className={styles.eyebrow}>TRICKAL RUN ARCHIVE</p>
+        <p className={styles.eyebrow}>던전 앤 볼 전적</p>
         <h1>모험의 끝에서<br />성장을 확인하세요.</h1>
         <p className={styles.description}>
           닉네임으로 최근 모험, 아티팩트 획득 순서와 캐릭터 스킬 성장을 확인할 수 있습니다.

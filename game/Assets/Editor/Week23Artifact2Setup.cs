@@ -63,7 +63,7 @@ namespace TrickalFanGame.Editor
         public static readonly ArtifactSpec[] Artifacts =
         {
             new(FlagId, "네르의 엘드르 깃발", ItemRarity.Epic, 0,
-                "최대 HP +1칸 · 저학년 스킬 3회 시전마다 HP 반 칸 회복 (스택마다 필요 횟수 -1)",
+                "최대 HP +1칸 · 저학년 스킬 3회 시전마다 HP 반 칸 회복",
                 new ItemEffectEntry(ItemEffectType.MaxHealthFlat, 2f),
                 new ItemEffectEntry(ItemEffectType.HealOnLowerGradeSkillEveryN, 1f, configuredIntegerAmount: 3)),
             new(BeltId, "긴급 보호 벨트", ItemRarity.Rare, 7,

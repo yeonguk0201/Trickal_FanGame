@@ -39,6 +39,46 @@ namespace TrickalFanGame.Editor
             new($"{SourceRoot}/soundreality-fire-sound-334130.mp3", "Assets/Audio/SFX/SFX_Trap_Fire_Loop.wav", 4f, 8f, 1f),
             new($"{SourceRoot}/freesound_community-earth-rumble-6953.mp3", "Assets/Audio/SFX/SFX_Ambush_Move_Loop.wav", 4f, 6f, 1f),
             new($"{SourceRoot}/lordsonny_two-debris-break-253779.mp3", "Assets/Audio/SFX/SFX_Obstacle_Break.wav", 0.49f, 0f, 0f),
+            // 2026-12-06: the crayon hero's whirlwinds, looped while any is out.
+            new($"{SourceRoot}/The_sound_of_a_torna_#1-1796486308890.mp3", "Assets/Audio/SFX/SFX_Boss_Crayon_Tornado_Loop.wav", 2f, 12f, 1.5f),
+        };
+
+        // One layer of a blend: `length` seconds (0 = to the end) of the source from `clipStart`, placed `at` seconds
+        // into the output, its first `fadeIn` seconds rising and its last `fadeOut` seconds falling linearly (the
+        // sound mixer's candidate fades).
+        public readonly struct Layer
+        {
+            public readonly string Source;
+            public readonly float ClipStart, At, Length, FadeIn, FadeOut, Gain;
+
+            public Layer(string source, float clipStart, float at, float length, float fadeIn, float fadeOut,
+                float gain = 1f)
+            {
+                Source = source;
+                ClipStart = clipStart;
+                At = at;
+                Length = length;
+                FadeIn = fadeIn;
+                FadeOut = fadeOut;
+                Gain = gain;
+            }
+        }
+
+        // Several sources mixed into one clip, as auditioned in the sound mixer's scenes (tools/sound-mixer). `Gain`
+        // scales the mix past what a cue volume (at most 1) can do; peaks over LimitThreshold are bent softly under
+        // LimitCeiling instead of clipping.
+        public static readonly (string Output, float Gain, Layer[] Layers)[] Blends =
+        {
+            // 2026-12-06 crayon hero plunge landing: the front of #3 (0-4s), then the back of #1 from 3.7s laid in
+            // 2.5s early, so its swell (about 4.3s into #1) lands at about 1.8s, while the shockwave is spreading,
+            // over #3's fading tail (2026-12-06 user: the swell came after the shockwave had gone).
+            // At gain 1 the landing was lost in play even at cue volume 1 (2026-12-06 user), so it is mixed 3x
+            // (+9.5 dB); the limiter touches about 3% of the samples, mostly the second swell at 4.5s.
+            ("Assets/Audio/SFX/SFX_Boss_Crayon_Plunge_Land.wav", 3f, new[]
+            {
+                new Layer($"{SourceRoot}/The_second_half_begi_#3-1796486986999.mp3", 0f, 0f, 4f, 0f, 0.3f),
+                new Layer($"{SourceRoot}/The_second_half_begi_#1-1796486986996.mp3", 3.7f, 1.2f, 0f, 0.3f, 0f),
+            }),
         };
 
         private const float TrimFadeInSeconds = 0.005f;
@@ -47,8 +87,18 @@ namespace TrickalFanGame.Editor
         public static void CutAll()
         {
             foreach (Cut cut in Cuts) CutOne(cut);
+            foreach ((string output, float gain, Layer[] layers) in Blends) BlendOne(output, gain, layers);
             AssetDatabase.Refresh();
-            Debug.Log($"Cut {Cuts.Length} ambience loops.");
+            Debug.Log($"Cut {Cuts.Length} ambience loops and mixed {Blends.Length} blends.");
+        }
+
+        // Only the blends, for retiming one without rewriting the loops (a file still open elsewhere blocks the rest).
+        [MenuItem("Trickal Fan Game/Audio/Mix Blends")]
+        public static void BlendAll()
+        {
+            foreach ((string output, float gain, Layer[] layers) in Blends) BlendOne(output, gain, layers);
+            AssetDatabase.Refresh();
+            Debug.Log($"Mixed {Blends.Length} blends.");
         }
 
         // Logs each source's loudness per second, to choose where a cut starts.
@@ -149,6 +199,57 @@ namespace TrickalFanGame.Editor
             }
 
             WriteWav(cut.Output, output, channels, rate);
+        }
+
+        private const float LimitThreshold = 0.7f;
+        private const float LimitCeiling = 0.98f;
+
+        private static float SoftLimit(float sample)
+        {
+            float size = Mathf.Abs(sample);
+            if (size <= LimitThreshold) return sample;
+            float room = LimitCeiling - LimitThreshold;
+            float bent = LimitThreshold + room * (float)Math.Tanh((size - LimitThreshold) / room);
+            return Mathf.Sign(sample) * bent;
+        }
+
+        private static void BlendOne(string output, float outputGain, Layer[] layers)
+        {
+            var sources = new (float[] Data, int Channels, int Rate)[layers.Length];
+            for (int i = 0; i < layers.Length; i++) sources[i] = Load(layers[i].Source);
+            int channels = sources[0].Channels, rate = sources[0].Rate;
+            var spans = new (int From, int Count, int At)[layers.Length];
+            int total = 0;
+            for (int i = 0; i < layers.Length; i++)
+            {
+                if (sources[i].Rate != rate || sources[i].Channels != channels)
+                    throw new InvalidOperationException($"{output}: every layer must share {rate} Hz, {channels} channels.");
+                int frames = sources[i].Data.Length / channels;
+                int from = Mathf.RoundToInt(layers[i].ClipStart * rate);
+                int count = layers[i].Length > 0f ? Mathf.RoundToInt(layers[i].Length * rate) : frames - from;
+                if (from < 0 || count <= 0 || from + count > frames)
+                    throw new InvalidOperationException($"{output}: layer {i} does not fit in {frames / (float)rate:0.00}s.");
+                spans[i] = (from, count, Mathf.RoundToInt(layers[i].At * rate));
+                total = Math.Max(total, spans[i].At + count);
+            }
+
+            float[] mixed = new float[total * channels];
+            for (int i = 0; i < layers.Length; i++)
+            {
+                (int from, int count, int at) = spans[i];
+                float rise = layers[i].FadeIn * rate, fall = layers[i].FadeOut * rate;
+                for (int frame = 0; frame < count; frame++)
+                {
+                    float gain = layers[i].Gain;
+                    if (rise > 0f) gain *= Mathf.Clamp01(frame / rise);
+                    if (fall > 0f) gain *= Mathf.Clamp01((count - frame) / fall);
+                    for (int channel = 0; channel < channels; channel++)
+                        mixed[(at + frame) * channels + channel] += sources[i].Data[(from + frame) * channels + channel] * gain;
+                }
+            }
+
+            for (int i = 0; i < mixed.Length; i++) mixed[i] = SoftLimit(mixed[i] * outputGain);
+            WriteWav(output, mixed, channels, rate);
         }
 
         internal static void WriteWav(string path, float[] samples, int channels, int rate)

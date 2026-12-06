@@ -660,6 +660,13 @@ Obstacle-7은 단독 `Verify`를 따로 돌려 둘 다 종료 코드 0으로 통
 - 구현: `ClearWeatherLightningVerification` 화면 상단 경로·끝점·하강·소멸·시간 역행과 기존 카드 규칙 검사.
 - 실제 미리보기 조작과 Play 미술 검수는 대기. 실행 방법은 [개발 환경](05-development-setup.md), 근거는 [효과 기록](art-prompts/clear-weather-lightning.md)에 기록한다.
 
+### 크레용사용 회오리 미리보기 (2026-12-05)
+
+상태: **구현, UI 수동 확인 대기**. Boss-Pattern-4 회오리(`CrayonWhirlwindEffect`)를 임시 Scene에서 세 종류·기본/황금·층별로
+재생하는 `CrayonWhirlwindPreview`와 PNG 렌더 배치 `ExportFramesBatch`를 추가했다. 렌더 배치는 2026-12-05 실행해 색·윤곽 조정에
+썼다. 실행법은 [개발 환경](./05-development-setup.md)의 “크레용사용 회오리 미리보기”, 근거는
+[37번 §4.1](./37-crayon-hero-leap-patterns-plan.md)에 있다.
+
 ### 용사용 내려찍기 미리보기 (2026-10-20)
 
 - 구현: `CrayonSlamPreview` 임시 Scene 미리보기(방·보스 위치·방향·경고 길이·검광 높이, 레이어별 표시, 시간·반복·속도, 보스 Prefab 그림 복사).
@@ -978,6 +985,14 @@ Claude는 녹음도 음원 생성 모델도 없지만 효과음은 파라미터�
 - 구현: `tools/blender/run.py`, `tools/blender/smoke_preview.py`. 공식 Blender 4.5.9 LTS 포터블은 Git 제외 경로 `tmp/blender/`에 설치하고 공식 SHA256과 대조했다. MCP 및 유료 애드온 없이 Python 배치로 실행한다.
 - 상태: 연결 검증 완료. 기본 명령 종료 0, `BLENDER_CONNECTION_OK`, 레이어·키프레임이 있는 `.blend`와 512×512 투명 RGBA PNG 생성 및 알파 범위 0~255 확인. 로그는 `output/blender-smoke/blender.log`.
 - 한계: 샘플은 기술 연결 확인용 도형이다. 전체 애니메이션 시퀀스, 최종 미술 승인, Unity 임포트·게임 이벤트 연결은 미수행. 실행법은 05번 문서와 `tools/blender/README.md`.
+
+### Unity MCP·Effekseer 이펙트 제작 연결 (2026-12-05)
+
+- 목적: AI가 이펙트를 감으로 만들지 않고 실제 Play 화면을 캡처해 보며 반복 조정하게 한다. 무료 도구만 사용한다.
+- Unity MCP: MCP for Unity(CoplayDev, MIT) `v10.3.0`을 `game/Packages/manifest.json`의 git 의존성으로 추가했다. Claude Code에는 로컬 범위로 `unityMCP`(HTTP `http://localhost:8080/mcp`)를 등록했다. 서버 실행에 필요한 uv 0.13.13은 winget으로 설치했다.
+- Effekseer: 무료 파티클 이펙트 에디터(MIT) 1.80.8 Windows 포터블을 Git 제외 경로 `tmp/effekseer/`에 풀었다. 샘플 이펙트 38개 포함. Unity 런타임 플러그인은 URP 2D Renderer 호환이 확인되지 않아 아직 프로젝트에 넣지 않았다.
+- 상태: Unity 배치 실행으로 패키지 임포트·컴파일 통과(종료 0, `error CS` 0건). uvx로 서버 패키지 `mcpforunityserver` 실행 확인. 열린 Editor에서 서버 시작·Claude Code 연결·Game 뷰 캡처는 미확인.
+- 확인된 부족점: 카메라 후처리가 꺼져 있고(`SampleScene` 카메라 `m_RenderPostProcessing: 0`) 기본 Volume의 Bloom 강도가 0이다. 빛나는 이펙트가 번지지 않는 원인 후보다. 변경은 Play A/B 확인 후 결정한다.
 
 ### 권능 타이밍 에디터
 

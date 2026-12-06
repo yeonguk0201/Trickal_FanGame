@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using TrickalFanGame.Chapel;
 using TrickalFanGame.Combat;
@@ -746,10 +747,33 @@ namespace TrickalFanGame.Run
 
             foreach (ShopUpgradePurchase purchase in progress.ShopUpgradePurchases)
                 GUILayout.Label($"Bought #{purchase.Order}: {purchase.UpgradeId} Lv{purchase.Level} on F{purchase.Floor}");
+            GUILayout.Label(DescribeShopSale(assembler, progress));
             if (AssistedButton("Shop here: first item → elif price"))
                 status = TryMakeElifOffer(assembler, progress, out string message)
                     ? message
                     : $"Elif offer failed: {message}";
+        }
+
+        // 상점 할인: whether the current room's shop rolled a sale at the current level and which offers it covers.
+        private static string DescribeShopSale(RoomGraphAssembler assembler, RunProgress progress)
+        {
+            RoomPrefab room = CurrentRoom(assembler);
+            ShopStockState stock = room != null && room.Node != null
+                ? progress.GetShopStock(ShopStockBuilder.BuildShopId(room.Node.RoomId))
+                : null;
+            if (stock == null) return "Shop sale: stand in a shop room to see it.";
+            int level = progress.GetShopUpgradeLevel(ShopUpgrades.DiscountId);
+            ShopDiscountTier tier = ShopUpgrades.DiscountTierOf(level);
+            string rule = $"Lv{level} {tier.ChancePercent}% / {tier.OfferCount} offer(s) / {tier.RatePercent}% off";
+            if (!stock.HasSale(level)) return $"Shop sale: none ({rule})";
+            List<string> sale = new();
+            foreach (ShopOffer offer in stock.Offers)
+            {
+                int percent = stock.GetDiscountPercent(offer.SlotIndex, level);
+                if (percent > 0) sale.Add($"#{offer.SlotIndex} {offer.DisplayName} -{percent}%");
+            }
+
+            return $"Shop sale: {string.Join(", ", sale)} ({rule})";
         }
 
         // Makes the first artifact still on sale in the current room's shop an elif offer (the 25% roll, on demand).

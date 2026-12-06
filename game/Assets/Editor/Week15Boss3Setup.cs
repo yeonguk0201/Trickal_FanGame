@@ -12,6 +12,8 @@ namespace TrickalFanGame.Editor
     public static class Week15Boss3Setup
     {
         public const string BossPrefabPath = "Assets/Prefabs/CrayonHeroBoss.prefab";
+        // Boss-Pattern-2: after a dash chain the hero must swing at least once before dashing again.
+        public const float DashReuseCooldown = 4f;
         public const string ArcherPrefabPath = "Assets/Prefabs/CrayonArcherMinion.prefab";
         public const string MagePrefabPath = "Assets/Prefabs/CrayonMageMinion.prefab";
         public const string AxePrefabPath = "Assets/Prefabs/CrayonAxeMinion.prefab";
@@ -91,9 +93,11 @@ namespace TrickalFanGame.Editor
                     new BossPatternDefinition("crayon-summon-soldiers",
                         BossPatternExecution.CrayonHeroSummonMinions, 0.425f, 0.1f, 0.4f, 0f),
                     new BossPatternDefinition("crayon-approach-sword-swing",
-                        BossPatternExecution.CrayonHeroApproachSwing, 0.05f, 2.2f, 0.2f, 0.2f),
+                        BossPatternExecution.CrayonHeroApproachSwing, 0.05f, 2.2f, 0.2f, 0f),
                     new BossPatternDefinition("crayon-short-dash-chain",
-                        BossPatternExecution.CrayonHeroDashChain, 0.35f, 0.75f, 0.8f, 0.45f),
+                        BossPatternExecution.CrayonHeroDashChain, 0.35f, 0.75f, 0.8f, DashReuseCooldown),
+                    BossPattern3Setup.CreatePattern(),
+                    BossPattern4Setup.CreatePattern(),
                 });
 
                 CrayonHeroBossPatternRuntime runtime = contents.GetComponent<CrayonHeroBossPatternRuntime>();
@@ -106,13 +110,17 @@ namespace TrickalFanGame.Editor
                     Load<GameObject>(AxePrefabPath),
                     Load<GameObject>(ShieldPrefabPath),
                 }, 4, 2.5f, 0.15f);
-                runtime.ConfigureSwing(3.2f, 1.35f, 2.4f, 3f, 0.15f, 0.3f, 0.7f, 0.12f, EnemyDamageTier.Medium);
-                runtime.ConfigureSwingRecognition(1.15f);
-                runtime.ConfigureSwingMoveSpeed(0.6f);
+                // Boss-Pattern-2: faster than the player's base 5 so distance alone cannot dodge the swing.
+                runtime.ConfigureSwing(5.5f, 1.35f, 2.75f, 3f, 0.15f, 0.3f, 0.7f, 0.12f, EnemyDamageTier.Medium);
+                runtime.ConfigureSwingRecognition(BossPattern1Setup.SwingRecognition);
+                runtime.ConfigureSwingMoveSpeed(0.55f);
                 runtime.ConfigureDash(0.05f, 0.7f, 1.2f, EnemyDamageTier.Light);
                 runtime.ConfigureDashRift(0.35f, 0.3f, 0.1f, 0.8f, 4.2f, 0.9f, 1.2f);
                 runtime.ConfigureSelection(3, 9f, 7.5f, 45, 30, 10, 15);
+                runtime.ConfigureDashDistanceWeight(0.5f, 1.5f, 7f);
                 runtime.ConfigureAwakening(new[] { 0.3f, 0.7f, 1f, 0.25f }, 0.65f, 0.02f);
+                BossPattern3Setup.ConfigureRuntime(runtime);
+                runtime.ConfigureWhirlwind(BossPattern4Setup.CreateSettings());
 
                 if (PrefabUtility.SaveAsPrefabAsset(contents, BossPrefabPath) == null)
                     throw new InvalidOperationException("Could not save the Crayon Hero boss prefab.");

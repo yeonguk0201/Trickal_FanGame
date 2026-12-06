@@ -66,7 +66,6 @@ namespace TrickalFanGame.Shop
     {
         public const string ExtraSlotId = "shop-upgrade-extra-slot";
         public const string DiscountId = "shop-upgrade-discount";
-        public const int DiscountPercentPerLevel = 10;
         // Each shop rolls once: at this chance one of its Item offers costs elif instead of gold.
         public const int ElifOfferPercent = 25;
         public const int ElifPriceDivisor = 10;
@@ -74,7 +73,7 @@ namespace TrickalFanGame.Shop
         public static readonly ShopUpgradeDefinition[] Catalog =
         {
             new(ExtraSlotId, "상품 칸 추가", new[] { 2, 3, 5 }),
-            new(DiscountId, "상점 할인", new[] { 2, 3, 4 }),
+            new(DiscountId, "상점 할인", new[] { 1, 2, 2, 3, 3, 4, 4, 5 }),
         };
 
         public static ShopUpgradeDefinition Find(string upgradeId)
@@ -90,15 +89,29 @@ namespace TrickalFanGame.Shop
         public static int ElifPriceOf(int goldPrice) =>
             goldPrice <= 0 ? 0 : (goldPrice + ElifPriceDivisor - 1) / ElifPriceDivisor;
 
-        public static int DiscountPercent(int level) =>
-            Mathf.Clamp(level, 0, Find(DiscountId).MaxLevel) * DiscountPercentPerLevel;
+        // 상점 할인 (사용자 결정 2026-12-07): each shop rolls once whether it has a sale; with one, that many of its
+        // gold offers sell at that rate. Index is the level; each level raises one of chance, count or rate.
+        private static readonly ShopDiscountTier[] DiscountTiers =
+        {
+            new(0, 0, 0),
+            new(30, 1, 20),
+            new(40, 1, 20),
+            new(40, 1, 30),
+            new(50, 1, 30),
+            new(50, 2, 30),
+            new(50, 2, 40),
+            new(60, 2, 40),
+            new(60, 2, 50),
+        };
+
+        public static ShopDiscountTier DiscountTierOf(int level) =>
+            DiscountTiers[Mathf.Clamp(level, 0, Find(DiscountId).MaxLevel)];
 
         // max(1, floor(price × (1 − rate))). A free price stays free.
-        public static int ApplyDiscount(int goldPrice, int level)
+        public static int ApplyDiscountPercent(int goldPrice, int percent)
         {
-            int percent = DiscountPercent(level);
             if (goldPrice <= 0 || percent <= 0) return goldPrice;
-            return Mathf.Max(1, goldPrice * (100 - percent) / 100);
+            return Mathf.Max(1, goldPrice * (100 - Mathf.Min(percent, 100)) / 100);
         }
 
         // What the next level does, for the invest screen.
@@ -109,9 +122,27 @@ namespace TrickalFanGame.Shop
             return upgradeId switch
             {
                 ExtraSlotId => $"아랫줄에 아티팩트 상품 {level}칸",
-                DiscountId => $"골드 가격 {level * DiscountPercentPerLevel}% 할인",
+                DiscountId => DescribeDiscount(DiscountTierOf(level)),
                 _ => string.Empty,
             };
         }
+
+        public static string DescribeDiscount(ShopDiscountTier tier) =>
+            $"{tier.ChancePercent}% 확률로 상품 {tier.OfferCount}개 {tier.RatePercent}% 할인";
+    }
+
+    // One 상점 할인 level: the chance a shop has a sale, how many gold offers it covers and their discount.
+    public readonly struct ShopDiscountTier
+    {
+        public ShopDiscountTier(int chancePercent, int offerCount, int ratePercent)
+        {
+            ChancePercent = chancePercent;
+            OfferCount = offerCount;
+            RatePercent = ratePercent;
+        }
+
+        public int ChancePercent { get; }
+        public int OfferCount { get; }
+        public int RatePercent { get; }
     }
 }

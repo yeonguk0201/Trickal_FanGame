@@ -22,8 +22,8 @@ namespace TrickalFanGame.Editor
     // Spell-6: the five spells of plan 26 §4.3. 네티의 지도 reveals the current floor on the minimap (the secret room by
     // its position only) and gives 5 gold even with a full wallet, 에슈르의 마도서 makes basic attack shots home in on
     // enemies in its room (coefficient 0.5 added per use, range 4, front 180°), 티그의 도전장 moves to the boss room and
-    // starts the fight, 골디의 초대장 turns the floor's secret room into the 골디 shop and moves inside, both resetting a
-    // room left mid-fight without a second transition, and 앨리스의 타로카드 shifts stats for the Run from the Run seed and
+    // starts the fight resetting a room left mid-fight without a second transition, 골디의 초대장 turns the floor's
+    // secret room into the 골디 shop where the player stands, and 앨리스의 타로카드 shifts stats for the Run from the Run seed and
     // the use count. Each is refused and kept where it would do nothing, and chests and rare obstacle drops hold them.
     public static class Week26Spell6Verification
     {
@@ -92,8 +92,8 @@ namespace TrickalFanGame.Editor
             Debug.Log("Spell-6 verification passed: 네티의 지도 reveals the floor map (secret room position only) and " +
                       "gives 5 gold even at 99, 에슈르의 마도서 homes basic attack shots in its uncleared room " +
                       "(0.5 per use, range 4, front 180°, keeps speed) until the room is left, 티그의 도전장 moves to " +
-                      "the boss room door entry and starts the fight, 골디의 초대장 turns the secret room into the 골디 " +
-                      "shop and moves inside, both resetting a room left mid-fight once, 앨리스의 타로카드 replays its " +
+                      "the boss room door entry and starts the fight resetting a room left mid-fight once, 골디의 초대장 " +
+                      "turns the secret room into the 골디 shop without moving the player, 앨리스의 타로카드 replays its " +
                       "seeded draws in order and shifts stats for the Run, each is refused and kept where it would do " +
                       "nothing, and chests and rare obstacle drops hold the five.");
         }
@@ -436,7 +436,6 @@ namespace TrickalFanGame.Editor
             {
                 GeneratedRoomNode secret = run.Floor.Nodes.Single(node => node.Role == GeneratedRoomRole.Secret);
                 RoomPrefab secretRoom = run.FindRoom(secret.RoomId);
-                Vector2 secretEntry = secretRoom.FindSlot(secret.DirectionalConnections[0].Direction).EntryPoint.position;
                 GeneratedRoomNode combatNode = run.Floor.Nodes.First(node =>
                     node.IsCombatRoom && node.Encounter != null);
                 RoomPrefab combatRoom = run.FindRoom(combatNode.RoomId);
@@ -459,20 +458,21 @@ namespace TrickalFanGame.Editor
                 if (run.Progress.PendingRewardSelection != null)
                     run.Progress.DeactivateRewardSelection(run.Progress.PendingRewardSelection);
                 run.ResetTransitionCooldown();
+                Vector2 standing = run.Graph.Player.FeetPosition;
                 Assert(run.Slot.TryUse() == SpellSlotUseResult.Used && !run.Slot.HasItem &&
-                       run.Graph.CurrentNode == secretRoom.Node &&
-                       (run.Graph.Player.FeetPosition - RoomLayout.ArrivalFeetOffset - secretEntry).sqrMagnitude < 0.0001f,
-                    "골디의 초대장 must move the player into the secret room at a door entry.");
+                       run.Graph.CurrentNode == combatRoom.Node &&
+                       (run.Graph.Player.FeetPosition - standing).sqrMagnitude < 0.0001f,
+                    "골디의 초대장 must keep the player where they stand (user decision, 2026-12-07).");
                 ShopRoom shop = secretRoom.Node.ContentRoot.GetComponentInChildren<ShopRoom>(true);
                 ShopStockState stock = run.Progress.GetShopStock(ShopStockBuilder.BuildShopId(secret.RoomId));
                 Assert(secret.IsGoldiShop && shop != null && shop.Kind == ShopKind.Goldi && stock != null &&
                        stock.Kind == ShopKind.Goldi && !secretRoom.RewardRoom.gameObject.activeSelf,
                     "The secret room must become the 골디 shop with 골디 stock and no treasure-style reward.");
-                Assert(run.Progress.GetRoomState(secret.RoomId).OpenedSecretPassages.Count == 0 &&
-                       secretRoom.Node.ContentRoot.GetComponentInChildren<SecretReturnLadder>()?.HasReturnRoute == true,
-                    "Goldi's invitation must leave the walls sealed and give the ladder a return route.");
+                RoomRunState secretState = run.Progress.GetRoomState(secret.RoomId);
+                Assert(secretState.OpenedSecretPassages.Count == 0 && !secretState.HasVisited,
+                    "Goldi's invitation must leave the walls sealed and the secret room unvisited.");
                 Assert(combatRoom.Controller.State == RoomState.Cleared && run.Effects.LastAbandonedRoomId == null,
-                    "Leaving a cleared room must not reset it.");
+                    "Using the invitation must not reset the room the player stands in.");
                 // The shop was built while the secret room was hidden, so its keeper wakes only when the room shows.
                 ShopKeeper keeper = shop.Keeper;
                 InvokeLifecycle(keeper, "Awake");
@@ -480,24 +480,32 @@ namespace TrickalFanGame.Editor
                        keeper.Portrait.sprite != UserArtwork.Load(ShopKeeper.ArtworkKey) &&
                        keeper.NameLabel.text == ShopKeeper.GoldiDisplayName,
                     "The converted shop's keeper must stay 골디 after it wakes, not the 시스트 default.");
-                GameMinimapView minimap = Object.FindFirstObjectByType<GameMinimapView>();
-                minimap.RefreshNow();
-                Assert(minimap.VisibleMarkers.Any(marker => marker.RoomId == secret.RoomId &&
-                                                            marker.SymbolText.text == "P"),
-                    "The minimap must show the player in the secret room.");
 
-                run.Give(invitation, "spell6-goldi-inside");
+                // Already the 골디 shop: another invitation has nothing to do.
+                run.Give(invitation, "spell6-goldi-again");
                 run.ResetTransitionCooldown();
-                Assert(run.Slot.TryUse() == SpellSlotUseResult.ConditionNotMet && run.Slot.HasItem,
-                    "Inside the 골디 shop the invitation must be refused and kept.");
-
-                // Already the 골디 shop: another invitation only moves there, keeping the same stock.
-                run.MoveTo(run.Graph.StartingNode.GetComponent<RoomPrefab>());
-                Assert(run.Slot.TryUse() == SpellSlotUseResult.Used && run.Graph.CurrentNode == secretRoom.Node &&
+                Assert(run.Slot.TryUse() == SpellSlotUseResult.ConditionNotMet && run.Slot.HasItem &&
+                       run.Graph.CurrentNode == combatRoom.Node &&
                        ReferenceEquals(run.Progress.GetShopStock(ShopStockBuilder.BuildShopId(secret.RoomId)),
                            stock) &&
                        secretRoom.Node.ContentRoot.GetComponentsInChildren<ShopRoom>(true).Length == 1,
-                    "A second invitation must only move to the existing 골디 shop.");
+                    "A second invitation must be refused and kept once the secret room is the 골디 shop.");
+            }
+
+            using (TestRun run = new(assembler, seed))
+            {
+                GeneratedRoomNode secret = run.Floor.Nodes.Single(node => node.Role == GeneratedRoomRole.Secret);
+                RoomPrefab secretRoom = run.FindRoom(secret.RoomId);
+                run.ResetTransitionCooldown();
+                Assert(run.Graph.TryEnterSecretWithReturn(secretRoom.Node, secretRoom.Node.InitialSpawnPosition,
+                           run.Graph.Player, run.Graph.Player.StandingPosition) &&
+                       run.Graph.CurrentNode == secretRoom.Node,
+                    "The verification player must enter the secret room.");
+                run.ResetTransitionCooldown();
+                run.Give(invitation, "spell6-goldi-inside");
+                Assert(run.Slot.TryUse() == SpellSlotUseResult.ConditionNotMet && run.Slot.HasItem &&
+                       !secret.IsGoldiShop && secretRoom.RewardRoom.gameObject.activeSelf,
+                    "Inside the secret room the invitation must be refused and kept.");
             }
         }
 

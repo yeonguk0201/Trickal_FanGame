@@ -285,6 +285,8 @@ namespace TrickalFanGame.Editor
             keeper.SetPlayerPresence(true, player.GetComponent<Health>(), actionState);
             Assert(keeper.SpeechBubble.IsShown && keeper.SpeechBubble.Line == ChapelScript.NereGreeting &&
                    keeper.Prompt.gameObject.activeSelf, "네르 must greet the player and show the talk prompt.");
+            int opens = CombatSfx.GetRequestCount(CombatSfxCue.DialogueOpen);
+            int advances = CombatSfx.GetRequestCount(CombatSfxCue.DialogueAdvance);
             Assert(keeper.TryTalk() && dialogue.IsOpen && dialogue.LineCount == ChapelScript.NereIntro.Length &&
                    dialogue.CurrentSpeaker == ChapelScript.NereName && dialogue.NameText.text == ChapelScript.NereName &&
                    dialogue.Portrait.sprite == UserArtwork.Load(ChapelScript.NereDialogueArtworkKey) &&
@@ -294,7 +296,18 @@ namespace TrickalFanGame.Editor
             Assert(dialogue.LineText.maxVisibleCharacters == 0 && dialogue.Advance() && dialogue.IsLineFullyShown &&
                    dialogue.LineIndex == 0 && dialogue.NextIndicator.activeSelf,
                 "A line appears letter by letter, and advancing first shows the whole line.");
+            // 2026-12-07 대화창 sounds: a pop as the box opens, one as each line is passed, none for the skip.
+            Assert(CombatSfx.GetRequestCount(CombatSfxCue.DialogueOpen) == opens + 1 &&
+                   CombatSfx.GetRequestCount(CombatSfxCue.DialogueAdvance) == advances,
+                "Opening the box must pop once, and showing the whole line must stay silent.");
+            Assert(GameDialogueView.RevealsSpokenLetter("안녕, 에르핀!", 2, 4) == false &&
+                   GameDialogueView.RevealsSpokenLetter("안녕, 에르핀!", 3, 5) &&
+                   !GameDialogueView.RevealsSpokenLetter("...!", 0, 4),
+                "Letters blip as they appear; spaces and punctuation stay silent.");
+            int lineCount = dialogue.LineCount;
             FinishDialogue(dialogue);
+            Assert(CombatSfx.GetRequestCount(CombatSfxCue.DialogueAdvance) == advances + lineCount,
+                "Moving to each next line and closing the box must play the advance sound.");
             Assert(!actionState.IsDialogueBlocked && dialogue.CanvasGroup.alpha == 0f && !session.IsOpen,
                 "Closing the box frees the player; the 3택1 waits one frame.");
             RunPending(keeper);

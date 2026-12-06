@@ -233,11 +233,11 @@ describe('RunsRepository H-3 transaction and idempotency', () => {
 
     const result = await repository.create(elifDto);
 
-    // spent 5 − refunded discount Lv.1 cost 2 = 3; balance 6 + 3 − 3 = 6.
+    // spent 5 − refunded discount Lv.1 cost 1 = 4; balance 6 + 3 − 4 = 5.
     expect(result.meta).toEqual({
-      elifBalance: 6,
+      elifBalance: 5,
       elifGained: 3,
-      elifSpent: 3,
+      elifSpent: 4,
       shopUpgrades: [
         { upgradeId: 'shop-upgrade-discount', level: 1 },
         { upgradeId: 'shop-upgrade-extra-slot', level: 1 },
@@ -253,7 +253,10 @@ describe('RunsRepository H-3 transaction and idempotency', () => {
         }),
       }),
     );
-    expect(transaction.user.update).not.toHaveBeenCalled();
+    expect(transaction.user.update).toHaveBeenCalledWith({
+      where: { id: validDto.userId },
+      data: { elifBalance: 5 },
+    });
   });
 
   it('saves the Run and records the shortfall when the balance would go negative', async () => {

@@ -276,6 +276,18 @@ namespace TrickalFanGame.Frontend
             _ => price > 0 ? price.ToString() : FreeLabel,
         };
 
+        public const string SaleArrow = "→";
+
+        // 상점 할인: whether a price shows its listed price before it (an offer on sale the player can still buy).
+        public static bool ShowsListedPrice(ShopOfferStatus status, int listedPrice, int price) =>
+            status is ShopOfferStatus.Available or ShopOfferStatus.NotEnoughGold && listedPrice > price && price > 0;
+
+        // Text-only form for places without the slashed picture (the popup and the screen without artwork).
+        public static string WithListedPrice(string label, ShopOfferStatus status, int listedPrice, int price) =>
+            ShowsListedPrice(status, listedPrice, price)
+                ? $"<color=#8C7A70><s>{listedPrice}</s></color> {SaleArrow} {label}"
+                : label;
+
         public static bool ShowsCurrencyIcon(ShopOfferStatus status, int price) =>
             price > 0 && status is not (ShopOfferStatus.Empty or ShopOfferStatus.SoldOut or
                 ShopOfferStatus.ItemUnavailable or ShopOfferStatus.Free);
@@ -862,7 +874,8 @@ namespace TrickalFanGame.Frontend
                 if (cells[index] == null) continue;
                 ShopOffer offer = stock.GetOffer(index);
                 cells[index].Bind(index, offer, shop.GetStatus(index, session.Inventory), shop.GetPrice(offer),
-                    index == FocusedIndex && !IsInvesting && FocusedAction == ShopFocusAction.None);
+                    index == FocusedIndex && !IsInvesting && FocusedAction == ShopFocusAction.None,
+                    offer != null ? offer.Price : 0);
             }
 
             if (goldText != null && shop.Progress != null)
@@ -912,6 +925,65 @@ namespace TrickalFanGame.Frontend
             SetPicture(confirmCurrencyIcon, maxLevel ? null : elifSprite);
             if (confirmIcon != null) confirmIcon.enabled = false;
             if (confirmIconGlow != null) confirmIconGlow.SetActive(false);
+            SetPopupBodyCentered(true);
+        }
+
+        // The popup body under the item picture: name, note, divider and price, as the artwork setup names them.
+        private static readonly string[] PopupBodyNames =
+        {
+            "Item Name", "Name Star Left", "Name Star Right", "Item Note", "Divider Left", "Divider Right",
+            "Divider Clover", "Price Pill", "Price Currency", "Price", "Price Star Left", "Price Star Right"
+        };
+
+        private RectTransform[] popupBody;
+        private Vector2[] popupBodyBase;
+        private float popupBodyCenterOffset;
+
+        // The invest popup has no picture, so its body moves up to the middle of the content panel instead of
+        // sitting below an empty picture space. The purchase popup keeps the body below the picture.
+        private void SetPopupBodyCentered(bool centered)
+        {
+            if (confirmPopup == null) return;
+            if (popupBody == null)
+            {
+                Transform root = confirmPopup.transform;
+                popupBody = new RectTransform[PopupBodyNames.Length];
+                popupBodyBase = new Vector2[PopupBodyNames.Length];
+                for (int index = 0; index < PopupBodyNames.Length; index++)
+                {
+                    popupBody[index] = root.Find(PopupBodyNames[index]) as RectTransform;
+                    if (popupBody[index] != null) popupBodyBase[index] = popupBody[index].anchoredPosition;
+                }
+
+                RectTransform content = root.Find("Popup Content") as RectTransform;
+                RectTransform top = popupBody[0];
+                RectTransform bottom = popupBody[7];
+                if (content != null && top != null && bottom != null)
+                {
+                    float contentCenter = (LocalTop(root, content) + LocalBottom(root, content)) / 2f;
+                    float bodyCenter = (LocalTop(root, top) + LocalBottom(root, bottom)) / 2f;
+                    popupBodyCenterOffset = contentCenter - bodyCenter;
+                }
+            }
+
+            float offset = centered ? popupBodyCenterOffset : 0f;
+            for (int index = 0; index < popupBody.Length; index++)
+                if (popupBody[index] != null)
+                    popupBody[index].anchoredPosition = popupBodyBase[index] + new Vector2(0f, offset);
+        }
+
+        private static float LocalTop(Transform root, RectTransform rect)
+        {
+            Vector3[] corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return root.InverseTransformPoint(corners[1]).y;
+        }
+
+        private static float LocalBottom(Transform root, RectTransform rect)
+        {
+            Vector3[] corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return root.InverseTransformPoint(corners[0]).y;
         }
 
         private static void SetPicture(Image image, Sprite sprite)
@@ -973,7 +1045,8 @@ namespace TrickalFanGame.Frontend
                 SetText(detailEffectText, DescribeConsumable(offer.Consumable.ConsumableId));
             }
 
-            SetText(detailPriceText, FormatPriceLabel(status, shop.GetPrice(offer), offer.IsElifPriced));
+            SetText(detailPriceText, WithListedPrice(FormatPriceLabel(status, shop.GetPrice(offer), offer.IsElifPriced),
+                status, offer.Price, shop.GetPrice(offer)));
             if (usesArtwork) RefreshPopup(shop, offer, status);
         }
 
@@ -981,7 +1054,7 @@ namespace TrickalFanGame.Frontend
         {
             int price = shop.GetPrice(offer);
             SetText(tooltipNameText, offer.DisplayName);
-            SetText(detailPriceText, FormatCompactPriceLabel(status, price));
+            SetText(detailPriceText, WithListedPrice(FormatCompactPriceLabel(status, price), status, offer.Price, price));
             SetPicture(confirmCurrencyIcon,
                 ShowsCurrencyIcon(status, price) ? offer.IsElifPriced ? elifSprite : goldSprite : null);
             if (offer.Kind == ShopOfferKind.Item)
@@ -1014,6 +1087,7 @@ namespace TrickalFanGame.Frontend
                 confirmIcon.preserveAspect = true;
             }
             if (confirmIconGlow != null) confirmIconGlow.SetActive(true);
+            SetPopupBodyCentered(false);
             FitTooltip();
         }
 

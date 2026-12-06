@@ -193,6 +193,7 @@ namespace TrickalFanGame.Editor
                 Set(root.GetComponent<BossController>(), "currentPhase", phase);
                 target.transform.position = Vector2.up * 2f;
                 runtime.BeginCombat(target.transform, 42, 0f);
+                runtime.ForceNextMeleeActions(CrayonMeleeAction.Swing);
                 runtime.TryExecute(BossPatternExecution.CrayonHeroApproachSwing);
                 runtime.TickPattern(BossActionState.Active, BossPatternExecution.CrayonHeroApproachSwing, 0f);
                 Require(runtime.AttackPoseIndex == 0, "Swing must raise its sword.");

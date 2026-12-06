@@ -291,14 +291,14 @@ MVP에서는 약 10종의 아이템을 구현한다.
 | description | TEXT | 아이템 설명 |
 | rarity | VARCHAR | 희귀도 |
 | is_active | BOOLEAN | 사용 가능 여부 |
-| max_stacks | INTEGER | Run 내 최대 스택 |
+| max_stacks | INTEGER | 효과 상한(아티팩트, Stack-0부터. 0 = 계속 자람). 일회용·권능·레거시 `spell-`은 획득 상한 |
 | effect_data | JSONB | Unity와 동일한 복합 효과 계약과 필수 수치 |
 | created_at | TIMESTAMP | 생성 시간 |
 | updated_at | TIMESTAMP | 수정 시간 |
 
 ### 8.1 Item 데이터와 실제 효과
 아이템의 실제 효과 적용은 Unity에서 게임 로직으로 처리한다.
-Database에는 식별·표시 정보와 함께 Unity 계약 드리프트를 검사할 수 있도록 최대 스택과 구조화된
+Database에는 식별·표시 정보와 함께 Unity 계약 드리프트를 검사할 수 있도록 최대 스택(아티팩트는 효과 상한, [23번 §8](./23-item-classification-contract.md) Stack-0)과 구조화된
 복합 효과 데이터도 저장한다. Backend는 이 데이터를 직접 전투 계산에 사용하지 않는다.
 예:
 ```text

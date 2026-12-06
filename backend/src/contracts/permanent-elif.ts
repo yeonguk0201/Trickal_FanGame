@@ -15,7 +15,7 @@ export interface ShopUpgradeDefinition {
 
 export const SHOP_UPGRADE_CATALOG: readonly ShopUpgradeDefinition[] = [
   { upgradeId: 'shop-upgrade-extra-slot', levelCosts: [2, 3, 5] },
-  { upgradeId: 'shop-upgrade-discount', levelCosts: [2, 3, 4] },
+  { upgradeId: 'shop-upgrade-discount', levelCosts: [1, 2, 2, 3, 3, 4, 4, 5] },
 ];
 
 export interface ShopUpgradeLevel {

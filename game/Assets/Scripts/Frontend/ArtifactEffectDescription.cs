@@ -220,15 +220,15 @@ namespace TrickalFanGame.Frontend
                     $"{Number(effect.IntervalSeconds)}초마다 공격력의 {Percent(effect.SecondaryMagnitude)} 피해, " +
                     $"최대 {effect.IntegerAmount}중첩)",
                 ItemEffectType.HealOnLowerGradeSkillEveryN =>
-                    $"저학년 스킬 {effect.IntegerAmount}회 시전마다 HP {Hearts(effect.Magnitude)} 회복 (스택마다 필요 횟수 -1)",
+                    $"저학년 스킬 {effect.IntegerAmount}회 시전마다 HP {Hearts(effect.Magnitude)} 회복",
                 ItemEffectType.ShieldOnCombatRoomEntry =>
                     $"전투방에 들어갈 때마다 방어막 {Hearts(effect.Magnitude)} 획득 (HP와 방어막 합 15칸까지)",
                 ItemEffectType.ExecuteBelowHealth =>
                     $"피해를 준 적의 HP가 {Percent(effect.Magnitude)} 이하면 즉시 처치 (보스 제외)",
                 ItemEffectType.MariDynamite =>
-                    $"폭탄이 마리의 다이너마이트로 바뀜 (피해 {Number(effect.Magnitude)}, 반경 {Number(effect.Radius)}m)" +
+                    "폭탄이 더 강력한 마리의 다이너마이트로 바뀜" +
                     (effect.IntegerAmount > 0
-                        ? $" · 폭발 시 불꽃 {effect.IntegerAmount}개가 튀어 각각 피해 {Number(effect.SecondaryMagnitude)}"
+                        ? " · 터지면 불꽃이 튀어 추가 피해"
                         : string.Empty),
                 ItemEffectType.BasicAttackHitExplosion =>
                     $"기본 공격 {effect.IntegerAmount}회 적중마다 반경 {Number(effect.Radius)}m에 공격력의 " +
@@ -258,11 +258,10 @@ namespace TrickalFanGame.Frontend
                 ItemEffectType.GainGoldOnAcquire => $"획득 시 골드 +{Number(effect.Magnitude)} (보유 한도 99까지)",
                 ItemEffectType.GainPermanentElifRollOnAcquire => "획득 시 엘리프 0~4개",
                 ItemEffectType.BounceBetweenEnemies =>
-                    (effect.Magnitude > 0f ? $"기본 공격 피해 -{Percent(effect.Magnitude)} (스택마다), " : "") +
-                    $"기본 공격이 적을 맞히면 가까운 다른 적에게 {effect.IntegerAmount}회 튕김 (스택마다 +1회, 튕길 " +
-                    $"때마다 피해 -{Percent(1f - effect.ScaleMultiplier)}, 같은 적을 다시 맞히면 " +
-                    $"-{Percent(1f - effect.SecondaryMagnitude)}, 튕긴 탄 넉백 " +
-                    $"{Percent(ProjectileBounceSettings.BouncedKnockbackScale)})",
+                    (effect.Magnitude > 0f ? $"기본 공격 피해 -{Percent(effect.Magnitude)}, " : "") +
+                    $"기본 공격이 적을 맞히면 가까운 다른 적에게 {effect.IntegerAmount}회 튕김 (튕길 때마다 " +
+                    $"피해 -{Percent(1f - effect.ScaleMultiplier)}, 같은 적을 다시 맞히면 " +
+                    $"-{Percent(1f - effect.SecondaryMagnitude)})",
                 ItemEffectType.SplitOnHit =>
                     $"적을 맞히면 그 적의 상하좌우 {effect.IntegerAmount}방향으로 분열 (분열탄 피해 " +
                     $"{Percent(effect.SecondaryMagnitude)})",
@@ -337,10 +336,10 @@ namespace TrickalFanGame.Frontend
                     $"{Number(effect.Magnitude)}, 방 이탈 시 해제)",
                 ItemEffectType.TeleportToBossRoom => "현재 층 보스방으로 즉시 이동해 보스전 시작 (보스방 안에서는 사용 불가)",
                 ItemEffectType.TeleportToGoldiShop =>
-                    "현재 층 비밀방을 골디 상점으로 바꾸고 그 안으로 이동 (전투 중·비밀방이 없거나 보상을 받았으면 사용 불가)",
+                    "현재 층 비밀방을 골디 상점으로 바꿈 (전투 중·비밀방이 없거나 보상을 받았으면 사용 불가)",
                 ItemEffectType.RandomStatShift => TarotDescription(),
                 ItemEffectType.RerollCurrentRoomRewards =>
-                    "현재 방의 받지 않은 보상을 모두 다시 뽑음",
+                    "현재 방에서 드롭을 포함한 획득 가능한 보상을 모두 다시 뽑음",
                 ItemEffectType.ReplaceHeldArtifacts =>
                     "50% 확률로 가진 아티팩트를 모두 새로 뽑거나, 모두 그중 하나로 바꿈 (아티팩트가 없으면 사용 불가)",
                 ItemEffectType.GambleBasicStats => "기본 능력치가 무작위로 크게 바뀜",

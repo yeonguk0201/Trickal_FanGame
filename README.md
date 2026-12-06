@@ -1,4 +1,6 @@
-# Trickal Fan Game
+# 던전 앤 볼
+
+<img src="game/Assets/Art/UI/Menu/UI_Menu_Title_Logo.png" alt="던전 앤 볼 로고" width="480">
 
 > 트릭컬 IP 기반 2D 탑다운 로그라이크 팬게임과, 그 플레이 기록을 조회하는 전적·통계 웹 서비스
 

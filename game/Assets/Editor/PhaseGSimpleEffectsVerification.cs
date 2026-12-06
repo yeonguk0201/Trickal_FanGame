@@ -23,7 +23,7 @@ namespace TrickalFanGame.Editor
                 out PlayerCombatEvents combatEvents,
                 out PlayerProjectileAttack attack,
                 out PlayerInventory inventory);
-            GameObject[] enemies = new GameObject[4];
+            GameObject[] enemies = new GameObject[10];
             Health[] enemyHealths = new Health[enemies.Length];
             for (int index = 0; index < enemies.Length; index++)
             {
@@ -96,10 +96,10 @@ namespace TrickalFanGame.Editor
             Health[] enemies)
         {
             AcquireStacks(inventory, pillow, 1);
-            Assert(stats.PeriodicKillHealInterval == 2 &&
+            Assert(stats.PeriodicKillHealInterval == 6 &&
                    Approximately(stats.PeriodicKillHealAmount, 1f) &&
                    Approximately(stats.HealOnKillMaxHealthPercent, 0f),
-                "One Pillow stack must heal one half-heart unit every two kills without max-HP scaling.");
+                "One Pillow stack must heal one half-heart unit every six kills without max-HP scaling.");
 
             playerHealth.TakeDamage(9f);
             Assert(Approximately(playerHealth.CurrentHealth, 1f),
@@ -110,23 +110,29 @@ namespace TrickalFanGame.Editor
             Assert(!TryReportAgain(combatEvents, enemies[0], CreatePlayerKill(player)) &&
                    stats.PeriodicKillHealProgress == 1,
                 "A duplicate report for the same defeated enemy must not advance the kill counter.");
-            enemies[1].TakeDamage(CreatePlayerKill(player));
+            for (int index = 1; index < 5; index++) enemies[index].TakeDamage(CreatePlayerKill(player));
+            Assert(Approximately(playerHealth.CurrentHealth, 1f) && stats.PeriodicKillHealProgress == 5,
+                "Five kills with one Pillow stack must not heal yet.");
+            enemies[5].TakeDamage(CreatePlayerKill(player));
             Assert(Approximately(playerHealth.CurrentHealth, 2f) && stats.PeriodicKillHealProgress == 0,
-                "The second kill with one Pillow stack must heal exactly one half-heart unit and reset the counter.");
+                "The sixth kill with one Pillow stack must heal exactly one half-heart unit and reset the counter.");
 
             AcquireStacks(inventory, pillow, 1);
-            Assert(stats.PeriodicKillHealInterval == 1 && Approximately(stats.PeriodicKillHealAmount, 1f),
+            Assert(stats.PeriodicKillHealInterval == 5 && Approximately(stats.PeriodicKillHealAmount, 1f),
                 "The second Pillow stack must lower the kill requirement by one without raising the heal amount.");
-            // Stack-0: a third Pillow is still acquired but its effect stops at two, so rewards stop offering it.
-            Assert(inventory.TryAcquire(pillow) && inventory.GetStackCount(pillow.ItemId) == 3 &&
+            AcquireStacks(inventory, pillow, 4);
+            Assert(stats.PeriodicKillHealInterval == 1 && Approximately(stats.PeriodicKillHealAmount, 1f),
+                "Six Pillow stacks must heal every kill.");
+            // Stack-0: a seventh Pillow is still acquired but its effect stops at six, so rewards stop offering it.
+            Assert(inventory.TryAcquire(pillow) && inventory.GetStackCount(pillow.ItemId) == 7 &&
                    stats.PeriodicKillHealInterval == 1 && Approximately(stats.PeriodicKillHealAmount, 1f) &&
                    !ArtifactRewardSelector.IsEligible(pillow, inventory),
-                "A Pillow past its two-stack effect cap must change nothing and leave the rewards.");
+                "A Pillow past its six-stack effect cap must change nothing and leave the rewards.");
 
-            enemies[2].TakeDamage(CreatePlayerKill(player));
-            enemies[3].TakeDamage(CreatePlayerKill(player));
+            enemies[6].TakeDamage(CreatePlayerKill(player));
+            enemies[7].TakeDamage(CreatePlayerKill(player));
             Assert(Approximately(playerHealth.CurrentHealth, 4f),
-                "With two Pillow stacks every kill must heal one half-heart unit.");
+                "With six Pillow stacks every kill must heal one half-heart unit.");
 
             stats.AddPeriodicKillHeal(1f, 2);
             Assert(stats.PeriodicKillHealInterval == 1,

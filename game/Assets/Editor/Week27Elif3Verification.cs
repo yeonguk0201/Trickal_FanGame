@@ -45,6 +45,7 @@ namespace TrickalFanGame.Editor
 
             ValidateCatalog();
             ValidatePrices(catalog);
+            ValidateSales(catalog, pool);
             ValidateElifOffers(catalog, pool);
             ValidateExtraSlots(catalog, pool);
             ValidateRunUpgrades();
@@ -56,7 +57,8 @@ namespace TrickalFanGame.Editor
             ValidateScreen();
             Debug.Log("Week 27 Elif-3 verification passed: the upgrade catalog matches the Backend, about 25% of " +
                       "seeded shops sell one artifact for gold ÷ 10 (rounded up) elif without changing the Items, " +
-                      "discounts follow max(1, floor(price × (1 − 10% × level))) on gold only, extra slots open at " +
+                      "상점 할인 rolls one seeded sale per shop (chance, offers and rate by level) on gold offers only, " +
+                      "extra slots open at " +
                       "once with offers fixed by shop and slot, purchases are recorded in order and saved, the start " +
                       "subtracts pending Runs' spending, a Run that bought upgrades is sent after the pending Runs " +
                       "(offline play keeps working), and the invest screen buys upgrades.");
@@ -104,13 +106,14 @@ namespace TrickalFanGame.Editor
                    ShopUpgrades.ExtraSlotId == "shop-upgrade-extra-slot" &&
                    ShopUpgrades.DiscountId == "shop-upgrade-discount" &&
                    ShopUpgrades.Find(ShopUpgrades.ExtraSlotId).LevelCosts.SequenceEqual(new[] { 2, 3, 5 }) &&
-                   ShopUpgrades.Find(ShopUpgrades.DiscountId).LevelCosts.SequenceEqual(new[] { 2, 3, 4 }),
+                   ShopUpgrades.Find(ShopUpgrades.DiscountId).LevelCosts
+                       .SequenceEqual(new[] { 1, 2, 2, 3, 3, 4, 4, 5 }),
                 "The shop upgrades must keep their stable IDs and the contract 27 §4.2 costs.");
             Assert(ShopUpgrades.Find(ShopUpgrades.ExtraSlotId).MaxLevel == ShopStockState.MaxExtraSlots &&
                    ShopStockState.FirstExtraSlot == ShopCatalog.OfferCount &&
-                   ShopUpgrades.ElifOfferPercent == 25 && ShopUpgrades.DiscountPercentPerLevel == 10 &&
+                   ShopUpgrades.ElifOfferPercent == 25 &&
                    ShopUpgrades.GetCost(ShopUpgrades.DiscountId, 0) == -1 &&
-                   ShopUpgrades.GetCost(ShopUpgrades.DiscountId, 4) == -1 && ShopUpgrades.GetCost("unknown", 1) == -1,
+                   ShopUpgrades.GetCost(ShopUpgrades.DiscountId, 9) == -1 && ShopUpgrades.GetCost("unknown", 1) == -1,
                 "상품 칸 추가 must fill the empty last grid row, and costs outside 1..max must not exist.");
             Assert((int)ShopPurchaseResult.Unavailable == 4 && (int)ShopPurchaseResult.NotEnoughElif == 5 &&
                    (int)ShopPurchaseResult.ElifLocked == 6 && (int)ShopOfferStatus.SoldOut == 5 &&
@@ -147,20 +150,81 @@ namespace TrickalFanGame.Editor
                    ShopUpgrades.ElifPriceOf(11) == 2,
                 "Elif prices must be gold ÷ 10 rounded up: Common 1, Uncommon 2, Rare 2, Epic 3.");
 
-            int[] prices = { 10, 15, 20, 25, 3, 5 };
-            int[][] expected =
+            int[] prices = { 10, 15, 20, 25 };
+            Assert(prices.Select(price => ShopUpgrades.ApplyDiscountPercent(price, 20))
+                       .SequenceEqual(new[] { 8, 12, 16, 20 }) &&
+                   prices.Select(price => ShopUpgrades.ApplyDiscountPercent(price, 50))
+                       .SequenceEqual(new[] { 5, 7, 10, 12 }) &&
+                   ShopUpgrades.ApplyDiscountPercent(1, 50) == 1 && ShopUpgrades.ApplyDiscountPercent(0, 50) == 0 &&
+                   ShopUpgrades.ApplyDiscountPercent(25, 0) == 25,
+                "A sale rounds the price down and never makes it free.");
+
+            // 상점 할인 (사용자 결정 2026-12-07): chance / offers / rate per level; each level raises one of them.
+            (int chance, int count, int rate)[] tiers =
             {
-                new[] { 10, 15, 20, 25, 3, 5 },
-                new[] { 9, 13, 18, 22, 2, 4 },
-                new[] { 8, 12, 16, 20, 2, 4 },
-                new[] { 7, 10, 14, 17, 2, 3 },
+                (0, 0, 0), (30, 1, 20), (40, 1, 20), (40, 1, 30), (50, 1, 30), (50, 2, 30), (50, 2, 40), (60, 2, 40),
+                (60, 2, 50),
             };
-            for (int level = 0; level < expected.Length; level++)
-                Assert(prices.Select(price => ShopUpgrades.ApplyDiscount(price, level)).SequenceEqual(expected[level]),
-                    $"Discount level {level} must follow the contract 27 §4.2 examples.");
-            Assert(ShopUpgrades.ApplyDiscount(1, 3) == 1 && ShopUpgrades.ApplyDiscount(0, 3) == 0 &&
-                   ShopUpgrades.ApplyDiscount(25, 9) == 17 && ShopUpgrades.DiscountPercent(9) == 30,
-                "A discount never makes a price free and stops at level 3.");
+            for (int level = 0; level < tiers.Length; level++)
+            {
+                ShopDiscountTier tier = ShopUpgrades.DiscountTierOf(level);
+                Assert(tier.ChancePercent == tiers[level].chance && tier.OfferCount == tiers[level].count &&
+                       tier.RatePercent == tiers[level].rate,
+                    $"상점 할인 level {level} must be {tiers[level]}.");
+            }
+
+            ShopDiscountTier top = ShopUpgrades.DiscountTierOf(9);
+            Assert(ShopUpgrades.Find(ShopUpgrades.DiscountId).MaxLevel == tiers.Length - 1 &&
+                   top.ChancePercent == 60 && top.RatePercent == 50 &&
+                   ShopUpgrades.DescribeLevel(ShopUpgrades.DiscountId, 1) == "30% 확률로 상품 1개 20% 할인",
+                "상점 할인 must stop at level 8 and describe its sale.");
+        }
+
+        // 상점 할인: a shop rolls one sale near the level's chance; the sale covers that many discountable offers
+        // (never consumables or elif offers) at the level's rate, and a higher level keeps every sale it had.
+        private static void ValidateSales(ShopCatalog catalog, ItemDefinition[] pool)
+        {
+            int maxLevel = ShopUpgrades.Find(ShopUpgrades.DiscountId).MaxLevel;
+            int[] hits = new int[maxLevel + 1];
+            for (int seed = 1; seed <= ElifOfferSamples; seed++)
+            {
+                ShopStockState stock = ShopStockBuilder.Build(RoomId, seed, catalog, pool, null, ShopKind.General,
+                    null, true);
+                ShopStockState again = ShopStockBuilder.Build(RoomId, seed, catalog, pool, null, ShopKind.General,
+                    null, true);
+                int[] previous = new int[ShopCatalog.GridSlotCount];
+                for (int level = 0; level <= maxLevel; level++)
+                {
+                    ShopDiscountTier tier = ShopUpgrades.DiscountTierOf(level);
+                    bool sale = stock.HasSale(level);
+                    if (sale) hits[level]++;
+                    int[] rates = stock.Offers.Select(offer => stock.GetDiscountPercent(offer.SlotIndex, level))
+                        .ToArray();
+                    int discountable = stock.Offers.Count(ShopStockState.IsDiscountable);
+                    Assert(rates.SequenceEqual(again.Offers.Select(offer =>
+                               again.GetDiscountPercent(offer.SlotIndex, level))),
+                        "The same shop seed must put the same offers on sale.");
+                    Assert(rates.Count(rate => rate > 0) == (sale ? Math.Min(tier.OfferCount, discountable) : 0) &&
+                           rates.All(rate => rate == 0 || rate == tier.RatePercent),
+                        $"Level {level} must put {tier.OfferCount} offer(s) on sale at {tier.RatePercent}% or none.");
+                    for (int index = 0; index < stock.Offers.Count; index++)
+                    {
+                        ShopOffer offer = stock.Offers[index];
+                        Assert(rates[index] == 0 || ShopStockState.IsDiscountable(offer),
+                            "Consumables and elif offers must never be on sale.");
+                        Assert(previous[offer.SlotIndex] == 0 || rates[index] > 0,
+                            "A higher 상점 할인 level must keep every offer already on sale.");
+                        previous[offer.SlotIndex] = rates[index];
+                    }
+                }
+            }
+
+            for (int level = 0; level <= maxLevel; level++)
+            {
+                int expected = ShopUpgrades.DiscountTierOf(level).ChancePercent * ElifOfferSamples / 100;
+                Assert(Math.Abs(hits[level] - expected) <= ElifOfferSamples * 4 / 100,
+                    $"Level {level} sales {hits[level]}/{ElifOfferSamples} must stay near {expected}.");
+            }
         }
 
         private static void ValidateElifOffers(ShopCatalog catalog, ItemDefinition[] pool)
@@ -255,27 +319,28 @@ namespace TrickalFanGame.Editor
                 Assert(progress.IsElifSpendingAllowed &&
                        ShopUpgrades.Catalog.All(upgrade => progress.GetShopUpgradeLevel(upgrade.UpgradeId) == 0),
                     "A new Run must start with no upgrades.");
-                progress.ConfigureElifStart(10, new Dictionary<string, int> { [ShopUpgrades.DiscountId] = 1 }, null,
+                // 상점 할인 saved at level 6: level 7 costs 4 and level 8 (the last) costs 5.
+                progress.ConfigureElifStart(10, new Dictionary<string, int> { [ShopUpgrades.DiscountId] = 6 }, null,
                     true);
                 progress.RecordRoomEntry(2, 1);
-                Assert(progress.AvailableElif == 10 && progress.GetShopUpgradeLevel(ShopUpgrades.DiscountId) == 1 &&
+                Assert(progress.AvailableElif == 10 && progress.GetShopUpgradeLevel(ShopUpgrades.DiscountId) == 6 &&
                        progress.GetShopUpgradeStatus(ShopUpgrades.DiscountId) == ShopUpgradeStatus.Available,
                     "The Run must start from the saved balance and levels.");
                 changes = 0;
                 Assert(progress.TryPurchaseShopUpgrade(ShopUpgrades.DiscountId) == ShopUpgradeStatus.Purchased &&
-                       progress.ElifSpent == 3 && progress.GetShopUpgradeLevel(ShopUpgrades.DiscountId) == 2 &&
+                       progress.ElifSpent == 4 && progress.GetShopUpgradeLevel(ShopUpgrades.DiscountId) == 7 &&
                        changes == 1 && progress.ShopUpgradePurchases.Count == 1,
                     "Buying the next discount level must spend its cost once and apply at once.");
                 ShopUpgradePurchase first = progress.ShopUpgradePurchases[0];
-                Assert(first.UpgradeId == ShopUpgrades.DiscountId && first.Level == 2 && first.Floor == 2 &&
+                Assert(first.UpgradeId == ShopUpgrades.DiscountId && first.Level == 7 && first.Floor == 2 &&
                        first.Order == 1, "A purchase must record its level, floor and order.");
                 Assert(progress.TryPurchaseShopUpgrade(ShopUpgrades.ExtraSlotId) == ShopUpgradeStatus.Purchased &&
                        progress.TryPurchaseShopUpgrade(ShopUpgrades.ExtraSlotId) == ShopUpgradeStatus.Purchased &&
-                       progress.AvailableElif == 2 && progress.ShopUpgradePurchases[2].Order == 3 &&
+                       progress.AvailableElif == 1 && progress.ShopUpgradePurchases[2].Order == 3 &&
                        progress.ShopUpgradePurchases[2].Level == 2,
                     "Upgrades must be bought level by level in order.");
                 Assert(progress.TryPurchaseShopUpgrade(ShopUpgrades.ExtraSlotId) == ShopUpgradeStatus.NotEnoughElif &&
-                       progress.ElifSpent == 8 && progress.ShopUpgradePurchases.Count == 3,
+                       progress.ElifSpent == 9 && progress.ShopUpgradePurchases.Count == 3,
                     "Without enough elif an upgrade must not be bought or spent.");
                 progress.TryAddResource(RunResourceType.Elif, 10);
                 Assert(progress.TryPurchaseShopUpgrade(ShopUpgrades.DiscountId) == ShopUpgradeStatus.Purchased &&
@@ -289,8 +354,8 @@ namespace TrickalFanGame.Editor
                                $"{purchase.upgradeId}:{purchase.level}:{purchase.floor}:{purchase.order}")
                            .SequenceEqual(new[]
                            {
-                               "shop-upgrade-discount:2:2:1", "shop-upgrade-extra-slot:1:2:2",
-                               "shop-upgrade-extra-slot:2:2:3", "shop-upgrade-discount:3:2:4",
+                               "shop-upgrade-discount:7:2:1", "shop-upgrade-extra-slot:1:2:2",
+                               "shop-upgrade-extra-slot:2:2:3", "shop-upgrade-discount:8:2:4",
                            }),
                     "The save request must list the bought levels in buying order with the elif spent.");
 
@@ -626,18 +691,38 @@ namespace TrickalFanGame.Editor
                 progress.SetDevelopmentElifSpendingAllowed(true);
 
                 ShopOffer consumable = stock.Offers.First(offer => offer.Kind == ShopOfferKind.Consumable);
-                Assert(shop.SellsUpgrades && shop.GetPrice(consumable) == consumable.Price,
-                    "Without the discount a gold offer costs its listed price.");
+                Assert(shop.SellsUpgrades && stock.Offers.All(offer => offer.IsElifPriced ||
+                                                                       shop.GetPrice(offer) == offer.Price),
+                    "Without 상점 할인 a gold offer costs its listed price.");
                 Assert(shop.TryPurchaseUpgrade(ShopUpgrades.DiscountId) == ShopUpgradeStatus.Purchased &&
-                       shop.DiscountLevel == 1 &&
-                       shop.GetPrice(consumable) == ShopUpgrades.ApplyDiscount(consumable.Price, 1) &&
-                       shop.GetPrice(locked) == locked.ElifPrice,
-                    "상점 할인 must lower gold prices at once and leave elif prices alone.");
+                       shop.DiscountLevel == 1 && shop.GetPrice(consumable) == consumable.Price &&
+                       shop.GetPrice(locked) == locked.ElifPrice && SalePricesMatch(shop, stock),
+                    "상점 할인 must price sale offers at once and leave consumables and elif prices alone.");
                 int gold = progress.GetResourceCount(RunResourceType.Gold);
                 Assert(shop.TryPurchase(consumable.SlotIndex, inventory) == ShopPurchaseResult.Purchased &&
-                       progress.GetResourceCount(RunResourceType.Gold) ==
-                       gold - ShopUpgrades.ApplyDiscount(consumable.Price, 1),
-                    "A gold purchase must pay the discounted price.");
+                       progress.GetResourceCount(RunResourceType.Gold) == gold - consumable.Price,
+                    "A consumable purchase must pay its listed price.");
+
+                // The top level on a shop with a sale: the sale offer costs its sale price and a purchase pays it.
+                progress.SetDevelopmentShopUpgradeLevel(ShopUpgrades.DiscountId,
+                    ShopUpgrades.Find(ShopUpgrades.DiscountId).MaxLevel);
+                Assert(SalePricesMatch(shop, stock), "Every offer must cost its sale price at the top level.");
+                ShopOffer sale = stock.Offers.FirstOrDefault(offer => !stock.IsPurchased(offer.SlotIndex) &&
+                                                                     shop.GetDiscountPercent(offer) > 0 &&
+                                                                     shop.GetStatus(offer.SlotIndex, inventory) ==
+                                                                     ShopOfferStatus.Available);
+                if (sale != null)
+                {
+                    int saleGold = progress.GetResourceCount(RunResourceType.Gold);
+                    int salePrice = shop.GetPrice(sale);
+                    Assert(salePrice < sale.Price && shop.TryPurchase(sale.SlotIndex, inventory) ==
+                           ShopPurchaseResult.Purchased &&
+                           progress.GetResourceCount(RunResourceType.Gold) == saleGold - salePrice &&
+                           shop.GetDiscountPercent(sale) > 0,
+                        "A sale purchase must pay the sale price, and the sale must stay on the sold offer.");
+                }
+
+                progress.SetDevelopmentShopUpgradeLevel(ShopUpgrades.DiscountId, -1);
 
                 int extraSlot = ShopStockState.FirstExtraSlot;
                 Assert(shop.GetStatus(extraSlot, inventory) == ShopOfferStatus.Empty &&
@@ -646,8 +731,9 @@ namespace TrickalFanGame.Editor
                        shop.GetStatus(extraSlot, inventory) != ShopOfferStatus.Empty,
                     "상품 칸 추가 must open a last-row offer in the open shop at once.");
                 ShopOffer extra = stock.GetOffer(extraSlot);
-                Assert(shop.GetPrice(extra) == ShopUpgrades.ApplyDiscount(extra.Price, 1),
-                    "An extra offer is a gold offer and takes the discount.");
+                Assert(shop.GetPrice(extra) == ShopUpgrades.ApplyDiscountPercent(extra.Price,
+                           stock.GetDiscountPercent(extra.SlotIndex, shop.DiscountLevel)),
+                    "An extra offer is a gold offer and can be on sale.");
 
                 // A shop built later in the Run opens its extra slots when it is configured.
                 const string laterRoom = "floor-02-room-04";
@@ -665,7 +751,7 @@ namespace TrickalFanGame.Editor
                 Assert(!goldiShop.SellsUpgrades &&
                        goldiShop.GetUpgradeStatus(ShopUpgrades.DiscountId) == ShopUpgradeStatus.Unavailable &&
                        goldiShop.TryPurchaseUpgrade(ShopUpgrades.DiscountId) == ShopUpgradeStatus.Unavailable &&
-                       goldiShop.GetPrice(goldiConsumable) == ShopUpgrades.ApplyDiscount(goldiConsumable.Price, 1),
+                       goldiShop.GetPrice(goldiConsumable) == goldiConsumable.Price && SalePricesMatch(goldiShop, goldi),
                     "골디's shop applies the upgrades but does not sell them.");
 
                 Assert(stock.TryMakeFree() && shop.GetPrice(locked) == 0 &&
@@ -786,11 +872,32 @@ namespace TrickalFanGame.Editor
                 ShopOfferCellView extraCell = view.Cells[ShopStockState.FirstExtraSlot];
                 ShopOffer firstGold = shop.Stock.Offers.First(offer => !offer.IsElifPriced);
                 Assert(extraCell.Offer == extra && extraCell.Content.alpha == 1f &&
-                       extraCell.PriceText.text ==
-                       GoldPriceText(view, ShopUpgrades.ApplyDiscount(extra.Price, 1)) &&
-                       view.Cells[firstGold.SlotIndex].PriceText.text ==
-                       GoldPriceText(view, ShopUpgrades.ApplyDiscount(firstGold.Price, 1)),
-                    "The grid must show the new extra offer and the discounted gold prices.");
+                       extraCell.PriceText.text == CellPriceText(view, shop, extra) &&
+                       view.Cells[firstGold.SlotIndex].PriceText.text == CellPriceText(view, shop, firstGold),
+                    "The grid must show the new extra offer and the gold prices after the sale.");
+                progress.SetDevelopmentShopUpgradeLevel(ShopUpgrades.DiscountId,
+                    ShopUpgrades.Find(ShopUpgrades.DiscountId).MaxLevel);
+                view.Refresh();
+                Assert(shop.Stock.Offers.All(offer =>
+                           view.Cells[offer.SlotIndex].PriceText.text == CellPriceText(view, shop, offer) &&
+                           view.Cells[offer.SlotIndex].ShowsSale == (view.UsesArtwork &&
+                               ShopView.ShowsListedPrice(shop.GetStatus(offer.SlotIndex, session.Inventory),
+                                   offer.Price, shop.GetPrice(offer)))) &&
+                       shop.Stock.Offers.Where(offer => view.Cells[offer.SlotIndex].ShowsSale).All(offer =>
+                           view.Cells[offer.SlotIndex].ListedPriceText.text == offer.Price.ToString() &&
+                           view.Cells[offer.SlotIndex].ListedPriceText.gameObject.activeSelf &&
+                           view.Cells[offer.SlotIndex].ListedPriceSlash.gameObject.activeSelf &&
+                           view.Cells[offer.SlotIndex].SaleArrowText.text == ShopView.SaleArrow &&
+                           ReadsLeftToRight(view.Cells[offer.SlotIndex].CurrencyIcon.rectTransform,
+                               view.Cells[offer.SlotIndex].ListedPriceText.rectTransform,
+                               view.Cells[offer.SlotIndex].SaleArrowText.rectTransform,
+                               view.Cells[offer.SlotIndex].PriceText.rectTransform)),
+                    "A sale offer must show its listed price slashed with an arrow before the sale price.");
+                Assert(!view.UsesArtwork || view.Cells.All(cell => cell.ListedPriceText != null &&
+                                                                  cell.ListedPriceSlash != null &&
+                                                                  cell.SaleArrowText != null),
+                    "Run Apply Clover Shop UI: every cell needs the listed price, its slash and the arrow.");
+                progress.SetDevelopmentShopUpgradeLevel(ShopUpgrades.DiscountId, -1);
                 session.Close();
                 Assert(!view.IsVisible && !view.IsInvesting, "Closing the shop must close the invest list.");
             }
@@ -820,6 +927,33 @@ namespace TrickalFanGame.Editor
         // Shop UI artwork: a cell shows the number beside the gold picture instead of "10 골드".
         private static string GoldPriceText(ShopView view, int price) =>
             view.UsesArtwork ? price.ToString() : ShopView.FormatPrice(price);
+
+        // The artwork cell shows the listed price apart; the screen without artwork writes it into the price text.
+        private static string CellPriceText(ShopView view, ShopRoom shop, ShopOffer offer)
+        {
+            ShopOfferStatus status = shop.GetStatus(offer.SlotIndex, view.Session.Inventory);
+            int price = shop.GetPrice(offer);
+            return view.UsesArtwork
+                ? ShopView.FormatCompactPriceLabel(status, price)
+                : ShopView.WithListedPrice(ShopView.FormatPriceLabel(status, price, offer.IsElifPriced), status,
+                    offer.Price, price);
+        }
+
+        // The sale pill reads coin, slashed listed price, arrow, sale price from left to right.
+        private static bool ReadsLeftToRight(params RectTransform[] rects)
+        {
+            for (int index = 1; index < rects.Length; index++)
+                if (rects[index - 1].anchoredPosition.x - rects[index - 1].sizeDelta.x * 0.5f >=
+                    rects[index].anchoredPosition.x - rects[index].sizeDelta.x * 0.5f)
+                    return false;
+            return true;
+        }
+
+        private static bool SalePricesMatch(ShopRoom shop, ShopStockState stock) => stock.Offers.All(offer =>
+            shop.GetPrice(offer) == (offer.IsElifPriced
+                ? offer.ElifPrice
+                : ShopUpgrades.ApplyDiscountPercent(offer.Price,
+                    stock.GetDiscountPercent(offer.SlotIndex, shop.DiscountLevel))));
 
         private static T[] FindAll<T>(Scene scene) where T : Component => scene.GetRootGameObjects()
             .SelectMany(root => root.GetComponentsInChildren<T>(true)).ToArray();

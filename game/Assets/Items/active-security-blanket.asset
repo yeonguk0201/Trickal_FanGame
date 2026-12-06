@@ -29,7 +29,7 @@ MonoBehaviour:
     intervalSeconds: 3
     spreadAngleDegrees: 0
     scaleMultiplier: 0
-    durationSeconds: 6
+    durationSeconds: 12
   effectType: 66
   effectValue: 1
   stackMode: 0
