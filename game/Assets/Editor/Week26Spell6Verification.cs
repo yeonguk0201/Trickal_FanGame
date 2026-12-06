@@ -130,7 +130,7 @@ namespace TrickalFanGame.Editor
                 "현재 층 보스방으로 즉시 이동해 보스전 시작 (보스방 안에서는 사용 불가)",
                 item => item.Effects.Count == 1 && item.Effects[0].EffectType == ItemEffectType.TeleportToBossRoom);
             AssertItem(Week26Spell6Setup.GoldiInvitationId, "골디의 초대장", ItemRarity.Rare,
-                "현재 층 비밀방을 골디 상점으로 바꾸고 그 안으로 이동 (전투 중·비밀방이 없거나 보상을 받았으면 사용 불가)",
+                "현재 층 비밀방을 골디 상점으로 바꿈 (전투 중·비밀방이 없거나 보상을 받았으면 사용 불가)",
                 item => item.Effects.Count == 1 && item.Effects[0].EffectType == ItemEffectType.TeleportToGoldiShop);
             AssertItem(Week26Spell6Setup.EllisTarotId, "앨리스의 타로카드", ItemRarity.Rare,
                 "무작위 능력치 1~2개 증가, 30% 확률로 다른 1~2개 감소",
