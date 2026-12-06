@@ -912,6 +912,65 @@ namespace TrickalFanGame.Frontend
             SetPicture(confirmCurrencyIcon, maxLevel ? null : elifSprite);
             if (confirmIcon != null) confirmIcon.enabled = false;
             if (confirmIconGlow != null) confirmIconGlow.SetActive(false);
+            SetPopupBodyCentered(true);
+        }
+
+        // The popup body under the item picture: name, note, divider and price, as the artwork setup names them.
+        private static readonly string[] PopupBodyNames =
+        {
+            "Item Name", "Name Star Left", "Name Star Right", "Item Note", "Divider Left", "Divider Right",
+            "Divider Clover", "Price Pill", "Price Currency", "Price", "Price Star Left", "Price Star Right"
+        };
+
+        private RectTransform[] popupBody;
+        private Vector2[] popupBodyBase;
+        private float popupBodyCenterOffset;
+
+        // The invest popup has no picture, so its body moves up to the middle of the content panel instead of
+        // sitting below an empty picture space. The purchase popup keeps the body below the picture.
+        private void SetPopupBodyCentered(bool centered)
+        {
+            if (confirmPopup == null) return;
+            if (popupBody == null)
+            {
+                Transform root = confirmPopup.transform;
+                popupBody = new RectTransform[PopupBodyNames.Length];
+                popupBodyBase = new Vector2[PopupBodyNames.Length];
+                for (int index = 0; index < PopupBodyNames.Length; index++)
+                {
+                    popupBody[index] = root.Find(PopupBodyNames[index]) as RectTransform;
+                    if (popupBody[index] != null) popupBodyBase[index] = popupBody[index].anchoredPosition;
+                }
+
+                RectTransform content = root.Find("Popup Content") as RectTransform;
+                RectTransform top = popupBody[0];
+                RectTransform bottom = popupBody[7];
+                if (content != null && top != null && bottom != null)
+                {
+                    float contentCenter = (LocalTop(root, content) + LocalBottom(root, content)) / 2f;
+                    float bodyCenter = (LocalTop(root, top) + LocalBottom(root, bottom)) / 2f;
+                    popupBodyCenterOffset = contentCenter - bodyCenter;
+                }
+            }
+
+            float offset = centered ? popupBodyCenterOffset : 0f;
+            for (int index = 0; index < popupBody.Length; index++)
+                if (popupBody[index] != null)
+                    popupBody[index].anchoredPosition = popupBodyBase[index] + new Vector2(0f, offset);
+        }
+
+        private static float LocalTop(Transform root, RectTransform rect)
+        {
+            Vector3[] corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return root.InverseTransformPoint(corners[1]).y;
+        }
+
+        private static float LocalBottom(Transform root, RectTransform rect)
+        {
+            Vector3[] corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return root.InverseTransformPoint(corners[0]).y;
         }
 
         private static void SetPicture(Image image, Sprite sprite)
@@ -1014,6 +1073,7 @@ namespace TrickalFanGame.Frontend
                 confirmIcon.preserveAspect = true;
             }
             if (confirmIconGlow != null) confirmIconGlow.SetActive(true);
+            SetPopupBodyCentered(false);
             FitTooltip();
         }
 
