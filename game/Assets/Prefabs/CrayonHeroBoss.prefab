@@ -475,6 +475,7 @@ MonoBehaviour:
     horizontalSlashWidth: 5
     thrustLength: 3.4
     thrustWidth: 1.6
+    slashThrustDamageReductionUnits: 1
     advanceDistance: 1.2
     thrustAdvanceDuration: 0.3
     strikeAdvanceDuration: 0.12

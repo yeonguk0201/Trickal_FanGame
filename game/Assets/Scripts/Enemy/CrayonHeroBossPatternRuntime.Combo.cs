@@ -16,6 +16,9 @@ namespace TrickalFanGame.Enemy
         [Min(0.1f)] public float horizontalSlashWidth = 5f;
         [Min(0.1f)] public float thrustLength = 3.4f;
         [Min(0.1f)] public float thrustWidth = 1.6f;
+        // 2026-12-06 Play feedback: the horizontal slash and the thrust hit half a heart (one unit) below the
+        // swing's tier damage; the vertical swing keeps it. Never below the one-heart enemy minimum.
+        [Min(0)] public int slashThrustDamageReductionUnits = 1;
         // Chained actions, and every thrust, step forward this far (half the swing's range length).
         [Min(0f)] public float advanceDistance = 1.2f;
         // Thrust frame 2 is held while the hero lunges; it hits only during it.
@@ -434,8 +437,18 @@ namespace TrickalFanGame.Enemy
             float reach = Mathf.Min(length, length - lunge + travelled);
             if (!IsTargetInsideMeleeBox(origin, lockedDirection, SwingStartOffset, reach, MeleeWidth(meleeAction)))
                 return;
-            ApplyTargetDamage(swingDamageTier, DamageSourceType.EnemyMelee);
+            if (meleeAction == CrayonMeleeAction.Swing) ApplyTargetDamage(swingDamageTier, DamageSourceType.EnemyMelee);
+            else ApplyTargetDamageUnits(MeleeDamageUnits(meleeAction), DamageSourceType.EnemyMelee);
             meleeHitApplied = true;
+        }
+
+        // The hit's damage in units: the swing tier on this floor (elite step included), less the slash/thrust cut.
+        public int MeleeDamageUnits(CrayonMeleeAction action)
+        {
+            int units = Mathf.RoundToInt(HealthUnits.CreateEnemyDamageContext(gameObject, DamageSourceType.EnemyMelee,
+                swingDamageTier).BaseDamage);
+            if (action == CrayonMeleeAction.Swing) return units;
+            return Mathf.Max(HealthUnits.MinimumEnemyDamageUnits, units - melee.slashThrustDamageReductionUnits);
         }
 
         private bool IsTargetInsideMeleeBox(Vector2 origin, Vector2 direction, float startOffset, float length,

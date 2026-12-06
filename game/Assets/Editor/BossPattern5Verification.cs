@@ -173,6 +173,16 @@ namespace TrickalFanGame.Editor
                             Vector2.Distance(MovePosition(runtime), start) <=
                             runtime.CurrentApproachSpeed * runtime.SwingMoveSpeedMultiplier * 0.4f,
                         $"A first {action} hits in place when its windup ends.");
+                    // 2026-12-06: the vertical swing keeps its tier; the horizontal slash hits half a heart less.
+                    int swingUnits = runtime.MeleeDamageUnits(CrayonMeleeAction.Swing);
+                    int expectedUnits = action == CrayonMeleeAction.Swing
+                        ? swingUnits
+                        : Mathf.Max(HealthUnits.MinimumEnemyDamageUnits, swingUnits - Values.slashThrustDamageReductionUnits);
+                    Require(Values.slashThrustDamageReductionUnits == 1 &&
+                            runtime.MeleeDamageUnits(CrayonMeleeAction.Thrust) == runtime.MeleeDamageUnits(
+                                CrayonMeleeAction.HorizontalSlash) &&
+                            Mathf.Approximately(before - health.CurrentHealth, expectedUnits),
+                        $"The {action} must deal {expectedUnits} units (swing {swingUnits}).");
                     Require(action == CrayonMeleeAction.Swing ? runtime.AttackPoseIndex == 2 : runtime.ComboPoseIndex == 2,
                         $"The {action} strikes on frame 2.");
                 }
