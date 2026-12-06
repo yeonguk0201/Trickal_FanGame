@@ -29,6 +29,22 @@ namespace TrickalFanGame.Audio
         [SerializeField] private AudioClip homeBgm;
         [SerializeField] private AudioClip combatBgm;
         [SerializeField] private AudioClip bossBgm;
+        // Music-1 (2026-12-06): the run's end, the shop-like rooms and the chapel have tracks of their own.
+        // A boss's own tracks sit on its BossController; bossBgm is the fallback for a boss without one.
+        [SerializeField] private AudioClip gameOverBgm;
+        [SerializeField] private AudioClip victoryBgm;
+        [SerializeField] private AudioClip shopBgm;
+        [SerializeField] private AudioClip chapelBgm;
+        // Music-1 (2026-12-07 사용자 결정): a track can play quieter than the BGM setting, by clip. A clip not listed,
+        // or listed at 0, plays at full level.
+        [Serializable]
+        public struct MusicVolumeEntry
+        {
+            public AudioClip clip;
+            [Range(0f, 1f)] public float volume;
+        }
+
+        [SerializeField] private MusicVolumeEntry[] musicVolumes = Array.Empty<MusicVolumeEntry>();
         [SerializeField] private AudioClip uiClick;
         [SerializeField] private AudioSource bgmSource;
         [SerializeField] private AudioSource sfxSource;
@@ -74,6 +90,11 @@ namespace TrickalFanGame.Audio
         public AudioClip HomeBgm => homeBgm;
         public AudioClip CombatBgm => combatBgm;
         public AudioClip BossBgm => bossBgm;
+        public AudioClip GameOverBgm => gameOverBgm;
+        public AudioClip VictoryBgm => victoryBgm;
+        public AudioClip ShopBgm => shopBgm;
+        public AudioClip ChapelBgm => chapelBgm;
+        public IReadOnlyList<MusicVolumeEntry> MusicVolumes => musicVolumes;
         public AudioClip UiClick => uiClick;
         public AudioSource BgmSource => bgmSource;
         public AudioSource SfxSource => sfxSource;
@@ -101,11 +122,36 @@ namespace TrickalFanGame.Audio
             ConfigureSources();
         }
 
+        public void ConfigureMusic(AudioClip configuredGameOverBgm, AudioClip configuredVictoryBgm,
+            AudioClip configuredShopBgm, AudioClip configuredChapelBgm)
+        {
+            gameOverBgm = configuredGameOverBgm;
+            victoryBgm = configuredVictoryBgm;
+            shopBgm = configuredShopBgm;
+            chapelBgm = configuredChapelBgm;
+        }
+
+        public void ConfigureMusicVolumes(MusicVolumeEntry[] entries)
+        {
+            musicVolumes = entries ?? Array.Empty<MusicVolumeEntry>();
+            ApplyVolumes();
+        }
+
+        public float GetMusicVolume(AudioClip clip)
+        {
+            if (clip == null) return 1f;
+            foreach (MusicVolumeEntry entry in musicVolumes)
+                if (entry.clip == clip && entry.volume > 0f)
+                    return Mathf.Clamp01(entry.volume);
+            return 1f;
+        }
+
         private void Awake()
         {
             if (Instance != null && Instance != this)
             {
                 Instance.MergeClips(homeBgm, combatBgm, bossBgm, uiClick, combatSfx);
+                Instance.MergeMusic(gameOverBgm, victoryBgm, shopBgm, chapelBgm, musicVolumes);
                 Instance.ApplySceneAudio(SceneManager.GetActiveScene().name);
                 Destroy(gameObject);
                 return;
@@ -128,6 +174,7 @@ namespace TrickalFanGame.Audio
         private void Update()
         {
             TickVoices(Time.unscaledTime);
+            TickRoomMusic();
             TickBgm(Time.unscaledTime);
             TickPendingCues(Time.unscaledTime);
             // Esc backs out of whatever is open (the pause menu, the shop, a
@@ -160,12 +207,21 @@ namespace TrickalFanGame.Audio
             // A scene change ends any boss music, pending start or fade the last scene left behind.
             ClearBgmSchedule();
             IsBossMusic = false;
+            IsRunEndMusic = false;
+            // Music-1: a new scene is a new run (or none), so the room lookup and the floor track's place restart.
+            musicSceneName = sceneName;
+            roomMusicProgress = null;
+            nextRoomMusicSearchAt = -1f;
+            roomMusicKey = null;
+            roomMusicKind = RoomMusicKind.Floor;
+            floorMusicTime = 0f;
             ApplyVolumes();
             AudioClip next = ResolveBgmForScene(sceneName);
             if (bgmSource == null || next == null || bgmSource.clip == next && bgmSource.isPlaying) return;
             bgmSource.Stop();
             bgmSource.clip = next;
             bgmSource.Play();
+            ApplyVolumes();
         }
 
         // Boss-Music: the boss room has a track of its own. Entering it cuts the floor music so the VS cue
@@ -173,7 +229,8 @@ namespace TrickalFanGame.Audio
         // under the screen wipe and brings the floor music back as the screen opens. All timing is unscaled,
         // because the intro and the wipe both run with game time stopped.
         public const float BossEntryFadeSeconds = 0.25f;
-        public const float BossMusicFadeInSeconds = 0.6f;
+        // 2026-12-07 사용자 결정: the boss track rises slowly once the VS cue is over.
+        public const float BossMusicFadeInSeconds = 1.5f;
         public const float FloorMusicFadeInSeconds = 0.8f;
 
         private float bgmFade = 1f;
@@ -195,6 +252,7 @@ namespace TrickalFanGame.Audio
         // the development panel jumps between boss rooms). The boss track waits for StartBossMusic.
         public void EnterBossMusic()
         {
+            if (IsRunEndMusic) return;
             IsBossMusic = true;
             ClearBgmSchedule();
             FadeBgmTo(0f, BossEntryFadeSeconds, true);
@@ -203,10 +261,13 @@ namespace TrickalFanGame.Audio
         // Starts the boss track `delay` seconds from now. A second call while the start is pending or the
         // track is already playing does nothing, so the VS cue and the end of the intro can both ask for it.
         // A scene not yet given the boss track falls back to its own music rather than staying silent.
-        public void StartBossMusic(float delay)
+        // Music-1: `bossTrack` is the boss's own track (BossController.BossMusic); without one the shared boss track
+        // plays.
+        public void StartBossMusic(float delay, AudioClip bossTrack = null)
         {
-            AudioClip track = bossBgm != null ? bossBgm : ResolveBgmForScene(SceneManager.GetActiveScene().name);
-            if (bgmSource == null || track == null) return;
+            AudioClip track = bossTrack != null ? bossTrack
+                : bossBgm != null ? bossBgm : ResolveBgmForScene(SceneManager.GetActiveScene().name);
+            if (bgmSource == null || track == null || IsRunEndMusic) return;
             if (!IsBossMusic) EnterBossMusic();
             if (pendingBgm == track && IsBgmStartPending ||
                 bgmSource.clip == track && bgmSource.isPlaying && !stopBgmWhenFaded) return;
@@ -224,7 +285,7 @@ namespace TrickalFanGame.Audio
             pendingBgm = null;
             pendingBgmAt = -1f;
             FadeBgmTo(0f, fadeOutSeconds, true);
-            AudioClip floorMusic = ResolveBgmForScene(SceneManager.GetActiveScene().name);
+            AudioClip floorMusic = ResolveCurrentMusic();
             if (floorMusic == null || bgmSource == null) return;
             pendingBgm = floorMusic;
             pendingBgmAt = Time.unscaledTime + Mathf.Max(0f, resumeAfter);
@@ -238,7 +299,7 @@ namespace TrickalFanGame.Audio
             {
                 bgmFadeStartedAt = -1f;
                 bgmFade = target;
-                if (stopBgmWhenFaded && bgmSource != null) bgmSource.Stop();
+                if (stopBgmWhenFaded && bgmSource != null) StopBgmKeepingPlace();
                 stopBgmWhenFaded = false;
                 ApplyVolumes();
                 return;
@@ -268,7 +329,7 @@ namespace TrickalFanGame.Audio
                 if (t >= 1f)
                 {
                     bgmFadeStartedAt = -1f;
-                    if (stopBgmWhenFaded && bgmSource != null) bgmSource.Stop();
+                    if (stopBgmWhenFaded && bgmSource != null) StopBgmKeepingPlace();
                     stopBgmWhenFaded = false;
                 }
 
@@ -280,10 +341,13 @@ namespace TrickalFanGame.Audio
             float fadeIn = pendingBgmFadeIn;
             pendingBgm = null;
             pendingBgmAt = -1f;
-            bgmSource.Stop();
+            StopBgmKeepingPlace();
             bgmSource.clip = next;
             bgmFade = 0f;
             bgmSource.Play();
+            // Music-1: the floor track picks up where a shop, chapel or boss room left it.
+            if (next == combatBgm && floorMusicTime > 0f && next.length > 0f)
+                bgmSource.time = Mathf.Repeat(floorMusicTime, next.length);
             FadeBgmTo(1f, fadeIn, false);
             ApplyVolumes();
         }
@@ -293,9 +357,197 @@ namespace TrickalFanGame.Audio
             return sceneName == GameSceneName ? combatBgm : homeBgm;
         }
 
+        // Music-1 (2026-12-06 사용자 결정): the shop, the 골디 shop and every treasure room (the key-locked one and a
+        // secret room with the 3-pick reward) play the shop track; an
+        // open 교단 plays the chapel track; every other room keeps the floor track. Moving between them fades the
+        // last track out and the next one in, and the floor track resumes where it stopped.
+        public enum RoomMusicKind
+        {
+            Floor,
+            Shop,
+            Chapel,
+        }
+
+        public const float RoomMusicFadeOutSeconds = 0.5f;
+        public const float RoomMusicFadeInSeconds = 0.8f;
+        // The run's end: the music playing fades out, then the GAME OVER or VICTORY track fades in.
+        public const float RunEndFadeOutSeconds = 1.2f;
+        public const float RunEndFadeInSeconds = 1.5f;
+        // A boss changing form: its first track fades out under the change, the second fades in once it is over.
+        public const float BossPhaseFadeOutSeconds = 1.2f;
+        public const float BossPhaseFadeInSeconds = 0.8f;
+        private const float RoomMusicSearchInterval = 0.5f;
+
+        private string musicSceneName;
+        private TrickalFanGame.Room.RunProgress roomMusicProgress;
+        private float nextRoomMusicSearchAt = -1f;
+        private string roomMusicKey;
+        private RoomMusicKind roomMusicKind;
+        private float floorMusicTime;
+
+        public bool IsRunEndMusic { get; private set; }
+        public RoomMusicKind CurrentRoomMusic => roomMusicKind;
+        public float FloorMusicTime => floorMusicTime;
+
+        public static RoomMusicKind ResolveRoomMusic(TrickalFanGame.Room.GeneratedRoomNode node,
+            TrickalFanGame.Room.RunProgress progress)
+        {
+            if (node == null) return RoomMusicKind.Floor;
+            // 2026-12-07 사용자 결정: the treasure room next to the first floor's start keeps the floor track.
+            if (IsStartTreasureRoom(node)) return RoomMusicKind.Floor;
+            if (node.Role is TrickalFanGame.Room.GeneratedRoomRole.Shop or TrickalFanGame.Room.GeneratedRoomRole.Treasure ||
+                node.IsGoldiShop)
+                return RoomMusicKind.Shop;
+            if (node.Role != TrickalFanGame.Room.GeneratedRoomRole.Secret) return RoomMusicKind.Floor;
+            // A secret room is a treasure room (its 3-pick reward altar, as RoomGraphAssembler shows it) unless it is
+            // the chapel: an open chapel plays its own track, the one the player was thrown out of keeps the floor's.
+            return TrickalFanGame.Room.ChapelRooms.Status(node, progress) switch
+            {
+                TrickalFanGame.Room.ChapelRoomStatus.Open => RoomMusicKind.Chapel,
+                TrickalFanGame.Room.ChapelRoomStatus.Closed => RoomMusicKind.Floor,
+                _ => RoomMusicKind.Shop,
+            };
+        }
+
+        public static bool IsStartTreasureRoom(TrickalFanGame.Room.GeneratedRoomNode node) =>
+            node != null && node.Role == TrickalFanGame.Room.GeneratedRoomRole.Treasure &&
+            node.FloorNumber == TrickalFanGame.Room.FloorGenerator.StartTreasureFloor;
+
+        public AudioClip ResolveRoomMusicClip(RoomMusicKind kind)
+        {
+            AudioClip clip = kind switch
+            {
+                RoomMusicKind.Shop => shopBgm,
+                RoomMusicKind.Chapel => chapelBgm,
+                _ => null,
+            };
+            return clip != null ? clip : combatBgm;
+        }
+
+        // The track the current place asks for when no boss and no run's end holds the music.
+        public AudioClip ResolveCurrentMusic()
+        {
+            string sceneName = musicSceneName ?? SceneManager.GetActiveScene().name;
+            return sceneName == GameSceneName ? ResolveRoomMusicClip(roomMusicKind) : ResolveBgmForScene(sceneName);
+        }
+
+        // Sets the room the music follows. Verification calls it directly; in play TickRoomMusic reads the room
+        // from RunProgress.
+        public void SetRoomMusic(RoomMusicKind kind)
+        {
+            roomMusicKind = kind;
+            if (IsBossMusic || IsRunEndMusic || bgmSource == null) return;
+            AudioClip desired = ResolveCurrentMusic();
+            if (desired == null) return;
+            if (IsBgmStartPending ? pendingBgm == desired
+                    : bgmSource.clip == desired && bgmSource.isPlaying && !stopBgmWhenFaded)
+                return;
+            CrossfadeTo(desired, RoomMusicFadeOutSeconds, RoomMusicFadeInSeconds);
+        }
+
+        private void TickRoomMusic()
+        {
+            if (!Application.isPlaying || musicSceneName != GameSceneName) return;
+            if (roomMusicProgress == null)
+            {
+                if (Time.unscaledTime < nextRoomMusicSearchAt) return;
+                nextRoomMusicSearchAt = Time.unscaledTime + RoomMusicSearchInterval;
+                roomMusicProgress = FindFirstObjectByType<TrickalFanGame.Room.RunProgress>();
+                if (roomMusicProgress == null) return;
+            }
+
+            TrickalFanGame.Room.RunProgress progress = roomMusicProgress;
+            string key = progress.CurrentFloor > 0 && progress.CurrentRoom > 0
+                ? TrickalFanGame.Room.FloorGenerator.BuildRoomId(progress.CurrentFloor, progress.CurrentRoom) +
+                  (progress.IsExpelledFromChapel ? "/expelled" : string.Empty)
+                : null;
+            if (key == roomMusicKey) return;
+            roomMusicKey = key;
+            SetRoomMusic(ResolveRoomMusic(FindRoom(progress), progress));
+        }
+
+        private static TrickalFanGame.Room.GeneratedRoomNode FindRoom(TrickalFanGame.Room.RunProgress progress)
+        {
+            if (progress == null || progress.GeneratedGraph == null || progress.CurrentFloor <= 0 ||
+                progress.CurrentRoom <= 0)
+                return null;
+            string roomId = TrickalFanGame.Room.FloorGenerator.BuildRoomId(progress.CurrentFloor, progress.CurrentRoom);
+            foreach (TrickalFanGame.Room.GeneratedRoomNode node in progress.GeneratedGraph.Nodes)
+                if (node != null && string.Equals(node.RoomId, roomId, StringComparison.Ordinal))
+                    return node;
+            return null;
+        }
+
+        // The player died (cleared = false) or the last boss fell (cleared = true): whatever plays fades out and the
+        // GAME OVER or VICTORY track fades in after it, `delay` seconds from now at the earliest. It holds until the
+        // next scene, so no room or boss change takes the music back.
+        public void PlayRunEndMusic(bool cleared, float delay = 0f)
+        {
+            AudioClip track = cleared ? victoryBgm : gameOverBgm;
+            if (IsRunEndMusic || bgmSource == null || track == null) return;
+            IsRunEndMusic = true;
+            IsBossMusic = false;
+            CrossfadeTo(track, RunEndFadeOutSeconds, RunEndFadeInSeconds, delay);
+        }
+
+        // Called every frame while a boss fights. A boss with a second-phase track fades its first track out while
+        // it changes form and starts the second track once the new phase begins.
+        public void FollowBossPhase(AudioClip phaseTwoTrack, bool changingForm, bool reachedPhaseTwo)
+        {
+            if (!IsBossMusic || IsRunEndMusic || phaseTwoTrack == null || bgmSource == null) return;
+            if (reachedPhaseTwo)
+            {
+                if (IsBgmStartPending ? pendingBgm == phaseTwoTrack
+                        : bgmSource.clip == phaseTwoTrack && bgmSource.isPlaying && !stopBgmWhenFaded)
+                    return;
+                CrossfadeTo(phaseTwoTrack, BossPhaseFadeOutSeconds, BossPhaseFadeInSeconds);
+                return;
+            }
+
+            if (!changingForm || bgmSource.clip == phaseTwoTrack) return;
+            pendingBgm = null;
+            pendingBgmAt = -1f;
+            if (bgmSource.isPlaying && !stopBgmWhenFaded) FadeBgmTo(0f, BossPhaseFadeOutSeconds, true);
+        }
+
+        // Fades what plays out over `fadeOut` and starts `next` with a `fadeIn` once it is silent (and no sooner
+        // than `delay`). Nothing playing starts `next` right away.
+        private void CrossfadeTo(AudioClip next, float fadeOut, float fadeIn, float delay = 0f)
+        {
+            bool audible = bgmSource.isPlaying && bgmFade > 0f;
+            float silentAt = 0f;
+            if (audible)
+            {
+                // A fade-out already under way keeps its own pace.
+                if (!(stopBgmWhenFaded && bgmFadeStartedAt >= 0f)) FadeBgmTo(0f, fadeOut, true);
+                silentAt = bgmFadeStartedAt >= 0f
+                    ? Mathf.Max(0f, bgmFadeStartedAt + bgmFadeSeconds - Time.unscaledTime)
+                    : 0f;
+            }
+            else if (bgmSource.isPlaying)
+            {
+                StopBgmKeepingPlace();
+            }
+
+            pendingBgm = next;
+            pendingBgmAt = Time.unscaledTime + Mathf.Max(silentAt, delay);
+            pendingBgmFadeIn = fadeIn;
+        }
+
+        // Stops the music source, remembering how far the floor track got.
+        private void StopBgmKeepingPlace()
+        {
+            if (bgmSource == null) return;
+            if (bgmSource.clip != null && bgmSource.clip == combatBgm && bgmSource.isPlaying)
+                floorMusicTime = bgmSource.time;
+            bgmSource.Stop();
+        }
+
         public void ApplyVolumes()
         {
-            if (bgmSource != null) bgmSource.volume = LocalSettings.MasterVolume * LocalSettings.BgmVolume * bgmFade;
+            if (bgmSource != null)
+                bgmSource.volume = LocalSettings.MasterVolume * LocalSettings.BgmVolume * bgmFade *
+                                   GetMusicVolume(bgmSource.clip);
             if (sfxSource != null) sfxSource.volume = LocalSettings.MasterVolume * LocalSettings.SfxVolume;
         }
 
@@ -645,6 +897,16 @@ namespace TrickalFanGame.Audio
                 combatSfx = configuredCombatSfx;
                 nextCueTime.Clear();
             }
+        }
+
+        private void MergeMusic(AudioClip configuredGameOverBgm, AudioClip configuredVictoryBgm,
+            AudioClip configuredShopBgm, AudioClip configuredChapelBgm, MusicVolumeEntry[] configuredMusicVolumes)
+        {
+            if (configuredMusicVolumes is { Length: > 0 }) musicVolumes = configuredMusicVolumes;
+            if (configuredGameOverBgm != null) gameOverBgm = configuredGameOverBgm;
+            if (configuredVictoryBgm != null) victoryBgm = configuredVictoryBgm;
+            if (configuredShopBgm != null) shopBgm = configuredShopBgm;
+            if (configuredChapelBgm != null) chapelBgm = configuredChapelBgm;
         }
 
         private void ConfigureSources()

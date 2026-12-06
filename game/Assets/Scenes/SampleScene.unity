@@ -53820,6 +53820,27 @@ MonoBehaviour:
   homeBgm: {fileID: 8300000, guid: 2deed3d24963da0408d86f7191d86f47, type: 3}
   combatBgm: {fileID: 8300000, guid: f6ecc53ccba89c344acb793ea2337754, type: 3}
   bossBgm: {fileID: 8300000, guid: 6cb9c9762cdd1654ea11129427f110be, type: 3}
+  gameOverBgm: {fileID: 8300000, guid: 215296e1336a766469408c4f0fcb0a6f, type: 3}
+  victoryBgm: {fileID: 8300000, guid: 260c461c40d422249a481581475fa8c9, type: 3}
+  shopBgm: {fileID: 8300000, guid: 1d27c5186842c2240b78480413d5a4db, type: 3}
+  chapelBgm: {fileID: 8300000, guid: 405aab4eb9d4e99449e8502eb548abda, type: 3}
+  musicVolumes:
+  - clip: {fileID: 8300000, guid: 215296e1336a766469408c4f0fcb0a6f, type: 3}
+    volume: 0.8
+  - clip: {fileID: 8300000, guid: 260c461c40d422249a481581475fa8c9, type: 3}
+    volume: 0.8
+  - clip: {fileID: 8300000, guid: 1d27c5186842c2240b78480413d5a4db, type: 3}
+    volume: 0.65
+  - clip: {fileID: 8300000, guid: 405aab4eb9d4e99449e8502eb548abda, type: 3}
+    volume: 0.8
+  - clip: {fileID: 8300000, guid: 8850cb06c1ddb554ba08ba8ceb0c33da, type: 3}
+    volume: 0.7
+  - clip: {fileID: 8300000, guid: b192629241bd3d448aa1a699c8f00ad6, type: 3}
+    volume: 0.8
+  - clip: {fileID: 8300000, guid: b8b1e4c21c4a1914d9531eb6d63d5803, type: 3}
+    volume: 0.8
+  - clip: {fileID: 8300000, guid: 26a98538683ae0544953cbe831b9a288, type: 3}
+    volume: 0.5
   uiClick: {fileID: 8300000, guid: ab1ccdf5ccabb444f8c347b416af2346, type: 3}
   bgmSource: {fileID: 1262702947}
   sfxSource: {fileID: 1262702946}

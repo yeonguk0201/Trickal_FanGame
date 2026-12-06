@@ -36,6 +36,12 @@ namespace TrickalFanGame.Enemy
         [SerializeField, Min(0f)] private float phaseTransitionDuration;
         [SerializeField, Range(0.1f, 1f)] private float phaseTwoTempoMultiplier = 1f;
 
+        // Music-1 (2026-12-06): this boss's own track, started after the VS cue, and the track its second phase
+        // switches to (none keeps the first). Without a track the shared boss track plays.
+        [Header("Music")]
+        [SerializeField] private AudioClip bossMusic;
+        [SerializeField] private AudioClip phaseTwoMusic;
+
         [Header("Defeat")]
         [SerializeField] private bool keepsOwnedObjectsOnDefeat;
         // The feet that meet walls, obstacles and pits (EnemyFeet), in world units, set per boss from its drawing
@@ -85,6 +91,8 @@ namespace TrickalFanGame.Enemy
         public float PhaseTwoTempoMultiplier => Mathf.Clamp(phaseTwoTempoMultiplier, 0.1f, 1f);
         public float CurrentTempoMultiplier => CurrentPhase >= 2 ? PhaseTwoTempoMultiplier : 1f;
         public bool KeepsOwnedObjectsOnDefeat => keepsOwnedObjectsOnDefeat;
+        public AudioClip BossMusic => bossMusic;
+        public AudioClip PhaseTwoMusic => phaseTwoMusic;
         public int OwnedObjectCount
         {
             get
@@ -128,6 +136,12 @@ namespace TrickalFanGame.Enemy
         {
             phaseTransitionDuration = Mathf.Max(0f, configuredTransitionDuration);
             phaseTwoTempoMultiplier = Mathf.Clamp(configuredTempoMultiplier, 0.1f, 1f);
+        }
+
+        public void ConfigureMusic(AudioClip configuredBossMusic, AudioClip configuredPhaseTwoMusic)
+        {
+            bossMusic = configuredBossMusic;
+            phaseTwoMusic = configuredPhaseTwoMusic;
         }
 
         public void ConfigureEncounterSeed(int configuredSeed)

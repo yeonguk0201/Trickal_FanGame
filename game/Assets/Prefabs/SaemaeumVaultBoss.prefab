@@ -244,6 +244,8 @@ MonoBehaviour:
   projectileDamageTier: 1
   phaseTransitionDuration: 1.6
   phaseTwoTempoMultiplier: 0.88
+  bossMusic: {fileID: 8300000, guid: b8b1e4c21c4a1914d9531eb6d63d5803, type: 3}
+  phaseTwoMusic: {fileID: 0}
   keepsOwnedObjectsOnDefeat: 0
   feetHalfHeight: 0.55
   feetHalfWidth: 1.33

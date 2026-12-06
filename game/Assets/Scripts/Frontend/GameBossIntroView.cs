@@ -64,7 +64,9 @@ namespace TrickalFanGame.Frontend
         // portal (which fades the track under its own wipe) brings the floor music back.
         private RoomNode bossMusicRoom;
         public const float LeaveRoomMusicFadeSeconds = 0.6f;
-        public const float BossMusicAfterVsSeconds = 0.5f;
+        // 2026-12-07 사용자 결정: the boss track waits out the loud part of the VS cue (about 2.5 s; by 3 s it has
+        // fallen some 13 dB and by 5 s it is gone) and fades in under its tail, so there is no long silence.
+        public const float BossMusicAfterVsSeconds = 3f;
         public const float BossDefeatedMusicFadeSeconds = 2.5f;
         private Vector2 bossRestPosition;
         private Vector2 playerRestPosition;
@@ -132,6 +134,7 @@ namespace TrickalFanGame.Frontend
         private void Update()
         {
             ReleaseBossMusicOutsideBossRoom();
+            FollowBossPhaseMusic();
             if (!IsPlaying)
             {
                 TryBegin();
@@ -202,6 +205,19 @@ namespace TrickalFanGame.Frontend
             audio.LeaveBossMusic(LeaveRoomMusicFadeSeconds, LeaveRoomMusicFadeSeconds);
         }
 
+        // Music-1: a boss with a second-phase track (크레용사용 → 황금) changes track with its form.
+        public void FollowBossPhaseMusic()
+        {
+            if (IsPlaying || introducedBoss == null || introducedBoss.State == BossActionState.Defeated) return;
+            GameAudioController.Instance?.FollowBossPhase(introducedBoss.PhaseTwoMusic,
+                introducedBoss.State == BossActionState.PhaseTransition, introducedBoss.CurrentPhase >= 2);
+        }
+
+        private AudioClip ResolveBossTrack() =>
+            introducedBoss == null ? null
+            : introducedBoss.CurrentPhase >= 2 && introducedBoss.PhaseTwoMusic != null ? introducedBoss.PhaseTwoMusic
+            : introducedBoss.BossMusic;
+
         // During the panels: jump to the bar fill. During the fill: finish now.
         public void Skip()
         {
@@ -260,9 +276,8 @@ namespace TrickalFanGame.Frontend
             {
                 vsSoundPlayed = true;
                 CombatSfx.Play(CombatSfxCue.BossIntroVs);
-                // Boss-Music: the track opens slowly before its main theme, so it starts under the tail of the
-                // VS cue rather than after it.
-                GameAudioController.Instance?.StartBossMusic(BossMusicAfterVsSeconds);
+                // Boss-Music: the boss track fades in once the loud part of the VS cue is over.
+                GameAudioController.Instance?.StartBossMusic(BossMusicAfterVsSeconds, ResolveBossTrack());
             }
 
             if (flash != null)
@@ -287,7 +302,7 @@ namespace TrickalFanGame.Frontend
             Stage = BossIntroStage.Idle;
             elapsed = 0f;
             // A skip past the panels never plays the VS cue, so the boss track starts now instead.
-            if (!vsSoundPlayed) GameAudioController.Instance?.StartBossMusic(0f);
+            if (!vsSoundPlayed) GameAudioController.Instance?.StartBossMusic(0f, ResolveBossTrack());
             SetOverlayVisible(false);
             if (bossHud != null) bossHud.ClearIntroPresentation();
             if (Time.timeScale == 0f) Time.timeScale = previousTimeScale;
