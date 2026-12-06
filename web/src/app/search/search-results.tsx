@@ -36,7 +36,7 @@ export default function SearchResults({
     <main className={styles.page}>
       <header className={styles.header}>
         <Link href="/" className={styles.backLink}>← 홈으로</Link>
-        <p className={styles.eyebrow}>TRICKAL RUN ARCHIVE</p>
+        <p className={styles.eyebrow}>던전 앤 볼 전적</p>
         <h1>유저 검색</h1>
         <p>대소문자를 구분해 닉네임과 정확히 일치하는 유저를 찾습니다.</p>
       </header>

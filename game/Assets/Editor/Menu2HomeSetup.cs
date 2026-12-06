@@ -16,7 +16,7 @@ namespace TrickalFanGame.Editor
     // rerunning it keeps this look (Frontend Flow setup is retired, Verify-0).
     public static class Menu2HomeSetup
     {
-        public const string GameName = "볼따구의 번제";
+        public const string GameName = "던전 앤 볼";
         public const string HomeBackgroundPath = "Assets/Resources/UserArtwork/home-background.png";
 
         public static readonly Vector2 MenuButtonSize = new(360, 64); // Week13 Frontend verification keeps this size
