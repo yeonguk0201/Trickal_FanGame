@@ -15287,7 +15287,8 @@ MonoBehaviour:
   slotsRoot: {fileID: 1107275511}
   slotTemplate: {fileID: 1415452228}
   overflowText: {fileID: 781469379}
-  maximumVisible: 10
+  maximumHeight: 620
+  minimumScale: 0.5
 --- !u!114 &322216526
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -52982,7 +52983,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283054940
   m_fontColor: {r: 0.36, g: 0.23, b: 0.29, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
