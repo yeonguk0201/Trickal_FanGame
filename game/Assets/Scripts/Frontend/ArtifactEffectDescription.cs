@@ -220,15 +220,15 @@ namespace TrickalFanGame.Frontend
                     $"{Number(effect.IntervalSeconds)}초마다 공격력의 {Percent(effect.SecondaryMagnitude)} 피해, " +
                     $"최대 {effect.IntegerAmount}중첩)",
                 ItemEffectType.HealOnLowerGradeSkillEveryN =>
-                    $"저학년 스킬 {effect.IntegerAmount}회 시전마다 HP {Hearts(effect.Magnitude)} 회복 (스택마다 필요 횟수 -1)",
+                    $"저학년 스킬 {effect.IntegerAmount}회 시전마다 HP {Hearts(effect.Magnitude)} 회복",
                 ItemEffectType.ShieldOnCombatRoomEntry =>
                     $"전투방에 들어갈 때마다 방어막 {Hearts(effect.Magnitude)} 획득 (HP와 방어막 합 15칸까지)",
                 ItemEffectType.ExecuteBelowHealth =>
                     $"피해를 준 적의 HP가 {Percent(effect.Magnitude)} 이하면 즉시 처치 (보스 제외)",
                 ItemEffectType.MariDynamite =>
-                    $"폭탄이 마리의 다이너마이트로 바뀜 (피해 {Number(effect.Magnitude)}, 반경 {Number(effect.Radius)}m)" +
+                    "폭탄이 더 강력한 마리의 다이너마이트로 바뀜" +
                     (effect.IntegerAmount > 0
-                        ? $" · 폭발 시 불꽃 {effect.IntegerAmount}개가 튀어 각각 피해 {Number(effect.SecondaryMagnitude)}"
+                        ? " · 터지면 불꽃이 튀어 추가 피해"
                         : string.Empty),
                 ItemEffectType.BasicAttackHitExplosion =>
                     $"기본 공격 {effect.IntegerAmount}회 적중마다 반경 {Number(effect.Radius)}m에 공격력의 " +

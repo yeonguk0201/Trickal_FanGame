@@ -524,7 +524,7 @@ export const ITEM_CATALOG = [
     id: 'artifact-ner-eldr-flag',
     name: '네르의 엘드르 깃발',
     description:
-      '최대 HP가 스택당 1칸 증가합니다. 저학년 스킬을 3회 시전할 때마다 HP를 반 칸 회복하며, 스택마다 필요한 시전 횟수가 1회 줄어듭니다.',
+      '최대 HP가 1칸 증가합니다. 저학년 스킬을 3회 시전할 때마다 HP를 반 칸 회복합니다.',
     rarity: 'EPIC',
     isActive: true,
     maxStacks: 0,
@@ -1298,7 +1298,7 @@ export const ITEM_CATALOG = [
     id: 'artifact-mari-dynamite',
     name: '마리의 다이너마이트',
     description:
-      '들고 있는 폭탄과 이후 얻는 폭탄이 모두 마리의 다이너마이트로 바뀝니다. 다이너마이트는 반경 2.75m에 60 피해를 주고(폭탄은 반경 2m에 30), 터질 때 불꽃 3개가 튀어 떨어진 자리에서 각각 반경 1m에 10 피해를 줍니다. 퓨즈와 자해 피해는 폭탄과 같습니다.',
+      '폭탄이 모두 더 강력한 마리의 다이너마이트로 바뀝니다. 터지면 불꽃이 튀어 추가 피해를 줍니다.',
     rarity: 'RARE',
     isActive: true,
     maxStacks: 1,
