@@ -55,6 +55,7 @@ namespace TrickalFanGame.Item
         {
             if (!CanCollect(slot) || slot.AddCharge(ChargeAmount) <= 0) return false;
             isCollected = true;
+            TrickalFanGame.Audio.CombatSfx.Play(TrickalFanGame.Audio.CombatSfxCue.BatteryPickup);
             if (Application.isPlaying) Destroy(gameObject);
             else DestroyImmediate(gameObject);
             return true;

@@ -75,12 +75,8 @@ namespace TrickalFanGame.Enemy
             if (hasLanded) return;
             // A staggered lump waits hidden inside the boss until its own launch time.
             if (lump != null) lump.enabled = now >= launchTime;
-            // Sound-3: one throw sound per lump, as each one actually leaves the boss.
-            if (!hasLaunched && now >= launchTime)
-            {
-                hasLaunched = true;
-                TrickalFanGame.Audio.CombatSfx.Play(TrickalFanGame.Audio.CombatSfxCue.VaultSlimeThrow);
-            }
+            // The throw sound belongs to the whole scatter (SaemaeumVaultBossPatternRuntime.PlaySlimeThrowSounds).
+            if (!hasLaunched && now >= launchTime) hasLaunched = true;
             float flight = Mathf.Clamp01((now - launchTime) / flightDuration);
             // A lob: straight along the ground with a parabola above it.
             transform.position = Vector2.Lerp(start, destination, flight);

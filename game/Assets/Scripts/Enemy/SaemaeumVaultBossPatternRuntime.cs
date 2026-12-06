@@ -861,6 +861,7 @@ namespace TrickalFanGame.Enemy
             int sortingLayer = source != null ? source.sortingLayerID : 0;
             int sortingOrder = source != null ? source.sortingOrder + 1 : 1;
             Sprite projectile = Resources.Load<Sprite>("CombatEffects/saemaeum-jelly-projectile");
+            PlaySlimeThrowSounds();
             for (int index = 0; index < landings.Count; index++)
             {
                 float radius = radii[index];
@@ -871,6 +872,32 @@ namespace TrickalFanGame.Enemy
                 slimeBlobs.Add(blob);
                 boss?.RegisterOwnedObject(blob.gameObject);
                 if (blob.Mark != null) boss?.RegisterOwnedObject(blob.Mark);
+            }
+        }
+
+        // 2026-12-07 사용자 결정 ("훙 후후훙"): one scatter throws four times by ear. The first throw plays out in
+        // full, then three more follow close enough to overlap.
+        public const int SlimeThrowSoundCount = 4;
+        public const float SlimeThrowOverlapGap = 0.08f;
+        private const float SlimeThrowFallbackSeconds = 0.33f;
+
+        public static float[] SlimeThrowSoundDelays(float clipSeconds)
+        {
+            float first = clipSeconds > 0f ? clipSeconds : SlimeThrowFallbackSeconds;
+            float[] delays = new float[SlimeThrowSoundCount];
+            for (int index = 1; index < delays.Length; index++) delays[index] = first + (index - 1) * SlimeThrowOverlapGap;
+            return delays;
+        }
+
+        private static void PlaySlimeThrowSounds()
+        {
+            AudioClip clip = GameAudioController.Instance != null
+                ? GameAudioController.Instance.GetCombatClip(CombatSfxCue.VaultSlimeThrow)
+                : null;
+            foreach (float delay in SlimeThrowSoundDelays(clip != null ? clip.length : 0f))
+            {
+                if (delay <= 0f) CombatSfx.Play(CombatSfxCue.VaultSlimeThrow);
+                else CombatSfx.PlayAfter(CombatSfxCue.VaultSlimeThrow, delay);
             }
         }
 

@@ -143,6 +143,8 @@ namespace TrickalFanGame.Chapel
             {
                 case SpeakyGiftKind.Gold:
                     progress?.TryAddResource(RunResourceType.Gold, result.Amount);
+                    // 2026-12-07 사용자 결정: her gold sounds like gold picked up off the floor.
+                    CombatSfx.Play(CombatSfxCue.GoldPickup);
                     break;
                 case SpeakyGiftKind.Bomb:
                     progress?.TryAddResource(RunResourceType.Bomb, result.Amount);

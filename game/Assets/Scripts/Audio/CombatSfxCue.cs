@@ -222,5 +222,14 @@ namespace TrickalFanGame.Audio
         BossCrayonLeap,
         BossCrayonPlungeLand,
         BossCrayonTornadoLoop,
+
+        // 2026-12-06: picking up a 권능 battery; played like GoldPickup.
+        BatteryPickup,
+
+        // 2026-12-07 대화창 (every speaker shares them): the box opening, a letter of the line appearing (a blip
+        // repeated as the line types out), and moving on to the next line or closing the box.
+        DialogueOpen,
+        DialogueBlip,
+        DialogueAdvance,
     }
 }
