@@ -5,10 +5,10 @@ difficulty: 2
 note: 중앙 세 행에 A/B/A 가시 기둥이 세 개 솟는다.
 roles: 9=rear+lane
 grid:
-*o.X.s.X.....X.s.X.o*
-oo.a...b.....b...a.oo
-..aaa.bbb...bbb.aaa..
-..a.asbsb1Qsbsbsa.a..
-..aaa.bbb...bbb.aaa..
-oo.a...b.....b...a.oo
-*o.X.s.X.....X..sX.o*
+oo...s.#.....#.s...oo
+.....................
+...aa..bb....bb.aa...
+....Xs.s.1Qs.s.sX....
+...aa..bb....bb.aa...
+.....................
+oo...s.#.....#..s..oo
