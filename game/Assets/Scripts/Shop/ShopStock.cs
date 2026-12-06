@@ -80,15 +80,19 @@ namespace TrickalFanGame.Shop
         private Func<int, ShopStockState, IReadOnlyList<ShopOffer>> rerollFactory;
 
         public ShopStockState(string shopId, ShopOffer[] configuredOffers, ShopKind kind = ShopKind.General,
-            Func<int, ShopOffer> configuredExtraOfferFactory = null)
+            Func<int, ShopOffer> configuredExtraOfferFactory = null, int configuredDiscountSeed = 0)
         {
             ShopId = shopId;
             Kind = kind;
             offers = new List<ShopOffer>(configuredOffers ?? Array.Empty<ShopOffer>());
             extraOfferFactory = configuredExtraOfferFactory;
+            DiscountSeed = configuredDiscountSeed;
         }
 
         public string ShopId { get; }
+        // 상점 할인: the shop's sale roll and which offers it covers come from this seed, so they stay the same on
+        // revisits, and a higher level only adds to the sale (a roll that hit still hits, chosen offers stay chosen).
+        public int DiscountSeed { get; }
         public ShopKind Kind { get; }
         public IReadOnlyList<ShopOffer> Offers => offers;
         public int ExtraSlotCount { get; private set; }
@@ -116,6 +120,38 @@ namespace TrickalFanGame.Shop
             ShopOffer offer = GetOffer(slotIndex);
             return IsFree || offer == null ? 0 : offer.Price;
         }
+
+        public bool HasSale(int discountLevel)
+        {
+            ShopDiscountTier tier = ShopUpgrades.DiscountTierOf(discountLevel);
+            if (tier.OfferCount <= 0 || tier.RatePercent <= 0) return false;
+            uint roll = unchecked((uint)FloorGenerator.DeriveSeed(DiscountSeed, 0, ShopStockBuilder.DiscountSalt));
+            return roll % 100u < (uint)tier.ChancePercent;
+        }
+
+        // The discount rate on this slot at this 상점 할인 level, 0 when it is not on sale. Artifacts, 권능 and spells
+        // can be on sale; consumables and elif offers never are. Sold offers keep their place in the order, so
+        // buying a sale offer never moves the sale to another one.
+        public int GetDiscountPercent(int slotIndex, int discountLevel)
+        {
+            if (!HasSale(discountLevel)) return 0;
+            ShopDiscountTier tier = ShopUpgrades.DiscountTierOf(discountLevel);
+            List<ShopOffer> candidates = offers.FindAll(IsDiscountable);
+            candidates.Sort((left, right) =>
+            {
+                int order = DiscountOrderOf(left.SlotIndex).CompareTo(DiscountOrderOf(right.SlotIndex));
+                return order != 0 ? order : left.SlotIndex.CompareTo(right.SlotIndex);
+            });
+            for (int index = 0; index < candidates.Count && index < tier.OfferCount; index++)
+                if (candidates[index].SlotIndex == slotIndex) return tier.RatePercent;
+            return 0;
+        }
+
+        public static bool IsDiscountable(ShopOffer offer) =>
+            offer != null && offer.Kind != ShopOfferKind.Consumable && !offer.IsElifPriced && offer.Price > 0;
+
+        private uint DiscountOrderOf(int slotIndex) =>
+            unchecked((uint)FloorGenerator.DeriveSeed(DiscountSeed, slotIndex + 1, ShopStockBuilder.DiscountSalt));
 
         public bool TryMakeFree()
         {
@@ -209,6 +245,8 @@ namespace TrickalFanGame.Shop
         public const uint SpellSlotSalt = 0x5350454Cu;
         // Reroll-0: each reroll of a shop seeds its offers from the stock seed and the reroll index.
         public const uint RerollSalt = 0x52524C53u;
+        // 상점 할인: the sale roll and the sale order hash the stock seed apart from every other roll.
+        public const uint DiscountSalt = 0x44495343u;
         private const int SpellPickSeedOffset = 16;
         // Shop-1: 골디 sells Items of this rarity or better.
         public const ItemRarity GoldiMinimumRarity = ItemRarity.Rare;
@@ -280,7 +318,7 @@ namespace TrickalFanGame.Shop
             ShopOffer[] baseOffers = offers.ToArray();
             IReadOnlyList<ItemDefinition> extraPool = kind == ShopKind.Goldi && better.Count > 0 ? better : itemPool;
             ShopStockState stock = new(shopId, baseOffers, kind,
-                slot => BuildExtraOffer(slot, baseOffers, extraPool, stockSeed, shopId, catalog));
+                slot => BuildExtraOffer(slot, baseOffers, extraPool, stockSeed, shopId, catalog), stockSeed);
             List<ItemDefinition> sellableSpells = SellableSpells(spellPool, spellPickupPrefab);
             stock.ConfigureReroll((rerollIndex, current) => RerollOffers(current, rerollIndex, stockSeed, catalog,
                 itemPool, better, rest, inventory, powerPool, sellableSpells, spellPickupPrefab));

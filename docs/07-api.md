@@ -320,7 +320,7 @@ X-Client-Profile-Id: <clientProfileId>
 | `upgradeId` | 최대 단계 | 단계별 비용 |
 |---|---:|---|
 | `shop-upgrade-extra-slot` | 3 | 2 / 3 / 5 |
-| `shop-upgrade-discount` | 3 | 2 / 3 / 4 |
+| `shop-upgrade-discount` | 8 | 1 / 2 / 2 / 3 / 3 / 4 / 4 / 5 |
 
 Backend는 같은 Run 트랜잭션에서 다음 순서로 반영한다.
 

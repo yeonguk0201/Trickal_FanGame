@@ -101,12 +101,20 @@ namespace TrickalFanGame.Shop
 
         public int DiscountLevel => runProgress != null ? runProgress.GetShopUpgradeLevel(ShopUpgrades.DiscountId) : 0;
 
+        // 상점 할인: this offer's sale rate now, 0 when it is not on sale (or the shop is free).
+        public int GetDiscountPercent(ShopOffer offer) =>
+            offer == null || stock == null || stock.IsFree || offer.IsElifPriced
+                ? 0
+                : stock.GetDiscountPercent(offer.SlotIndex, DiscountLevel);
+
         // What a purchase pays now: nothing when free (멤버십카드), the elif price for an elif offer, otherwise the
-        // gold price after the 상점 할인 upgrade.
+        // gold price after the 상점 할인 sale when this offer is on it.
         public int GetPrice(ShopOffer offer)
         {
             if (offer == null || (stock != null && stock.IsFree)) return 0;
-            return offer.IsElifPriced ? offer.ElifPrice : ShopUpgrades.ApplyDiscount(offer.Price, DiscountLevel);
+            return offer.IsElifPriced
+                ? offer.ElifPrice
+                : ShopUpgrades.ApplyDiscountPercent(offer.Price, GetDiscountPercent(offer));
         }
 
         public static RunResourceType CurrencyOf(ShopOffer offer) =>

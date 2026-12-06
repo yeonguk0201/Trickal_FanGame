@@ -22,7 +22,7 @@ describe('Elif-1 permanent Elif contract', () => {
   it('fixes the shop upgrade IDs, levels, and costs (27 §4.2)', () => {
     expect(SHOP_UPGRADE_CATALOG).toEqual([
       { upgradeId: 'shop-upgrade-extra-slot', levelCosts: [2, 3, 5] },
-      { upgradeId: 'shop-upgrade-discount', levelCosts: [2, 3, 4] },
+      { upgradeId: 'shop-upgrade-discount', levelCosts: [1, 2, 2, 3, 3, 4, 4, 5] },
     ]);
     expect(ELIF_BALANCE_MAX).toBe(9999);
     expect(ELIF_RUN_GAIN_MAX).toBe(50);
@@ -31,7 +31,7 @@ describe('Elif-1 permanent Elif contract', () => {
   it('returns a cost only for known IDs and levels inside the catalog', () => {
     expect(getShopUpgradeCost('shop-upgrade-extra-slot', 3)).toBe(5);
     expect(getShopUpgradeCost('shop-upgrade-discount', 0)).toBeUndefined();
-    expect(getShopUpgradeCost('shop-upgrade-discount', 4)).toBeUndefined();
+    expect(getShopUpgradeCost('shop-upgrade-discount', 9)).toBeUndefined();
     expect(getShopUpgradeCost('shop-upgrade-missing', 1)).toBeUndefined();
   });
 
@@ -56,7 +56,7 @@ describe('Elif-1 permanent Elif contract', () => {
     it.each([
       ['NON_SEQUENTIAL_ORDER', [purchase('shop-upgrade-discount', 1, 2)], 2],
       ['UNKNOWN_UPGRADE', [purchase('shop-upgrade-missing', 1, 1)], 2],
-      ['LEVEL_OUT_OF_RANGE', [purchase('shop-upgrade-discount', 4, 1)], 9],
+      ['LEVEL_OUT_OF_RANGE', [purchase('shop-upgrade-discount', 9, 1)], 9],
       [
         'LEVEL_SKIPPED',
         [

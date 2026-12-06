@@ -39,6 +39,15 @@ namespace TrickalFanGame.Frontend
         [SerializeField] private Sprite goldSprite;
         [SerializeField] private Sprite elifSprite;
         [SerializeField] private ShopHoverTarget hover;
+        // 상점 할인: the listed price with a diagonal slash and an arrow, shown before the sale price.
+        [SerializeField] private TMP_Text listedPriceText;
+        [SerializeField] private Graphic listedPriceSlash;
+        [SerializeField] private TMP_Text saleArrowText;
+        // On sale the coin and the price move apart to make room: coin, slashed listed price, arrow, sale price.
+        [SerializeField] private Vector2 priceBasePosition;
+        [SerializeField] private Vector2 currencyBasePosition;
+        [SerializeField] private Vector2 salePriceShift;
+        [SerializeField] private Vector2 saleCurrencyShift;
 
         private bool buttonBound;
         private bool hoverBound;
@@ -57,6 +66,10 @@ namespace TrickalFanGame.Frontend
         public Image Frame => frame;
         public Image CurrencyIcon => currencyIcon;
         public ShopHoverTarget Hover => hover;
+        public TMP_Text ListedPriceText => listedPriceText;
+        public Graphic ListedPriceSlash => listedPriceSlash;
+        public TMP_Text SaleArrowText => saleArrowText;
+        public bool ShowsSale { get; private set; }
         public bool UsesArtwork => currencyIcon != null;
         // Shop UI artwork: only an offer the player can take now opens the purchase popup.
         public bool CanOpenPurchase => Status is ShopOfferStatus.Available or ShopOfferStatus.Free;
@@ -92,6 +105,20 @@ namespace TrickalFanGame.Frontend
             BindHover();
         }
 
+        // Call after the price and the coin are placed: their current positions become the regular layout.
+        public void ConfigureSale(TMP_Text configuredListedPrice, Graphic configuredSlash, TMP_Text configuredArrow,
+            Vector2 configuredPriceShift, Vector2 configuredCurrencyShift)
+        {
+            listedPriceText = configuredListedPrice;
+            listedPriceSlash = configuredSlash;
+            saleArrowText = configuredArrow;
+            priceBasePosition = priceText != null ? priceText.rectTransform.anchoredPosition : Vector2.zero;
+            currencyBasePosition = currencyIcon != null ? currencyIcon.rectTransform.anchoredPosition : Vector2.zero;
+            salePriceShift = configuredPriceShift;
+            saleCurrencyShift = configuredCurrencyShift;
+            SetSaleVisible(false);
+        }
+
         private void Awake() => BindButton();
 
         private void OnEnable()
@@ -106,12 +133,15 @@ namespace TrickalFanGame.Frontend
             UnbindHover();
         }
 
-        public void Bind(int boundIndex, ShopOffer offer, ShopOfferStatus status, int price, bool focused)
+        // listedPrice is the price before the 상점 할인 sale; above price, the cell shows it struck through.
+        public void Bind(int boundIndex, ShopOffer offer, ShopOfferStatus status, int price, bool focused,
+            int listedPrice = 0)
         {
             cellIndex = boundIndex;
             Offer = status == ShopOfferStatus.Empty ? null : offer;
             Status = Offer == null ? ShopOfferStatus.Empty : status;
             IsFocused = focused;
+            SetSaleVisible(false);
             if (focusFrame != null) focusFrame.enabled = focused;
             if (content != null) content.alpha = Status == ShopOfferStatus.Empty ? 0f :
                 Status == ShopOfferStatus.SoldOut ? 0.35f : 1f;
@@ -133,10 +163,11 @@ namespace TrickalFanGame.Frontend
             if (priceText == null) return;
             if (UsesArtwork)
             {
-                BindArtworkPrice(price);
+                BindArtworkPrice(price, listedPrice);
                 return;
             }
-            priceText.text = ShopView.FormatPriceLabel(Status, price, Offer.IsElifPriced);
+            priceText.text = ShopView.WithListedPrice(ShopView.FormatPriceLabel(Status, price, Offer.IsElifPriced),
+                Status, listedPrice, price);
             priceText.color = Status switch
             {
                 ShopOfferStatus.Free => FreeColor,
@@ -147,9 +178,19 @@ namespace TrickalFanGame.Frontend
             };
         }
 
-        private void BindArtworkPrice(int price)
+        private void BindArtworkPrice(int price, int listedPrice)
         {
-            priceText.text = ShopView.FormatCompactPriceLabel(Status, price);
+            string label = ShopView.FormatCompactPriceLabel(Status, price);
+            bool sale = ShopView.ShowsListedPrice(Status, listedPrice, price) && listedPriceText != null;
+            priceText.text = sale || listedPriceText != null
+                ? label
+                : ShopView.WithListedPrice(label, Status, listedPrice, price);
+            if (sale)
+            {
+                listedPriceText.text = listedPrice.ToString();
+                SetSaleVisible(true);
+            }
+
             priceText.color = Status switch
             {
                 ShopOfferStatus.Free => ArtworkFreeColor,
@@ -162,6 +203,23 @@ namespace TrickalFanGame.Frontend
             currencyIcon.enabled = ShopView.ShowsCurrencyIcon(Status, price);
             currencyIcon.sprite = Offer.IsElifPriced ? elifSprite : goldSprite;
             currencyIcon.preserveAspect = true;
+        }
+
+        private void SetSaleVisible(bool visible)
+        {
+            ShowsSale = visible;
+            if (listedPriceText != null)
+            {
+                if (priceText != null)
+                    priceText.rectTransform.anchoredPosition = priceBasePosition + (visible ? salePriceShift : default);
+                if (currencyIcon != null)
+                    currencyIcon.rectTransform.anchoredPosition =
+                        currencyBasePosition + (visible ? saleCurrencyShift : default);
+            }
+
+            if (listedPriceText != null) listedPriceText.gameObject.SetActive(visible);
+            if (listedPriceSlash != null) listedPriceSlash.gameObject.SetActive(visible);
+            if (saleArrowText != null) saleArrowText.gameObject.SetActive(visible);
         }
 
         // Consumables use pickup artwork; items use the same illustration as the HUD and floor drop.

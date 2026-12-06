@@ -1449,7 +1449,10 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   묶음이 종료 코드 0으로 통과했고 사용자 Play 확인을 마쳤다. 서버 없이도 엘리프를 쓸 수 있다(마지막 확인 잔액 또는 0에서
   시작). 수동 확인: Game Scene Play → `F1` → `— Elif —`에서 `+5 Elif (dev)`. `— Shop —`의 `Go to shop door`로 상점에 들어가 `Shop here: first item → elif price`로
   엘리프 가격 칸을 만들고 시스트 화면에서 `N 엘리프` 가격·구매, `Q`(또는 `투자 [Q]`)로 투자 목록을 열어 상품 칸 추가·상점
-  할인을 사고 `Q`/`Esc`로 돌아와 아랫줄 새 칸과 할인 가격을 본다. `Set upgrade level`의 `Lv0~3`은 이번 Run에만 적용된다.
+  할인을 사고 `Q`/`Esc`로 돌아와 아랫줄 새 칸과 할인 가격을 본다. `Set upgrade level`의 `Lv0~N`은 이번 Run에만 적용된다.
+  상점 할인(8단계 확률형 세일)은 상점 안에서 `— Elif —`의 `Shop sale:` 줄로 지금 상점의 세일 여부·세일 상품·단계 규칙을 보고, 세일
+  상품 칸 가격 캡슐이 `골드 아이콘 → 빨간 대각선으로 지운 원래 가격 → 화살표 → 할인 가격` 순서로 보이는지 확인한다(칸 요소는 메뉴
+  `Trickal Fan Game > UI > Apply Clover Shop UI`가 만든다).
 
 - Curve-0 체급 곡선(Unity): Setup 없이 런타임 수치만 바꾼다. 일반 적 체력 배율은 모든 층 ×1.0, 보스(`BossController`)만
   ×1.0/×1.5/×2.0(`FloorDifficultyScaler`), 적 피해표는 1·2층 기본값과 3층 한 단계(`HealthUnits`,
