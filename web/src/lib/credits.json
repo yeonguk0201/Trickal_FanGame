@@ -1,0 +1,790 @@
+{
+  "sections": [
+    {
+      "heading": "효과음 - 표기 의무 (CC BY 4.0 · CC BY-NC 4.0)",
+      "note": "라이선스가 표기를 요구하는 항목이다. 기본 공격 두 음원은 수정해서 사용했고, Pop-Up은 원본 그대로 쓴다. Elemental Magic Spell Impact Incoming은 비상업(NonCommercial) 라이선스라 이 게임을 유료로 배포하면 교체해야 한다.",
+      "entries": [
+        {
+          "title": "Magic Fire Spell Impact & Punch",
+          "author": "EminYILDIRIM",
+          "source": "https://freesound.org/s/541478/",
+          "licenseName": "Attribution 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "modified": true,
+          "usage": "기본 공격 발사",
+          "attributionRequired": true
+        },
+        {
+          "title": "FireSpell3.wav",
+          "author": "alonsotm",
+          "source": "https://freesound.org/s/396500/",
+          "licenseName": "Attribution 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "modified": true,
+          "usage": "기본 공격 발사",
+          "attributionRequired": true
+        },
+        {
+          "title": "Pop-Up",
+          "author": "IENBA",
+          "source": "https://freesound.org/s/545477/",
+          "licenseName": "Attribution 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "modified": false,
+          "usage": "뒤로가기·취소",
+          "attributionRequired": true
+        },
+        {
+          "title": "Grass Step Right",
+          "author": "spycrah",
+          "source": "https://freesound.org/s/535222/",
+          "licenseName": "Attribution 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "modified": true,
+          "usage": "플레이어 발소리",
+          "attributionRequired": true
+        },
+        {
+          "title": "Elemental Magic Spell Impact Incoming",
+          "author": "RescopicSound",
+          "source": "https://freesound.org/s/749799/",
+          "licenseName": "Attribution-NonCommercial 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
+          "modified": false,
+          "usage": "크레용사 기모아 내려치기",
+          "attributionRequired": true
+        },
+        {
+          "title": "Water flows from the tap 2.wav",
+          "author": "tosha73",
+          "source": "https://freesound.org/s/540783/",
+          "licenseName": "Attribution 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "modified": true,
+          "usage": "샤샤의 항아리 물줄기",
+          "attributionRequired": true
+        }
+      ]
+    },
+    {
+      "heading": "효과음 · BGM - CC0 (Public Domain)",
+      "note": "표기 의무는 없다. 출처 추적과 제작자 예우를 위해 적는다.",
+      "entries": [
+        {
+          "title": "Treasure Chest Open",
+          "author": "steprock",
+          "source": "https://freesound.org/s/771164/",
+          "licenseName": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "modified": false,
+          "usage": "상자 열기",
+          "attributionRequired": false
+        },
+        {
+          "title": "Chew Food",
+          "author": "philip1789",
+          "source": "https://freesound.org/s/244370/",
+          "licenseName": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "modified": false,
+          "usage": "새마음금고 먹기",
+          "attributionRequired": false
+        },
+        {
+          "title": "Throwing / Whip Effect",
+          "author": "denao270",
+          "source": "https://freesound.org/s/346373/",
+          "licenseName": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "modified": false,
+          "usage": "새마음금고 젤리 던지기",
+          "attributionRequired": false
+        },
+        {
+          "title": "SlimeJump.wav",
+          "author": "Zuzek06",
+          "source": "https://freesound.org/s/353250/",
+          "licenseName": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "modified": false,
+          "usage": "새마음금고 이동",
+          "attributionRequired": false
+        },
+        {
+          "title": "Flowerbed Fields [Loop]",
+          "author": "Zane Little Music",
+          "source": "https://opengameart.org/content/flowerbed-fields-loop",
+          "licenseName": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "modified": false,
+          "usage": "홈 화면 BGM",
+          "attributionRequired": false
+        },
+        {
+          "title": "Magic Missiles",
+          "author": "spookymodem",
+          "source": "https://freesound.org/s/249817/",
+          "licenseName": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "modified": true,
+          "usage": "저학년 스킬 시전",
+          "attributionRequired": false
+        },
+        {
+          "title": "Teleport RPG",
+          "author": "colorscrimsontears",
+          "source": "https://freesound.org/s/563542/",
+          "licenseName": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "modified": true,
+          "usage": "문 열림·순간이동 스펠",
+          "attributionRequired": false
+        },
+        {
+          "title": "Fire 3 RPG",
+          "author": "colorscrimsontears",
+          "source": "https://freesound.org/s/563536/",
+          "licenseName": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "modified": true,
+          "usage": "폭탄 폭발",
+          "attributionRequired": false
+        },
+        {
+          "title": "POP SFX Neutral",
+          "author": "ethernel0",
+          "source": "https://freesound.org/s/776016/",
+          "licenseName": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "modified": false,
+          "usage": "UI 클릭",
+          "attributionRequired": false
+        },
+        {
+          "title": "Pop Sounds",
+          "author": "EZduzziteh",
+          "source": "https://opengameart.org/content/pop-sounds-0",
+          "licenseName": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "modified": false,
+          "usage": "적 등장·선택 이동",
+          "attributionRequired": false
+        },
+        {
+          "title": "Hitmarker Sound Effect",
+          "author": "aruscio28",
+          "source": "https://freesound.org/s/322640/",
+          "licenseName": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "modified": false,
+          "usage": "적 지속 피해 틱",
+          "attributionRequired": false
+        },
+        {
+          "title": "150 Combat Sound Effects",
+          "author": "untamedpixels 정리 · 원작 CoMiGo, lentikula",
+          "source": "https://opengameart.org/content/150-combat-sound-effects",
+          "licenseName": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "modified": false,
+          "usage": "에르핀 저학년·스펠·보스 공격",
+          "attributionRequired": false
+        },
+        {
+          "title": "Pool Return Jet Bubbling 1",
+          "author": "RealSquink",
+          "source": "https://freesound.org/s/851180/",
+          "licenseName": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "modified": true,
+          "usage": "샤샤의 항아리 물줄기",
+          "attributionRequired": false
+        }
+      ]
+    },
+    {
+      "heading": "효과음 · BGM - Pixabay Content License",
+      "note": "표기 의무는 없다. Pixabay 번호로 원본을 추적한다.",
+      "entries": [
+        {
+          "title": "Coin Collect Retro 8-bit Sound Effect",
+          "author": "lesiakower",
+          "source": "Pixabay #145251",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "아이템 줍기 (골드 제외)",
+          "attributionRequired": false
+        },
+        {
+          "title": "Cartoon Quirky Christmas Gift Unwrapping",
+          "author": "openmindaudio",
+          "source": "Pixabay #620480",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": true,
+          "usage": "전투 BGM",
+          "attributionRequired": false
+        },
+        {
+          "title": "Thriller Cinematic Background High Tension Score",
+          "author": "openmindaudio",
+          "source": "Pixabay #469144",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "보스방 BGM",
+          "attributionRequired": false
+        },
+        {
+          "title": "Magical Spell Cast",
+          "author": "daviddumaisaudio",
+          "source": "Pixabay #190272",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": true,
+          "usage": "저학년 스킬 시전",
+          "attributionRequired": false
+        },
+        {
+          "title": "Distant Bang",
+          "author": "dragon-studio",
+          "source": "Pixabay #472364",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": true,
+          "usage": "폭탄 폭발",
+          "attributionRequired": false
+        },
+        {
+          "title": "Boom",
+          "author": "dragon-studio",
+          "source": "Pixabay #487662",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": true,
+          "usage": "폭발 머핀 폭발",
+          "attributionRequired": false
+        },
+        {
+          "title": "Healing Magic 2",
+          "author": "yodguard",
+          "source": "Pixabay #378663",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": true,
+          "usage": "SP 획득",
+          "attributionRequired": false
+        },
+        {
+          "title": "Healing Magic 1",
+          "author": "yodguard",
+          "source": "Pixabay #378665",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": true,
+          "usage": "체력 회복",
+          "attributionRequired": false
+        },
+        {
+          "title": "Locked Door 4",
+          "author": "yodguard",
+          "source": "Pixabay #540180",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": true,
+          "usage": "잠긴 문 열림",
+          "attributionRequired": false
+        },
+        {
+          "title": "Wine Cork Pop",
+          "author": "universfield",
+          "source": "Pixabay #352295",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "아이템 바닥 드롭",
+          "attributionRequired": false
+        },
+        {
+          "title": "Sword Slash and Swing",
+          "author": "daviddumaisaudio",
+          "source": "Pixabay #185432",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "크레용사 칼 공격",
+          "attributionRequired": false
+        },
+        {
+          "title": "Hit Tree 01",
+          "author": "u_xjrmmgxfru",
+          "source": "Pixabay #266310",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "장애물 타격",
+          "attributionRequired": false
+        },
+        {
+          "title": "Arrow Impact",
+          "author": "freesound_community",
+          "source": "Pixabay #87260",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "적 공격",
+          "attributionRequired": false
+        },
+        {
+          "title": "Slime Impact",
+          "author": "universfield",
+          "source": "Pixabay #352473",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "적 처치",
+          "attributionRequired": false
+        },
+        {
+          "title": "Biodynamic Impact Braam Tonal Dark",
+          "author": "bryansantosbreton",
+          "source": "Pixabay #176441",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "보스 등장 VS 연출",
+          "attributionRequired": false
+        },
+        {
+          "title": "Heavy Body Fall",
+          "author": "universfield",
+          "source": "Pixabay #352446",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "새마음금고 점프 착지",
+          "attributionRequired": false
+        },
+        {
+          "title": "Silbido Bomba Cayendo",
+          "author": "freesound_community",
+          "source": "Pixabay #6706",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "새마음금고 점프 중",
+          "attributionRequired": false
+        },
+        {
+          "title": "Massive Explosion 3",
+          "author": "dragon-studio",
+          "source": "Pixabay #397984",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "새마음금고 메테오 착탄",
+          "attributionRequired": false
+        },
+        {
+          "title": "Mountain Wind Sound Effect",
+          "author": "pwlpl",
+          "source": "Pixabay #481156",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "새마음금고 메테오 낙하",
+          "attributionRequired": false
+        },
+        {
+          "title": "Ground Impact",
+          "author": "universfield",
+          "source": "Pixabay #352053",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "부스러기 장애물 착지",
+          "attributionRequired": false
+        },
+        {
+          "title": "Holy Healing Spell",
+          "author": "coghezzi",
+          "source": "Pixabay #533279",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "보스 처치 후 포탈 등장",
+          "attributionRequired": false
+        },
+        {
+          "title": "Level Up Bonus Sequence 2",
+          "author": "floraphonic",
+          "source": "Pixabay #186891",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "레벨업",
+          "attributionRequired": false
+        },
+        {
+          "title": "Punch 06",
+          "author": "universfield",
+          "source": "Pixabay #635893",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "기본 공격 명중",
+          "attributionRequired": false
+        },
+        {
+          "title": "Hard Slap",
+          "author": "freesound_community",
+          "source": "Pixabay #46388",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "치명타",
+          "attributionRequired": false
+        },
+        {
+          "title": "Running on the Floor",
+          "author": "thumblegray",
+          "source": "Pixabay #359909",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "고학년 돌진 달리기",
+          "attributionRequired": false
+        },
+        {
+          "title": "Heavy Boulder Thud",
+          "author": "dragon-studio",
+          "source": "Pixabay #515257",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "고학년 돌진 충돌",
+          "attributionRequired": false
+        },
+        {
+          "title": "8-bit Explosion 10",
+          "author": "u_b32baquv5u",
+          "source": "Pixabay #340462",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "저학년 유도탄 폭발",
+          "attributionRequired": false
+        },
+        {
+          "title": "Fabric Flap",
+          "author": "freesound_community",
+          "source": "Pixabay #80054",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "시스트의 가짜 날개 비행",
+          "attributionRequired": false
+        },
+        {
+          "title": "Cash Register Open",
+          "author": "universfield",
+          "source": "Pixabay #567194",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "상점 구매",
+          "attributionRequired": false
+        },
+        {
+          "title": "Bee Flying Loop",
+          "author": "freesound_community",
+          "source": "Pixabay #42287",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "쥬비 이동",
+          "attributionRequired": false
+        },
+        {
+          "title": "ST1 Footstep SFX",
+          "author": "yarzur_ofc",
+          "source": "Pixabay #323053",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "일반 적 이동 발소리",
+          "attributionRequired": false
+        },
+        {
+          "title": "Rock Destroy",
+          "author": "freesound_community",
+          "source": "Pixabay #6409",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "잠복형 튀어나옴",
+          "attributionRequired": false
+        },
+        {
+          "title": "Earth Rumble",
+          "author": "freesound_community",
+          "source": "Pixabay #6953",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": true,
+          "usage": "잠복형 땅속 이동",
+          "attributionRequired": false
+        },
+        {
+          "title": "Slime Splatter 1",
+          "author": "floraphonic",
+          "source": "Pixabay #220262",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "누누링 분열·보스 소환",
+          "attributionRequired": false
+        },
+        {
+          "title": "Slime Squish 5",
+          "author": "floraphonic",
+          "source": "Pixabay #218569",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "부스러기 보스 이동",
+          "attributionRequired": false
+        },
+        {
+          "title": "Debris Break",
+          "author": "lordsonny_two",
+          "source": "Pixabay #253779",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": true,
+          "usage": "장애물 부서짐",
+          "attributionRequired": false
+        },
+        {
+          "title": "Metal Blade Slice 30",
+          "author": "floraphonic",
+          "source": "Pixabay #195317",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "가시함정 올라옴",
+          "attributionRequired": false
+        },
+        {
+          "title": "Metal Blade Slice 51",
+          "author": "floraphonic",
+          "source": "Pixabay #200594",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "가시함정 내려감",
+          "attributionRequired": false
+        },
+        {
+          "title": "Fire Sound",
+          "author": "soundreality",
+          "source": "Pixabay #334130",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": true,
+          "usage": "불함정",
+          "attributionRequired": false
+        },
+        {
+          "title": "066956 Natalie Godinez",
+          "author": "freesound_community",
+          "source": "Pixabay #38532",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "독가스",
+          "attributionRequired": false
+        },
+        {
+          "title": "Bubbles Popping SFX",
+          "author": "mrstokes302",
+          "source": "Pixabay #425024",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "독늪",
+          "attributionRequired": false
+        },
+        {
+          "title": "Magic Chargeup",
+          "author": "freesound_community",
+          "source": "Pixabay #102051",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "크레용사 검 차징",
+          "attributionRequired": false
+        },
+        {
+          "title": "Fast Cinematic Whoosh - Modern Action Transition",
+          "author": "Chrysalyn",
+          "source": "https://pixabay.com/sound-effects/film-special-effects-fast-cinematic-whoosh-modern-action-transition-529467/",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "급발진 발동",
+          "attributionRequired": false
+        },
+        {
+          "title": "Heavy Impact (LOUD)",
+          "author": "DRAGON-STUDIO",
+          "source": "https://pixabay.com/sound-effects/film-special-effects-heavy-impact-loud-515259/",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "명치 꽂기 첫 타격",
+          "attributionRequired": false
+        },
+        {
+          "title": "Whoosh Bright Panning 6",
+          "author": "SoundReality",
+          "source": "https://pixabay.com/sound-effects/film-special-effects-whoosh-bright-panning-6-620360/",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": true,
+          "usage": "팝핀스타 낙하",
+          "attributionRequired": false
+        },
+        {
+          "title": "Explosion FX",
+          "author": "SoundReality",
+          "source": "https://pixabay.com/sound-effects/film-special-effects-explosion-fx-343683/",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": true,
+          "usage": "팝핀스타 착탄",
+          "attributionRequired": false
+        },
+        {
+          "title": "Thunder clap",
+          "author": "u_q2hb2391vb",
+          "source": "https://pixabay.com/sound-effects/film-special-effects-thunder-clap-521194/",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "찐짜천벌 번개",
+          "attributionRequired": false
+        },
+        {
+          "title": "Fantasy Healing Spell Cast #1",
+          "author": "Vadim_Makes_Sound",
+          "source": "https://pixabay.com/sound-effects/film-special-effects-fantasy-healing-spell-cast-1-547831/",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "애착 담요 발동",
+          "attributionRequired": false
+        },
+        {
+          "title": "Sword Block - The Ballad of Blades",
+          "author": "VoiceBosch",
+          "source": "https://pixabay.com/sound-effects/film-special-effects-sword-block-the-ballad-of-blades-257226/",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": false,
+          "usage": "보호막 하트 피해 흡수",
+          "attributionRequired": false
+        },
+        {
+          "title": "Heavy Blizzard Wind Gust",
+          "author": "DRAGON-STUDIO",
+          "source": "https://pixabay.com/sound-effects/horror-heavy-blizzard-wind-gust-515271/",
+          "licenseName": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "modified": true,
+          "usage": "에르핀 시스트 날개 고학년 돌진",
+          "attributionRequired": false
+        }
+      ]
+    },
+    {
+      "heading": "효과음 - Mixkit Sound Effects Free License",
+      "note": "표기 의무는 없다. Mixkit 번호로 원본을 추적한다.",
+      "entries": [
+        {
+          "title": "Coins handling",
+          "author": "Mixkit",
+          "source": "Mixkit #1939",
+          "licenseName": "Mixkit Sound Effects Free License",
+          "licenseUrl": "https://mixkit.co/license/#sfxFree",
+          "modified": false,
+          "usage": "골드 줍기",
+          "attributionRequired": false
+        },
+        {
+          "title": "Cabinet door closing",
+          "author": "Mixkit",
+          "source": "Mixkit #192",
+          "licenseName": "Mixkit Sound Effects Free License",
+          "licenseUrl": "https://mixkit.co/license/#sfxFree",
+          "modified": false,
+          "usage": "방 이동",
+          "attributionRequired": false
+        }
+      ]
+    },
+    {
+      "heading": "효과음 - 효과음 라보 (Sound Effect Lab)",
+      "note": "표기 의무는 없다(효과음 라보 이용 약관). 음원 파일 자체의 재배포는 금지된다.",
+      "entries": [
+        {
+          "title": "검 뽑기",
+          "author": "효과음 라보 (Sound Effect Lab)",
+          "source": "https://soundeffect-lab.info/sound/battle/",
+          "licenseName": "효과음 라보 이용 약관",
+          "licenseUrl": "https://soundeffect-lab.info/agreement/",
+          "modified": false,
+          "usage": "크레용사 쫄병 소환",
+          "attributionRequired": false
+        },
+        {
+          "title": "검 맞부딪힘 3",
+          "author": "효과음 라보 (Sound Effect Lab)",
+          "source": "https://soundeffect-lab.info/sound/battle/",
+          "licenseName": "효과음 라보 이용 약관",
+          "licenseUrl": "https://soundeffect-lab.info/agreement/",
+          "modified": false,
+          "usage": "크레용사 기모아 내려치기",
+          "attributionRequired": false
+        },
+        {
+          "title": "오라 1",
+          "author": "효과음 라보 (Sound Effect Lab)",
+          "source": "https://soundeffect-lab.info/sound/battle/",
+          "licenseName": "효과음 라보 이용 약관",
+          "licenseUrl": "https://soundeffect-lab.info/agreement/",
+          "modified": false,
+          "usage": "크레용사 변신",
+          "attributionRequired": false
+        }
+      ]
+    },
+    {
+      "heading": "효과음 - 자체 제작",
+      "note": "외부 음원을 쓰지 않고 파라미터로 합성한다.",
+      "entries": [
+        {
+          "title": "합성 효과음 (sfx-synth)",
+          "author": "프로젝트 자체 제작",
+          "source": "tools/sfx-synth",
+          "licenseName": "자체 보유",
+          "licenseUrl": "",
+          "modified": false,
+          "usage": "플레이어 피격·고학년 돌진",
+          "attributionRequired": false
+        }
+      ]
+    }
+  ]
+}
