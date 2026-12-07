@@ -9,7 +9,7 @@ using Object = UnityEngine.Object;
 namespace TrickalFanGame.Editor
 {
     // 날먹보호막 bubble (ShieldBubble) and how PlayerPowerEffects follows the power's part of the shield. The power's
-    // rules (two hearts, refused at the limit) stay in Week27Power1Verification.
+    // rules (one heart, refused at the limit) stay in Week27Power1Verification.
     public static class ShieldBubbleVerification
     {
         [MenuItem("Trickal Fan Game/Effects/Verify Shield Bubble With Regressions")]
@@ -137,35 +137,51 @@ namespace TrickalFanGame.Editor
                 Update(effects, 0f);
                 Require(effects.Bubble == null, "No bubble may appear before the power is used.");
 
-                // One heart of shield from elsewhere is held first: it is not the power's and outlasts the bubble.
+                PlayerStats stats = player.GetComponent<PlayerStats>();
+                float baseSpeed = stats.MoveSpeed;
+
+                // One heart of shield from elsewhere is held first. The power's heart counts as the bottom of the
+                // pool, so the bubble and the speed last while any shield is left.
                 health.SetShield(unit);
                 effects.Execute(power);
-                Require(Mathf.Approximately(effects.FreeloaderShieldGranted, 2 * unit) &&
-                        Mathf.Approximately(effects.FreeloaderShieldRemaining, 2 * unit) && !effects.IsFreeloaderShieldLow,
-                    "날먹보호막 must follow its own two hearts on top of the shield already held.");
+                Require(Mathf.Approximately(effects.FreeloaderShieldGranted, unit) &&
+                        Mathf.Approximately(effects.FreeloaderShieldRemaining, unit) && !effects.IsFreeloaderShieldLow,
+                    "날먹보호막 must follow its own one heart on top of the shield already held.");
+                Require(Mathf.Approximately(effects.FreeloaderMoveSpeedBonus, 0.08f) && stats.MoveSpeed > baseSpeed + 0.01f,
+                    $"날먹보호막 must add +8% move speed while shield lasts ({baseSpeed} -> {stats.MoveSpeed}).");
                 Update(effects, 0.1f);
                 Require(effects.Bubble != null && effects.Bubble.Bubble.enabled &&
                         effects.Bubble.transform.parent == player.transform && effects.Bubble.RippleProgress < 0f,
                     "The bubble must appear around the player when the power is used.");
 
                 Hit(health, unit);
-                Update(effects, 1f);
-                Require(Mathf.Approximately(effects.FreeloaderShieldRemaining, unit) && effects.IsFreeloaderShieldLow &&
-                        effects.Bubble.RippleProgress >= 0f,
-                    "A hit on the shield must ripple the bubble and leave the last heart blinking.");
+                Update(effects, 0.5f);
+                Require(Mathf.Approximately(effects.FreeloaderShieldRemaining, unit) && effects.Bubble.Bubble.enabled &&
+                        effects.Bubble.RippleProgress < 0f && stats.MoveSpeed > baseSpeed + 0.01f,
+                    "The shield held before must be spent first, keeping the bubble and the speed.");
 
-                // A second use while the bubble is up grows the same bubble.
+                // A second use while the bubble is up grows the same bubble to two hearts.
                 effects.Execute(power);
-                Update(effects, 1.5f);
-                Require(Mathf.Approximately(effects.FreeloaderShieldRemaining, 3 * unit) && !effects.IsFreeloaderShieldLow &&
-                        Mathf.Approximately(effects.Bubble.Opacity, 1f),
+                Update(effects, 0.7f);
+                Require(Mathf.Approximately(effects.FreeloaderShieldRemaining, 2 * unit) &&
+                        !effects.IsFreeloaderShieldLow && Mathf.Approximately(effects.Bubble.Opacity, 1f),
                     "Using the power again must add to the bubble without blowing a new one.");
 
-                Hit(health, 3 * unit);
+                // Player hits land in whole hearts, so the blink shows on a grown bubble's last half.
+                Hit(health, unit);
+                Update(effects, 1f);
+                Require(Mathf.Approximately(effects.FreeloaderShieldRemaining, unit) && effects.IsFreeloaderShieldLow &&
+                        effects.Bubble.RippleProgress >= 0f && stats.MoveSpeed > baseSpeed + 0.01f,
+                    "A hit on the shield must ripple the bubble, blink its last half and keep the speed.");
+
+                Hit(health, unit);
                 Update(effects, 2f);
                 Require(!effects.IsFreeloaderShieldActive && effects.Bubble.PopProgress >= 0f &&
-                        Mathf.Approximately(health.CurrentShield, unit),
-                    "Using up the power's shield must pop the bubble and keep the other shield.");
+                        Mathf.Approximately(health.CurrentShield, 0f),
+                    "Running out of shield must pop the bubble.");
+                Require(Mathf.Approximately(effects.FreeloaderMoveSpeedBonus, 0f) &&
+                        Mathf.Approximately(stats.MoveSpeed, baseSpeed),
+                    "The move speed bonus must end when the shield runs out.");
                 Update(effects, 2f + ShieldBubble.PopSeconds + 0.01f);
                 Require(!effects.Bubble.Bubble.enabled, "The bubble must be gone after the pop.");
 

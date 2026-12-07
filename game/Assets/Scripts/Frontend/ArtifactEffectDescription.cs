@@ -300,7 +300,10 @@ namespace TrickalFanGame.Frontend
                 ItemEffectType.PowerRoomEnemyVulnerability =>
                     $"방의 모든 적이 {Number(effect.DurationSeconds)}초간 받는 피해 +{Percent(effect.Magnitude)}",
                 ItemEffectType.PowerGainShield =>
-                    $"방어막 {Hearts(effect.Magnitude)} 획득 (HP·방어막 합 15칸 상한)",
+                    $"방어막 {Hearts(effect.Magnitude)} 획득" +
+                    (effect.SecondaryMagnitude > 0f
+                        ? $", 방어막이 남아 있는 동안 이동속도 +{Percent(effect.SecondaryMagnitude)}"
+                        : string.Empty) + " (HP·방어막 합 15칸 상한)",
                 ItemEffectType.PowerOverdrive =>
                     $"{Number(effect.DurationSeconds)}초간 공격속도 +{Percent(effect.Magnitude)}·이동속도 " +
                     $"+{Percent(effect.SecondaryMagnitude)}·고학년 스킬 쿨타임 {Percent(effect.ScaleMultiplier)} 감소",

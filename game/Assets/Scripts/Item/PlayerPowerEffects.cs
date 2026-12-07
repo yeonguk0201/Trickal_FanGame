@@ -102,14 +102,16 @@ namespace TrickalFanGame.Item
         private float overdriveMoveSpeed;
         private float overdriveCooldownReduction;
 
-        // 날먹보호막: the shield pool is shared, so the power's part is the shield above what was held before it.
-        // Newer shield on top is spent first; the power's part ends when the pool drops to the old amount.
-        private float freeloaderBase;
+        // 날먹보호막 (2026-12-08 user): the shield pool is shared and the power's part counts as its bottom, so the
+        // bubble and the speed last while any shield is left after the power is used and end when the pool runs out.
         private float freeloaderGranted;
         private float freeloaderLastRemaining;
         private float freeloaderShownAt;
         private float freeloaderHitAt = float.NegativeInfinity;
         private float freeloaderPoppedAt = float.NegativeInfinity;
+        // 2026-12-08: the move speed bonus while the power's shield is left (its SecondaryMagnitude).
+        private float freeloaderMoveSpeed;
+        private bool freeloaderSpeedApplied;
         private ShieldBubble bubble;
 
         public RoomGraphController RoomGraph => roomGraph;
@@ -125,12 +127,13 @@ namespace TrickalFanGame.Item
         public int LastSmiteSplashCount { get; private set; }
         public float FreeloaderShieldGranted => freeloaderGranted;
         public float FreeloaderShieldRemaining => freeloaderGranted > 0f && health != null
-            ? Mathf.Clamp(health.CurrentShield - freeloaderBase, 0f, freeloaderGranted)
+            ? Mathf.Clamp(health.CurrentShield, 0f, freeloaderGranted)
             : 0f;
         public bool IsFreeloaderShieldActive => FreeloaderShieldRemaining > TickTolerance;
-        // The bubble blinks once only the last heart of the power's shield is left.
+        // The bubble blinks once half or less of the power's shield is left (half a heart of the one heart).
         public bool IsFreeloaderShieldLow => IsFreeloaderShieldActive &&
-            FreeloaderShieldRemaining <= (health.UsesHealthUnits ? HealthUnits.UnitsPerHeart : 1f) + TickTolerance;
+            FreeloaderShieldRemaining <= freeloaderGranted * 0.5f + TickTolerance;
+        public float FreeloaderMoveSpeedBonus => IsFreeloaderShieldActive ? freeloaderMoveSpeed : 0f;
         public ShieldBubble Bubble => bubble;
 
         private void Awake()
@@ -473,19 +476,16 @@ namespace TrickalFanGame.Item
         // A second use while the bubble is up adds to the same bubble instead of blowing a new one.
         private void ApplyFreeloaderShield(ItemEffectEntry effect, float now)
         {
-            float before = health.CurrentShield;
             float remaining = FreeloaderShieldRemaining;
             float gained = health.GainShield(effect.Magnitude);
             Debug.Log($"[PlayerPowerEffects] Shield +{gained}.", this);
             if (gained <= 0f) return;
             if (remaining > TickTolerance)
             {
-                freeloaderBase = before - remaining;
                 freeloaderGranted = remaining + gained;
             }
             else
             {
-                freeloaderBase = before;
                 freeloaderGranted = gained;
                 freeloaderShownAt = now;
                 freeloaderHitAt = float.NegativeInfinity;
@@ -493,6 +493,17 @@ namespace TrickalFanGame.Item
 
             freeloaderPoppedAt = float.NegativeInfinity;
             freeloaderLastRemaining = FreeloaderShieldRemaining;
+            freeloaderMoveSpeed = Mathf.Max(0f, effect.SecondaryMagnitude);
+            RefreshFreeloaderSpeed();
+        }
+
+        // The speed lasts exactly as long as the power's shield: on when granted, off when it pops or the Run stops.
+        private void RefreshFreeloaderSpeed()
+        {
+            bool active = FreeloaderMoveSpeedBonus > 0f;
+            if (active == freeloaderSpeedApplied) return;
+            freeloaderSpeedApplied = active;
+            ApplyStatBonuses();
         }
 
         // Follows the power's shield every frame: a drop is a hit (ripple), reaching zero pops the bubble. Death or
@@ -524,6 +535,7 @@ namespace TrickalFanGame.Item
                 freeloaderLastRemaining = remaining;
             }
 
+            RefreshFreeloaderSpeed();
             bool popping = now - freeloaderPoppedAt < ShieldBubble.PopSeconds;
             if (freeloaderGranted <= 0f && !popping)
             {
@@ -792,7 +804,7 @@ namespace TrickalFanGame.Item
             if (stats == null) return;
             stats.SetPowerBonuses(BlastDamageBonus,
                 IsOverdriveActive ? overdriveAttackSpeed : 0f,
-                IsOverdriveActive ? overdriveMoveSpeed : 0f);
+                (IsOverdriveActive ? overdriveMoveSpeed : 0f) + (freeloaderSpeedApplied ? freeloaderMoveSpeed : 0f));
         }
 
         private void EndBlast()

@@ -444,7 +444,7 @@ namespace TrickalFanGame.Editor
                 Health health = rig.Player.GetComponent<Health>();
                 health.SetHealthAndShieldLimit(30f);
                 rig.Use(Week27Power1Setup.FreeloaderShieldId);
-                Assert(Mathf.Approximately(health.CurrentShield, 4f), "날먹보호막 gives two hearts of shield.");
+                Assert(Mathf.Approximately(health.CurrentShield, 2f), "날먹보호막 gives one heart of shield.");
                 health.SetHealthAndShieldLimit(health.CurrentHealth + health.CurrentShield);
                 rig.Slot.AddCharge(10);
                 Assert(rig.Slot.TryUse() == PowerSlotUseResult.ConditionNotMet && rig.Slot.IsFullyCharged,

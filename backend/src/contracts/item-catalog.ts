@@ -919,11 +919,13 @@ export const ITEM_CATALOG = [
     id: 'active-freeloader-shield',
     name: '날먹보호막',
     description:
-      '교주의 권능. 방 4개를 클리어하면 충전됩니다. 방어막 2칸을 얻습니다(HP·방어막 합 15칸 상한).',
+      '교주의 권능. 방 4개를 클리어하면 충전됩니다. 방어막 1칸을 얻고, 방어막이 남아 있는 동안 이동속도가 8% 증가합니다(HP·방어막 합 15칸 상한).',
     rarity: 'RARE',
     isActive: true,
     maxStacks: 1,
-    effects: [{ type: 'PowerGainShield', magnitude: 4 }],
+    effects: [
+      { type: 'PowerGainShield', magnitude: 2, secondaryMagnitude: 0.08 },
+    ],
   },
   {
     id: 'active-sudden-acceleration',
