@@ -155,3 +155,22 @@ model RunUpgradePurchase {
   @@unique([runId, purchaseOrder], map: "run_upgrade_purchases_run_id_order_key")
   @@map("run_upgrade_purchases")
 }
+
+// Site feedback board (docs/38 §4.3). No login: the writer's password (scrypt hash) opens a private post and deletes a
+// post. Hidden posts (moderation, set directly in the DB for now) never reach the API.
+model FeedbackPost {
+  id           String   @id @default(uuid()) @db.Uuid
+  kind         String   @db.VarChar(16)
+  title        String   @db.VarChar(60)
+  body         String   @db.Text
+  isPrivate    Boolean  @default(false) @map("is_private")
+  passwordHash String   @map("password_hash") @db.VarChar(160)
+  nickname     String?  @db.VarChar(20)
+  gameVersion  String?  @map("game_version") @db.VarChar(32)
+  isHidden     Boolean  @default(false) @map("is_hidden")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([isHidden, createdAt(sort: Desc)], map: "feedback_posts_visible_created_at_idx")
+  @@index([kind, createdAt(sort: Desc)], map: "feedback_posts_kind_created_at_idx")
+  @@map("feedback_posts")
+}

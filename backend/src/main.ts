@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { HttpStatus, ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
 import { ApiException } from './common/exceptions/api.exception';
@@ -7,7 +8,9 @@ import { resolveRuntimeConfig } from './config/runtime-config';
 
 async function bootstrap() {
   const config = resolveRuntimeConfig(process.env);
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // The host puts one proxy in front of the app; trust that hop so req.ip is the client (feedback rate limits).
+  app.set('trust proxy', 1);
 
   app.setGlobalPrefix('api');
   app.enableCors({ origin: config.corsOrigins });

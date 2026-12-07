@@ -49,3 +49,7 @@ export const RARITY_LABEL: Record<string, string> = {
   EPIC: "전설",
 };
 
+// Known issues on the feedback page. Static until there is an admin screen (docs/38 §4.3): edit here and redeploy.
+export const KNOWN_ISSUES: { status: "fixing" | "known"; text: string }[] = [
+  { status: "known", text: "첫 실행 때 Windows 보안 경고가 뜰 수 있어요. ‘추가 정보 → 실행’을 눌러 주세요." },
+];

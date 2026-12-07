@@ -3,6 +3,11 @@ import type {
   ApiSuccess,
   CharacterStatisticsDto,
   ClearRankingDto,
+  CreateFeedbackRequest,
+  FeedbackKind,
+  FeedbackListDto,
+  FeedbackPostDto,
+  FeedbackSummaryDto,
   FloorStatisticsDto,
   ItemStatisticsDto,
   RankingMetaDto,
@@ -22,6 +27,10 @@ interface RunHistoryResponse extends ApiSuccess<RunSummaryDto[]> {
 
 interface RankingResponse<T> extends ApiSuccess<T[]> {
   meta: RankingMetaDto;
+}
+
+interface FeedbackListResponse extends ApiSuccess<FeedbackSummaryDto[]> {
+  meta: { page: number; limit: number; total: number; totalPages: number };
 }
 
 export class ApiClientError extends Error {
@@ -95,6 +104,56 @@ export async function getRankings(type: RankingType, limit = 10) {
     RankingResponse<RunRankingDto | ClearRankingDto>
   >(`/rankings?type=${encodeURIComponent(type)}&page=1&limit=${limit}`);
   return { data: response.data, meta: response.meta };
+}
+
+export async function getFeedbackList(
+  kind: FeedbackKind | null,
+  page: number | string = 1,
+  limit = 20,
+): Promise<FeedbackListDto> {
+  const kindQuery = kind ? `&kind=${kind}` : "";
+  const response = await requestEnvelope<FeedbackListResponse>(
+    `/feedback?page=${encodeURIComponent(page)}&limit=${limit}${kindQuery}`,
+  );
+  return { posts: response.data, ...response.meta };
+}
+
+export async function getFeedbackPost(id: string): Promise<FeedbackPostDto> {
+  return request<FeedbackPostDto>(`/feedback/${encodeURIComponent(id)}`);
+}
+
+export async function createFeedback(
+  body: CreateFeedbackRequest,
+): Promise<FeedbackPostDto> {
+  return request<FeedbackPostDto>("/feedback", jsonInit("POST", body));
+}
+
+export async function unlockFeedback(
+  id: string,
+  password: string,
+): Promise<FeedbackPostDto> {
+  return request<FeedbackPostDto>(
+    `/feedback/${encodeURIComponent(id)}/unlock`,
+    jsonInit("POST", { password }),
+  );
+}
+
+export async function deleteFeedback(
+  id: string,
+  password: string,
+): Promise<{ id: string }> {
+  return request<{ id: string }>(
+    `/feedback/${encodeURIComponent(id)}`,
+    jsonInit("DELETE", { password }),
+  );
+}
+
+function jsonInit(method: string, body: unknown): RequestInit {
+  return {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  };
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

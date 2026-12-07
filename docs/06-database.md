@@ -150,6 +150,7 @@ MVP에서는 다음 테이블을 우선 사용한다.
 | user_character_progress | 캐릭터별 레벨, 경험치, 스킬 포인트와 스킬 레벨 |
 | user_shop_upgrades | 유저별 영구 상점 업그레이드 단계(§9.2) |
 | run_upgrade_purchases | Run에서 산 상점 업그레이드 기록(§9.2) |
+| feedback_posts | 전적 사이트 피드백 게시판 글(§14.1) |
 
 초기에는 이 정도로 시작한다.
 필요한 경우 개발 과정에서 다음 테이블을 추가할 수 있다.
@@ -454,6 +455,26 @@ Run에서 획득한 아이템을 기록한다.
 | floor | INTEGER | 획득한 층 |
 | acquired_at | TIMESTAMP | 획득 시간 |
 | item_order | INTEGER | 획득 순서 |
+
+## 14.1 feedback_posts
+
+전적 사이트 피드백 게시판(`docs/38` §4.3, API는 `docs/07` §17.1). 게임 데이터와 관계가 없는 독립 테이블이다.
+
+| Column | Type | 설명 |
+|---|---|---|
+| id | UUID | PK |
+| kind | VARCHAR(16) | `BUG`, `BALANCE`, `OPINION` |
+| title | VARCHAR(60) | 제목 |
+| body | TEXT | 본문(최대 3,000자는 API에서 검증) |
+| is_private | BOOLEAN | 비공개 글이면 목록에 제목·본문을 내보내지 않는다 |
+| password_hash | VARCHAR(160) | `scrypt$salt$hash`. 원문 비밀번호는 저장하지 않는다 |
+| nickname | VARCHAR(20) NULL | 작성자가 적은 표시용 이름. `users`와 연결하지 않는다 |
+| game_version | VARCHAR(32) NULL | 작성자가 적은 게임 버전 |
+| is_hidden | BOOLEAN | 운영자 숨김. 관리 화면 전까지 DB에서 직접 `true`로 바꾼다. API는 숨김 글을 목록·상세에서 뺀다 |
+| created_at | TIMESTAMPTZ | 작성 시각 |
+
+인덱스: `(is_hidden, created_at DESC)`, `(kind, created_at DESC)`. 작성자가 비밀번호로 지우면 행을 삭제한다. 작성자 IP는
+저장하지 않는다(요청 빈도 제한은 API 메모리에서만 쓴다).
 
 ## 15. Item 획득 순서
 아이템 획득 순서는 중요하게 기록한다.

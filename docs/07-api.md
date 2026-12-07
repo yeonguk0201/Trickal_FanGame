@@ -198,6 +198,20 @@ GET /api/statistics/items
 
 ---
 
+## Feedback API
+
+```text
+GET    /api/feedback?kind={BUG|BALANCE|OPINION}&page=&limit=
+POST   /api/feedback
+GET    /api/feedback/:id
+POST   /api/feedback/:id/unlock
+DELETE /api/feedback/:id
+```
+
+전적 사이트 피드백 게시판. 로그인 없이 비밀번호로 비공개 글 열람·삭제(§17.1).
+
+---
+
 # 8. Game API
 
 # 8.1 Create Run
@@ -1051,6 +1065,41 @@ Web에서는 통계 지표로만 제공한다.
 
 ---
 
+# 17.1 Feedback API
+
+전적 사이트의 피드백 게시판(`docs/38` §4.3). 로그인이 없으므로 글마다 작성자가 정한 비밀번호로 비공개 글을 열고 글을 지운다.
+Unity는 사이트 링크만 열고 이 API를 호출하지 않는다.
+
+| 요청 | 설명 |
+|---|---|
+| `GET /api/feedback` | 목록. `kind`(선택), `page`(기본 1), `limit`(기본 20, 최대 50). 최신 글부터. 숨김 글 제외 |
+| `POST /api/feedback` | 글쓰기. 201과 글 상세 |
+| `GET /api/feedback/:id` | 공개 글 상세. 비공개 글은 403 `FEEDBACK_PRIVATE` |
+| `POST /api/feedback/:id/unlock` | `{ "password" }`로 글 상세(비공개 글 열기) |
+| `DELETE /api/feedback/:id` | `{ "password" }`로 삭제. `{ "id" }` 응답 |
+
+글쓰기 요청:
+
+| 필드 | 규칙 |
+|---|---|
+| `kind` | `BUG`, `BALANCE`, `OPINION` |
+| `title` | 앞뒤 공백 제거 후 2~60자 |
+| `body` | 앞뒤 공백 제거 후 5~3,000자 |
+| `isPrivate` | boolean. Web 기본값은 공개(false) |
+| `password` | 4~64자. scrypt 해시로만 저장하고 응답에 넣지 않는다 |
+| `nickname` | 선택, 최대 20자. 빈 문자열은 없음(null)으로 저장. 게임 닉네임과 연결하지 않는 표시용 이름이다 |
+| `gameVersion` | 선택, 최대 32자 |
+
+목록 항목(`FeedbackSummaryDto`)은 `id, kind, title, isPrivate, nickname, gameVersion, createdAt`이며, 비공개 글의 `title`은
+`null`이고 본문은 목록에 없다. 상세(`FeedbackPostDto`)는 여기에 `title`과 `body`를 채운다. 목록 `meta`는
+`page, limit, total, totalPages`이다.
+
+스팸·추측 방지로 클라이언트 IP마다 글쓰기는 1분 3개·1시간 20개, 비밀번호 확인(열기·삭제)은 10분 10회까지 받고 넘으면 429
+`RATE_LIMITED`를 준다. 카운터는 API 인스턴스 메모리에 있어 재시작하면 초기화된다. IP는 호스팅 프록시 한 단계를 신뢰해
+(`trust proxy` 1) 얻으며 DB에 저장하지 않는다.
+
+---
+
 # 18. Error Response
 
 모든 API는 일관된 Error Response를 사용한다.
@@ -1090,6 +1139,10 @@ MVP에서 사용할 주요 Error Code:
 | `INVALID_RUN_DATA` | 잘못된 Run 데이터 |
 | `INVALID_ELIF_DATA` | Run 저장 요청의 `elif`가 업그레이드 카탈로그나 비용과 맞지 않음 |
 | `ELIF_UPGRADE_LEVEL_GAP` | 서버에 저장되지 않은 이전 단계를 건너뛴 상점 업그레이드 |
+| `FEEDBACK_NOT_FOUND` | 피드백 글 없음(지워졌거나 숨김, 404) |
+| `FEEDBACK_PRIVATE` | 비공개 글이라 비밀번호가 필요함(403) |
+| `FEEDBACK_PASSWORD_MISMATCH` | 피드백 글 비밀번호가 맞지 않음(403) |
+| `RATE_LIMITED` | 짧은 시간에 요청이 너무 많음(429) |
 | `INTERNAL_SERVER_ERROR` | 서버 내부 오류 |
 
 ---
@@ -1404,6 +1457,7 @@ GET /api/statistics
 | Character Stats | `/api/statistics/characters` |
 | Item Stats | `/api/statistics/items` |
 | Floor Stats | `/api/statistics/floors` |
+| Feedback | `/api/feedback` |
 
 ---
 
@@ -1433,6 +1487,13 @@ GET /api/statistics
     ├── GET /characters
     ├── GET /items
     └── GET /floors
+│
+└── feedback
+    ├── GET /
+    ├── POST /
+    ├── GET /:id
+    ├── POST /:id/unlock
+    └── DELETE /:id
 ```
 
 ---
