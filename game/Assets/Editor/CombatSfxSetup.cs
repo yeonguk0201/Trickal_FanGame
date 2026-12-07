@@ -182,6 +182,8 @@ namespace TrickalFanGame.Editor
             (CombatSfxCue.DialogueOpen, "SFX_Dialogue_Open.wav", 0.7f, 0.1f, 1f),
             (CombatSfxCue.DialogueBlip, "SFX_Dialogue_Blip.wav", 0.45f, 0.07f, 0.5f),
             (CombatSfxCue.DialogueAdvance, "SFX_Dialogue_Advance.wav", 0.6f, 0.05f, 1f),
+            // 2026-12-08: 산사모-우울's heal, loops while it heals (Pixabay #533279 by tommasomotteran, 2.5s, as supplied).
+            (CombatSfxCue.SansamoHealLoop, "SFX_Sansamo_Heal_Loop.mp3", 0.5f, 0.05f, 3f),
         };
 
         public static string PathFor(CombatSfxCue cue)

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TrickalFanGame.Audio;
 using TrickalFanGame.Combat;
 using UnityEngine;
 
@@ -91,7 +92,11 @@ namespace TrickalFanGame.Enemy
             wasImmune = knockback.IsKnockbackImmune;
         }
 
-        private void OnDisable() => ReturnToFollowing();
+        private void OnDisable()
+        {
+            ReturnToFollowing();
+            StopHealSound();
+        }
 
         private void FixedUpdate()
         {
@@ -135,6 +140,7 @@ namespace TrickalFanGame.Enemy
                     {
                         nextHealAt = now;
                         Enter(EnemyBurrowHealerState.Healing, now);
+                        healVoice = CombatSfx.PlayVoice(CombatSfxCue.SansamoHealLoop, true);
                     }
 
                     break;
@@ -170,9 +176,23 @@ namespace TrickalFanGame.Enemy
 
         private EnemyHealAuraVisual Aura => aura ??= new EnemyHealAuraVisual(transform, sprite);
 
+        // 2026-12-08: the heal sound loops from the moment it starts healing underground until the heal ends.
+        public const float HealSoundFadeSeconds = 0.3f;
+        private int healVoice;
+        public bool IsHealSoundActive => healVoice != 0;
+
+        private void StopHealSound()
+        {
+            if (healVoice == 0) return;
+            CombatSfx.StopVoice(healVoice, HealSoundFadeSeconds);
+            healVoice = 0;
+        }
+
         // After movement, so the links stay on bodies that moved this frame.
         private void LateUpdate()
         {
+            // Voices ignore the listener pause, and FixedUpdate stops while paused, so the loop is muted instead.
+            if (healVoice != 0) GameAudioController.Instance?.SetCombatVoiceGain(healVoice, Time.timeScale <= 0f ? 0f : 1f);
             if (State == EnemyBurrowHealerState.Healing || aura != null)
                 Aura.Render(transform.position, healRadius, linked, State == EnemyBurrowHealerState.Healing,
                     Time.deltaTime, Time.time);
@@ -252,12 +272,14 @@ namespace TrickalFanGame.Enemy
 
         private void Enter(EnemyBurrowHealerState state, float now)
         {
+            if (state != EnemyBurrowHealerState.Healing) StopHealSound();
             State = state;
             stateStartedAt = now;
         }
 
         private void ReturnToFollowing()
         {
+            StopHealSound();
             if (State == EnemyBurrowHealerState.Following) return;
             linked.Clear();
             artwork?.HoldPose(null);

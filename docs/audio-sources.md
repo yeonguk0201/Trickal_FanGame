@@ -332,3 +332,6 @@ Pop-Up by IENBA -- https://freesound.org/s/545477/ -- License: Attribution 4.0
   - `DialogueAdvance`(`SFX_Dialogue_Advance.wav`, 0.08초): 다음 줄로 넘기거나 마지막 줄에서 닫을 때. 타이핑 중
     눌러 줄 전체를 한 번에 보일 때는 소리가 없다.
   - 받은 mp3의 앞 무음(약 0.1초)과 조용한 꼬리를 자르고 2ms 페이드인·15ms 페이드아웃을 넣어 wav로 저장했다.
+- 2026-12-08 산사모-우울 힐 장판 `SansamoHealLoop`(`SFX_Sansamo_Heal_Loop.mp3`, tommasomotteran `Holy Healing Spell`,
+  Pixabay #533279, 원본 그대로 약 2.5초, 0.50): 땅속에서 아군을 치유하는 동안(`EnemyBurrowHealerController`의 Healing
+  상태) 반복하고, 치유가 끝나거나 죽으면 0.3초에 걸쳐 줄인다. 일시정지 중에는 음소거한다.
