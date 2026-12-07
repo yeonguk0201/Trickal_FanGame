@@ -51,7 +51,8 @@ namespace TrickalFanGame.Enemy
         [SerializeField, Min(0.1f)] private float goldenShockwaveSpeed = 5.5f;
         [SerializeField] private EnemyDamageTier shockwaveDamageTier = EnemyDamageTier.Light;
         // Golden: a second ring with other gaps follows the first, turning the other way.
-        [SerializeField, Min(0f)] private float goldenSecondShockwaveDelay = 0.45f;
+        // 2026-12-07 user (boss test room): 0.45 -> 0.9.
+        [SerializeField, Min(0f)] private float goldenSecondShockwaveDelay = 0.9f;
         // The front edge stops here. A large room's corner is about 11.85 from its middle, so a player standing in a
         // corner is out of reach (사용자 결정, 2026-12-05).
         [SerializeField, Min(1f)] private float shockwaveRange = 11f;

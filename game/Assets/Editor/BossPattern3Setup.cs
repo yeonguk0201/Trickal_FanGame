@@ -65,7 +65,7 @@ namespace TrickalFanGame.Editor
         {
             runtime.ConfigurePlunge(Takeoff, AirTime, 2.2f, 2.6f, 5, 0.37f, Recovery, 0.7f,
                 SelectionWeight);
-            runtime.ConfigureShockwave(1.1f, 0.12f, 40f, 55f, 4, 4, 60f, 0.9f, 4.5f, 5.5f, EnemyDamageTier.Light, 0.45f, 11f);
+            runtime.ConfigureShockwave(1.1f, 0.12f, 40f, 55f, 4, 4, 60f, 0.9f, 4.5f, 5.5f, EnemyDamageTier.Light, 0.9f, 11f);
         }
 
         // Adds the plunge after the other patterns when it is missing, and resets its timing when it is there.

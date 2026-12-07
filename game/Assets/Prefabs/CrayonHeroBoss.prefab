@@ -473,10 +473,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrickalFanGame.Enemy.CrayonHeroBossPatternRuntime
   melee:
-    horizontalSlashLength: 2.35
-    horizontalSlashWidth: 5
-    thrustLength: 3.4
-    thrustWidth: 1.6
+    horizontalSlashLength: 1.7625
+    horizontalSlashWidth: 6.25
+    thrustLength: 5.1
+    thrustWidth: 1.68
     slashThrustDamageReductionUnits: 1
     advanceDistance: 1.2
     thrustAdvanceDuration: 0.3
@@ -500,7 +500,7 @@ MonoBehaviour:
     combosBeforeSkill: 2
     skillCooldown: 6
     goldenSkillCooldown: 5
-    slashLightHeight: 5
+    slashLightHeight: 6.25
     slashLightLengthScale: 1.3
   plungeTakeoff: 0.3
   plungeAirTime: 3
@@ -522,7 +522,7 @@ MonoBehaviour:
   shockwaveSpeed: 4.5
   goldenShockwaveSpeed: 5.5
   shockwaveDamageTier: 0
-  goldenSecondShockwaveDelay: 0.45
+  goldenSecondShockwaveDelay: 0.9
   shockwaveRange: 11
   whirlwind:
     takeoff: 0.45
@@ -587,8 +587,8 @@ MonoBehaviour:
   summonsPerPattern: 4
   summonRadius: 2.5
   summonReactivationHealthFraction: 0.15
-  approachSpeed: 5.5
-  phaseTwoSpeedMultiplier: 1.35
+  approachSpeed: 4.95
+  phaseTwoSpeedMultiplier: 1.2141414
   swingRange: 2.75
   swingWidth: 3
   swingStartGap: 0.15

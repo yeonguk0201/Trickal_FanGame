@@ -27,8 +27,9 @@ namespace TrickalFanGame.Enemy
         [SerializeField, Range(0.01f, 1f)] private float summonReactivationHealthFraction = 0.15f;
 
         [Header("Approach swing")]
-        [SerializeField, Min(0f)] private float approachSpeed = 5.5f;
-        [SerializeField, Min(1f)] private float phaseTwoSpeedMultiplier = 1.35f;
+        [SerializeField, Min(0f)] private float approachSpeed = 4.95f;
+        // 2026-12-07 user: golden speed 6.01 (4.95 x 1.2141414), from x1.35.
+        [SerializeField, Min(1f)] private float phaseTwoSpeedMultiplier = 1.2141414f;
         [SerializeField, Min(0.1f)] private float swingRange = 2.28f;
         [SerializeField, Min(0.1f)] private float swingWidth = 3f;
         [SerializeField, Min(0f)] private float swingStartGap = 0.15f;

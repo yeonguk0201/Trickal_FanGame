@@ -12,10 +12,12 @@ namespace TrickalFanGame.Enemy
     public sealed class CrayonMeleeComboSettings
     {
         // Ranges: length runs along the attack, width across it. The swing keeps the runtime's swingRange/swingWidth.
-        [Min(0.1f)] public float horizontalSlashLength = 2.35f;
-        [Min(0.1f)] public float horizontalSlashWidth = 5f;
-        [Min(0.1f)] public float thrustLength = 3.4f;
-        [Min(0.1f)] public float thrustWidth = 1.6f;
+        // 2026-12-07 boss test room Play (user): slash length x0.75 and width x1.25, thrust length x1.5 and
+        // width x1.05 from 2.35 x 5 and 3.4 x 1.6.
+        [Min(0.1f)] public float horizontalSlashLength = 1.7625f;
+        [Min(0.1f)] public float horizontalSlashWidth = 6.25f;
+        [Min(0.1f)] public float thrustLength = 5.1f;
+        [Min(0.1f)] public float thrustWidth = 1.68f;
         // 2026-12-06 Play feedback: the horizontal slash and the thrust hit half a heart (one unit) below the
         // swing's tier damage; the vertical swing keeps it. Never below the one-heart enemy minimum.
         [Min(0)] public int slashThrustDamageReductionUnits = 1;
@@ -51,7 +53,7 @@ namespace TrickalFanGame.Enemy
         [Min(0f)] public float goldenSkillCooldown = 5f;
         // The horizontal sweep sheet is stretched across the attack to this height (2026-12-06 user: a tall cut
         // rather than the sheet's own thin shape), the hit box's width by default.
-        [Min(0.1f)] public float slashLightHeight = 5f;
+        [Min(0.1f)] public float slashLightHeight = 6.25f;
         // Along the attack, the sweep spans this share of the body gap plus the slash's length.
         [Min(0.1f)] public float slashLightLengthScale = 1.3f;
 
