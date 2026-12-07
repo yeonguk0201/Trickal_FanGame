@@ -120,6 +120,8 @@ namespace TrickalFanGame.Enemy
         public float CurrentShockwaveSpeed => IsGolden ? goldenShockwaveSpeed : shockwaveSpeed;
         public float ShockwaveGapSeparationDegrees => shockwaveGapSeparationDegrees;
         public float GoldenSecondShockwaveDelay => goldenSecondShockwaveDelay;
+        // Boss test room: changes when the golden second ring follows the first.
+        public void SetGoldenSecondShockwaveDelay(float delay) => goldenSecondShockwaveDelay = Mathf.Max(0f, delay);
         public float ShockwaveRange => shockwaveRange;
         public int PlungeSelectionWeight => plungeSelectionWeight;
         public int ActiveShockwaveCount => shockwaves.Count;

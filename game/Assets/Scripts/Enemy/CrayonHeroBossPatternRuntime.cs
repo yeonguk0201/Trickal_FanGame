@@ -277,13 +277,19 @@ namespace TrickalFanGame.Enemy
         public bool SummonAvailable => summonAvailable;
         public int CompletedPressureActions => completedPressureActions;
         public float NextSlashEligibleAt => nextSlashEligibleAt;
-        public float CurrentApproachSpeed => approachSpeed *
+        public float CurrentApproachSpeed => approachSpeed * testMoveSpeedMultiplier *
             (boss != null && boss.CurrentPhase >= 2 ? phaseTwoSpeedMultiplier : 1f);
+        // Boss test room: a test-only scale on the walking speed (chase and swing steps). 1 everywhere else.
+        private float testMoveSpeedMultiplier = 1f;
+        public float TestMoveSpeedMultiplier => testMoveSpeedMultiplier;
+        public void SetTestMoveSpeedMultiplier(float multiplier) => testMoveSpeedMultiplier = Mathf.Max(0f, multiplier);
+        public float PhaseTwoSpeedMultiplier => phaseTwoSpeedMultiplier;
         public float SwingRange => swingRange;
         public float SwingWidth => swingWidth;
         public float SwingStartOffset => ResolveBodyRadius() + swingStartGap;
         public float SwingAttackReach => SwingStartOffset + swingRange;
-        public float SwingTriggerRange => SwingAttackReach * swingRecognitionMultiplier;
+        public float SwingTriggerRange =>
+            (SwingStartOffset + MeleeLength(CrayonMeleeAction.Swing)) * swingRecognitionMultiplier;
         public float SwingRecognitionMultiplier => swingRecognitionMultiplier;
         public float SwingWindup => swingWindup;
         public float SwingInterval => swingInterval;
@@ -485,6 +491,7 @@ namespace TrickalFanGame.Enemy
 
         public bool CanSelect(BossPatternExecution execution)
         {
+            if (testLockedMeleeAction.HasValue) return execution == BossPatternExecution.CrayonHeroApproachSwing;
             if (IsSkill(execution) && !IsSkillGateOpen) return false;
             return execution switch
             {
