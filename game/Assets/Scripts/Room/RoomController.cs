@@ -513,7 +513,7 @@ namespace TrickalFanGame.Room
                 : null;
             behavior?.BeginCombat(playerHealth != null ? playerHealth.transform : null);
             // Edit-mode verification has no advancing clock, so a grace started there would never end.
-            if (Application.isPlaying) behavior?.BeginSpawnGrace(Time.time);
+            if (Application.isPlaying) behavior?.BeginWaveSpawnGrace(Time.time);
             if (Application.isPlaying && enteringWave && enemyHealth.GetComponent<BossController>() == null)
                 behavior?.BeginEntryHold(Time.time);
         }
