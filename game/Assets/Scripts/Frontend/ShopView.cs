@@ -875,7 +875,7 @@ namespace TrickalFanGame.Frontend
                 ShopOffer offer = stock.GetOffer(index);
                 cells[index].Bind(index, offer, shop.GetStatus(index, session.Inventory), shop.GetPrice(offer),
                     index == FocusedIndex && !IsInvesting && FocusedAction == ShopFocusAction.None,
-                    offer != null ? offer.Price : 0);
+                    shop.GetListedPrice(offer));
             }
 
             if (goldText != null && shop.Progress != null)
@@ -1046,7 +1046,7 @@ namespace TrickalFanGame.Frontend
             }
 
             SetText(detailPriceText, WithListedPrice(FormatPriceLabel(status, shop.GetPrice(offer), offer.IsElifPriced),
-                status, offer.Price, shop.GetPrice(offer)));
+                status, shop.GetListedPrice(offer), shop.GetPrice(offer)));
             if (usesArtwork) RefreshPopup(shop, offer, status);
         }
 
@@ -1054,7 +1054,8 @@ namespace TrickalFanGame.Frontend
         {
             int price = shop.GetPrice(offer);
             SetText(tooltipNameText, offer.DisplayName);
-            SetText(detailPriceText, WithListedPrice(FormatCompactPriceLabel(status, price), status, offer.Price, price));
+            SetText(detailPriceText, WithListedPrice(FormatCompactPriceLabel(status, price), status, shop.GetListedPrice(offer),
+                price));
             SetPicture(confirmCurrencyIcon,
                 ShowsCurrencyIcon(status, price) ? offer.IsElifPriced ? elifSprite : goldSprite : null);
             if (offer.Kind == ShopOfferKind.Item)
