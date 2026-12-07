@@ -1,15 +1,24 @@
 import type { Metadata } from "next";
+import SiteHeader from "@/components/site-header";
+import SiteFooter from "@/components/site-footer";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "던전 앤 볼 전적",
-  description: "던전 앤 볼의 플레이 전적과 통계를 조회합니다.",
+  title: { default: "던전 앤 볼", template: "%s · 던전 앤 볼" },
+  description: "트릭컬 비공식 팬게임 던전 앤 볼. 게임 소개, 다운로드, 전적·랭킹·통계와 피드백.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko">
-      <body>{children}</body>
+      <head>
+        <link rel="preconnect" href="https://fastly.jsdelivr.net" crossOrigin="anonymous" />
+      </head>
+      <body>
+        <SiteHeader />
+        {children}
+        <SiteFooter />
+      </body>
     </html>
   );
 }

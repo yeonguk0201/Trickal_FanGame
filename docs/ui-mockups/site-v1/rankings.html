@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>던전 앤 볼 · 랭킹 시안 v1</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  .tabs { display: flex; justify-content: center; margin-bottom: 8px; }
+  .tabs .seg { box-shadow: 0 10px 26px rgb(59 42 63 / 12%); }
+  .tabs .seg button { font-size: 16px; padding: 10px 22px; }
+  .rule { text-align: center; font-size: 13.5px; color: var(--muted); margin-bottom: 110px; }
+
+  .podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 18px; align-items: end; max-width: 860px; margin: 0 auto 34px; }
+  .pod {
+    position: relative; text-align: center; background: var(--cream); border: 2px solid var(--line); border-radius: 18px;
+    padding: 58px 16px 20px; box-shadow: 0 12px 28px rgb(59 42 63 / 10%);
+  }
+  .pod.first { padding-top: 74px; border-color: var(--gold); background: linear-gradient(#fffaf0, #fff1cf); }
+  .pod .avatar {
+    position: absolute; top: -44px; left: 50%; translate: -50% 0; width: 88px; height: 88px; border-radius: 50%;
+    background: radial-gradient(#fff7dd, #f2d79c); border: 3px solid #fff; overflow: hidden; box-shadow: 0 8px 18px rgb(59 42 63 / 20%);
+  }
+  .pod.first .avatar { width: 108px; height: 108px; top: -56px; border-color: var(--gold); }
+  .pod .avatar img { width: 118%; margin: 2% 0 0 -9%; }
+  .medal {
+    position: absolute; top: 28px; left: 50%; translate: -50% 0; z-index: 1;
+    width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+    font: 15px var(--pop); color: #fff; border: 2px solid #fff;
+  }
+  .pod.first .medal { top: 38px; }
+  .m1 { background: #e2a72e; } .m2 { background: #9aa5b8; } .m3 { background: #c07f4c; }
+  .crown { position: absolute; top: -86px; left: 50%; translate: -50% 0; width: 44px; }
+  .pod h3 { font: 19px var(--pop); color: var(--plum); }
+  .pod .who { font-size: 13px; color: var(--muted); margin: 2px 0 10px; }
+  .pod .value { font: 28px var(--pop); color: var(--purple-deep); }
+  .pod.first .value { font-size: 34px; }
+
+  .list { max-width: 860px; margin: 0 auto; }
+  .row {
+    display: grid; grid-template-columns: 48px 1fr auto 110px; gap: 14px; align-items: center;
+    padding: 13px 18px; border-top: 1px solid #eadfc6; font-size: 14.5px;
+  }
+  .row:first-child { border-top: 0; }
+  .row .rank { font: 17px var(--pop); color: var(--muted); text-align: center; }
+  .row .name { font-weight: 700; }
+  .row .name small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .row .v { font: 18px var(--pop); color: var(--purple-deep); text-align: right; }
+  .row a.detail { font-size: 13px; color: var(--purple); font-weight: 700; }
+  .row.me { background: #f2e9fb; border-radius: 12px; }
+  .row:hover { background: #fbf3e2; }
+  @media (max-width: 820px) {
+    .podium { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .pod { padding: 48px 6px 14px; }
+    .pod.first { padding-top: 58px; }
+    .pod .avatar { width: 60px; height: 60px; top: -30px; }
+    .pod.first .avatar { width: 72px; height: 72px; top: -38px; }
+    .medal { top: 22px; width: 24px; height: 24px; font-size: 12px; }
+    .pod.first .medal { top: 26px; }
+    .crown { top: -66px; width: 34px; }
+    .pod h3 { font-size: 15px; } .pod .value { font-size: 20px; } .pod.first .value { font-size: 24px; }
+    .tabs .seg button { font-size: 14px; padding: 9px 13px; }
+    .row { grid-template-columns: 36px 1fr auto; }
+    .row a.detail { display: none; }
+  }
+</style>
+</head>
+<body data-page="rankings">
+
+<section class="banner" data-fade>
+  <span class="ribbon">HALL OF FAME</span>
+  <h1>랭킹</h1>
+  <p>교주마다 가장 좋은 기록 하나로 순위를 매겨요.</p>
+</section>
+
+<main class="page">
+  <div class="tabs">
+    <div class="seg" id="tab">
+      <button class="on" data-value="highest">최고 도달 층</button>
+      <button data-value="fastest">클리어 타임</button>
+      <button data-value="clears">클리어 횟수</button>
+    </div>
+  </div>
+  <p class="rule" id="rule"></p>
+
+  <div class="podium" id="podium"></div>
+  <section class="panel list" id="list" style="padding:10px 8px"></section>
+</main>
+
+<script src="site.js"></script>
+<script>
+  // 시안용 예시 데이터: [닉네임, 캐릭터·보조 정보, 값]
+  const data = {
+    highest: { rule: "층이 높은 순 · 같으면 빠른 시간 순", rows: [
+      ["볼따구", "에르핀 · 18:04", "3층"], ["교주123", "에르핀 · 19:12", "3층"], ["말랑말랑", "에르핀 · 21:40", "3층"],
+      ["트릭컬러", "에르핀 · 16:02", "2층"], ["밀가루", "에르핀 · 16:44", "2층"], ["코미베개", "에르핀 · 17:30", "2층"],
+      ["사탕수수", "에르핀 · 12:51", "2층"], ["에르핀최고", "에르핀 · 13:05", "2층"], ["별사탕", "에르핀 · 08:22", "1층"], ["새싹교주", "에르핀 · 09:40", "1층"]] },
+    fastest: { rule: "클리어한 모험 중 빠른 시간 순", rows: [
+      ["교주123", "에르핀", "15:48"], ["볼따구", "에르핀", "16:47"], ["말랑말랑", "에르핀", "18:30"],
+      ["트릭컬러", "에르핀", "19:02"], ["밀가루", "에르핀", "20:15"], ["코미베개", "에르핀", "21:47"],
+      ["사탕수수", "에르핀", "22:10"], ["에르핀최고", "에르핀", "23:33"], ["별사탕", "에르핀", "25:01"], ["새싹교주", "에르핀", "27:45"]] },
+    clears: { rule: "클리어 수가 많은 순 · 같으면 총 플레이가 적은 순", rows: [
+      ["말랑말랑", "총 38회 플레이", "9회"], ["볼따구", "총 42회 플레이", "7회"], ["교주123", "총 20회 플레이", "6회"],
+      ["트릭컬러", "총 31회 플레이", "4회"], ["밀가루", "총 12회 플레이", "3회"], ["코미베개", "총 19회 플레이", "3회"],
+      ["사탕수수", "총 9회 플레이", "2회"], ["에르핀최고", "총 14회 플레이", "2회"], ["별사탕", "총 6회 플레이", "1회"], ["새싹교주", "총 8회 플레이", "1회"]] },
+  };
+  const render = (key) => {
+    const { rule, rows } = data[key];
+    document.getElementById("rule").textContent = rule;
+    const pod = (r, i, cls) => `<article class="pod ${cls}">
+      ${i === 0 ? '<img class="crown" src="assets/crown.png" alt="">' : ""}
+      <div class="avatar"><img src="assets/erpin.png" alt=""></div><span class="medal m${i + 1}">${i + 1}</span>
+      <h3><a href="user.html">${r[0]}</a></h3><p class="who">${r[1]}</p><p class="value">${r[2]}</p></article>`;
+    document.getElementById("podium").innerHTML = pod(rows[1], 1, "") + pod(rows[0], 0, "first") + pod(rows[2], 2, "");
+    document.getElementById("list").innerHTML = rows.slice(3).map((r, i) => `<div class="row${r[0] === "볼따구" ? " me" : ""}">
+      <span class="rank">${i + 4}</span><span class="name"><a href="user.html">${r[0]}</a><small>${r[1]}</small></span>
+      <span class="v">${r[2]}</span>${key === "clears" ? "<span></span>" : '<a class="detail" href="#">모험 상세 →</a>'}</div>`).join("");
+  };
+  document.getElementById("tab").addEventListener("seg-change", (e) => render(e.detail));
+  render("highest");
+</script>
+</body>
+</html>

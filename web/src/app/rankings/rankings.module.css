@@ -1,10 +1,61 @@
-.list { display: grid; gap: 10px; }
-.rankCard { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 17px 20px; border: 1px solid var(--line); border-radius: 17px; background: var(--surface); box-shadow: var(--shadow); }
-.rank { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: var(--ink); color: var(--accent); font-weight: 900; }
-.rankCard > div { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
-.rankCard > div > a { width: fit-content; overflow-wrap: anywhere; font-size: 1.05rem; font-weight: 900; }
-.rankCard > div > a:hover { color: var(--accent-dark); text-decoration: underline; }
-.rankCard > div span { color: var(--muted); font-size: .84rem; }
-.rankCard > strong { font-size: 1.25rem; }
-.detailLink { color: var(--accent-dark); text-decoration: underline; }
-@media (max-width: 480px) { .rankCard { grid-template-columns: 42px minmax(0, 1fr); gap: 12px; padding: 15px; } .rankCard > strong { grid-column: 2; font-size: 1rem; } .rank { width: 36px; height: 36px; } }
+/* 랭킹. 디자인 원본: docs/ui-mockups/site-v1/rankings.html */
+.tabs { display: flex; justify-content: center; margin-bottom: 8px; }
+.tabs :global(.seg) { box-shadow: 0 10px 26px rgb(59 42 63 / 12%); }
+.tabs :global(.seg) button { font-size: 16px; padding: 11px 22px; }
+.rule { text-align: center; font-size: 13.5px; color: var(--muted); margin-bottom: 24px; }
+
+.podium { display: grid; gap: 18px; align-items: end; margin: 86px auto 34px; }
+.pod {
+  position: relative; text-align: center; background: var(--cream); border: 2px solid var(--line); border-radius: 18px;
+  padding: 58px 16px 20px; box-shadow: 0 12px 28px rgb(59 42 63 / 10%); min-width: 0;
+}
+.first { padding-top: 74px; border-color: var(--gold); background: linear-gradient(#fffaf0, #fff1cf); }
+.avatar {
+  position: absolute; top: -44px; left: 50%; translate: -50% 0; width: 88px; height: 88px; border-radius: 50%;
+  background: radial-gradient(#fff7dd, #f2d79c); border: 3px solid #fff; overflow: hidden; box-shadow: 0 8px 18px rgb(59 42 63 / 20%);
+}
+.first .avatar { width: 108px; height: 108px; top: -56px; border-color: var(--gold); }
+.avatar img { width: 118%; height: auto; margin: 2% 0 0 -9%; }
+.medal {
+  position: absolute; top: 28px; left: 50%; translate: -50% 0; z-index: 1;
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  font: 15px var(--pop); color: #fff; border: 2px solid #fff;
+}
+.first .medal { top: 38px; }
+.m1 { background: #e2a72e; } .m2 { background: #9aa5b8; } .m3 { background: #c07f4c; }
+.crown { position: absolute; top: -86px; left: 50%; translate: -50% 0; width: 44px; height: auto; }
+.pod h3 { font: 19px var(--pop); color: var(--plum); overflow-wrap: anywhere; }
+.who { font-size: 13px; color: var(--muted); margin: 2px 0 10px; }
+.podValue { font: 28px var(--pop); color: var(--purple-deep); }
+.first .podValue { font-size: 34px; }
+.pod .detail { display: inline-block; margin-top: 8px; }
+
+.list { list-style: none; max-width: 860px; margin: 0 auto; padding: 10px 8px; }
+.row {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr) auto 110px; gap: 14px; align-items: center;
+  padding: 13px 18px; border-top: 1px solid #eadfc6; font-size: 14.5px; border-radius: 10px;
+}
+.row:first-child { border-top-color: transparent; }
+.row:hover { background: #fbf3e2; }
+.rank { font: 17px var(--pop); color: var(--muted); text-align: center; }
+.name { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.name small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.value { font: 18px var(--pop); color: var(--purple-deep); text-align: right; }
+.detail { font-size: 13px; color: var(--purple); font-weight: 700; }
+
+@media (max-width: 820px) {
+  .podium { gap: 8px; }
+  .pod { padding: 48px 6px 14px; }
+  .first { padding-top: 58px; }
+  .avatar { width: 60px; height: 60px; top: -30px; }
+  .first .avatar { width: 72px; height: 72px; top: -38px; }
+  .medal { top: 22px; width: 24px; height: 24px; font-size: 12px; }
+  .first .medal { top: 26px; }
+  .crown { top: -66px; width: 34px; }
+  .podium { margin-top: 60px; }
+  .pod h3 { font-size: 15px; } .podValue { font-size: 20px; } .first .podValue { font-size: 24px; }
+  .pod .detail { display: none; }
+  .tabs :global(.seg) button { font-size: 14px; padding: 10px 12px; }
+  .row { grid-template-columns: 36px minmax(0, 1fr) auto; }
+  .row .detail { display: none; }
+}
