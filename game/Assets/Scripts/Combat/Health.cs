@@ -161,9 +161,11 @@ namespace TrickalFanGame.Combat
             float previousHealth = CurrentHealth;
             CurrentHealth = Mathf.Max(0f, CurrentHealth - amount);
             // 림의 낫: the same hit finishes a weakened enemy, so the kill is credited through this context.
+            bool executed = false;
             if (CurrentHealth > 0f && attacker != null && attacker.Executes(this, context))
             {
                 CurrentHealth = 0f;
+                executed = true;
             }
             float removedHealth = previousHealth - CurrentHealth;
             bool deferred = false;
@@ -202,6 +204,8 @@ namespace TrickalFanGame.Combat
             }
 
             ResolvePlayerCombatEvents(context.Source)?.TryReportBasicAttackHit(this, context, removedHealth);
+            // The scythe shows only when the execution really kills (not when the death was put off).
+            if (executed) ScytheExecuteMark.Spawn(this);
             Die(context);
         }
 
