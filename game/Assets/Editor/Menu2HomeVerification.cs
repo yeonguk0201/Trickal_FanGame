@@ -56,10 +56,11 @@ namespace TrickalFanGame.Editor
                 "The temporary side boxes must be gone from home.");
             RectTransform[] stack =
             {
-                homeLogo.rectTransform, home.WelcomeText.rectTransform, (RectTransform)home.GameStartButton.transform,
-                (RectTransform)home.SkillUpgradeButton.transform, (RectTransform)home.SettingsButton.transform,
-                (RectTransform)home.QuitButton.transform, (RectTransform)home.CreditsButton.transform
+                homeLogo.rectTransform, home.WelcomeText.rectTransform
             };
+            // Codex-0 inserts 도감 after 스킬 강화 when its setup has run.
+            stack = stack.Concat(Menu2HomeSetup.HomeMenuButtons(home).Select(button => (RectTransform)button.transform))
+                .Append((RectTransform)home.CreditsButton.transform).ToArray();
             for (int i = 1; i < stack.Length; i++)
                 Assert(!Overlaps(stack[i - 1], stack[i]) && stack[i].anchoredPosition.y < stack[i - 1].anchoredPosition.y,
                     $"Home {stack[i - 1].name} and {stack[i].name} must stack top to bottom without overlap.");

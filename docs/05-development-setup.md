@@ -2450,6 +2450,29 @@ python tools/sfx-synth/render_sfx.py output/sfx --burst=5
    더하거나 뺐다면 `CreditsScreenVerification.RequiredAttribution` 표도 같이 고친다. 그 표가 "이 음원은 반드시
    화면에 있어야 한다"를 뜻하므로, 데이터에서 지우기만 하면 검증이 실패한다.
 
+## 도감 화면 Codex-0 (2026-12-07)
+
+계획과 결정은 `docs/39-codex-plan.md`, 배치 시안은 `docs/ui-mockups/codex-v1/`.
+
+- 들어가는 길: 홈 메뉴 `스킬 강화` 아래 `도감`. 화면 왼쪽 위 화살표가 홈으로 돌아간다.
+- 재구성: `Trickal Fan Game/Codex/Setup Codex Screen`. Edit Mode에서 `FrontendScene`을 열어 `CodexPanel`과
+  홈 `도감` 버튼을 중복 없이 갱신하고, `Assets/Items`의 활성 아티팩트·일회용 스펠·짱셈스펠·권능을 목록에 담고,
+  보일 수 있는 글자를 Frontend TMP 글꼴에 미리 담는다. 아이템을 더하거나 이름·설명을 바꾸면 다시 실행한다.
+- 단독 검사: `Trickal Fan Game/Codex/Verify Codex Screen`. 캡처: `Trickal Fan Game/Codex/Capture Codex Screen`
+  (`output/menu-review/codex-*.png`, 아이템 절반을 얻은 상태).
+- 배치(Setup 포함): `TrickalFanGame.Editor.CodexScreenVerification.SetupAndVerifyBatch`. Setup을 두 번 실행해
+  중복 오브젝트와 Scene GUID를 확인하고 검사한 뒤 캡처한다. 렌더링하므로 `-nographics`를 쓰지 않는다.
+- 배치(커밋 전 회귀): `TrickalFanGame.Editor.CodexScreenVerification.VerifyWithRegressionsBatch`. Menu-2 홈,
+  Frontend Flow, Credits-0, Stack-0을 함께 돌린다. 홈 버튼 배치와 `PlayerInventory` 획득 기록이 바뀌기 때문이다.
+- 성공 로그는 `Codex-0 verification passed`다.
+- 획득 기록은 PlayerPrefs `TrickalFanGame.Codex.Discovered.<ClientProfileId>`에 있다. Play 중 얻은 아이템만
+  기록하며 Edit Mode 검증기는 기록을 읽거나 쓰지 않는다.
+- Play 확인: Frontend Scene Play → 홈 `도감` → 화면 오른쪽 위 `DEV: CODEX ALL`로 전부 얻은 상태를 만든다.
+  `아티팩트`·`스펠`·`권능` 탭을 바꿔 보고, 스펠 탭의 `짱셈스펠` 경계선, 긴 이름(`아멜리아의 E-Pad 클래식`)이
+  한 줄인지, 설명이 긴 아티팩트에서 설명 칸을 휠과 끌기로 스크롤할 수 있는지, 격자를 끌어서 스크롤해도 칸이
+  선택되지 않는지 본다. `DEV: CODEX CLEAR` 후에는 실루엣과 `???`만 보여야 한다. 게임에서 아이템을 하나 얻고
+  메뉴로 돌아오면 그 아이템만 밝혀져 있어야 한다.
+
 ## 저혈당 요정 활발 걷기·공격 모션
 
 Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 모션을 재구성한다. `Verify Lively Fairy Motion`은 단독 검증이다. Game Scene Play → F1 → `— Room —` → `Spawn lively fairy (4-way shots)`로 걷기·웅크린 예고·빵을 들어 올리는 발사·회복을 확인한다. 구성과 미술 검수 기준은 [작업 기록](./art-prompts/lively-fairy-motion.md)을 따른다.

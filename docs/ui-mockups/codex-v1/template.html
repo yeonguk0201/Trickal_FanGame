@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도감 시안 v1</title>
+<style>
+@font-face { font-family: "ONE Mobile POP"; src: url("__FONT__") format("truetype"); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { display: grid; grid-template-columns: 1fr 340px; background: #1b1d24; color: #e8ebf2;
+  font: 13px/1.45 "Segoe UI", "Malgun Gothic", sans-serif; overflow: hidden; }
+body.preview { grid-template-columns: 1fr; }
+body.preview #panel, body.preview #toolbar { display: none; }
+#main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+#toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; background: #23262f;
+  border-bottom: 1px solid #333846; }
+#toolbar .sep { width: 1px; height: 22px; background: #3a3f4d; margin: 0 4px; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button { background: #323746; border: 1px solid #454b5d; border-radius: 6px; padding: 4px 9px; cursor: pointer; }
+button:hover { background: #3c4254; }
+button.on { background: #4c6ef5; border-color: #5c7cfa; }
+#viewport { flex: 1; position: relative; overflow: hidden; display: grid; place-items: center; min-height: 0; }
+#stageWrap { position: relative; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden;
+  font-family: "ONE Mobile POP", sans-serif; background: #0b1020; user-select: none; }
+.layer { position: absolute; }
+.sel-outline { position: absolute; pointer-events: none; border: 2px dashed #ffd43b; z-index: 9998; }
+.handle { position: absolute; width: 14px; height: 14px; background: #ffd43b; border: 2px solid #1b1d24; border-radius: 3px;
+  pointer-events: auto; z-index: 9999; }
+body.preview .sel-outline { display: none; }
+
+/* game UI */
+.bg-image { background: url("__BACKGROUND__") center / cover no-repeat; }
+.glass { border-style: solid; }
+.back { display: grid; place-items: center; border-radius: 50%; cursor: pointer; }
+.back img { width: 62%; height: 62%; object-fit: contain; pointer-events: none; }
+.text { display: flex; align-items: center; white-space: pre-wrap; line-height: 1.25; }
+.tabs { display: flex; }
+.tab { flex: 1; display: flex; align-items: center; justify-content: center; gap: .45em; cursor: pointer; border-style: solid;
+  transition: background .15s, color .15s; }
+.tab small { font-size: .62em; opacity: .8; }
+.grid-scroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.35) transparent; }
+.grid-inner { display: grid; justify-content: center; align-content: start; }
+.cell { position: relative; cursor: pointer; transition: transform .12s; }
+.cell:hover { transform: translateY(-3px); }
+.cell > * { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.cell img { width: 100%; height: 100%; }
+.cell img.object { object-fit: contain; }
+.cell img.card { object-fit: cover; }
+.cell .q { display: grid; place-items: center; color: rgba(255,255,255,.75); }
+.divider { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; color: #fff; }
+.divider::before, .divider::after { content: ""; flex: 1; height: 2px; }
+.art { position: relative; }
+.art > * { position: absolute; inset: 0; border-radius: inherit; }
+.art img { width: 100%; height: 100%; }
+.desc-scroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; padding-right: 10px;
+  scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent; }
+.stack-list { margin: 0; padding: 0 0 0 1.1em; font-size: .86em; }
+.stack-list li { margin: .25em 0; }
+.stack-list li::marker { color: #ffe9a8; }
+.dragging, .dragging * { cursor: grabbing !important; }
+.badge { display: grid; place-items: center; border-radius: 999px; color: #fff; }
+
+/* panel */
+#panel { overflow-y: auto; background: #20232b; border-left: 1px solid #333846; padding: 10px 12px 40px; }
+#panel h2 { font-size: 13px; margin: 16px 0 6px; color: #9fb3ff; letter-spacing: .02em; }
+#panel h2:first-child { margin-top: 2px; }
+.row { display: grid; grid-template-columns: 118px 1fr; gap: 6px; align-items: center; margin: 4px 0; }
+.row input[type=number], .row select, .row input[type=text] { width: 100%; background: #15171d; border: 1px solid #3a3f4d;
+  border-radius: 5px; padding: 3px 6px; }
+.row input[type=range] { width: 100%; }
+.row input[type=color] { width: 100%; height: 26px; background: #15171d; border: 1px solid #3a3f4d; border-radius: 5px; }
+.rangebox { display: grid; grid-template-columns: 1fr 58px; gap: 6px; }
+.layerlist { border: 1px solid #333846; border-radius: 6px; overflow: hidden; }
+.layerlist div { display: flex; align-items: center; gap: 6px; padding: 4px 8px; cursor: pointer; border-top: 1px solid #2b2f3a; }
+.layerlist div:first-child { border-top: 0; }
+.layerlist div.sel { background: #33406b; }
+.layerlist div .eye { margin-left: auto; opacity: .8; padding: 0 4px; }
+.layerlist div.hidden span.n { opacity: .45; text-decoration: line-through; }
+.btns { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+textarea { width: 100%; height: 130px; background: #15171d; border: 1px solid #3a3f4d; border-radius: 6px; padding: 6px;
+  font: 12px/1.4 Consolas, monospace; resize: vertical; }
+.note { color: #9aa3b8; font-size: 12px; margin: 4px 0; }
+#status { color: #9aa3b8; margin-left: auto; font-size: 12px; }
+#unityPos { color: #9aa3b8; font-size: 12px; }
+#previewHint { position: fixed; right: 10px; bottom: 8px; color: rgba(255,255,255,.5); font-size: 12px; display: none; }
+body.preview #previewHint { display: block; }
+</style>
+</head>
+<body>
+<div id="main">
+  <div id="toolbar">
+    <b>도감 시안 v1</b><span class="sep"></span>
+    <button id="btnPreview">미리보기 (Esc 복귀)</button>
+    <button id="btnResetSel">선택 초기화</button>
+    <button id="btnResetAll">전체 초기화</button>
+    <span class="sep"></span>
+    <span class="note">칸·탭은 클릭하면 선택, 끌면 레이어 이동 · Alt+클릭: 획득 전환 · 미리보기에서는 격자·설명을 잡아끌어 스크롤</span>
+    <span id="status"></span>
+  </div>
+  <div id="viewport"><div id="stageWrap"><div id="stage"></div></div></div>
+</div>
+<aside id="panel">
+  <h2>획득 상태 (시연용)</h2>
+  <div id="demoProps"></div>
+  <div class="btns">
+    <button id="btnAllOn">모두 획득</button>
+    <button id="btnAllOff">모두 미획득</button>
+    <button id="btnReroll">무작위 다시</button>
+  </div>
+
+  <h2>레이어</h2>
+  <div class="layerlist" id="layerList"></div>
+  <div id="layerProps"></div>
+
+  <h2>격자 칸</h2>
+  <div id="cellProps"></div>
+
+  <h2>패널·탭·상세</h2>
+  <div id="panelProps"></div>
+
+  <h2>공유</h2>
+  <div class="btns">
+    <button id="btnExport">JSON 내보내기</button>
+    <button id="btnImport">JSON 적용</button>
+    <button id="btnRequest">수정 요청문</button>
+    <button id="btnCopy">복사</button>
+  </div>
+  <textarea id="io" spellcheck="false" placeholder="JSON 또는 수정 요청문"></textarea>
+  <div class="note">좌표: 캔버스 1920×1080, 좌상단 원점, 레이어 좌상단 기준, y는 아래로 증가. 회전은 쓰지 않는다. Unity 값은 1920×1080 기준 화면 중앙 anchoredPosition(레이어 중심, y 위로 증가)이다.</div>
+</aside>
+<div id="previewHint">Esc: 편집 화면으로</div>
+
+<script>
+"use strict";
+const ITEMS = __ITEMS__;
+const ARROW = "__ARROW__";
+const CANVAS = { width: 1920, height: 1080 };
+const STORAGE_KEY = "trickal-ui-mockup/codex-v1-r1";
+
+// 7:3 split: grid panel 1230px, detail panel 530px, 32px apart, 64px screen margins.
+const DEFAULT_LAYERS = [
+  { id: "background", name: "배경 원화 (도서관)", kind: "background", x: 0, y: 0, w: 1920, h: 1080, z: 0, visible: true },
+  { id: "dim", name: "배경 어둡게", kind: "dim", x: 0, y: 0, w: 1920, h: 1080, z: 1, visible: true },
+  { id: "back", name: "뒤로 버튼", kind: "back", x: 64, y: 42, w: 76, h: 76, z: 6, visible: true },
+  { id: "title", name: "제목", kind: "text", text: "도감", color: "#ffffff", fs: 54, x: 160, y: 40, w: 260, h: 80, z: 6, visible: true },
+  { id: "tabs", name: "상단 탭", kind: "tabs", x: 64, y: 140, w: 720, h: 72, z: 6, visible: true },
+  { id: "gridPanel", name: "격자 패널", kind: "glassPanel", x: 64, y: 232, w: 1230, h: 808, z: 3, visible: true },
+  { id: "grid", name: "아이템 격자", kind: "grid", x: 92, y: 258, w: 1174, h: 756, z: 4, visible: true },
+  { id: "detailPanel", name: "상세 패널", kind: "glassPanel", x: 1326, y: 140, w: 530, h: 900, z: 3, visible: true },
+  { id: "detailArt", name: "상세 사진", kind: "detailArt", x: 1446, y: 192, w: 290, h: 290, z: 4, visible: true },
+  { id: "detailName", name: "상세 이름", kind: "detailName", color: "#ffffff", fs: 44, x: 1358, y: 508, w: 466, h: 62, z: 4, visible: true },
+  { id: "detailRarity", name: "상세 등급", kind: "detailRarity", x: 1526, y: 584, w: 130, h: 44, z: 4, visible: true },
+  { id: "detailLine", name: "상세 구분선", kind: "line", x: 1382, y: 654, w: 418, h: 2, z: 4, visible: true },
+  { id: "detailDesc", name: "상세 설명", kind: "detailDesc", color: "#e9ecf8", fs: 27, x: 1382, y: 680, w: 418, h: 330, z: 4, visible: true },
+];
+const TEXT_KINDS = new Set(["text", "detailName", "detailDesc"]);
+const DEFAULT_STYLE = {
+  // grid cells
+  cell: 128, gap: 18, cellRadius: 22, artPad: 0.12,
+  glassAlpha: 0.14, glossAlpha: 0.32, edgeAlpha: 0.38,
+  rarityAlpha: 0.9, unknownRarity: false, silhouette: "dark", silhouetteAlpha: 0.6,
+  spellUnknown: "dim", spellFrame: 3,
+  selBorder: 6, selGlow: true, sort: "rarityDesc",
+  // panels
+  dimAlpha: 0.42, panelColor: "#161a34", panelAlpha: 0.72, panelRadius: 30,
+  tabActive: "#ffe9a8", dividerLabel: "짱셈스펠", stackLabel: "스택 효과", scrollFade: true,
+  detailArtBg: true, detailRadius: 36,
+};
+const DEFAULT_DEMO = { ratio: 0.6, seed: 1, tab: "artifact", selected: { artifact: "artifact-golden-crown", spell: "single-spell-random-coin", power: "active-poppin-star" } };
+const RARITY_NAMES = ["일반", "고급", "희귀", "전설"];
+// UserArtwork.FrameColor: white, green, blue, purple.
+const RARITY_COLORS = [[255, 255, 255], [92, 219, 107], [87, 153, 255], [189, 107, 255]];
+
+const clone = (v) => JSON.parse(JSON.stringify(v));
+let layers = clone(DEFAULT_LAYERS), style = clone(DEFAULT_STYLE), demo = clone(DEFAULT_DEMO);
+let acquired = new Set();
+let selectedId = "grid";
+let storageOk = true;
+
+const $ = (id) => document.getElementById(id);
+const stage = $("stage"), stageWrap = $("stageWrap"), viewport = $("viewport");
+let scale = 1;
+
+/* ---------- acquisition demo ---------- */
+function hash(s) { let h = 2166136261 ^ demo.seed; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; }
+function rollAcquired() {
+  acquired = new Set(ITEMS.filter((i) => hash(i.id) < demo.ratio).map((i) => i.id));
+  for (const k in demo.selected) if (demo.ratio > 0) acquired.add(demo.selected[k]);
+}
+
+/* ---------- persistence ---------- */
+function snapshot() { return { layers, style, demo, acquired: [...acquired], selectedId }; }
+function save() {
+  if (!storageOk) return;
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot())); }
+  catch (e) { storageOk = false; setStatus("자동 저장 불가: JSON 내보내기로 보관하세요"); }
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) { applyState(JSON.parse(raw)); return true; }
+  } catch (e) { storageOk = false; setStatus("자동 저장 불가: JSON 내보내기로 보관하세요"); }
+  return false;
+}
+function applyState(s) {
+  if (Array.isArray(s.layers)) {
+    layers = clone(DEFAULT_LAYERS).map((base) => {
+      const found = s.layers.find((l) => l.id === base.id);
+      if (!found) return base;
+      const out = { ...base };
+      for (const k of ["x", "y", "w", "h", "z", "fs"]) {
+        const v = Number(found[k] ?? found[k === "w" ? "width" : k === "h" ? "height" : k === "fs" ? "fontSize" : k]);
+        if (Number.isFinite(v) && (k !== "fs" || "fs" in base)) out[k] = v;
+      }
+      if (typeof found.visible === "boolean") out.visible = found.visible;
+      if ("text" in base && typeof found.text === "string") out.text = found.text;
+      if ("color" in base && typeof found.color === "string") out.color = found.color;
+      return out;
+    });
+  }
+  const merge = (target, src) => { if (src && typeof src === "object") for (const k in target) if (k in src) target[k] = src[k]; };
+  style = clone(DEFAULT_STYLE); merge(style, s.style);
+  demo = clone(DEFAULT_DEMO); merge(demo, s.demo);
+  if (Array.isArray(s.acquired)) acquired = new Set(s.acquired); else rollAcquired();
+  if (s.selectedId && layers.some((l) => l.id === s.selectedId)) selectedId = s.selectedId;
+}
+function setStatus(t) { $("status").textContent = t; }
+
+/* ---------- helpers ---------- */
+const layer = (id) => layers.find((l) => l.id === id);
+const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function rarityGradient(rarity, alpha) {
+  const c = RARITY_COLORS[rarity] || RARITY_COLORS[0];
+  const light = c.map((v) => Math.round(v + (255 - v) * 0.35)), dark = c.map((v) => Math.round(v * 0.5));
+  return `linear-gradient(160deg, ${rgb(light, alpha)} 0%, ${rgb(c, alpha)} 48%, ${rgb(dark, alpha)} 100%)`;
+}
+const gloss = () => `linear-gradient(180deg, rgba(255,255,255,${style.glossAlpha}) 0%, rgba(255,255,255,${style.glossAlpha * 0.25}) 36%, transparent 52%)`;
+function itemsOf(section) {
+  const list = ITEMS.filter((i) => i.section === section);
+  if (style.sort === "rarityDesc") list.sort((a, b) => b.rarity - a.rarity);
+  else if (style.sort === "rarityAsc") list.sort((a, b) => a.rarity - b.rarity);
+  return list;
+}
+const TABS = [["artifact", "아티팩트"], ["spell", "스펠"], ["power", "권능"]];
+const tabSections = (tab) => (tab === "spell" ? ["spell", "jjangsem"] : [tab]);
+const KIND_NAMES = { artifact: "아티팩트", spell: "스펠", jjangsem: "짱셈스펠", power: "권능" };
+const isArtifact = (it) => it.section === "artifact";
+function selectedItem() { return ITEMS.find((i) => i.id === demo.selected[demo.tab]) || itemsOf(tabSections(demo.tab)[0])[0]; }
+function glassPanelCss() {
+  const c = hexToRgb(style.panelColor), a = style.panelAlpha;
+  return { background: `linear-gradient(180deg, ${rgb(c.map((v) => Math.min(255, v + 26)), a)} 0%, ${rgb(c, a)} 30%)`,
+    borderWidth: "2px", borderColor: `rgba(255,255,255,${style.edgeAlpha * 0.8})`, borderRadius: style.panelRadius + "px",
+    boxShadow: `inset 0 2px 0 rgba(255,255,255,${style.glossAlpha * 0.8}), 0 18px 40px rgba(0,0,0,.35)` };
+}
+
+/* ---------- rendering ---------- */
+const layerEls = {};
+let gridScroll = { artifact: 0, spell: 0, power: 0 };
+const descScroll = {};
+// A soft fade at the edge that still has text beyond it.
+function updateFade(el, scroll) {
+  const more = scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop > 2, less = scroll.scrollTop > 2;
+  const m = !style.scrollFade ? "none" : `linear-gradient(180deg, ${less ? "transparent" : "#000"} 0, #000 ${less ? "8%" : "0"}, #000 ${more ? "88%" : "100%"}, ${more ? "transparent" : "#000"} 100%)`;
+  scroll.style.webkitMaskImage = scroll.style.maskImage = m;
+}
+function renderLayers() {
+  for (const l of layers) {
+    let el = layerEls[l.id];
+    if (!el) {
+      el = document.createElement("div");
+      el.dataset.id = l.id;
+      stage.appendChild(el);
+      layerEls[l.id] = el;
+    }
+    el.className = "layer";
+    el.removeAttribute("style");
+    Object.assign(el.style, { left: l.x + "px", top: l.y + "px", width: l.w + "px", height: l.h + "px",
+      zIndex: l.z, display: l.visible ? "" : "none" });
+    const render = RENDER[l.kind];
+    if (render) render(el, l);
+  }
+  renderSelection();
+}
+const RENDER = {
+  background(el) { el.classList.add("bg-image"); el.innerHTML = ""; },
+  dim(el) { el.innerHTML = ""; el.style.background = `rgba(6,8,22,${style.dimAlpha})`; },
+  back(el, l) {
+    el.classList.add("back", "glass");
+    Object.assign(el.style, glassPanelCss(), { borderRadius: "50%" });
+    el.innerHTML = `<img src="${ARROW}" alt="">`;
+  },
+  text(el, l) {
+    el.classList.add("text");
+    Object.assign(el.style, { fontSize: l.fs + "px", color: l.color, textShadow: "0 3px 0 rgba(0,0,0,.35), 0 0 18px rgba(0,0,0,.4)" });
+    el.textContent = l.text;
+  },
+  tabs(el, l) {
+    el.classList.add("tabs");
+    el.style.gap = "12px";
+    el.innerHTML = "";
+    for (const [key, label] of TABS) {
+      const list = ITEMS.filter((i) => tabSections(key).includes(i.section));
+      const got = list.filter((i) => acquired.has(i.id)).length;
+      const t = document.createElement("div");
+      t.className = "tab";
+      t.dataset.tab = key;
+      const on = demo.tab === key;
+      Object.assign(t.style, glassPanelCss(), { borderRadius: "999px", fontSize: l.h * 0.38 + "px",
+        color: on ? "#2a2140" : "#fff" });
+      if (on) Object.assign(t.style, { background: `linear-gradient(180deg, #fffaf0 0%, ${style.tabActive} 70%)`,
+        borderColor: "rgba(255,255,255,.9)", boxShadow: `0 0 18px ${style.tabActive}88, inset 0 -3px 0 rgba(0,0,0,.12)` });
+      t.innerHTML = `<span>${label}</span><small>${got} / ${list.length}</small>`;
+      el.appendChild(t);
+    }
+  },
+  glassPanel(el) { el.classList.add("glass"); el.innerHTML = ""; Object.assign(el.style, glassPanelCss()); },
+  grid: renderGrid,
+  detailArt(el, l) {
+    const it = selectedItem(), got = acquired.has(it.id), art = isArtifact(it);
+    el.classList.add("art");
+    const r = Math.min(style.detailRadius, l.w / 2);
+    el.style.borderRadius = r + "px";
+    const bg = art && style.detailArtBg && (got || style.unknownRarity)
+      ? rarityGradient(it.rarity, style.rarityAlpha) : `rgba(255,255,255,${style.glassAlpha})`;
+    const c = RARITY_COLORS[it.rarity];
+    const frame = got || style.unknownRarity ? rgb(c) : "rgba(255,255,255,.45)";
+    el.innerHTML = "";
+    const b = document.createElement("div"); b.style.background = bg;
+    const img = document.createElement("img"); img.src = it.src;
+    img.className = art ? "object" : "card";
+    Object.assign(img.style, art ? { objectFit: "contain", padding: l.w * 0.1 + "px" } : { objectFit: "cover" });
+    img.style.filter = got ? "" : unknownFilter(it);
+    const g = document.createElement("div"); g.style.background = gloss();
+    const rim = document.createElement("div");
+    rim.style.boxShadow = `inset 0 0 0 ${style.selBorder}px ${frame}` + (got && style.selGlow ? `, 0 0 26px ${rgb(c, .55)}` : "");
+    el.append(b, img, g, rim);
+    if (!got && !art && style.spellUnknown === "question") el.appendChild(qMark(l.w));
+  },
+  detailName(el, l) {
+    const it = selectedItem(), got = acquired.has(it.id);
+    el.classList.add("text");
+    Object.assign(el.style, { fontSize: l.fs + "px", color: l.color, justifyContent: "center", textAlign: "center",
+      textShadow: "0 3px 0 rgba(0,0,0,.35)" });
+    el.textContent = got ? it.name : "???";
+    // One line; a long name shrinks to fit (TMP auto size, down to 60% of the set size).
+    el.style.whiteSpace = "nowrap";
+    for (let fs = l.fs; fs > l.fs * 0.6 && el.scrollWidth > el.clientWidth; fs -= 1) el.style.fontSize = fs - 1 + "px";
+  },
+  detailRarity(el, l) {
+    const it = selectedItem(), got = acquired.has(it.id);
+    el.classList.add("badge");
+    const show = got || style.unknownRarity;
+    const c = RARITY_COLORS[it.rarity];
+    const kind = KIND_NAMES[it.section];
+    Object.assign(el.style, { fontSize: l.h * 0.5 + "px",
+      background: show ? `linear-gradient(180deg, ${rgb(c.map((v) => Math.round(v * 0.85)))} 0%, ${rgb(c.map((v) => Math.round(v * 0.6)))} 100%)` : "rgba(255,255,255,.18)",
+      color: show && it.rarity === 0 ? "#2a2d38" : "#fff",
+      boxShadow: "inset 0 2px 0 rgba(255,255,255,.4)" });
+    if (show && it.rarity === 0) el.style.background = "linear-gradient(180deg, #ffffff 0%, #d9dde6 100%)";
+    el.textContent = show ? RARITY_NAMES[it.rarity] : "미획득";
+    el.title = kind;
+  },
+  line(el) { el.innerHTML = ""; el.style.background = "linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent)"; },
+  detailDesc(el, l) {
+    const it = selectedItem(), got = acquired.has(it.id);
+    const kind = KIND_NAMES[it.section];
+    Object.assign(el.style, { fontSize: l.fs + "px", color: l.color, lineHeight: 1.55, wordBreak: "keep-all" });
+    el.innerHTML = "";
+    const scroll = document.createElement("div");
+    scroll.className = "desc-scroll";
+    const k = document.createElement("div");
+    Object.assign(k.style, { fontSize: "0.72em", opacity: .7, marginBottom: "0.5em" });
+    k.textContent = kind;
+    const d = document.createElement("div");
+    d.textContent = got ? it.desc : `아직 획득하지 않은 ${kind}입니다.`;
+    if (!got) d.style.opacity = .6;
+    scroll.append(k, d);
+    if (got && it.stack && it.stack.length) {
+      const div = document.createElement("div");
+      div.className = "divider stack-divider";
+      Object.assign(div.style, { fontSize: "0.72em", margin: "1.1em 0 .6em", color: "#ffe9a8" });
+      div.textContent = style.stackLabel;
+      const ul = document.createElement("ul");
+      ul.className = "stack-list";
+      for (const line of it.stack) {
+        const li = document.createElement("li");
+        li.textContent = line;
+        ul.appendChild(li);
+      }
+      scroll.append(div, ul);
+    }
+    el.appendChild(scroll);
+    const key = it.id;
+    scroll.scrollTop = descScroll[key] || 0;
+    scroll.addEventListener("scroll", () => { descScroll[key] = scroll.scrollTop; updateFade(el, scroll); });
+    requestAnimationFrame(() => updateFade(el, scroll));
+  },
+};
+function unknownFilter(it) {
+  if (isArtifact(it)) {
+    return style.silhouette === "dark" ? `brightness(0) opacity(${style.silhouetteAlpha})`
+      : `brightness(0) invert(1) opacity(${style.silhouetteAlpha * 0.5})`;
+  }
+  return style.spellUnknown === "question" ? "blur(6px) brightness(.25) saturate(.3)" : "blur(3px) brightness(.3) saturate(.2)";
+}
+function qMark(size) {
+  const q = document.createElement("div");
+  q.className = "q";
+  Object.assign(q.style, { fontSize: size * 0.45 + "px", display: "grid", placeItems: "center", color: "rgba(255,255,255,.8)",
+    position: "absolute", inset: 0 });
+  q.textContent = "?";
+  return q;
+}
+function buildCell(it) {
+  const got = acquired.has(it.id), art = isArtifact(it), sel = demo.selected[demo.tab] === it.id;
+  const c = RARITY_COLORS[it.rarity];
+  const cell = document.createElement("div");
+  cell.className = "cell";
+  cell.dataset.item = it.id;
+  cell.title = got ? it.name : "???";
+  Object.assign(cell.style, { width: style.cell + "px", height: style.cell + "px", borderRadius: style.cellRadius + "px" });
+  const showRarity = got || style.unknownRarity;
+  const bg = document.createElement("div");
+  bg.style.background = art && showRarity ? rarityGradient(it.rarity, style.rarityAlpha) : `rgba(255,255,255,${style.glassAlpha})`;
+  const img = document.createElement("img");
+  img.src = it.src; img.alt = "";
+  img.className = art ? "object" : "card";
+  if (art) img.style.padding = style.cell * style.artPad + "px";
+  if (!got) img.style.filter = unknownFilter(it);
+  const g = document.createElement("div"); g.style.background = gloss();
+  const rim = document.createElement("div");
+  const edge = art ? `inset 0 0 0 1.5px rgba(255,255,255,${style.edgeAlpha})`
+    : `inset 0 0 0 ${style.spellFrame}px ${showRarity ? rgb(c) : `rgba(255,255,255,${style.edgeAlpha})`}`;
+  rim.style.boxShadow = sel
+    ? `inset 0 0 0 ${style.selBorder}px ${showRarity ? rgb(c) : "rgba(255,255,255,.9)"}, inset 0 0 0 ${style.selBorder + 2}px rgba(255,255,255,.55)`
+    : edge;
+  if (sel) {
+    cell.style.zIndex = 2;
+    if (style.selGlow) cell.style.boxShadow = `0 0 22px 4px ${showRarity ? rgb(c, .75) : "rgba(255,255,255,.5)"}`;
+  }
+  cell.append(bg, img, g, rim);
+  if (!got && !art && style.spellUnknown === "question") cell.appendChild(qMark(style.cell));
+  return cell;
+}
+function renderGrid(el, l) {
+  let scroll = el.querySelector(".grid-scroll");
+  const prevTab = el.dataset.tab;
+  if (scroll && prevTab) gridScroll[prevTab] = scroll.scrollTop;
+  el.innerHTML = "";
+  el.dataset.tab = demo.tab;
+  scroll = document.createElement("div");
+  scroll.className = "grid-scroll";
+  const inner = document.createElement("div");
+  inner.className = "grid-inner";
+  const cols = Math.max(1, Math.floor((l.w - 12 + style.gap) / (style.cell + style.gap)));
+  Object.assign(inner.style, { gridTemplateColumns: `repeat(${cols}, ${style.cell}px)`, gap: style.gap + "px",
+    padding: `10px 0 ${style.gap + 10}px` });
+  const sections = tabSections(demo.tab);
+  sections.forEach((section, i) => {
+    if (i > 0) {
+      const d = document.createElement("div");
+      d.className = "divider";
+      d.style.fontSize = Math.max(18, style.cell * 0.2) + "px";
+      d.style.margin = `${style.gap * 0.6}px 0`;
+      d.textContent = style.dividerLabel;
+      d.style.setProperty("--line", "rgba(255,255,255,.5)");
+      inner.appendChild(d);
+    }
+    for (const it of itemsOf(section)) inner.appendChild(buildCell(it));
+  });
+  scroll.appendChild(inner);
+  el.appendChild(scroll);
+  scroll.scrollTop = gridScroll[demo.tab] || 0;
+  scroll.addEventListener("scroll", () => { gridScroll[demo.tab] = scroll.scrollTop; });
+}
+const dividerCss = document.createElement("style");
+dividerCss.textContent = ".divider::before, .divider::after { background: linear-gradient(90deg, transparent, rgba(255,255,255,.6), transparent); }";
+document.head.appendChild(dividerCss);
+
+/* ---------- selection & handles ---------- */
+let selEl = null;
+function renderSelection() {
+  if (!selEl) {
+    selEl = document.createElement("div");
+    selEl.className = "sel-outline";
+    for (const c of ["nw", "ne", "sw", "se"]) {
+      const h = document.createElement("div");
+      h.className = "handle";
+      h.dataset.corner = c;
+      selEl.appendChild(h);
+    }
+    stage.appendChild(selEl);
+  }
+  const l = layer(selectedId);
+  if (!l || !l.visible) { selEl.style.display = "none"; return; }
+  selEl.style.display = "";
+  Object.assign(selEl.style, { left: l.x - 2 + "px", top: l.y - 2 + "px", width: l.w + 4 + "px", height: l.h + 4 + "px" });
+  const hs = 14 / scale;
+  for (const h of selEl.children) {
+    const c = h.dataset.corner;
+    Object.assign(h.style, { width: hs + "px", height: hs + "px", borderWidth: 2 / scale + "px",
+      left: c.includes("w") ? -hs / 2 + "px" : "", right: c.includes("e") ? -hs / 2 + "px" : "",
+      top: c.includes("n") ? -hs / 2 + "px" : "", bottom: c.includes("s") ? -hs / 2 + "px" : "" });
+  }
+}
+
+function toCanvas(ev) {
+  const r = stage.getBoundingClientRect();
+  return { x: (ev.clientX - r.left) / scale, y: (ev.clientY - r.top) / scale };
+}
+function hitLayer(p) {
+  // The full-screen background and dim layers are picked only from the layer list.
+  const sorted = layers.filter((l) => l.visible && l.kind !== "background" && l.kind !== "dim").sort((a, b) => b.z - a.z);
+  for (const l of sorted) if (p.x >= l.x && p.x <= l.x + l.w && p.y >= l.y && p.y <= l.y + l.h) return l;
+  return null;
+}
+
+// UI click (cell, tab) when the pointer barely moves; a drag moves the layer in edit mode.
+function uiAction(target, ev) {
+  const cell = target.closest && target.closest(".cell");
+  const tab = target.closest && target.closest(".tab");
+  if (cell) {
+    const id = cell.dataset.item;
+    if (ev.altKey) { if (acquired.has(id)) acquired.delete(id); else acquired.add(id); }
+    demo.selected[demo.tab] = id;
+    return true;
+  }
+  if (tab) { demo.tab = tab.dataset.tab; return true; }
+  return false;
+}
+let drag = null;
+stage.addEventListener("pointerdown", (ev) => {
+  if (ev.button !== 0) return;
+  const p = toCanvas(ev);
+  const preview = document.body.classList.contains("preview");
+  const corner = !preview && ev.target.dataset && ev.target.dataset.corner;
+  const t = ev.target;
+  if (t.classList && /grid-scroll|desc-scroll/.test(t.className) && ev.offsetX > t.clientWidth) return; // scrollbar
+  // Preview behaves like the game: grabbing the grid or the description and pulling scrolls it.
+  const scrollEl = preview && t.closest ? t.closest(".grid-scroll, .desc-scroll") : null;
+  const l = preview ? null : corner ? layer(selectedId) : hitLayer(p);
+  drag = { id: l && l.id, corner, start: p, layer: l ? { ...l } : null, target: t, moved: false,
+    scrollEl, scrollTop: scrollEl ? scrollEl.scrollTop : 0 };
+  if (scrollEl) { try { stage.setPointerCapture(ev.pointerId); } catch (e) { /* synthetic */ } return; }
+  if (!l) return;
+  if (!corner && selectedId !== l.id) { selectedId = l.id; refreshPanel(); renderSelection(); }
+  try { stage.setPointerCapture(ev.pointerId); } catch (e) { /* synthetic pointers have no capture */ }
+});
+stage.addEventListener("pointermove", (ev) => {
+  if (!drag || (!drag.layer && !drag.scrollEl)) return;
+  const p = toCanvas(ev), l = layer(drag.id);
+  const dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+  if (!drag.moved && Math.hypot(dx, dy) * scale < 4) return;
+  drag.moved = true;
+  if (drag.scrollEl) {
+    drag.scrollEl.classList.add("dragging");
+    drag.scrollEl.scrollTop = drag.scrollTop - dy;
+    return;
+  }
+  const b = drag.layer, c = drag.corner;
+  if (!c) { l.x = Math.round(b.x + dx); l.y = Math.round(b.y + dy); }
+  else {
+    // The opposite corner stays fixed.
+    const fx = c.includes("w") ? b.x + b.w : b.x, fy = c.includes("n") ? b.y + b.h : b.y;
+    let w = Math.max(8, c.includes("w") ? b.w - dx : b.w + dx);
+    let h = Math.max(2, c.includes("n") ? b.h - dy : b.h + dy);
+    if (ev.shiftKey) {
+      const ratio = b.w / b.h;
+      if (Math.abs(w / b.w - 1) > Math.abs(h / b.h - 1)) h = w / ratio; else w = h * ratio;
+    }
+    w = Math.round(w); h = Math.round(h);
+    l.x = c.includes("w") ? fx - w : fx; l.y = c.includes("n") ? fy - h : fy; l.w = w; l.h = h;
+    // Text layers scale their font with the box height.
+    if (TEXT_KINDS.has(l.kind)) l.fs = Math.max(8, Math.round(b.fs * h / b.h));
+  }
+  changed(false);
+});
+const endDrag = (ev) => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (d.scrollEl) d.scrollEl.classList.remove("dragging");
+  if (d.scrollEl && d.moved) return;
+  if (!d.moved && ev.type === "pointerup" && uiAction(d.target, ev)) { renderLayers(); refreshPanel(); save(); return; }
+  if (d.moved) changed(true);
+};
+stage.addEventListener("pointerup", endDrag);
+stage.addEventListener("pointercancel", endDrag);
+
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && document.body.classList.contains("preview")) { togglePreview(false); return; }
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+  const dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  if (!dirs[ev.key] || document.body.classList.contains("preview")) return;
+  const l = layer(selectedId);
+  if (!l) return;
+  const step = ev.shiftKey ? 10 : 1;
+  l.x += dirs[ev.key][0] * step;
+  l.y += dirs[ev.key][1] * step;
+  ev.preventDefault();
+  changed(true);
+});
+
+function changed(full) {
+  renderLayers();
+  if (full) refreshPanel(); else updateLayerFields();
+  save();
+}
+
+/* ---------- panel ---------- */
+function rowEl(label, control) {
+  const r = document.createElement("div");
+  r.className = "row";
+  const lab = document.createElement("label");
+  lab.textContent = label;
+  r.append(lab, control);
+  return r;
+}
+function numberInput(value, onInput, opts = {}) {
+  const i = document.createElement("input");
+  i.type = "number"; i.value = value;
+  if (opts.step) i.step = opts.step;
+  if (opts.min !== undefined) i.min = opts.min;
+  i.addEventListener("input", () => { const v = Number(i.value); if (Number.isFinite(v)) onInput(v); });
+  return i;
+}
+function range(obj, key, min, max, step, after) {
+  const box = document.createElement("div");
+  box.className = "rangebox";
+  const r = document.createElement("input");
+  r.type = "range"; r.min = min; r.max = max; r.step = step; r.value = obj[key];
+  const n = document.createElement("input");
+  n.type = "number"; n.min = min; n.max = max; n.step = step; n.value = obj[key];
+  const set = (v) => { obj[key] = v; r.value = v; n.value = v; if (after) after(); renderLayers(); save(); };
+  r.addEventListener("input", () => set(Number(r.value)));
+  n.addEventListener("input", () => { const v = Number(n.value); if (Number.isFinite(v)) set(v); });
+  box.append(r, n);
+  return box;
+}
+function select(obj, key, options, after) {
+  const s = document.createElement("select");
+  for (const [v, t] of options) {
+    const o = document.createElement("option");
+    o.value = v; o.textContent = t; s.appendChild(o);
+  }
+  s.value = String(obj[key]);
+  s.addEventListener("change", () => {
+    const raw = s.value;
+    obj[key] = raw === "true" ? true : raw === "false" ? false : raw;
+    if (after) after();
+    renderLayers(); save();
+  });
+  return s;
+}
+function colorInput(obj, key, after) {
+  const i = document.createElement("input");
+  i.type = "color"; i.value = obj[key];
+  i.addEventListener("input", () => { obj[key] = i.value; if (after) after(); renderLayers(); save(); });
+  return i;
+}
+function textInput(obj, key) {
+  const i = document.createElement("input");
+  i.type = "text"; i.value = obj[key];
+  i.addEventListener("input", () => { obj[key] = i.value; renderLayers(); save(); });
+  return i;
+}
+
+let layerFieldInputs = {};
+function refreshPanel() {
+  const list = $("layerList");
+  list.innerHTML = "";
+  for (const l of [...layers].sort((a, b) => b.z - a.z)) {
+    const d = document.createElement("div");
+    d.className = (l.id === selectedId ? "sel " : "") + (l.visible ? "" : "hidden");
+    const n = document.createElement("span");
+    n.className = "n"; n.textContent = l.name;
+    const eye = document.createElement("span");
+    eye.className = "eye"; eye.textContent = l.visible ? "보임" : "숨김";
+    eye.addEventListener("click", (ev) => { ev.stopPropagation(); l.visible = !l.visible; changed(true); });
+    d.append(n, eye);
+    d.addEventListener("click", () => { selectedId = l.id; changed(true); });
+    list.appendChild(d);
+  }
+
+  const props = $("layerProps");
+  props.innerHTML = "";
+  layerFieldInputs = {};
+  const l = layer(selectedId);
+  if (l) {
+    const add = (key, label, get, set, opts) => {
+      const i = numberInput(get(), (v) => { set(v); renderLayers(); updateLayerFields(key); save(); }, opts);
+      layerFieldInputs[key] = { input: i, get };
+      props.appendChild(rowEl(label, i));
+    };
+    add("x", "X (px)", () => l.x, (v) => (l.x = v));
+    add("y", "Y (px)", () => l.y, (v) => (l.y = v));
+    add("w", "너비 (px)", () => l.w, (v) => (l.w = Math.max(8, v)), { min: 8 });
+    add("h", "높이 (px)", () => l.h, (v) => (l.h = Math.max(2, v)), { min: 2 });
+    add("z", "겹침 순서", () => l.z, (v) => (l.z = Math.round(v)), { step: 1 });
+    if ("fs" in l) add("fs", "글자 크기 (px)", () => l.fs, (v) => (l.fs = Math.max(8, v)), { min: 8 });
+    if ("text" in l) props.appendChild(rowEl("문구", textInput(l, "text")));
+    if ("color" in l) props.appendChild(rowEl("글자 색", colorInput(l, "color")));
+    const vis = document.createElement("input");
+    vis.type = "checkbox"; vis.checked = l.visible;
+    vis.addEventListener("change", () => { l.visible = vis.checked; changed(true); });
+    props.appendChild(rowEl("표시", vis));
+    const u = document.createElement("div");
+    u.id = "unityPos";
+    props.appendChild(u);
+  }
+  updateLayerFields();
+  buildStyleProps();
+}
+function updateLayerFields(skip) {
+  for (const k in layerFieldInputs) {
+    if (k === skip) continue;
+    const f = layerFieldInputs[k];
+    if (document.activeElement !== f.input) f.input.value = f.get();
+  }
+  const l = layer(selectedId), u = $("unityPos");
+  if (l && u) {
+    const ux = Math.round(l.x + l.w / 2 - CANVAS.width / 2), uy = Math.round(CANVAS.height / 2 - (l.y + l.h / 2));
+    u.textContent = `Unity 중심 (${ux}, ${uy}) · 크기 ${Math.round(l.w)}×${Math.round(l.h)}`;
+  }
+}
+function buildStyleProps() {
+  const dp = $("demoProps"); dp.innerHTML = "";
+  dp.appendChild(rowEl("획득 비율", range(demo, "ratio", 0, 1, 0.05, () => { rollAcquired(); })));
+  const it = selectedItem();
+  const chk = document.createElement("input");
+  chk.type = "checkbox"; chk.checked = acquired.has(it.id);
+  chk.addEventListener("change", () => { if (chk.checked) acquired.add(it.id); else acquired.delete(it.id); renderLayers(); save(); });
+  dp.appendChild(rowEl(`선택: ${acquired.has(it.id) ? it.name : "???"}`, chk));
+
+  const cp = $("cellProps"); cp.innerHTML = "";
+  cp.appendChild(rowEl("칸 크기", range(style, "cell", 64, 220, 1)));
+  cp.appendChild(rowEl("칸 간격", range(style, "gap", 0, 48, 1)));
+  cp.appendChild(rowEl("모서리 둥글기", range(style, "cellRadius", 0, 60, 1)));
+  cp.appendChild(rowEl("아티팩트 여백", range(style, "artPad", 0, 0.3, 0.01)));
+  cp.appendChild(rowEl("유리 바탕 진하기", range(style, "glassAlpha", 0, 0.6, 0.01)));
+  cp.appendChild(rowEl("유리 광택", range(style, "glossAlpha", 0, 0.8, 0.01)));
+  cp.appendChild(rowEl("유리 테두리", range(style, "edgeAlpha", 0, 1, 0.01)));
+  cp.appendChild(rowEl("등급색 배경 진하기", range(style, "rarityAlpha", 0.2, 1, 0.01)));
+  cp.appendChild(rowEl("선택 테두리 두께", range(style, "selBorder", 2, 14, 1)));
+  cp.appendChild(rowEl("선택 빛번짐", select(style, "selGlow", [["true", "켬"], ["false", "끔"]])));
+  cp.appendChild(rowEl("스펠 등급 테두리", range(style, "spellFrame", 0, 8, 1)));
+  cp.appendChild(rowEl("미획득 등급 공개", select(style, "unknownRarity", [["false", "숨김 (회색 유리)"], ["true", "등급색 공개"]])));
+  cp.appendChild(rowEl("아티팩트 실루엣", select(style, "silhouette", [["dark", "검은 실루엣"], ["light", "흰 실루엣"]])));
+  cp.appendChild(rowEl("실루엣 진하기", range(style, "silhouetteAlpha", 0.1, 1, 0.01)));
+  cp.appendChild(rowEl("미획득 스펠", select(style, "spellUnknown", [["dim", "어둡게 흐림"], ["question", "흐림 + 물음표"]])));
+  cp.appendChild(rowEl("정렬", select(style, "sort", [["rarityDesc", "등급 높은 순"], ["rarityAsc", "등급 낮은 순"], ["catalog", "카탈로그 순"]])));
+
+  const pp = $("panelProps"); pp.innerHTML = "";
+  pp.appendChild(rowEl("배경 어둡게", range(style, "dimAlpha", 0, 0.9, 0.01)));
+  pp.appendChild(rowEl("패널 색", colorInput(style, "panelColor")));
+  pp.appendChild(rowEl("패널 진하기", range(style, "panelAlpha", 0, 1, 0.01)));
+  pp.appendChild(rowEl("패널 둥글기", range(style, "panelRadius", 0, 60, 1)));
+  pp.appendChild(rowEl("선택 탭 색", colorInput(style, "tabActive")));
+  pp.appendChild(rowEl("짱셈 경계 문구", textInput(style, "dividerLabel")));
+  pp.appendChild(rowEl("스택 경계 문구", textInput(style, "stackLabel")));
+  pp.appendChild(rowEl("스크롤 끝 흐림", select(style, "scrollFade", [["true", "켬"], ["false", "끔"]])));
+  pp.appendChild(rowEl("상세 사진 둥글기", range(style, "detailRadius", 0, 145, 1)));
+  pp.appendChild(rowEl("상세 등급 배경", select(style, "detailArtBg", [["true", "켬"], ["false", "끔"]])));
+}
+
+/* ---------- sharing ---------- */
+function exportJson() {
+  return {
+    version: 1, mockup: "codex-v1", canvas: { ...CANVAS },
+    coordinates: { origin: "top-left", layerAnchor: "top-left", yAxis: "down", rotation: "not used",
+      unityCenter: "1920x1080 reference, screen-centre anchoredPosition of the layer centre, y up" },
+    layers: layers.map((l) => ({ id: l.id, name: l.name, x: l.x, y: l.y, width: l.w, height: l.h, z: l.z, visible: l.visible,
+      ...("fs" in l ? { fontSize: l.fs } : {}), ...("text" in l ? { text: l.text } : {}), ...("color" in l ? { color: l.color } : {}),
+      unityCenter: { x: Math.round(l.x + l.w / 2 - 960), y: Math.round(540 - (l.y + l.h / 2)) } })),
+    style, demo, acquired: [...acquired],
+  };
+}
+function requestText() {
+  const names = { cell: "칸 크기", gap: "칸 간격", cellRadius: "칸 둥글기", artPad: "아티팩트 여백", glassAlpha: "유리 바탕 진하기",
+    glossAlpha: "유리 광택", edgeAlpha: "유리 테두리", rarityAlpha: "등급색 배경 진하기", unknownRarity: "미획득 등급 공개",
+    silhouette: "실루엣", silhouetteAlpha: "실루엣 진하기", spellUnknown: "미획득 스펠", spellFrame: "스펠 등급 테두리",
+    selBorder: "선택 테두리", selGlow: "선택 빛번짐", sort: "정렬", dimAlpha: "배경 어둡게", panelColor: "패널 색",
+    panelAlpha: "패널 진하기", panelRadius: "패널 둥글기", tabActive: "선택 탭 색", dividerLabel: "짱셈 경계 문구", stackLabel: "스택 경계 문구", scrollFade: "스크롤 끝 흐림",
+    detailArtBg: "상세 등급 배경", detailRadius: "상세 사진 둥글기" };
+  const lines = ["[도감 시안 v1 수정 요청]"];
+  for (const l of layers) {
+    const d = DEFAULT_LAYERS.find((x) => x.id === l.id);
+    const keys = ["x", "y", "w", "h", "z", "visible", "fs", "text", "color"].filter((k) => k in d && l[k] !== d[k]);
+    if (keys.length) lines.push(`- ${l.name}: (${l.x}, ${l.y}) ${l.w}×${l.h}, z ${l.z}` +
+      ("fs" in l ? `, 글자 ${l.fs}px` : "") + ("text" in l ? `, 문구 "${l.text}"` : "") +
+      ("color" in l ? `, 색 ${l.color}` : "") + (l.visible ? "" : ", 숨김"));
+  }
+  for (const k in names) if (style[k] !== DEFAULT_STYLE[k]) lines.push(`- ${names[k]} ${DEFAULT_STYLE[k]} → ${style[k]}`);
+  if (lines.length === 1) lines.push("- 기본값 그대로");
+  return lines.join("\n");
+}
+$("btnExport").addEventListener("click", () => { $("io").value = JSON.stringify(exportJson(), null, 2); setStatus("JSON을 만들었습니다"); });
+$("btnRequest").addEventListener("click", () => { $("io").value = requestText(); setStatus("수정 요청문을 만들었습니다"); });
+$("btnImport").addEventListener("click", () => {
+  try {
+    const s = JSON.parse($("io").value);
+    if (s.version !== 1 || s.mockup !== "codex-v1") throw new Error("codex-v1 version 1 JSON이 아닙니다");
+    applyState(s);
+    renderLayers(); refreshPanel(); save();
+    setStatus("JSON을 적용했습니다");
+  } catch (e) { setStatus("JSON 적용 실패: " + e.message); }
+});
+$("btnCopy").addEventListener("click", async () => {
+  const t = $("io");
+  try { await navigator.clipboard.writeText(t.value); setStatus("복사했습니다"); }
+  catch (e) { t.focus(); t.select(); setStatus("클립보드 권한이 없어 선택만 했습니다: Ctrl+C로 복사하세요"); }
+});
+$("btnResetSel").addEventListener("click", () => {
+  const i = layers.findIndex((l) => l.id === selectedId);
+  if (i < 0) return;
+  layers[i] = clone(DEFAULT_LAYERS[i]);
+  if (layers[i].kind === "grid") style = clone(DEFAULT_STYLE);
+  changed(true);
+});
+$("btnResetAll").addEventListener("click", () => {
+  layers = clone(DEFAULT_LAYERS); style = clone(DEFAULT_STYLE); demo = clone(DEFAULT_DEMO); rollAcquired();
+  changed(true);
+});
+$("btnAllOn").addEventListener("click", () => { acquired = new Set(ITEMS.map((i) => i.id)); changed(true); });
+$("btnAllOff").addEventListener("click", () => { acquired = new Set(); changed(true); });
+$("btnReroll").addEventListener("click", () => { demo.seed = (demo.seed * 7 + 3) % 1000; rollAcquired(); changed(true); });
+function togglePreview(on) {
+  document.body.classList.toggle("preview", on);
+  $("btnPreview").classList.toggle("on", on);
+  fit();
+}
+$("btnPreview").addEventListener("click", () => togglePreview(true));
+
+function fit() {
+  const r = viewport.getBoundingClientRect();
+  scale = Math.min((r.width - 16) / CANVAS.width, (r.height - 16) / CANVAS.height);
+  stage.style.transform = `scale(${scale})`;
+  stageWrap.style.width = CANVAS.width * scale + "px";
+  stageWrap.style.height = CANVAS.height * scale + "px";
+  renderSelection();
+}
+window.addEventListener("resize", fit);
+
+if (!load()) rollAcquired();
+// #tab=spell&item=<id>&acquired=0 opens a given state (review screenshots); it is not saved until something changes.
+{
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (TABS.some(([k]) => k === q.get("tab"))) demo.tab = q.get("tab");
+  const it = ITEMS.find((i) => i.id === q.get("item"));
+  if (it) demo.selected[demo.tab] = it.id;
+  if (it && q.get("acquired") === "0") acquired.delete(it.id);
+  if (it && q.get("acquired") === "1") acquired.add(it.id);
+  if (it && q.get("descScroll")) descScroll[it.id] = Number(q.get("descScroll"));
+  if (q.get("preview") === "1") document.body.classList.add("preview");
+}
+renderLayers();
+refreshPanel();
+fit();
+</script>
+</body>
+</html>

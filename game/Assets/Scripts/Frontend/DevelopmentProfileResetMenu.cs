@@ -1,4 +1,6 @@
+using System.Linq;
 using TrickalFanGame.Data;
+using TrickalFanGame.Meta;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -60,6 +62,29 @@ namespace TrickalFanGame.Frontend
                 }
                 GUILayout.EndHorizontal();
             }
+            GUILayout.EndArea();
+            DrawCodexTools();
+        }
+
+        // Codex-0: fill or empty the 도감 record to check both looks without playing Runs. Shown only while the codex
+        // is open, top right, so it stays clear of the codex back button and title on the left.
+        private static void DrawCodexTools()
+        {
+            FrontendCodexView codex = FindFirstObjectByType<FrontendCodexView>();
+            if (codex == null || !codex.isActiveAndEnabled) return;
+            GUILayout.BeginArea(new Rect(Screen.width - 312f, 12f, 300f, 48f), GUI.skin.box);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("DEV: CODEX ALL", GUILayout.Height(28f)))
+            {
+                ItemDiscoveryLog.ReplaceAll(codex.Items.Select(item => item.ItemId));
+                codex.Refresh();
+            }
+            if (GUILayout.Button("DEV: CODEX CLEAR", GUILayout.Height(28f)))
+            {
+                ItemDiscoveryLog.ReplaceAll(null);
+                codex.Refresh();
+            }
+            GUILayout.EndHorizontal();
             GUILayout.EndArea();
         }
 

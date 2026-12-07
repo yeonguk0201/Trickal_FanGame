@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TrickalFanGame.Combat;
+using TrickalFanGame.Meta;
 using TrickalFanGame.Player;
 using TrickalFanGame.Resource;
 using TrickalFanGame.Room;
@@ -198,6 +199,9 @@ namespace TrickalFanGame.Item
                 int newStackCount = currentStacks + 1;
                 stackCounts[definition.ItemId] = newStackCount;
                 if (currentStacks == 0) acquiredDefinitions.Add(definition);
+                // Codex-0: an artifact that arrives through a replacement (a duplicated or rerolled set) is held, so
+                // the codex counts it as found even though the Run record does not log it as a pickup.
+                ItemDiscoveryLog.Record(definition.ItemId);
                 previous.TryGetValue(definition.ItemId, out int heldBefore);
                 ApplyEffect(definition, newStackCount, newStackCount > heldBefore);
             }
@@ -297,6 +301,8 @@ namespace TrickalFanGame.Item
         {
             int floor = Mathf.Max(1, runProgress != null ? runProgress.CurrentFloor : 1);
             recordedRarities[definition.ItemId] = definition.Rarity;
+            // Codex-0: the codex marks an item found the moment it is picked up, whether or not the Run is saved.
+            ItemDiscoveryLog.Record(definition.ItemId);
             acquiredItems.Add(new AcquiredItem(
                 definition.ItemId,
                 floor,
