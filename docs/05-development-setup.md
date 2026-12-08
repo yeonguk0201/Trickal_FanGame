@@ -1750,6 +1750,18 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   수동 확인: Game Scene Play → `F1` 패널 `— Trap —`의 `Place MudCake`로 플레이어 오른쪽 칸에 놓는다. 첫 줄에 가장 가까운
   함정이 `MudCake ... intact`로 보이고, 밟으면 반 칸 피해와 함께 터짐 4칸이 재생되며 `burst 0.0s`부터 시간이 오른다.
   웅덩이 위에서 `Web/mud slow x0.7`이 보이고, 4초 뒤 웅덩이가 투명해지며 사라진다. 적을 유인해 밟게 하면 적도 터뜨린다.
+- Honey-0 벌집: 메뉴 `Trickal Fan Game > Items > Setup Honey-0 Beehive`가 벌집 원화를 요정왕국 원화 카탈로그(50종)와 표시
+  Prefab에 넣고, 고정 장애물 종류 `Assets/Rooms/ObstacleVariants/beehive.asset`과 드롭 표
+  `Assets/Items/Drops/obstacle-beehive-drop-table.asset`(체력·SP 50:50, 100%)을 만든다. 무작위 특수 장애물 표에는 넣지 않는다
+  (35번 D7). 방 파일 글자는 `H`이고, 이 글자를 쓰는 방은 아직 없다. 베니의 꿀단지(`artifact-beni-honey-pot`)가 생기면
+  같은 Setup을 다시 돌려 15% 드롭에 연결한다(Honey-1). Scene·쥬비 Prefab·방은 건드리지 않는다.
+  자동 검증 메뉴는 `Trickal Fan Game > Items > Verify Honey-0 Beehive`, 배치는 `-executeMethod
+  TrickalFanGame.Editor.Honey0BeehiveVerification.SetupAndVerifyBatch`다. 회귀는 `VerifyWithRegressionsBatch`(Obstacle-6·
+  Luck-0·요정왕국 원화·지면 그림자·방 레이아웃 임포터·개발 패널)다.
+  수동 확인: Game Scene Play → `F1` 패널 `— Obstacle —`의 `Place beehive`로 플레이어 오른쪽 칸에 벌집을 놓는다. 벌집
+  원화가 다른 상자와 비슷한 높이로 서고 지면 그림자가 붙는지 본다. 때릴 때마다 쥬비 1마리가 벌집 앞에서 나오고 패널
+  `Nearest beehive ... n/5 hits, n released`가 함께 오른다. 5번째 타격에 부서지며 쥬비 5번째와 함께 하트나 SP 하나가 떨어진다.
+  폭탄으로 부수면 쥬비 없이 하트나 SP만 나온다. `Next broken beehive drops its artifact`는 꿀단지가 연결된 뒤(Honey-1) 확인한다.
 
 - T7 방 Layout 임포터(1단계): 방 하나를 `game/RoomLayouts/<방 ID>.room.txt` 텍스트 파일 하나로 적고, 메뉴
   `Trickal Fan Game > Tools > Import Room Layouts`가 파일마다 방 Prefab(`Assets/Rooms/Prefabs/Layouts/room-<ID>.prefab`)과

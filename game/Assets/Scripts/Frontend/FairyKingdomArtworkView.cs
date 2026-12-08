@@ -91,6 +91,11 @@ namespace TrickalFanGame.Frontend
             health = GetComponent<Health>();
             referencesCached = true;
         }
+        // Honey-0: the beehive drawing is tall (about 1.37 high per wide), so it draws narrower. 0.8 still read too
+        // big in Play (user check, 2026-12-08); 0.65 stands it a little under one cell tall.
+        public const float BeehiveWidthScale = 0.65f;
+        public static float WidthScale(string id) => id == "obstacle-beehive" ? BeehiveWidthScale : 1f;
+
         public void SetArtwork(string id) { artworkId = id; shown = null; Refresh(); }
         private void LateUpdate() => Refresh();
 
@@ -127,7 +132,7 @@ namespace TrickalFanGame.Frontend
             {
                 fitted = id == PlayerDynamite.PickupArtworkId
                     ? FitDynamite(localWidth)
-                    : FairyKingdomArtwork.Fit(id, id == "obstacle-tree" ? 1f : localWidth);
+                    : FairyKingdomArtwork.Fit(id, id == "obstacle-tree" ? 1f : localWidth * WidthScale(id));
                 shown = id;
             }
             if (fitted == null) return;

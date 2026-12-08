@@ -911,6 +911,7 @@ namespace TrickalFanGame.Run
             RoomPrefab room = CurrentRoom(assembler);
             Transform player = assembler.Graph?.Player != null ? assembler.Graph.Player.transform : null;
             DrawTreeBurnRows(assembler, room, player);
+            DrawBeehiveRows(assembler, room, player);
             RoomObstacleVariantSlot nearest = room == null || player == null
                 ? null
                 : room.GetComponentsInChildren<RoomObstacleVariantSlot>(false)
@@ -935,6 +936,54 @@ namespace TrickalFanGame.Run
                 obstacle.ApplyVariant(entry.Variant);
                 status = $"{obstacle.ObstacleId} is now {entry.Variant.VariantId}.";
             }
+        }
+
+        // Honey-0: 벌집 is only where a Layout puts it, so the panel places one on the cell to the right of the player,
+        // bound the way the room build binds an authored one (assisted Run). It lasts until the floor is rebuilt.
+        private void DrawBeehiveRows(RoomGraphAssembler assembler, RoomPrefab room, Transform player)
+        {
+            DestructibleObstacle hive = room == null || player == null
+                ? null
+                : room.GetComponentsInChildren<DestructibleObstacle>(false)
+                    .Where(obstacle => obstacle.EnemiesPerHit > 0 && !obstacle.IsBroken)
+                    .OrderBy(obstacle => (obstacle.transform.position - player.position).sqrMagnitude)
+                    .FirstOrDefault();
+            GUILayout.Label(hive != null
+                ? $"Nearest beehive {hive.ObstacleId}: {hive.HitsTaken}/{hive.RequiredHits} hits, " +
+                  $"{hive.HitEnemies.Count} released"
+                : "No unbroken beehive in this room.");
+            DestructibleObstacle.DevelopmentForceNextFeaturedArtifact = GUILayout.Toggle(
+                DestructibleObstacle.DevelopmentForceNextFeaturedArtifact, "Next broken beehive drops its artifact");
+            if (DestructibleObstacle.DevelopmentForceNextFeaturedArtifact) MarkAssisted("Forced beehive artifact");
+#if UNITY_EDITOR
+            if (room == null || player == null || !AssistedButton("Place beehive")) return;
+            const string obstaclePrefabPath = "Assets/Prefabs/DestructibleObstacle.prefab";
+            const string beehivePath = "Assets/Rooms/ObstacleVariants/beehive.asset";
+            GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(obstaclePrefabPath);
+            ObstacleVariantDefinition beehive =
+                UnityEditor.AssetDatabase.LoadAssetAtPath<ObstacleVariantDefinition>(beehivePath);
+            if (prefab == null || beehive == null)
+            {
+                status = "No beehive kind. Run the Honey-0 setup.";
+                return;
+            }
+
+            Transform content = room.Node.ContentRoot.transform;
+            Vector2 local = content.InverseTransformPoint((Vector2)player.position + Vector2.right * 1.5f);
+            GameObject instance = Instantiate(prefab, content);
+            instance.transform.localPosition = new Vector3(Mathf.Floor(local.x) + 0.5f, Mathf.Floor(local.y) + 0.5f);
+            string id = $"dev-beehive-{++placedTrapCount:000}";
+            instance.name = $"Obstacle ({id})";
+            if (instance.TryGetComponent(out RoomObstacleVariantSlot slot)) Destroy(slot);
+            DestructibleObstacle obstacle = instance.GetComponent<DestructibleObstacle>();
+            obstacle.ConfigureObstacleId(id);
+            obstacle.ConfigureFixedVariant(beehive);
+            obstacle.Bind(assembler.Progress.GetRoomState(room.Node.RoomId), 0, content, assembler.Progress, null,
+                room.Node, room.Controller);
+            obstacle.BindRareItems(assembler.SelectionRewardPool, player.GetComponent<PlayerInventory>());
+            obstacle.BindBurnSource(player.GetComponent<PlayerStats>());
+            status = $"Placed beehive {id} to the right of the player.";
+#endif
         }
 
         // Obstacle-7: the toggle stands in for holding a burn artifact (활활 불타활, 불타는 가지) (assisted Run).

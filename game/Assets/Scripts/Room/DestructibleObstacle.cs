@@ -21,6 +21,8 @@ namespace TrickalFanGame.Room
     // Bomb-Chain: an exploding obstacle without a fuse explodes the moment it breaks, with no bomb left behind. One
     // broken by another explosion waits the kind's short chain delay, so a row of them goes off one after another. A
     // kind with a fuse (Shady's random box) still leaves a visible bomb that explodes after it.
+    // Honey-0: a beehive releases its kind's enemies on every counted hit, the breaking one included, and rolls one
+    // featured artifact on its own when it breaks.
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Collider2D))]
     public sealed class DestructibleObstacle : MonoBehaviour
@@ -36,6 +38,9 @@ namespace TrickalFanGame.Room
         public const uint RareItemSeedSalt = 0x6A09E667u;
         public const uint ExplosionSeedSalt = 0x1F83D9ABu;
         public const uint EnemySeedSalt = 0x5BE0CD19u;
+        public const uint FeaturedArtifactSeedSalt = 0x3C6EF372u;
+        // Per-hit enemies come out a little in front of the obstacle, where a beehive's opening is drawn.
+        public static readonly Vector2 HitEnemyOffset = new(0f, -0.3f);
         // Several pickups from one obstacle spread on a ring inside its own cell, which is free once it breaks.
         public const float DropRingRadius = 0.28f;
 
@@ -68,6 +73,7 @@ namespace TrickalFanGame.Room
         private PlayerStats burnSource;
         private readonly List<GameObject> lastDrops = new();
         private readonly List<GameObject> lastEnemies = new();
+        private readonly List<GameObject> hitEnemies = new();
         private int dropSeed;
         private int hitsTaken;
         private bool isBroken;
@@ -122,6 +128,9 @@ namespace TrickalFanGame.Room
         public PlacedBomb LastExplosion { get; private set; }
         // The enemies the last break released instead of dropping.
         public IReadOnlyList<GameObject> LastEnemies => lastEnemies;
+        // Honey-0: the enemies released by hits so far (a beehive's 쥬비). A rebuilt room starts over, like the hits.
+        public IReadOnlyList<GameObject> HitEnemies => hitEnemies;
+        public int EnemiesPerHit => variant != null ? variant.EnemiesPerHit : 0;
         public event Action<DestructibleObstacle> Broken;
         // A counted hit that leaves the obstacle standing; the breaking hit raises Broken instead.
         public event Action<DestructibleObstacle> Hit;
@@ -130,6 +139,8 @@ namespace TrickalFanGame.Room
         public static bool DevelopmentForceNextSecretPit { get; set; }
         // Development panel only: the next broken obstacle whose kind can release enemies does so.
         public static bool DevelopmentForceNextEnemies { get; set; }
+        // Development panel only: the next broken obstacle with a featured artifact (a beehive) drops it.
+        public static bool DevelopmentForceNextFeaturedArtifact { get; set; }
 #endif
 
         public static int ObstacleMask => LayerMask.GetMask("Environment");
@@ -297,6 +308,36 @@ namespace TrickalFanGame.Room
             return true;
         }
 
+        // Honey-0: the kind's featured artifact, rolled apart from the drop table and the rare item. Luck raises it. An
+        // artifact the player can no longer take leaves nothing.
+        public bool TryRollFeaturedArtifact(out ItemDefinition item)
+        {
+            item = null;
+            if (variant == null || variant.FeaturedArtifact == null || variant.FeaturedArtifactChance <= 0f ||
+                variant.ArtifactPickupPrefab == null)
+                return false;
+            if (rareItemInventory != null && !ArtifactRewardSelector.IsEligible(variant.FeaturedArtifact, rareItemInventory))
+                return false;
+            uint state = unchecked((uint)FloorGenerator.DeriveSeed(dropSeed, 0, FeaturedArtifactSeedSalt));
+            if (!ForceFeaturedArtifact() &&
+                NextUnit(ref state) >= Luck.Chance(variant.FeaturedArtifactChance, Luck.Current))
+                return false;
+            item = variant.FeaturedArtifact;
+            return true;
+        }
+
+        private static bool ForceFeaturedArtifact()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (DevelopmentForceNextFeaturedArtifact)
+            {
+                DevelopmentForceNextFeaturedArtifact = false;
+                return true;
+            }
+#endif
+            return false;
+        }
+
         public bool TryValidate(out string error)
         {
             if (!StableRoomId.TryValidate(obstacleId, "Obstacle", out error)) return false;
@@ -354,6 +395,7 @@ namespace TrickalFanGame.Room
                     : Color.Lerp(intactColor, crackedColor, hitsTaken / (float)RequiredHits);
             }
 
+            SpawnHitEnemies();
             if (hitsTaken >= RequiredHits) Break(false);
             else Hit?.Invoke(this);
             return true;
@@ -532,6 +574,37 @@ namespace TrickalFanGame.Room
             if (lastEnemies.Count > 0) CombatSfx.Play(CombatSfxCue.EnemyAppear);
         }
 
+        // Honey-0: one hit's enemies, registered with the room like an obstacle's break enemies. Luck never changes
+        // them (34번: an obstacle's enemies are not a reward).
+        private void SpawnHitEnemies()
+        {
+            if (variant == null || variant.EnemiesPerHit <= 0) return;
+            int released = 0;
+            for (int index = 0; index < variant.EnemiesPerHit; index++)
+            {
+                Vector3 position = transform.position + (Vector3)HitEnemyOffset +
+                                   (Vector3)DropOffset(index, variant.EnemiesPerHit);
+                GameObject enemy;
+                if (sourceRoom != null)
+                {
+                    Health spawned = sourceRoom.SpawnExtraEnemy(variant.HitEnemyPrefab, position);
+                    enemy = spawned != null ? spawned.gameObject : null;
+                }
+                else
+                {
+                    enemy = Instantiate(variant.HitEnemyPrefab, position, Quaternion.identity,
+                        dropParent != null ? dropParent : transform.parent);
+                }
+
+                if (enemy == null) continue;
+                enemy.name = $"Obstacle Hit Enemy {hitEnemies.Count + 1} - {obstacleId}";
+                hitEnemies.Add(enemy);
+                released++;
+            }
+
+            if (released > 0) CombatSfx.Play(CombatSfxCue.EnemyAppear);
+        }
+
         private void SpawnExplosion(bool byExplosion)
         {
             LastExplosion = Instantiate(variant.ExplosionPrefab, transform.position, Quaternion.identity,
@@ -545,11 +618,13 @@ namespace TrickalFanGame.Room
         {
             List<ResourceDropEntry> drops = RollDrops();
             bool hasRareItem = TryRollRareItem(out ItemDefinition rareItem);
-            int total = drops.Count + (hasRareItem ? 1 : 0);
+            bool hasFeatured = TryRollFeaturedArtifact(out ItemDefinition featured);
+            int total = drops.Count + (hasRareItem ? 1 : 0) + (hasFeatured ? 1 : 0);
             // A secret pit is part of the room, so it stays on the obstacle's cell center.
             for (int index = 0; index < drops.Count; index++)
                 SpawnDrop(drops[index], IsSecretPit(drops[index]) ? Vector2.zero : DropOffset(index, total), index);
-            if (hasRareItem) SpawnRareItem(rareItem, DropOffset(total - 1, total));
+            if (hasRareItem) SpawnRareItem(rareItem, DropOffset(drops.Count, total));
+            if (hasFeatured) SpawnRareItem(featured, DropOffset(total - 1, total));
         }
 
         public static Vector2 DropOffset(int index, int total)

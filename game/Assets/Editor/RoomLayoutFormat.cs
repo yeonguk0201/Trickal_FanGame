@@ -936,6 +936,9 @@ namespace TrickalFanGame.Editor
                 new RoomLayoutSymbol('X', RoomLayoutCellKind.FixedObstacle, "폭발 상자", "explosive-box"),
                 new RoomLayoutSymbol('R', RoomLayoutCellKind.FixedObstacle, "셰이디의 랜덤박스", "shady-random-box"),
                 new RoomLayoutSymbol('Q', RoomLayoutCellKind.FixedObstacle, "마요의 수집품 상자", "mayo-collection-box"),
+                // Honey-0: never seeded; it is only where a Layout puts it.
+                new RoomLayoutSymbol(Honey0BeehiveSetup.LayoutSymbol, RoomLayoutCellKind.FixedObstacle,
+                    "벌집 (맞을 때마다 쥬비)", Honey0BeehiveSetup.VariantId),
                 new RoomLayoutSymbol('^', RoomLayoutCellKind.FloorTrap, "바닥 가시", trapKind: RoomTrapKind.FloorSpikes),
                 new RoomLayoutSymbol('a', RoomLayoutCellKind.FloorTrap, "주기 가시 (A 위상, 내려간 상태로 시작)",
                     trapKind: RoomTrapKind.PeriodicSpikes),
