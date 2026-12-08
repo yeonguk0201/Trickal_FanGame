@@ -256,6 +256,26 @@ namespace TrickalFanGame.Frontend
             slotTemplate.gameObject.SetActive(false);
             if (dividerTemplate != null) dividerTemplate.SetActive(false);
             LayoutRebuilder.ForceRebuildLayoutImmediate(gridContent);
+            AlignSectionsLeft();
+        }
+
+        // A centred grid narrows to its child count, so a section shorter than one row (six powers) would sit
+        // off the full-row columns. Fill from the left inside the centred full-row block instead.
+        private void AlignSectionsLeft()
+        {
+            bool changed = false;
+            foreach (GameObject entry in built)
+            {
+                if (!entry.TryGetComponent(out GridLayoutGroup grid) ||
+                    grid.constraint != GridLayoutGroup.Constraint.FixedColumnCount) continue;
+                int columns = grid.constraintCount;
+                float block = columns * grid.cellSize.x + (columns - 1) * grid.spacing.x;
+                int inset = Mathf.Max(0, Mathf.FloorToInt((((RectTransform)grid.transform).rect.width - block) * 0.5f));
+                grid.childAlignment = TextAnchor.UpperLeft;
+                grid.padding = new RectOffset(inset, 0, grid.padding.top, grid.padding.bottom);
+                changed = true;
+            }
+            if (changed) LayoutRebuilder.ForceRebuildLayoutImmediate(gridContent);
         }
 
         private void BindDetail(ItemDefinition item)
