@@ -462,6 +462,9 @@ namespace TrickalFanGame.Item
                     stats.AddBasicAttackShock(current.Magnitude - previous.Magnitude, current.SecondaryMagnitude,
                         current.DurationSeconds, current.IntegerAmount);
                     break;
+                case ItemEffectType.BasicAttackHoneySlow:
+                    stats.AddBasicAttackHoneySlow(current.Magnitude - previous.Magnitude, current.DurationSeconds);
+                    break;
                 default:
                     // ItemEffectStackRule.TryValidate keeps growth on the types above, so this is a missed case.
                     Debug.LogError($"[PlayerInventory] {definition.ItemId} {current.EffectType} has no stack growth.",
@@ -712,6 +715,16 @@ namespace TrickalFanGame.Item
                         effect.SecondaryMagnitude,
                         effect.DurationSeconds,
                         effect.IntegerAmount);
+                    break;
+                case ItemEffectType.BasicAttackHoneySlow:
+                    stats.AddBasicAttackHoneySlow(effect.Magnitude, effect.DurationSeconds);
+                    break;
+                case ItemEffectType.ProjectileSpeedFactor:
+                    // The first held stack takes the first factor; every further stack (also when a rebuild
+                    // applies the stacks again in order) multiplies in the second.
+                    stats.MultiplyProjectileSpeedFactor(GetStackCount(definition.ItemId) <= 1
+                        ? effect.Magnitude
+                        : effect.SecondaryMagnitude);
                     break;
                 case ItemEffectType.StatusTickDamagePercent:
                     stats.AddStatusTickDamagePercent(effect.Magnitude);

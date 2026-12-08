@@ -252,5 +252,13 @@ namespace TrickalFanGame.Item
         // counts, and another use in the same room applies again on top. Usable anywhere (spent even where nothing
         // rolls). The share is a PlayerLuck temporary source (LeaveRoom). No other value fields are used.
         CurrentRoomLuckBoost = 98,
+        // Honey-1 (베니의 꿀단지, docs/plans/active/35 §2.1): an enemy the basic attack hits moves Magnitude slower for
+        // DurationSeconds (a debuff, DebuffKind.Honey). A new hit renews it and never stacks; the stack rule grows
+        // Magnitude. Every slow source together stops at the common limit (EnemyStatusEffects.LimitSlow).
+        BasicAttackHoneySlow = 99,
+        // Honey-1: multiplies the basic attack shot speed. Magnitude = factor of the first stack, SecondaryMagnitude =
+        // factor each further stack multiplies in. It applies after the Pool-1 shot speed floor, so it has no limit;
+        // flight time is not changed, so range and knockback fall with it (D18).
+        ProjectileSpeedFactor = 100,
     }
 }

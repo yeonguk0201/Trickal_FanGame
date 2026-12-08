@@ -1762,6 +1762,17 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   원화가 다른 상자와 비슷한 높이로 서고 지면 그림자가 붙는지 본다. 때릴 때마다 쥬비 1마리가 벌집 앞에서 나오고 패널
   `Nearest beehive ... n/5 hits, n released`가 함께 오른다. 5번째 타격에 부서지며 쥬비 5번째와 함께 하트나 SP 하나가 떨어진다.
   폭탄으로 부수면 쥬비 없이 하트나 SP만 나온다. `Next broken beehive drops its artifact`는 꿀단지가 연결된 뒤(Honey-1) 확인한다.
+- Honey-1 베니의 꿀단지: 메뉴 `Trickal Fan Game > Items > Setup Honey-1 Honey Pot`이 `Assets/Items/artifact-beni-honey-pot.asset`
+  (고급, 스택 제한 없음)과 원화(`Resources/UserArtwork`)·꿀 디버프 아이콘(`Resources/StatusIcons/honey.png`) 가져오기 설정을
+  맞추고, Honey-0 Setup을 다시 돌려 벌집의 15% 드롭에 연결한다. 보상 풀에는 넣지 않는다. Scene은 바꾸지 않는다.
+  자동 검증 메뉴는 `Trickal Fan Game > Items > Verify Honey-1 Honey Pot`, 배치는 `-executeMethod
+  TrickalFanGame.Editor.Honey1HoneyPotVerification.SetupAndVerifyBatch`다. 회귀는 `VerifyWithRegressionsBatch`(Honey-0·
+  Artifact-2·Passive-1·Debuff-0·Pool-0·Stack-0·Reward-3·Flight-0·개발 패널)다. Flight-0은 도감(Codex-0)이 FrontendScene에서
+  가짜 날개를 참조하게 된 뒤로 이 변경과 무관하게 실패한다.
+  수동 확인: Game Scene Play → `F1` 패널 `— Artifact —`의 `Drop`에서 베니의 꿀단지를 얻는다. 기본 탄이 눈에 띄게 느려지고
+  사거리가 줄며, 맞은 적의 체력바 옆에 꿀 아이콘이 2초간 보이고 적이 느려진다. 계속 맞히면 아이콘이 유지되고 ×N이
+  붙지 않는다. 관통 아이템과 함께 큰 적을 쏘면 지나가는 동안 피해 숫자가 한 번 더 뜰 수 있다. `— Obstacle —`의
+  `Place beehive`와 `Next broken beehive drops its artifact`를 켠 뒤 벌집을 부수면 하트나 SP와 함께 꿀단지가 나온다.
 
 - T7 방 Layout 임포터(1단계): 방 하나를 `game/RoomLayouts/<방 ID>.room.txt` 텍스트 파일 하나로 적고, 메뉴
   `Trickal Fan Game > Tools > Import Room Layouts`가 파일마다 방 Prefab(`Assets/Rooms/Prefabs/Layouts/room-<ID>.prefab`)과

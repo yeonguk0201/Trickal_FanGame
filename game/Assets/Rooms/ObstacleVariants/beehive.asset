@@ -34,4 +34,4 @@ MonoBehaviour:
   enemiesPerHit: 1
   hitEnemyPrefab: {fileID: 440243880890223438, guid: 8f6088e2685cfee48bda693edca499a9, type: 3}
   featuredArtifactChance: 0.15
-  featuredArtifact: {fileID: 0}
+  featuredArtifact: {fileID: 11400000, guid: 0113ead7602fbe449835c06674ac3e07, type: 2}

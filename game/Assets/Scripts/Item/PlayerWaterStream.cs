@@ -328,6 +328,8 @@ namespace TrickalFanGame.Item
                 EnemyStatusEffects.TryApplyBurn(target, gameObject, stats.AttackDamage, hitEffects.Burn,
                     Random.value, hitEffects.StatusTickDamageMultiplier);
                 EnemyStatusEffects.TryApplyShock(target, hitEffects.Shock, Random.value);
+                // Honey-1: the stream is the basic attack, so 베니의 꿀단지 slows what it hits too.
+                EnemyStatusEffects.TryApplyHoney(target, hitEffects.Honey);
             }
 
             // The stream uses the reference shot speed: shot speed items do not change it.

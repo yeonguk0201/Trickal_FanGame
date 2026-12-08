@@ -33,6 +33,7 @@ namespace TrickalFanGame.Frontend
             [ItemEffectType.BasicAttackHitExplosion] = "폭발 피해",
             [ItemEffectType.BasicAttackBurn] = "화상 확률",
             [ItemEffectType.BasicAttackShock] = "감전 확률",
+            [ItemEffectType.BasicAttackHoneySlow] = "꿀 감속",
             [ItemEffectType.DirectDamagePercentVsBurning] = "화상 적 직접 피해",
             [ItemEffectType.SkillDamagePercentVsShocked] = "감전 적 스킬 피해",
             [ItemEffectType.CriticalBonusVsShocked] = "감전 적 치명타 보너스",
@@ -62,6 +63,7 @@ namespace TrickalFanGame.Frontend
         {
             [ItemEffectType.MoveSpeedPenaltyPercent] = "이동속도 감소는 곱으로 쌓임",
             [ItemEffectType.BounceBetweenEnemies] = "스택마다 튕김 +1회",
+            [ItemEffectType.ProjectileSpeedFactor] = "탄속 감소는 2개째부터 5%씩 곱으로 쌓임",
         };
 
         public static bool HasName(ItemEffectType type) => Names.ContainsKey(type);

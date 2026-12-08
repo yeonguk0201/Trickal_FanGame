@@ -66,6 +66,9 @@ namespace TrickalFanGame.Player
         private ProjectileBounceSettings projectileBounce;
         private BurnSettings basicAttackBurn;
         private ShockSettings basicAttackShock;
+        // Honey-1 (베니의 꿀단지): the hit slow, and the shot speed factor applied after the Pool-1 shot speed clamp.
+        private HoneySettings basicAttackHoney;
+        private float projectileSpeedFactor = 1f;
         private int burnSourceCount;
         private float criticalDamageBonus;
         private float statusTickDamagePercentBonus;
@@ -228,11 +231,13 @@ namespace TrickalFanGame.Player
         // MinimumProjectileSpeedMultiplier and MaximumProjectileSpeedMultiplier (Pool-1).
         // FakeMagic-0: the fake magic share is added after the clamp and may reach
         // MaximumFakeMagicProjectileSpeedMultiplier; range keeps only its floor.
+        // Honey-1: 베니의 꿀단지 multiplies the result and may take it under the floor (no limit, plan 35 D20).
         public float ProjectileSpeedMultiplier =>
             Mathf.Clamp(
                 Mathf.Clamp(1f + projectileSpeedPercentBonus + tarotShotSpeedPercent,
                     MinimumProjectileSpeedMultiplier, MaximumProjectileSpeedMultiplier) + fakeMagicShotSpeedPercent,
-                MinimumProjectileSpeedMultiplier, MaximumFakeMagicProjectileSpeedMultiplier);
+                MinimumProjectileSpeedMultiplier, MaximumFakeMagicProjectileSpeedMultiplier) * projectileSpeedFactor;
+        public float ProjectileSpeedFactor => projectileSpeedFactor;
         public float ProjectileLifetimeMultiplier =>
             Mathf.Max(MinimumTarotMultiplier,
                 1f + projectileLifetimePercentBonus + tarotRangePercent + fakeMagicRangePercent);
@@ -248,11 +253,12 @@ namespace TrickalFanGame.Player
         public bool HasWaterStream { get; private set; }
         public BurnSettings BasicAttackBurn => basicAttackBurn;
         public ShockSettings BasicAttackShock => basicAttackShock;
+        public HoneySettings BasicAttackHoney => basicAttackHoney;
         // Added to the tick damage of every status effect the player applies (앗따검, 탐욕의 반지).
         public float StatusTickDamagePercentBonus => statusTickDamagePercentBonus;
         public float ExecuteHealthThreshold => executeHealthThreshold;
         public ProjectileHitEffects BasicAttackHitEffects => new(true, basicAttackPoison, basicAttackBurn,
-            basicAttackShock, statusTickDamagePercentBonus, killFrenzyKnockbackPercent);
+            basicAttackShock, statusTickDamagePercentBonus, killFrenzyKnockbackPercent, basicAttackHoney);
         // Obstacle-7: whether the player holds a burn artifact (활활 불타활, 불타는 가지). Their burn effect calls
         // AddBurnSource.
         public bool HasBurnSource
@@ -338,6 +344,8 @@ namespace TrickalFanGame.Player
             projectileBounce = default;
             basicAttackBurn = default;
             basicAttackShock = default;
+            basicAttackHoney = default;
+            projectileSpeedFactor = 1f;
             burnSourceCount = 0;
             criticalDamageBonus = 0f;
             statusTickDamagePercentBonus = 0f;
@@ -787,6 +795,18 @@ namespace TrickalFanGame.Player
             {
                 basicAttackShock = configured;
             }
+        }
+
+        // Honey-1: the slow adds up across sources (one artifact grows it per stack); the latest duration wins.
+        public void AddBasicAttackHoneySlow(float slow, float durationSeconds)
+        {
+            HoneySettings configured = new(basicAttackHoney.Slow + slow, durationSeconds);
+            if (configured.IsEnabled) basicAttackHoney = configured;
+        }
+
+        public void MultiplyProjectileSpeedFactor(float factor)
+        {
+            if (factor > 0f) projectileSpeedFactor *= factor;
         }
 
         // Bonuses that depend on the target's status when the hit lands. Only direct player hits gain them;

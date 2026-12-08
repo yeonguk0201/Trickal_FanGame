@@ -95,6 +95,7 @@ Slot-0, Spell-0~4, Chest-2, Flight-0, Jjangsem-0·1이 구현할 때 따르는 �
 | 폭발 머핀 | 아티팩트 | `artifact-explosive-muffin` | Artifact-2 |
 | 활활 불타활 | 아티팩트 | `artifact-blazing-bow` | Artifact-2 |
 | 앗땃따건 | 아티팩트 | `artifact-attatta-gun` | Artifact-2 |
+| 베니의 꿀단지 | 아티팩트 | `artifact-beni-honey-pot` | Honey-1 |
 | 앗따검 | 아티팩트 | `artifact-atta-sword` | Artifact-2 |
 | 불타는 가지 | 아티팩트 | `artifact-burning-branch` | Artifact-2 |
 | 아멜리아의 E-Pad 클래식 | 아티팩트 | `artifact-amelia-epad-classic` | Artifact-2 |
@@ -340,6 +341,7 @@ Slot-0, Spell-0~4, Chest-2, Flight-0, Jjangsem-0·1이 구현할 때 따르는 �
 | FakeMagic-0 | 효과 96(`GambleBasicStats`, 수치 필드 없음)은 뒤에 추가, `jjangsem-ellis-fake-magic`(앨리스의 가짜마법)만 사용. 희귀·1스택 짱셈스펠, 상자 표의 짱셈스펠 목록에만 소속(선택 보상·상점 풀 금지, 검증기가 확인). 인스턴스 1회 기록(§4.1). 바뀐 스탯 몫과 사용 순번(`RunProgress.FakeMagicUseCount`)은 Run 진행 상태라 저장하지 않음. Backend 카탈로그·테스트·seed 동시 반영. Prisma·DTO 형태 변경 없음 |
 | Luck-1 | 효과 97(`Luck`, `integerAmount` = 스택당 행운, 0 금지)은 뒤에 추가. `artifact-ui-four-leaf-clover`(우이의 네잎클로버, 행운 +1)·`artifact-faded-flower`(빛바랜 꽃, `AttackDamagePercent` 0.25·`AttackSpeedPercent` 0.15·`MoveSpeedPercent` 0.05·행운 −1). 전설·스택 제한 없음(`maxStacks` 0), 선택 보상 풀·보물방 풀 소속이지만 계정 해금 전에는 모든 추첨에서 제외(`ArtifactUnlocks`, Unity 규칙). 행운은 Run 진행 상태라 저장하지 않음(Run 기록은 Luck-3). Backend 카탈로그·테스트·seed 동시 반영. Prisma·DTO 형태 변경 없음 |
 | Luck-2 | 효과 98(`CurrentRoomLuckBoost`, `integerAmount` = 행운이 0 이상일 때 더할 양, 양수 필수)은 뒤에 추가, `single-spell-be-happy`(행복해져라~)만 사용. 전설·1스택 1회용 스펠, 상자 표 스펠 목록·희귀 장애물에 소속(선택 보상 풀 금지, 상점 스펠 칸 판매 가능, 검증기가 확인). 인스턴스 1회 기록(§4.1). 일시 행운은 Run 진행 상태라 저장하지 않음. Backend 카탈로그·테스트·seed 동시 반영. Prisma·DTO 형태 변경 없음 |
+| Honey-1 | 효과 99(`BasicAttackHoneySlow`, `magnitude` 감속·`durationSeconds`)·100(`ProjectileSpeedFactor`, `magnitude` 첫 스택 배율·`secondaryMagnitude` 추가 스택 배율)은 뒤에 추가, `artifact-beni-honey-pot`(베니의 꿀단지)만 사용. 고급·스택 제한 없음(`maxStacks` 0), 벌집 장애물 전용(선택 보상·상점·보상 풀 금지, `ObstacleExclusivePool`, 검증기가 확인). 꿀 감속은 Run 진행 상태라 저장하지 않음. Backend 카탈로그·테스트·seed 동시 반영. Prisma·DTO 형태 변경 없음 |
 | Power-0 | §9 문서화만. 코드·에셋·Prisma·DTO·Backend 카탈로그 변경 없음 |
 | Power-1 | `ItemKind.Active = 5`·`active-` 접두사 검증 추가, §9.2 ID 6종 에셋과 Backend 카탈로그·테스트·seed 동시 반영, 효과는 65부터 뒤에 추가, 인스턴스 1회 기록, 새 인스턴스 빈 게이지(Charge-0에서 가득 참으로 변경)·배출 시 게이지 유지(§9.4), 기존 풀 6곳에 `Active` 없음(검증기가 확인) |
 | Power-2 | 1층 보장 칸·비밀방·상점 확률 칸은 권능 전용 목록(6종)에서 추첨, 공용 풀에 `Active`를 넣지 않음, seed 재현과 재방문 시 같은 후보 |

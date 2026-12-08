@@ -108,6 +108,9 @@ namespace TrickalFanGame.Frontend
                     return WithMagnitude(effect, effect.Magnitude * repeats);
                 case ItemEffectType.MoveSpeedPenaltyPercent:
                     return WithMagnitude(effect, 1f - Mathf.Pow(1f - effect.Magnitude, repeats));
+                // Honey-1: the first stack's factor, then the further stacks' factor once per extra stack.
+                case ItemEffectType.ProjectileSpeedFactor:
+                    return WithMagnitude(effect, effect.Magnitude * Mathf.Pow(effect.SecondaryMagnitude, repeats - 1));
                 case ItemEffectType.MultiShot:
                 case ItemEffectType.Pierce:
                 case ItemEffectType.MaxSP:
@@ -239,6 +242,9 @@ namespace TrickalFanGame.Frontend
                 ItemEffectType.BasicAttackShock =>
                     $"기본 공격 적중 시 {Percent(effect.Magnitude)} 확률로 감전 ({Number(effect.DurationSeconds)}초간 " +
                     $"이동속도 -{Percent(effect.SecondaryMagnitude)}, 최대 {effect.IntegerAmount}중첩)",
+                ItemEffectType.BasicAttackHoneySlow =>
+                    $"기본 공격에 맞은 적은 {Number(effect.DurationSeconds)}초간 이동속도 -{Percent(effect.Magnitude)}",
+                ItemEffectType.ProjectileSpeedFactor => $"탄속 -{Percent(1f - effect.Magnitude)}",
                 ItemEffectType.StatusTickDamagePercent => $"상태이상 피해 +{Percent(effect.Magnitude)}",
                 ItemEffectType.DirectDamagePercentVsBurning =>
                     $"화상에 걸린 적에게 주는 직접 피해 +{Percent(effect.Magnitude)}",

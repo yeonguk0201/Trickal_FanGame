@@ -123,7 +123,8 @@ namespace TrickalFanGame.Item
                 ItemEffectType.DirectDamagePercentVsBurning or
                 ItemEffectType.MoveSpeedPercentBelowHealth or
                 ItemEffectType.BasicAttackPoison or
-                ItemEffectType.BasicAttackShock => true,
+                ItemEffectType.BasicAttackShock or
+                ItemEffectType.BasicAttackHoneySlow => true,
             _ => false,
         };
 

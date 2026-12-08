@@ -123,7 +123,7 @@ namespace TrickalFanGame.Editor
         // classified, so a new artifact fails here until it gets a pool.
         public static ItemPoolSource ExpectedSources(ItemDefinition item)
         {
-            if (item == null || !item.IsActive || GoldenChestExclusivePool.IsExclusive(item)) return ItemPoolSource.None;
+            if (item == null || !item.IsActive || ObstacleExclusivePool.IsKeptOutOfRewards(item)) return ItemPoolSource.None;
             if (Sources.TryGetValue(item.ItemId, out ItemPoolSource sources)) return sources;
             throw new InvalidOperationException(
                 $"Pool-0: active artifact {item.ItemId} has no reward pool. Add it to Pool0ItemPoolSetup.Sources.");

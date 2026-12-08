@@ -44,6 +44,7 @@ describe('Item catalog', () => {
       'artifact-explosive-muffin',
       'artifact-blazing-bow',
       'artifact-attatta-gun',
+      'artifact-beni-honey-pot',
       'artifact-atta-sword',
       'artifact-burning-branch',
       'artifact-amelia-epad-classic',
@@ -138,6 +139,7 @@ describe('Item catalog', () => {
       'UNCOMMON',
       'UNCOMMON',
       'UNCOMMON',
+      'UNCOMMON',
       'EPIC',
       'UNCOMMON',
       'EPIC',
@@ -188,7 +190,7 @@ describe('Item catalog', () => {
       'EPIC',
       'EPIC',
     ]);
-    expect(new Set(active.map((item) => item.id)).size).toBe(90);
+    expect(new Set(active.map((item) => item.id)).size).toBe(91);
     expect(
       // Stack-0: for artifacts maxStacks is the effect cap (0 = some effect always grows).
       active.every((item) => item.maxStacks >= 0 && item.effects.length > 0),
@@ -394,6 +396,11 @@ describe('Item catalog', () => {
       },
       {
         id: 'artifact-attatta-gun',
+        rarity: 'UNCOMMON',
+        maxStacks: 0,
+      },
+      {
+        id: 'artifact-beni-honey-pot',
         rarity: 'UNCOMMON',
         maxStacks: 0,
       },
@@ -1002,6 +1009,20 @@ describe('Item catalog', () => {
         secondaryMagnitude: 0.1,
         integerAmount: 4,
         durationSeconds: 2.5,
+      },
+    ]);
+    expect(effectsOf('artifact-beni-honey-pot')).toMatchObject([
+      { type: 'AttackDamagePercent', magnitude: 0.03 },
+      {
+        type: 'ProjectileSpeedFactor',
+        magnitude: 0.8,
+        secondaryMagnitude: 0.95,
+      },
+      {
+        type: 'BasicAttackHoneySlow',
+        magnitude: 0.3,
+        durationSeconds: 2,
+        stack: { magnitudePerStack: 0.03 },
       },
     ]);
     expect(effectsOf('artifact-atta-sword')).toMatchObject([

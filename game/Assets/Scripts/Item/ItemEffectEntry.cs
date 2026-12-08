@@ -430,6 +430,22 @@ namespace TrickalFanGame.Item
                     }
 
                     break;
+                case ItemEffectType.BasicAttackHoneySlow:
+                    if (magnitude > 1f || durationSeconds <= 0f)
+                    {
+                        error = "BasicAttackHoneySlow requires a slow within (0, 1] and a positive duration.";
+                        return false;
+                    }
+
+                    break;
+                case ItemEffectType.ProjectileSpeedFactor:
+                    if (magnitude > 1f || secondaryMagnitude <= 0f || secondaryMagnitude > 1f)
+                    {
+                        error = "ProjectileSpeedFactor requires first and further stack factors within (0, 1].";
+                        return false;
+                    }
+
+                    break;
                 case ItemEffectType.Luck:
                     if (integerAmount == 0)
                     {

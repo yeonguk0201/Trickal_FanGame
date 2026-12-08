@@ -52,8 +52,8 @@ namespace TrickalFanGame.Editor
         private static void VerifyIcons()
         {
             DebuffKind[] kinds = EnemyStatusEffects.DebuffKinds;
-            Assert(kinds.SequenceEqual(new[] { DebuffKind.Poison, DebuffKind.Burn, DebuffKind.Shock }),
-                "The debuffs are poison, burn and shock, in that order.");
+            Assert(kinds.SequenceEqual(new[] { DebuffKind.Poison, DebuffKind.Burn, DebuffKind.Shock, DebuffKind.Honey }),
+                "The debuffs are poison, burn, shock and honey (Honey-1), in that order.");
             Assert(kinds.Select(EnemyStatusEffects.DebuffId).Distinct().Count() == kinds.Length,
                 "Every debuff needs its own icon id.");
             foreach (DebuffKind kind in kinds)

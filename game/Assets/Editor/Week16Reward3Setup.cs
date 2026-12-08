@@ -29,7 +29,7 @@ namespace TrickalFanGame.Editor
                 .Where(definition => definition != null && definition.IsActive && definition.IsValid &&
                                      !definition.IsSingleUse && !definition.IsActivePower &&
                                      !LegacySpellRetirement.IsRetired(definition) &&
-                                     !GoldenChestExclusivePool.IsExclusive(definition))
+                                     !ObstacleExclusivePool.IsKeptOutOfRewards(definition))
                 .OrderBy(definition => definition.ItemId, StringComparer.Ordinal)
                 .ToArray();
 
