@@ -55,6 +55,9 @@ namespace TrickalFanGame.Frontend
         [SerializeField] private Button codexButton;
         [SerializeField] private FrontendCodexView codexView;
 
+        [Header("Feedback")]
+        [SerializeField] private Button feedbackButton;
+
         public GameObject HomePanel => homePanel;
         public TMP_Text WelcomeText => welcomeText;
         public Button GameStartButton => gameStartButton;
@@ -73,6 +76,8 @@ namespace TrickalFanGame.Frontend
         public Button CreditsButton => creditsButton;
         public Button CodexButton => codexButton;
         public FrontendCodexView CodexView => codexView;
+        public Button FeedbackButton => feedbackButton;
+        public string CurrentNickname { get; private set; }
         public FrontendDestination? CurrentDestination { get; private set; }
 
         public event Action<FrontendDestination> OnDestinationRequested;
@@ -134,6 +139,12 @@ namespace TrickalFanGame.Frontend
             creditsButton = button;
         }
 
+        // Beta-0: the bottom-right link that opens the site's feedback board.
+        public void ConfigureFeedback(Button button)
+        {
+            feedbackButton = button;
+        }
+
         private void OnEnable()
         {
             ApplyHomeArtwork();
@@ -143,6 +154,7 @@ namespace TrickalFanGame.Frontend
             if (quitButton != null) quitButton.onClick.AddListener(RequestQuit);
             if (creditsButton != null) creditsButton.onClick.AddListener(RequestCredits);
             if (codexButton != null) codexButton.onClick.AddListener(RequestCodex);
+            if (feedbackButton != null) feedbackButton.onClick.AddListener(RequestFeedback);
             if (codexView != null) codexView.OnBackRequested += ReturnHome;
             if (backButton != null) backButton.onClick.AddListener(ReturnHome);
             if (settingsView != null) settingsView.OnBackRequested += ReturnHomeFromSettings;
@@ -193,6 +205,7 @@ namespace TrickalFanGame.Frontend
             if (quitButton != null) quitButton.onClick.RemoveListener(RequestQuit);
             if (creditsButton != null) creditsButton.onClick.RemoveListener(RequestCredits);
             if (codexButton != null) codexButton.onClick.RemoveListener(RequestCodex);
+            if (feedbackButton != null) feedbackButton.onClick.RemoveListener(RequestFeedback);
             if (codexView != null) codexView.OnBackRequested -= ReturnHome;
             if (backButton != null) backButton.onClick.RemoveListener(ReturnHome);
             if (settingsView != null) settingsView.OnBackRequested -= ReturnHomeFromSettings;
@@ -209,6 +222,7 @@ namespace TrickalFanGame.Frontend
         {
             gameObject.SetActive(true);
             CurrentDestination = null;
+            CurrentNickname = nickname;
             if (homePanel != null) homePanel.SetActive(true);
             if (destinationPanel != null) destinationPanel.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
@@ -319,6 +333,9 @@ namespace TrickalFanGame.Frontend
         {
             OnCreditsRequested?.Invoke();
         }
+
+        // The site fills the write form with this nickname and version; the home menu stays as it is.
+        public void RequestFeedback() => BetaSiteLinks.OpenFeedback(CurrentNickname);
 
         public void RequestQuit()
         {
