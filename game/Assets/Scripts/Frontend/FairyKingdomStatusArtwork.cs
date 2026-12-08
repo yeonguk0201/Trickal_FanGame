@@ -10,9 +10,9 @@ namespace TrickalFanGame.Frontend
         private EnemyStatusEffects status;
         private SpriteRenderer source;
         private Health health;
-        private readonly SpriteRenderer[,] overlays = new SpriteRenderer[3, 3];
-        private readonly bool[] wasActive = new bool[3];
-        private readonly float[] startedAt = new float[3];
+        private readonly SpriteRenderer[,] overlays = new SpriteRenderer[4, 3];
+        private readonly bool[] wasActive = new bool[4];
+        private readonly float[] startedAt = new float[4];
         private Material material;
         private TrickalFanGame.Enemy.BossMovementAnimator bossAnimator;
         private MeshRenderer movementMesh;
@@ -71,7 +71,14 @@ namespace TrickalFanGame.Frontend
             for (int index = 0; index < effects.Length; index++)
             {
                 var effect = effects[index];
-                bool active = effect.id == "poison" ? status.IsPoisoned : effect.id == "burn" ? status.IsBurning : status.IsShocked;
+                bool active = effect.id switch
+                {
+                    "poison" => status.IsPoisoned,
+                    "burn" => status.IsBurning,
+                    "shock" => status.IsShocked,
+                    "honey" => status.IsHoneyed,
+                    _ => false
+                };
                 if (active && !wasActive[index]) startedAt[index] = time;
                 wasActive[index] = active;
                 float elapsed = Mathf.Max(0f, time - startedAt[index]);

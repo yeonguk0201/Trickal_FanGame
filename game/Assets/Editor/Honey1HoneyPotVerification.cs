@@ -44,7 +44,7 @@ namespace TrickalFanGame.Editor
             ValidatePassRehit();
             Debug.Log("Honey-1 verification passed: 베니의 꿀단지 is an Uncommon artifact only the beehive drops, " +
                       "with its art and honey icon. Shots fly ×0.8, then ×0.95 per stack past the floor; a hit " +
-                      "slows the enemy 30% (+3%p per stack) for 2 s as a renewing debuff; every slow together " +
+                      "slows the enemy 20% (+3%p per stack) for 2 s as a renewing debuff; every slow together " +
                       "stops at −90% (bosses −50%); and a slow pierced shot re-hits the enemy it passes every 0.2 s.");
         }
 
@@ -76,8 +76,8 @@ namespace TrickalFanGame.Editor
                    item.Effects[1].EffectType == ItemEffectType.ProjectileSpeedFactor &&
                    Near(item.Effects[1].Magnitude, 0.8f) && Near(item.Effects[1].SecondaryMagnitude, 0.95f) &&
                    item.Effects[2].EffectType == ItemEffectType.BasicAttackHoneySlow &&
-                   Near(item.Effects[2].Magnitude, 0.3f) && Near(item.Effects[2].DurationSeconds, 2f),
-                "베니의 꿀단지 effects must be attack +3%, shot speed ×0.8/×0.95 and a 30% 2-second slow.");
+                   Near(item.Effects[2].Magnitude, 0.2f) && Near(item.Effects[2].DurationSeconds, 2f),
+                "베니의 꿀단지 effects must be attack +3%, shot speed ×0.8/×0.95 and a 20% 2-second slow.");
             ItemEffectStackRule rule = item.GetStackRule(ItemEffectType.BasicAttackHoneySlow);
             Assert(rule != null && rule.StackLimit == 0 && Near(rule.MagnitudePerStack, 0.03f),
                 "The honey slow must grow 3%p per further stack without a limit.");
@@ -85,8 +85,8 @@ namespace TrickalFanGame.Editor
                 "The honey effect type numbers are stable contract values.");
             string one = ArtifactEffectDescription.PlainText(ArtifactEffectDescription.Build(item, 1));
             string two = ArtifactEffectDescription.PlainText(ArtifactEffectDescription.Build(item, 2));
-            Assert(one.Contains("공격력 +3%") && one.Contains("탄속 -20%") && one.Contains("이동속도 -30%") &&
-                   two.Contains("탄속 -24%") && two.Contains("이동속도 -33%") && !one.Contains("Run") &&
+            Assert(one.Contains("공격력 +3%") && one.Contains("탄속 -20%") && one.Contains("이동속도 -20%") &&
+                   two.Contains("탄속 -24%") && two.Contains("이동속도 -23%") && !one.Contains("Run") &&
                    !one.Contains("모험 동안"),
                 $"Unexpected honey pot description: '{one}' / '{two}'.");
             Assert(CodexStackSummary.HasName(ItemEffectType.BasicAttackHoneySlow),
@@ -124,24 +124,24 @@ namespace TrickalFanGame.Editor
                 bool acquired = inventory.TryAcquire(item);
                 Assert(acquired && Near(stats.ProjectileSpeedMultiplier, baseSpeed * 0.8f) &&
                        Near(stats.AttackDamage, baseAttack * 1.03f) &&
-                       Near(stats.BasicAttackHitEffects.Honey.Slow, 0.3f) &&
+                       Near(stats.BasicAttackHitEffects.Honey.Slow, 0.2f) &&
                        Near(stats.BasicAttackHitEffects.Honey.DurationSeconds, 2f),
-                    "One honey pot must slow shots ×0.8, add 3% attack and slow hit enemies 30% for 2 s " +
+                    "One honey pot must slow shots ×0.8, add 3% attack and slow hit enemies 20% for 2 s " +
                     $"(acquired {acquired}, speed {baseSpeed}→{stats.ProjectileSpeedMultiplier}, attack " +
                     $"{baseAttack}→{stats.AttackDamage}, honey {stats.BasicAttackHoney.Slow}/" +
                     $"{stats.BasicAttackHoney.DurationSeconds}).");
                 Assert(inventory.TryAcquire(item) && Near(stats.ProjectileSpeedMultiplier, baseSpeed * 0.76f) &&
-                       Near(stats.BasicAttackHoney.Slow, 0.33f),
-                    "A second honey pot must take shots to ×0.76 and the slow to 33%.");
+                       Near(stats.BasicAttackHoney.Slow, 0.23f),
+                    "A second honey pot must take shots to ×0.76 and the slow to 23%.");
                 for (int stack = 3; stack <= 8; stack++) inventory.TryAcquire(item);
                 float eight = 0.8f * Mathf.Pow(0.95f, 7);
                 Assert(Near(stats.ProjectileSpeedMultiplier, baseSpeed * eight) &&
                        stats.ProjectileSpeedMultiplier < PlayerStats.MinimumProjectileSpeedMultiplier &&
-                       Near(stats.BasicAttackHoney.Slow, 0.3f + 0.03f * 7),
+                       Near(stats.BasicAttackHoney.Slow, 0.2f + 0.03f * 7),
                     "Eight honey pots must pass the shot speed floor (no limit) and keep growing the slow.");
                 Assert(inventory.ReplaceArtifacts(Enumerable.Repeat(item, 3).ToArray()) &&
                        Near(stats.ProjectileSpeedMultiplier, baseSpeed * 0.8f * 0.95f * 0.95f) &&
-                       Near(stats.BasicAttackHoney.Slow, 0.36f),
+                       Near(stats.BasicAttackHoney.Slow, 0.26f),
                     "Rebuilding the held artifacts must give the same honey values for three stacks.");
             }
             finally

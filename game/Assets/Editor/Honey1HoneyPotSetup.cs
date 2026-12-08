@@ -11,7 +11,7 @@ namespace TrickalFanGame.Editor
 {
     // Honey-1 (docs/plans/active/35 §2.1, D8·D9·D18·D20·D21): 베니의 꿀단지, an Uncommon (고급) artifact with no stack
     // limit. Attack +3% per stack; basic attack shots fly ×0.8 as fast, ×0.95 more per further stack, with no floor;
-    // an enemy a basic attack hits moves 30% slower for 2 s (+3%p per further stack), a debuff that stops with every
+    // an enemy a basic attack hits moves 20% slower for 2 s (+3%p per further stack), a debuff that stops with every
     // other slow at the common limit (−90%, bosses −50%). Only the beehive drops it (15%, luck applies), so it stays
     // out of the selection reward pool and the shop (ObstacleExclusivePool). Re-running updates the same assets and
     // keeps their GUIDs; it changes no Scene.
@@ -26,7 +26,7 @@ namespace TrickalFanGame.Editor
         public const float AttackDamagePercent = 0.03f;
         public const float FirstShotSpeedFactor = 0.8f;
         public const float FurtherShotSpeedFactor = 0.95f;
-        public const float EnemySlow = 0.3f;
+        public const float EnemySlow = 0.2f; // 2026-12-08 tuned from 0.3 after play
         public const float EnemySlowPerStack = 0.03f;
         public const float SlowDurationSeconds = 2f;
 

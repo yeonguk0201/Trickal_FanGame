@@ -43,7 +43,7 @@ MonoBehaviour:
     scaleMultiplier: 0
     durationSeconds: 0
   - effectType: 99
-    magnitude: 0.3
+    magnitude: 0.2
     healthThreshold: 0
     secondaryMagnitude: 0
     integerAmount: 0

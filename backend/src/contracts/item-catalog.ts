@@ -661,7 +661,7 @@ export const ITEM_CATALOG = [
     id: 'artifact-beni-honey-pot',
     name: '베니의 꿀단지',
     description:
-      '공격력이 스택당 3% 증가합니다. 기본 공격의 탄속이 20% 느려지며, 2개째부터 하나당 5%씩 곱으로 더 느려집니다. 기본 공격에 맞은 적은 2초 동안 이동속도가 30% 느려지고(2개째부터 하나당 3%p 증가), 다시 맞으면 시간이 갱신됩니다. 벌집에서만 얻을 수 있습니다.',
+      '공격력이 스택당 3% 증가합니다. 기본 공격의 탄속이 20% 느려지며, 2개째부터 하나당 5%씩 곱으로 더 느려집니다. 기본 공격에 맞은 적은 2초 동안 이동속도가 20% 느려지고(2개째부터 하나당 3%p 증가), 다시 맞으면 시간이 갱신됩니다. 벌집에서만 얻을 수 있습니다.',
     rarity: 'UNCOMMON',
     isActive: true,
     maxStacks: 0,
@@ -674,7 +674,7 @@ export const ITEM_CATALOG = [
       },
       {
         type: 'BasicAttackHoneySlow',
-        magnitude: 0.3,
+        magnitude: 0.2,
         durationSeconds: 2,
         stack: { magnitudePerStack: 0.03 },
       },

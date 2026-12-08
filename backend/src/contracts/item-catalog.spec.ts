@@ -1041,7 +1041,7 @@ describe('Item catalog', () => {
       },
       {
         type: 'BasicAttackHoneySlow',
-        magnitude: 0.3,
+        magnitude: 0.2,
         durationSeconds: 2,
         stack: { magnitudePerStack: 0.03 },
       },

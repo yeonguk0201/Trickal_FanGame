@@ -1770,7 +1770,7 @@ Unity 정의·DTO와 Web 소비자를 비교하며, `$unity-verification-runner`
   Artifact-2·Passive-1·Debuff-0·Pool-0·Stack-0·Reward-3·Flight-0·개발 패널)다. Flight-0은 도감(Codex-0)이 FrontendScene에서
   가짜 날개를 참조하게 된 뒤로 이 변경과 무관하게 실패한다.
   수동 확인: Game Scene Play → `F1` 패널 `— Artifact —`의 `Drop`에서 베니의 꿀단지를 얻는다. 기본 탄이 눈에 띄게 느려지고
-  사거리가 줄며, 맞은 적의 체력바 옆에 꿀 아이콘이 2초간 보이고 적이 느려진다. 계속 맞히면 아이콘이 유지되고 ×N이
+  사거리가 줄며, 맞은 적의 체력바 옆에 꿀 아이콘이 2초간 보이고, 몸에 꿀 방울이 흘러내리며 적이 느려진다. 계속 맞히면 아이콘이 유지되고 ×N이
   붙지 않는다. 관통 아이템과 함께 큰 적을 쏘면 지나가는 동안 피해 숫자가 한 번 더 뜰 수 있다. `— Obstacle —`의
   `Place beehive`와 `Next broken beehive drops its artifact`를 켠 뒤 벌집을 부수면 하트나 SP와 함께 꿀단지가 나온다.
 

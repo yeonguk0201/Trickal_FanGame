@@ -21,6 +21,7 @@ namespace TrickalFanGame.Editor
                 if (target == null) continue;
                 EnemyStatusEffects.TryApplyPoison(target,null,1f,new PoisonSettings(1f,.0001f,10f,1f,4),0f);
                 EnemyStatusEffects.TryApplyBurn(target,null,1f,new BurnSettings(1f,.0001f,10f,1f),0f);
+                EnemyStatusEffects.TryApplyHoney(target, new HoneySettings(.3f, 10f));
                 EnemyStatusEffects.TryApplyShock(target,new ShockSettings(1f,.1f,10f,4),0f);
             }
         }
@@ -28,16 +29,28 @@ namespace TrickalFanGame.Editor
         public static void Verify()
         {
             var effects = StatusEffectAnimation.Effects;
-            Require(effects.Length == 3, "Three status sheets must be included in Resources.");
+            Require(effects.Length == 4, "Four status effects must be included in Resources.");
             var anchors = effects.SelectMany(e => e.pieces.Select(p => new Vector2(p.anchorX, p.anchorY))).ToArray();
-            Require(anchors.Distinct().Count() == 9, "Simultaneous effects must use nine distinct anchors.");
+            Require(anchors.Distinct().Count() == 12, "Simultaneous effects must use twelve distinct anchors.");
             foreach (var effect in effects)
             {
-                Require(effect.frames.Length == 8 && effect.pieces.Length == 3, "Eight frames and three pieces required.");
-                for (int f = 0; f < 8; f++) for (int p = 0; p < 3; p++)
+                int frames = effect.id == "honey" ? 48 : 8;
+                Require(effect.frames.Length == frames && effect.pieces.Length == 3, "Invalid status animation layout.");
+                for (int f = 0; f < frames; f++) for (int p = 0; p < 3; p++)
                     Require(effect.sprites[f,p] != null && effect.sprites[f,p].rect.width > 0,
                         "Missing frame or piece: " + effect.id);
             }
+            var honey = effects.Single(e => e.id == "honey");
+            Require(honey.pieces.All(p => Mathf.Approximately(p.width * 120f / 144f, .243f)) &&
+                honey.sprites[0,0].texture == Resources.Load<Texture2D>("StatusEffects/honey-loop-v2"),
+                "Honey must use the approved drip size and artwork.");
+            for (int i = 0; i < 3; i++)
+                Require(StatusEffectAnimation.FrameAt(honey, 0f, i) == i * 16, "Honey phases must be staggered.");
+            var mid = StatusEffectAnimation.Sample(honey, 0, 1.3f);
+            Require(Mathf.Approximately(mid.alpha, .82f) && Mathf.Abs(mid.y + .04185f) < .001f &&
+                StatusEffectAnimation.Sample(honey, 0, 2f).y < mid.y &&
+                StatusEffectAnimation.Sample(honey, 0, 2.6f).alpha < .00001f && StatusEffectAnimation.FrameAt(honey, 2.61f, 0) == 0,
+                "Honey must descend, fade and restart every 2.6 seconds.");
             var shock = effects.Single(e => e.id == "shock");
             var poison = effects.Single(e => e.id == "poison");
             for (int p = 0; p < 3; p++)
@@ -62,7 +75,7 @@ namespace TrickalFanGame.Editor
                 GameObject owner = Object.Instantiate(prefab);
                 try { VerifyTarget(owner); } finally { Object.DestroyImmediate(owner); }
             }
-            Debug.Log("Shared status animation verification passed: 24 frames/72 pieces, nine independent anchors, " +
+            Debug.Log("Shared status animation verification passed: four sheets including dripping honey, twelve independent anchors, " +
                 "rising poison, intermittent shock, player/enemy/boss and child/nonuniform scaling, attack frame/pose size isolation, clear/disable cleanup; source color preserved.");
         }
         public static void VerifyWithRegressionsBatch()
@@ -98,6 +111,7 @@ namespace TrickalFanGame.Editor
             EnemyStatusEffects.TryApplyPoison(health,null,1f,new PoisonSettings(1f,.01f,100f,1f,4),0f);
             EnemyStatusEffects.TryApplyBurn(health,null,1f,new BurnSettings(1f,.01f,100f,1f),0f);
             EnemyStatusEffects.TryApplyShock(health,new ShockSettings(1f,.1f,100f,4),0f);
+            EnemyStatusEffects.TryApplyHoney(health, new HoneySettings(.3f, 100f));
             var status = owner.GetComponent<EnemyStatusEffects>();
             var view = owner.GetComponent<FairyKingdomStatusArtwork>();
             Require(view != null,"Shared renderer was not attached to "+owner.name);
@@ -105,7 +119,7 @@ namespace TrickalFanGame.Editor
             view.RefreshAt(time);
             view.RefreshAt(time+.2f);
             var pieces = owner.GetComponentsInChildren<SpriteRenderer>().Where(r=>r.name.StartsWith("Status ")).ToArray();
-            Require(pieces.Length == 9,"Three pieces per status required on "+owner.name);
+            Require(pieces.Length == 12 && pieces.Any(r => r.name == "Status honey 0" && r.enabled),"Three pieces per status required on "+owner.name);
             var fire = pieces.First(r=>r.name=="Status burn 0");
             Require(view.BodyRenderer != null && Mathf.Abs(fire.bounds.size.x/view.StatusBounds.size.y-.27f)<.003f,
                 "Effect must scale with visible body height on "+owner.name);
