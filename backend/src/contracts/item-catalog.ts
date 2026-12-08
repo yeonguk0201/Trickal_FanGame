@@ -1433,6 +1433,53 @@ export const ITEM_CATALOG = [
       { type: 'EnhancedDroneStrength', magnitude: 0.3, intervalSeconds: 1.5 },
     ],
   },
+  // Shotgun-0 (docs/plans/active/35 §2.3): two shots of 80%; the volley costs ease with stacks, crit keeps adding.
+  {
+    id: 'artifact-elf-shotgun',
+    name: '엘프식 산탄총',
+    description:
+      '기본 공격을 2발씩 쏘고 탄당 피해는 80%입니다. 공격속도가 30%, 탄속이 20% 느려집니다. 2개째에 공격속도 감소가 15%로, 3개째에 공격속도 감소가 사라지고 탄속 감소가 10%로 줄어듭니다. 치명타 확률이 스택당 4%p 증가합니다.',
+    rarity: 'RARE',
+    isActive: true,
+    maxStacks: 0,
+    effects: [
+      { type: 'MultiShot', integerAmount: 1, stack: { limit: 1 } },
+      { type: 'BasicShotDamageFactor', magnitude: 0.8, stack: { limit: 1 } },
+      {
+        type: 'AttackSpeedFactor',
+        magnitude: 0.7,
+        stack: { limit: 3, magnitudePerStack: 0.15 },
+      },
+      {
+        type: 'ProjectileSpeedFactor',
+        magnitude: 0.8,
+        secondaryMagnitude: 1,
+        stack: {
+          limit: 3,
+          stepStartStack: 3,
+          stepInterval: 1,
+          stepCount: 1,
+          magnitudePerStep: 0.1,
+        },
+      },
+      { type: 'CriticalChance', magnitude: 0.04 },
+    ],
+  },
+  // Pistol-0 (docs/plans/active/35 §2.4): one pierce, faster shots and critical damage. No debuff.
+  {
+    id: 'artifact-sist-pistol',
+    name: '시스트의 권총',
+    description:
+      '기본 공격이 적 1명을 관통합니다(중복 획득해도 1명). 탄속이 스택당 10%, 치명타 피해가 스택당 25%p 증가합니다.',
+    rarity: 'RARE',
+    isActive: true,
+    maxStacks: 0,
+    effects: [
+      { type: 'Pierce', integerAmount: 1, stack: { limit: 1 } },
+      { type: 'ProjectileSpeedPercent', magnitude: 0.1 },
+      { type: 'CriticalDamage', magnitude: 0.25 },
+    ],
+  },
   // Luck-2 (docs/34): luck until the room is left; +1 at 0 or more, a negative luck flips its sign.
   {
     id: 'single-spell-be-happy',

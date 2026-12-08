@@ -640,6 +640,13 @@ namespace TrickalFanGame.Run
                 GUILayout.Label($"HP {HealthUnits.FormatHearts(health.CurrentHealth)}  shield " +
                                 $"{HealthUnits.FormatHearts(health.CurrentShield)}" +
                                 (health.IsInvulnerable ? "  INVULNERABLE" : string.Empty));
+            // Shotgun-0·Pistol-0: the basic shot as fired (엘프식 산탄총's volley and costs, 시스트의 권총's pierce).
+            PlayerStats shotStats = player.GetComponent<PlayerStats>();
+            if (shotStats != null)
+                GUILayout.Label($"Shot x{shotStats.ProjectileCount} dmg {shotStats.BasicShotDamageFactor:P0}  " +
+                                $"ASPD {shotStats.AttackSpeed:0.##} (x{shotStats.AttackSpeedFactor:0.##})  " +
+                                $"speed x{shotStats.ProjectileSpeedMultiplier:0.##}  pierce {shotStats.PierceCount}  " +
+                                $"crit {shotStats.CriticalChance:P0}/x{shotStats.CriticalDamageMultiplier:0.##}");
             if (frenzy != null)
                 GUILayout.Label($"Glove stacks {frenzy.Stacks}  " +
                                 (frenzy.Stacks > 0

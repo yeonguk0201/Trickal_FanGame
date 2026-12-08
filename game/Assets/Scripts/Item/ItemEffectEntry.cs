@@ -446,6 +446,15 @@ namespace TrickalFanGame.Item
                     }
 
                     break;
+                case ItemEffectType.AttackSpeedFactor:
+                case ItemEffectType.BasicShotDamageFactor:
+                    if (magnitude > 1f)
+                    {
+                        error = $"{effectType} requires a factor within (0, 1].";
+                        return false;
+                    }
+
+                    break;
                 case ItemEffectType.Luck:
                     if (integerAmount == 0)
                     {

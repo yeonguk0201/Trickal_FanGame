@@ -269,5 +269,12 @@ namespace TrickalFanGame.Item
         // Drone-0 (D12, D19): the Elena-exclusive drone strength. Magnitude replaces the shot damage share and
         // IntervalSeconds the interval of EnhancedDrone; the per-stack growth still adds on top.
         EnhancedDroneStrength = 111,
+        // Shotgun-0 (엘프식 산탄총, docs/plans/active/35 §2.3): multiplies the final attack speed (after the Pool-1
+        // clamps) by Magnitude, so the cost stays the same share in a fast build. A stack rule can grow it back toward
+        // 1. The drone keeps its own clock without it: it never fires the volley this pays for (D22).
+        AttackSpeedFactor = 120,
+        // Shotgun-0: Magnitude = the damage of each basic attack shot the player fires (projectile and Shasha's
+        // water stream), not the drone's. Numbered apart from the values above like Drone-0.
+        BasicShotDamageFactor = 121,
     }
 }

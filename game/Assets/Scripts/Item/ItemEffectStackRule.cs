@@ -124,7 +124,9 @@ namespace TrickalFanGame.Item
                 ItemEffectType.MoveSpeedPercentBelowHealth or
                 ItemEffectType.BasicAttackPoison or
                 ItemEffectType.BasicAttackShock or
-                ItemEffectType.BasicAttackHoneySlow => true,
+                ItemEffectType.BasicAttackHoneySlow or
+                ItemEffectType.ProjectileSpeedFactor or
+                ItemEffectType.AttackSpeedFactor => true,
             _ => false,
         };
 

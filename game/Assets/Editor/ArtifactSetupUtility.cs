@@ -83,5 +83,33 @@ namespace TrickalFanGame.Editor
             if (font.material != null) EditorUtility.SetDirty(font.material);
             foreach (Texture2D atlas in font.atlasTextures) EditorUtility.SetDirty(atlas);
         }
+
+        public const string UserArtworkFolder = "Assets/Resources/UserArtwork";
+        // The item artwork's import scale, like the other item artwork.
+        public const float ItemArtworkPixelsPerUnit = 2000f;
+
+        public static string ItemArtworkPath(string itemId) => $"{UserArtworkFolder}/{itemId}.png";
+
+        // The supplied artwork is copied into Resources/UserArtwork by hand; this keeps its import like the other
+        // item artwork and fails when it is missing.
+        public static void ConfigureItemArtwork(string piece, string itemId)
+        {
+            string path = ItemArtworkPath(itemId);
+            if (!System.IO.File.Exists(path))
+                throw new InvalidOperationException($"{piece} needs the supplied artwork at {path}.");
+            TextureImporter importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer == null) throw new InvalidOperationException($"{piece} artwork is not imported: {path}.");
+            if (importer.textureType == TextureImporterType.Sprite &&
+                importer.spriteImportMode == SpriteImportMode.Single && !importer.mipmapEnabled &&
+                importer.alphaIsTransparency && Mathf.Approximately(importer.spritePixelsPerUnit, ItemArtworkPixelsPerUnit))
+                return;
+
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.spritePixelsPerUnit = ItemArtworkPixelsPerUnit;
+            importer.SaveAndReimport();
+        }
     }
 }

@@ -90,6 +90,10 @@ namespace TrickalFanGame.Editor
                 ["artifact-faded-flower"] = Build,
                 // Drone-0: 엘레나의 강화드론 (auto-firing drones) shapes a build, so it is a treasure find.
                 ["artifact-elena-enhanced-drone"] = Build,
+                // Shotgun-0: 엘프식 산탄총 changes how the basic attack fires (two shots, slower), so it shapes a build.
+                ["artifact-elf-shotgun"] = Build,
+                // Pistol-0: 시스트의 권총 is the active pierce (with shot speed and critical damage), a build piece.
+                ["artifact-sist-pistol"] = Build,
             };
 
         public static readonly IReadOnlyList<ItemPoolSource> DrawSources =

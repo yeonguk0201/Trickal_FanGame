@@ -69,6 +69,9 @@ namespace TrickalFanGame.Player
         // Honey-1 (베니의 꿀단지): the hit slow, and the shot speed factor applied after the Pool-1 shot speed clamp.
         private HoneySettings basicAttackHoney;
         private float projectileSpeedFactor = 1f;
+        // Shotgun-0 (엘프식 산탄총): the final attack speed factor and the damage of each basic attack shot.
+        private float attackSpeedFactor = 1f;
+        private float basicShotDamageFactor = 1f;
         private int burnSourceCount;
         private float criticalDamageBonus;
         private float statusTickDamagePercentBonus;
@@ -148,7 +151,12 @@ namespace TrickalFanGame.Player
                             singleUseRoomAttackSpeedPercentBonus + killFrenzyAttackSpeedPercent +
                             powerAttackSpeedPercentBonus + tarotAttackSpeedPercent,
                     MinimumAttackSpeedMultiplier, MaximumAttackSpeedMultiplier) + fakeMagicAttackSpeedPercent,
-                MinimumAttackSpeedMultiplier, MaximumFakeMagicAttackSpeedMultiplier);
+                MinimumAttackSpeedMultiplier, MaximumFakeMagicAttackSpeedMultiplier) * attackSpeedFactor;
+        // Shotgun-0: the share of the final attack speed left by 엘프식 산탄총 (1 = unchanged). It applies after the
+        // clamps, so the cost stays the same share at the cap; the drone divides it back out (D22).
+        public float AttackSpeedFactor => attackSpeedFactor;
+        // Shotgun-0: the damage of each basic attack shot the player fires (1 = unchanged). Not the drone's.
+        public float BasicShotDamageFactor => basicShotDamageFactor;
 
         // Pool-1: overall caps, so pure-stat artifacts can stack without limit and still not break the game.
         // Critical chance stops at 100%, health at the 15-heart ceiling (Health), basic shot size at
@@ -346,6 +354,8 @@ namespace TrickalFanGame.Player
             basicAttackShock = default;
             basicAttackHoney = default;
             projectileSpeedFactor = 1f;
+            attackSpeedFactor = 1f;
+            basicShotDamageFactor = 1f;
             burnSourceCount = 0;
             criticalDamageBonus = 0f;
             statusTickDamagePercentBonus = 0f;
@@ -807,6 +817,16 @@ namespace TrickalFanGame.Player
         public void MultiplyProjectileSpeedFactor(float factor)
         {
             if (factor > 0f) projectileSpeedFactor *= factor;
+        }
+
+        public void MultiplyAttackSpeedFactor(float factor)
+        {
+            if (factor > 0f) attackSpeedFactor *= factor;
+        }
+
+        public void MultiplyBasicShotDamageFactor(float factor)
+        {
+            if (factor > 0f) basicShotDamageFactor *= factor;
         }
 
         // Bonuses that depend on the target's status when the hit lands. Only direct player hits gain them;

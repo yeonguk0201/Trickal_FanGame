@@ -44,7 +44,9 @@ namespace TrickalFanGame.Player
 
         public DamageContext CreateDamageContext()
         {
-            return stats.CreateDirectDamageContext(gameObject, DamageSourceType.PlayerProjectile);
+            // Shotgun-0: 엘프식 산탄총 lowers the damage of each shot.
+            return stats.CreateDirectDamageContext(gameObject, DamageSourceType.PlayerProjectile,
+                stats.BasicShotDamageFactor);
         }
 
         private void Awake()

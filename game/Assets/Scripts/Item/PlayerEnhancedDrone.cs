@@ -87,7 +87,9 @@ namespace TrickalFanGame.Item
             : ActiveExclusive != null ? ActiveExclusive.IntervalSeconds : baseEntry.IntervalSeconds;
         public float FireInterval => !IsConfigured
             ? 0f
-            : Mathf.Max(0.05f, BaseFireInterval / Mathf.Max(0.01f, stats != null ? stats.AttackSpeed : 1f));
+            : Mathf.Max(0.05f, BaseFireInterval / Mathf.Max(0.01f, DroneAttackSpeed));
+        // Shotgun-0: the attack speed 엘프식 산탄총 gives up pays for its volley, which the drone never fires (D22).
+        private float DroneAttackSpeed => stats != null ? stats.AttackSpeed / Mathf.Max(0.01f, stats.AttackSpeedFactor) : 1f;
         public float ShotSpeed => ResolveAttack() != null ? projectileAttack.ProjectileSpeed : 8f;
         public float ShotLifetime => (ResolveAttack() != null ? projectileAttack.ProjectileLifetime : 2f / 3f) *
                                      RangeShare;

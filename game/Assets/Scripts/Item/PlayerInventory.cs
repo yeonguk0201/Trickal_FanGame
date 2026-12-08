@@ -339,7 +339,8 @@ namespace TrickalFanGame.Item
             foreach (ItemEffectEntry effect in definition.Effects)
             {
                 if (effect != null && effect.EffectType is ItemEffectType.MoveSpeedPenaltyPercent or
-                        ItemEffectType.BasicAttackDamagePenaltyPercent) continue;
+                        ItemEffectType.BasicAttackDamagePenaltyPercent or ItemEffectType.ProjectileSpeedFactor or
+                        ItemEffectType.AttackSpeedFactor or ItemEffectType.BasicShotDamageFactor) continue;
                 if (effect == null || !stats.IsAtOverallCap(effect.EffectType)) return false;
                 hasBenefit = true;
             }
@@ -465,6 +466,13 @@ namespace TrickalFanGame.Item
                     break;
                 case ItemEffectType.BasicAttackHoneySlow:
                     stats.AddBasicAttackHoneySlow(current.Magnitude - previous.Magnitude, current.DurationSeconds);
+                    break;
+                // Shotgun-0: factors move from the previous stack's value to the current one.
+                case ItemEffectType.ProjectileSpeedFactor:
+                    if (previous.Magnitude > 0f) stats.MultiplyProjectileSpeedFactor(current.Magnitude / previous.Magnitude);
+                    break;
+                case ItemEffectType.AttackSpeedFactor:
+                    if (previous.Magnitude > 0f) stats.MultiplyAttackSpeedFactor(current.Magnitude / previous.Magnitude);
                     break;
                 default:
                     // ItemEffectStackRule.TryValidate keeps growth on the types above, so this is a missed case.
@@ -726,6 +734,12 @@ namespace TrickalFanGame.Item
                     stats.MultiplyProjectileSpeedFactor(GetStackCount(definition.ItemId) <= 1
                         ? effect.Magnitude
                         : effect.SecondaryMagnitude);
+                    break;
+                case ItemEffectType.AttackSpeedFactor:
+                    stats.MultiplyAttackSpeedFactor(effect.Magnitude);
+                    break;
+                case ItemEffectType.BasicShotDamageFactor:
+                    stats.MultiplyBasicShotDamageFactor(effect.Magnitude);
                     break;
                 case ItemEffectType.StatusTickDamagePercent:
                     stats.AddStatusTickDamagePercent(effect.Magnitude);

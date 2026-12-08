@@ -42,6 +42,12 @@ namespace TrickalFanGame.Frontend
             [ItemEffectType.NegateLethalDamageOnce] = "사망 피해 무효화",
             [ItemEffectType.WaterStreamAttack] = "물줄기 공격",
             [ItemEffectType.MariDynamite] = "다이너마이트",
+            // Shotgun-0 (엘프식 산탄총) and Pistol-0 (시스트의 권총).
+            [ItemEffectType.MultiShot] = "투사체 추가",
+            [ItemEffectType.Pierce] = "관통",
+            [ItemEffectType.BasicShotDamageFactor] = "탄당 피해",
+            [ItemEffectType.AttackSpeedFactor] = "공격속도 배율",
+            [ItemEffectType.ProjectileSpeedFactor] = "탄속 배율",
         };
 
         private static readonly Dictionary<ItemEffectType, string> SecondaryNames = new()

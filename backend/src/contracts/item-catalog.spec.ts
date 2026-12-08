@@ -96,6 +96,8 @@ describe('Item catalog', () => {
       'artifact-ui-four-leaf-clover',
       'artifact-faded-flower',
       'artifact-elena-enhanced-drone',
+      'artifact-elf-shotgun',
+      'artifact-sist-pistol',
       'single-spell-be-happy',
     ]);
     expect(active.map((item) => item.rarity)).toEqual([
@@ -190,9 +192,11 @@ describe('Item catalog', () => {
       'EPIC',
       'EPIC',
       'EPIC',
+      'RARE',
+      'RARE',
       'EPIC',
     ]);
-    expect(new Set(active.map((item) => item.id)).size).toBe(92);
+    expect(new Set(active.map((item) => item.id)).size).toBe(94);
     expect(
       // Stack-0: for artifacts maxStacks is the effect cap (0 = some effect always grows).
       active.every((item) => item.maxStacks >= 0 && item.effects.length > 0),
@@ -569,6 +573,16 @@ describe('Item catalog', () => {
       {
         id: 'artifact-elena-enhanced-drone',
         rarity: 'EPIC',
+        maxStacks: 0,
+      },
+      {
+        id: 'artifact-elf-shotgun',
+        rarity: 'RARE',
+        maxStacks: 0,
+      },
+      {
+        id: 'artifact-sist-pistol',
+        rarity: 'RARE',
         maxStacks: 0,
       },
     ]);

@@ -92,16 +92,13 @@ namespace TrickalFanGame.Editor
                 .Select(guid => AssetDatabase.LoadAssetAtPath<ItemDefinition>(AssetDatabase.GUIDToAssetPath(guid)))
                 .Where(definition => definition != null)
                 .ToArray();
-            // Artifact-2: 실라의 바람살 is the first item that uses the shot speed effect.
-            Assert(assets.Where(definition => definition.Effects.Any(effect =>
-                        effect.EffectType == ItemEffectType.ProjectileSpeedPercent))
-                    .Select(definition => definition.ItemId)
-                    .All(itemId => itemId == Week23Artifact2Setup.WindArrowId),
-                "Only 실라의 바람살 may use the shot speed effect.");
-            Assert(assets.Where(definition => definition.Effects.Any(effect =>
-                        effect.EffectType == ItemEffectType.ProjectileLifetimePercent))
-                    .Select(definition => definition.ItemId).SequenceEqual(new[] { TelescopeId }),
-                "Only the toy telescope (item-15) may use the flight time effect.");
+            // Both are ordinary bonuses now, open to any item (2026-12-08); reductions use their own types
+            // (ProjectileSpeedFactor), so every use must raise the stat.
+            Assert(assets.SelectMany(definition => definition.Effects)
+                    .Where(effect => effect != null && effect.EffectType is ItemEffectType.ProjectileSpeedPercent or
+                        ItemEffectType.ProjectileLifetimePercent)
+                    .All(effect => effect.Magnitude > 0f),
+                "Shot speed and flight time effects must be positive bonuses.");
 
             ItemDefinition telescope = LoadTelescope();
             // Stack-0: no acquisition limit; the attack keeps stacking, so there is no effect cap.

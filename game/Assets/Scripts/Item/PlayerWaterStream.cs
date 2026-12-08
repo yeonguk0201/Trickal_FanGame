@@ -311,7 +311,8 @@ namespace TrickalFanGame.Item
         {
             float impactDistance = Vector2.Distance(transform.position, target.transform.position);
             DamageContext context = stats
-                .CreateDirectDamageContext(gameObject, DamageSourceType.PlayerProjectile, damageScale)
+                .CreateDirectDamageContext(gameObject, DamageSourceType.PlayerProjectile,
+                    damageScale * stats.BasicShotDamageFactor)
                 .WithImpactDistance(impactDistance);
             float healthBeforeHit = target.CurrentHealth + target.CurrentShield;
             target.TakeDamage(context);
