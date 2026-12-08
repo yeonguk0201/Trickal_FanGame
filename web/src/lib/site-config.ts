@@ -5,7 +5,7 @@ export const SITE = {
   version: "0.1.0",
   versionLabel: "Beta 0.1.0",
   // YouTube video id of the intro video, e.g. "dQw4w9WgXcQ". Null until the video is public.
-  introVideoId: null as string | null,
+  introVideoId: "Iuf-u3SZ6Kk" as string | null,
   // Build download (G1 hosting). Null until the build is uploaded.
   downloadUrl: null as string | null,
   downloadSize: null as string | null,

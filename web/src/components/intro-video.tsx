@@ -25,7 +25,7 @@ export default function IntroVideo() {
 
   return (
     <div className={styles.video}>
-      <Image src="/site/crumb-boss.webp" alt="부스러기 보스전 장면" fill sizes="(max-width: 1080px) 100vw, 700px" priority />
+      <Image src="/site/intro-thumbnail.webp" alt="던전 앤 볼 소개 영상 썸네일" fill sizes="(max-width: 1080px) 100vw, 700px" priority />
       <div className={styles.videoShade} />
       {videoId ? (
         <button type="button" className={styles.play} aria-label="소개 영상 재생" onClick={() => setPlaying(true)}>
