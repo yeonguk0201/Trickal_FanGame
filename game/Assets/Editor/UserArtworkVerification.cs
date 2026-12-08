@@ -64,8 +64,9 @@ namespace TrickalFanGame.Editor
                 }
                 // Battery-0 (2026-12-02): 마도공학배터리 joined as the 81st, Reroll-0 리스티의 게임 컨트롤러 as the 82nd,
                 // Magic-1 롤렛의 마술도구 as the 83rd, FakeMagic-0 앨리스의 가짜마법 as the 84th, Luck-1 우이의 네잎클로버
-                // and 빛바랜 꽃 as the 85th and 86th, Luck-2 행복해져라~ as the 87th.
-                Require(linked == 87, "Expected 87 existing item definitions with supplied artwork; got " + linked);
+                // and 빛바랜 꽃 as the 85th and 86th, Luck-2 행복해져라~ as the 87th, Honey-1 베니의 꿀단지 as the 88th,
+                // Drone-0 엘레나의 강화드론 as the 89th.
+                Require(linked == 89, "Expected 89 existing item definitions with supplied artwork; got " + linked);
                 // Every 교주의 권능 has its own rectangular card artwork.
                 Require(powers == 6, "Expected all six 권능 to have supplied artwork; got " + powers);
                 Require(!UserArtwork.Apply(image, (ItemDefinition)null) && image.sprite == null && image.material == Graphic.defaultGraphicMaterial,
@@ -78,7 +79,7 @@ namespace TrickalFanGame.Editor
                     Require(display.sprite == UserArtwork.Load(key) && display.color == Color.white,
                         name + " must use the supplied capsule, including in the shop.");
                 }
-                Debug.Log("User artwork verification passed: " + paths.Length + " PNGs, menu backgrounds, Goldi shopkeeper, gold pickup, permanent elif, 87 item illustrations (six 권능 cards), four HUD icons including Erpin high grade, capsule prefabs and frame shader.");
+                Debug.Log("User artwork verification passed: " + paths.Length + " PNGs, menu backgrounds, Goldi shopkeeper, gold pickup, permanent elif, 89 item illustrations (six 권능 cards), four HUD icons including Erpin high grade, capsule prefabs and frame shader.");
                 CapturePreview();
             }
             finally { UnityEngine.Object.DestroyImmediate(root); }

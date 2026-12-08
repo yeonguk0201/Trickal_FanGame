@@ -88,6 +88,8 @@ namespace TrickalFanGame.Editor
                 // unlocks them (Field-0) every draw skips them (ArtifactUnlocks); then they are treasure finds.
                 ["artifact-ui-four-leaf-clover"] = Build,
                 ["artifact-faded-flower"] = Build,
+                // Drone-0: 엘레나의 강화드론 (auto-firing drones) shapes a build, so it is a treasure find.
+                ["artifact-elena-enhanced-drone"] = Build,
             };
 
         public static readonly IReadOnlyList<ItemPoolSource> DrawSources =

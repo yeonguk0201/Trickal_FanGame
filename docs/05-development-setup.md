@@ -2981,6 +2981,26 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
   `single-spell-be-happy +1 until room left`가 보이고, 다시 쓰면 `+2`, 다른 방에 들어가면 `0`이다. `— Artifact — > Drop 빛바랜
   꽃`을 세 번 주워 `LUCK -3`에서 쓰면 `+3`이 돼야 한다.
 
+### 엘레나의 강화드론 (Drone-0, 2026-12-08)
+
+- 35번 §2.2: `artifact-elena-enhanced-drone`(전설, 스택 제한 없음, 보물방 풀). 효과 110 `EnhancedDrone`(`magnitude` 0.2 =
+  공격력 대비 피해, `intervalSeconds` 2 = 공격속도 1 기준 간격(공격속도로 나눈다), `integerAmount` 3 = 최대 드론 수, `secondaryMagnitude` 0.03 = 드론이 다 찬 뒤 스택당
+  추가 피해)과 엘레나 전용 111 `EnhancedDroneStrength`(0.3, 1.5초). `PlayerEnhancedDrone`이 드론을 플레이어 주위에 돌리고,
+  각 드론이 사거리 안의 가장 가까운 적에게 기본 탄 Prefab 1발을 쏜다(피해 출처 `PlayerDrone`).
+- 원화: `Resources/UserArtwork/artifact-elena-enhanced-drone.png`(사용자 제공 `Art/Items/elena-enhanced-drone.png` 복사, PPU
+  2000). 같은 스프라이트를 필드의 드론으로도 그린다.
+- Setup: `Trickal Fan Game > Item > Setup Drone-0 Enhanced Drone`(에셋 GUID 유지, 선택 보상 풀에 한 번만 추가, 원화 가져오기
+  설정, 글리프 보강).
+- 단독 검사: `Trickal Fan Game > Item > Verify Drone-0 Enhanced Drone`. 배치:
+  `TrickalFanGame.Editor.Drone0EnhancedDroneVerification.SetupAndVerifyBatch`(Setup 2회 후 검사, `-nographics` 가능). 회귀 묶음:
+  `VerifyWithRegressionsBatch`(Pool-0·Stack-0·Exclusive-0·Artifact-2·Passive-3·Passive-4·Range-0·Reward-2·원화·개발 패널·Verify-0
+  계약, `-nographics` 없이). 2026-12-08 둘 다 종료 코드 0.
+- Play 확인: `F1 > — Artifact — > Drop 엘레나의 강화드론`을 주우면 드론 1대가 캐릭터 주위를 돌고, 적에게 다가가면 약 2초마다
+  빨간 레이저 탄을 쏘고, 맞으면 레이저 원형 폭발이 퍼진다. 패널의 `Drone x1: 1 drone(s) dmg 20% every 2s` 줄을 본다(공격속도가 오르면 `every`가 짧아진다). 세 번 주우면 3대, 네 번째부터 `dmg`가 3%p씩
+  오른다. `Drone: force Elena exclusive` 토글을 켜면 `every 1.5s`·`dmg 30%`(+성장)와 `[Elena]`가 보인다. 날씨는 맑음 카드·폭발
+  머핀을 함께 들면 `drone lightning`·`drone muffin` 줄이 플레이어 카운터와 따로 오른다. 다중 투사체·샤샤의 항아리를 들어도
+  드론은 1발만 쏜다.
+
 ### NPC·아이템 UI 외형 보정
 
 - Edit Mode에서 `Trickal Fan Game > Menu > Setup NPC and Item UI Polish`: 기존 Game Scene과 상점 Prefab에 NPC 이름 숨김, 폭을 제한하고 대사 줄 수에 따라 세로로 늘어나는 기본 말풍선, 메뉴 원화 기반 재시작·나가기 확인창, 아이템 설명·획득 알림의 둥근 모서리를 적용한다. 기존 HUD를 재생성하지 않는다.

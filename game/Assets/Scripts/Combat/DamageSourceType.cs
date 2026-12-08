@@ -22,6 +22,10 @@ namespace TrickalFanGame.Combat
         // Power-1: damage a 교주의 권능 deals (팝핀 스타, 찐짜천벌). Player damage.
         PlayerPower,
         // Jjangsem-2 (파스텔빛): a jjangsem spell's pulse over the room. Player damage, but periodic like a status tick.
-        PlayerSpell
+        PlayerSpell,
+        // Drone-0 (엘레나의 강화드론): a drone shot. Player damage that inherits the basic attack's damage bonuses and
+        // execution, but its hits do not count as basic attack hits (the drone keeps its own counters) and its
+        // kills give no kill reward (PlayerCombatEvents.TryReportEnemyKilled).
+        PlayerDrone
     }
 }

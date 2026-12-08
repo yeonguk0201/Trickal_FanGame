@@ -1409,6 +1409,30 @@ export const ITEM_CATALOG = [
       { type: 'Luck', integerAmount: -1 },
     ],
   },
+  // Drone-0 (docs/plans/active/35 §2.2): one drone per stack up to three, then +3%p damage per drone each stack.
+  // Elena's exclusive strength replaces the damage share and the interval.
+  {
+    id: 'artifact-elena-enhanced-drone',
+    name: '엘레나의 강화드론',
+    description:
+      '드론이 주변을 돌며 2초마다(공격속도 적용) 가까운 적에게 공격력의 20% 투사체를 쏩니다. 중복 획득 시 드론이 1대 늘어납니다(최대 3대). 엘레나 전용: 1.5초마다 공격력의 30%로 쏩니다.',
+    rarity: 'EPIC',
+    isActive: true,
+    maxStacks: 0,
+    effects: [
+      {
+        type: 'EnhancedDrone',
+        magnitude: 0.2,
+        secondaryMagnitude: 0.03,
+        integerAmount: 3,
+        intervalSeconds: 2,
+      },
+    ],
+    exclusiveCharacterId: 'elena',
+    exclusiveEffects: [
+      { type: 'EnhancedDroneStrength', magnitude: 0.3, intervalSeconds: 1.5 },
+    ],
+  },
   // Luck-2 (docs/34): luck until the room is left; +1 at 0 or more, a negative luck flips its sign.
   {
     id: 'single-spell-be-happy',

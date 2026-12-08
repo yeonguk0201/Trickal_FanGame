@@ -260,5 +260,14 @@ namespace TrickalFanGame.Item
         // factor each further stack multiplies in. It applies after the Pool-1 shot speed floor, so it has no limit;
         // flight time is not changed, so range and knockback fall with it (D18).
         ProjectileSpeedFactor = 100,
+        // Drone-0 (엘레나의 강화드론, docs/plans/active/35 §2.2): drones circle the player and fire one shot at the
+        // nearest enemy in range (PlayerEnhancedDrone). Magnitude = shot damage as a share of attack power,
+        // IntervalSeconds = seconds between one drone's shots at attack speed 1 (attack speed divides it),
+        // IntegerAmount = most drones (one per stack), SecondaryMagnitude = damage share each stack past that adds to every drone. Numbered apart from the
+        // values above so a parallel piece can take the next free numbers.
+        EnhancedDrone = 110,
+        // Drone-0 (D12, D19): the Elena-exclusive drone strength. Magnitude replaces the shot damage share and
+        // IntervalSeconds the interval of EnhancedDrone; the per-stack growth still adds on top.
+        EnhancedDroneStrength = 111,
     }
 }

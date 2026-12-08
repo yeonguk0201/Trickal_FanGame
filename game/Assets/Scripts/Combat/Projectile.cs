@@ -129,6 +129,8 @@ namespace TrickalFanGame.Combat
         private float maximumTravelDistance;
         private bool isSplitProjectile;
         private ProjectileHitEffects hitEffects;
+        // Drone-0: share of the knockback formula this shot pushes with (the drone's weak knockback).
+        private float knockbackScale = 1f;
         private float resolvedLifetime;
         private float remainingLifetime;
         private bool isSpent;
@@ -149,6 +151,7 @@ namespace TrickalFanGame.Combat
         public Health BounceTarget => bounceTarget;
         public Health RepeatTarget => repeatTarget;
         public ProjectileHomingSettings Homing => homingSettings;
+        public float KnockbackScale => knockbackScale;
         public Health HomingTarget { get; private set; }
         public Vector2 Velocity => body != null ? body.linearVelocity : Vector2.zero;
 
@@ -475,7 +478,8 @@ namespace TrickalFanGame.Combat
             float configuredLifetime = 0f,
             ProjectileHitEffects configuredHitEffects = default,
             ProjectileBounceSettings configuredBounce = default,
-            ProjectileHomingSettings configuredHoming = default)
+            ProjectileHomingSettings configuredHoming = default,
+            float configuredKnockbackScale = 1f)
         {
             if (body == null)
             {
@@ -494,6 +498,7 @@ namespace TrickalFanGame.Combat
             splitSettings = configuredAsSplitProjectile ? default : configuredSplitSettings;
             isSplitProjectile = configuredAsSplitProjectile;
             hitEffects = configuredHitEffects;
+            knockbackScale = Mathf.Max(0f, configuredKnockbackScale);
             bounceSettings = configuredBounce;
             remainingBounces = configuredBounce.IsEnabled ? configuredBounce.BounceCount : 0;
             bounceDamageMultiplier = 1f;
@@ -651,7 +656,10 @@ namespace TrickalFanGame.Combat
             float appliedDamage = healthBeforeHit - (target.CurrentHealth + target.CurrentShield);
             if (appliedDamage > 0f)
             {
-                HitSpark.Play(transform.position, flightVelocity, target);
+                if (context.SourceType == DamageSourceType.PlayerDrone)
+                    DroneLaserImpact.Play(transform.position, GetComponent<SpriteRenderer>());
+                else
+                    HitSpark.Play(transform.position, flightVelocity, target);
             }
 
             ApplyHitEffects(target, appliedDamage);
@@ -803,7 +811,7 @@ namespace TrickalFanGame.Combat
             {
                 // A hit after a bounce pushes much less, so a bouncing shot does not scatter a crowd.
                 BasicAttackKnockback.TryApply(target, flightVelocity, hitEffects.KnockbackBonus,
-                    bouncesTaken > 0 ? ProjectileBounceSettings.BouncedKnockbackScale : 1f);
+                    knockbackScale * (bouncesTaken > 0 ? ProjectileBounceSettings.BouncedKnockbackScale : 1f));
             }
         }
 
@@ -830,7 +838,8 @@ namespace TrickalFanGame.Combat
                     configuredLifetime: resolvedLifetime,
                     configuredHitEffects: hitEffects,
                     // Passive-0 §4.4: a split shot inherits one bounce.
-                    configuredBounce: bounceSettings.IsEnabled ? bounceSettings.WithBounceCount(1) : default);
+                    configuredBounce: bounceSettings.IsEnabled ? bounceSettings.WithBounceCount(1) : default,
+                    configuredKnockbackScale: knockbackScale);
                 splitProjectile.hitCounts[firstTarget] = 1;
                 splitProjectile.IgnoreTargetColliders(firstTarget);
             }
@@ -861,7 +870,8 @@ namespace TrickalFanGame.Combat
                     configuredMaximumTravelDistance: splitSettings.MaximumDistance,
                     configuredLifetime: resolvedLifetime,
                     configuredHitEffects: hitEffects,
-                    configuredBounce: bounceSettings.IsEnabled ? bounceSettings.WithBounceCount(1) : default);
+                    configuredBounce: bounceSettings.IsEnabled ? bounceSettings.WithBounceCount(1) : default,
+                    configuredKnockbackScale: knockbackScale);
                 if (remainingPierces <= 0)
                 {
                     splitProjectile.hitCounts[hitTarget] = 1;

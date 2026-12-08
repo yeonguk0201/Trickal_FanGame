@@ -228,6 +228,7 @@ namespace TrickalFanGame.Item
             if (TryGetComponent(out PlayerKillFrenzy frenzy)) frenzy.ClearArtifactConfiguration();
             if (TryGetComponent(out PlayerWaterStream water)) water.ClearArtifactConfiguration();
             if (TryGetComponent(out PlayerLuck luck)) luck.ClearArtifactLuck();
+            if (TryGetComponent(out PlayerEnhancedDrone drone)) drone.ClearArtifactConfiguration();
         }
 
         private void FinishArtifactRebuild()
@@ -785,6 +786,13 @@ namespace TrickalFanGame.Item
                 case ItemEffectType.WaterStreamAttack:
                     stats.EnableWaterStream();
                     GetOrAdd<PlayerWaterStream>().Configure(effect.Magnitude, effect.SecondaryMagnitude);
+                    break;
+                case ItemEffectType.EnhancedDrone:
+                    // Drone-0: every stack adds one; the drone counts drones and growth from the held stacks.
+                    GetOrAdd<PlayerEnhancedDrone>().AddStack(effect, definition.ItemId);
+                    break;
+                case ItemEffectType.EnhancedDroneStrength:
+                    GetOrAdd<PlayerEnhancedDrone>().ConfigureExclusive(effect);
                     break;
                 default:
                     // G-2 through G-6 connect the remaining validated contract types to runtime systems.

@@ -531,6 +531,7 @@ namespace TrickalFanGame.Run
             ChestContentTable table = assembler.ChestContentTable;
             Transform player = assembler.Graph?.Player != null ? assembler.Graph.Player.transform : null;
             DrawArtifactStateRows(player);
+            DrawDroneRows(player);
             PlayerWaterStream water = player != null ? player.GetComponent<PlayerWaterStream>() : null;
             if (water != null)
             {
@@ -589,6 +590,40 @@ namespace TrickalFanGame.Run
                          (item.IsInPool(ItemPoolSource.Treasure) ? "T" : string.Empty) +
                          (item.IsInPool(ItemPoolSource.Shop) ? "S" : string.Empty);
             return tag.Length > 0 ? $"[{tag}]" : "[-]";
+        }
+
+        // Drone-0 (엘레나의 강화드론): drones, damage, interval and range, the drone-only counters of 날씨는 맑음 카드 and
+        // 폭발 머핀, and a toggle that forces Elena's exclusive strength while no playable Elena exists (assisted Run).
+        private static void DrawDroneRows(Transform player)
+        {
+            if (player == null || !player.TryGetComponent(out PlayerEnhancedDrone drone) || !drone.IsConfigured) return;
+            GUILayout.Label($"Drone x{drone.HeldStacks}: {drone.DroneCount} drone(s)  dmg {drone.DamageRatio:P0}  " +
+                            $"every {drone.FireInterval:0.##}s  range {drone.Range:0.0}  shots {drone.ShotsFired}" +
+                            (drone.IsExclusiveActive ? "  [Elena]" : string.Empty));
+            PlayerBasicAttackLightning lightning = player.GetComponent<PlayerBasicAttackLightning>();
+            PlayerBasicAttackExplosion explosion = player.GetComponent<PlayerBasicAttackExplosion>();
+            if (lightning != null && lightning.IsConfigured)
+                GUILayout.Label($"  drone lightning {lightning.DroneHitProgress}/{lightning.RequiredHitCount}  " +
+                                $"(player {lightning.HitProgress}/{lightning.RequiredHitCount})");
+            if (explosion != null && explosion.IsConfigured)
+                GUILayout.Label($"  drone muffin {explosion.DroneHitProgress}/{explosion.RequiredHitCount}  " +
+                                $"(player {explosion.HitProgress}/{explosion.RequiredHitCount})");
+            bool forced = GUILayout.Toggle(drone.IsExclusiveForced, "Drone: force Elena exclusive (1.5s, 15%)");
+            if (forced != drone.IsExclusiveForced)
+            {
+                ItemEffectEntry strength = null;
+                PlayerInventory inventory = player.GetComponent<PlayerInventory>();
+                if (forced && inventory != null)
+                    foreach (ItemDefinition definition in inventory.AcquiredDefinitions)
+                    foreach (ItemEffectEntry effect in definition != null
+                                 ? definition.ExclusiveEffects
+                                 : System.Array.Empty<ItemEffectEntry>())
+                        if (effect != null && effect.EffectType == ItemEffectType.EnhancedDroneStrength)
+                            strength = effect;
+                drone.SetDevelopmentExclusive(strength);
+            }
+
+            if (drone.IsExclusiveForced) MarkAssisted("Forced drone exclusive");
         }
 
         // Artifact-2: the state of artifacts whose effect is not visible on the HUD, and the status effects on

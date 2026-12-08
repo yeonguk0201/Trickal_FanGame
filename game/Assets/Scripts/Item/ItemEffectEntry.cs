@@ -470,6 +470,23 @@ namespace TrickalFanGame.Item
                     }
 
                     break;
+                case ItemEffectType.EnhancedDrone:
+                    if (intervalSeconds <= 0f || integerAmount <= 0 || secondaryMagnitude < 0f)
+                    {
+                        error = "EnhancedDrone requires a positive interval, a positive drone count and a " +
+                                "non-negative damage share per extra stack.";
+                        return false;
+                    }
+
+                    break;
+                case ItemEffectType.EnhancedDroneStrength:
+                    if (intervalSeconds <= 0f)
+                    {
+                        error = "EnhancedDroneStrength requires a positive interval.";
+                        return false;
+                    }
+
+                    break;
                 case ItemEffectType.CurrentRoomBasicAttackHoming:
                     if (radius <= 0f)
                     {

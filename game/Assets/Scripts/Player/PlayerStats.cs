@@ -431,7 +431,7 @@ namespace TrickalFanGame.Player
         // 이성의 끈 doubles basic attacks, skills and artifact damage (lightning, aura, explosion). 권능 damage, status
         // ticks, bombs and jjangsem spell pulses are left out.
         public static bool IsRoomDamageMultiplierSource(DamageSourceType sourceType) => sourceType is
-            DamageSourceType.PlayerProjectile or DamageSourceType.PlayerAttack or
+            DamageSourceType.PlayerProjectile or DamageSourceType.PlayerAttack or DamageSourceType.PlayerDrone or
             DamageSourceType.PlayerSkillExplosion or DamageSourceType.PlayerUltimateImpact or
             DamageSourceType.PlayerDamageAura or DamageSourceType.PlayerItemLightning or
             DamageSourceType.PlayerItemExplosion;
@@ -828,8 +828,9 @@ namespace TrickalFanGame.Player
                 return context;
             }
 
+            // Drone-0: a drone shot inherits the basic attack's bonuses against burning, debuffed and shocked enemies.
             bool isBasicAttack = context.SourceType is DamageSourceType.PlayerProjectile or
-                DamageSourceType.PlayerAttack;
+                DamageSourceType.PlayerAttack or DamageSourceType.PlayerDrone;
             bool isSkill = context.SourceType is DamageSourceType.PlayerSkillExplosion or
                 DamageSourceType.PlayerUltimateImpact;
             if (!isBasicAttack && !isSkill && context.SourceType is not (DamageSourceType.PlayerItemLightning or
@@ -937,8 +938,9 @@ namespace TrickalFanGame.Player
             DamageSourceType sourceType,
             float multiplier = 1f)
         {
+            // Drone-0: drone shots take the basic attack damage bonuses too.
             float roomMultiplier = sourceType is DamageSourceType.PlayerAttack or
-                DamageSourceType.PlayerProjectile
+                DamageSourceType.PlayerProjectile or DamageSourceType.PlayerDrone
                 ? BasicAttackRoomDamageMultiplier
                 : 1f;
             return new DamageContext(

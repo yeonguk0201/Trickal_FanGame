@@ -42,7 +42,9 @@ namespace TrickalFanGame.Frontend
             List<string> parts = new();
             foreach (ItemEffectEntry effect in effects)
             {
-                string part = BuildEffect(Stacked(definition, effect, stacks));
+                string part = effect != null && effect.EffectType == ItemEffectType.EnhancedDrone
+                    ? DroneText(effect, stacks)
+                    : BuildEffect(Stacked(definition, effect, stacks));
                 if (!string.IsNullOrEmpty(part)) parts.Add(part);
             }
 
@@ -53,7 +55,9 @@ namespace TrickalFanGame.Frontend
                 List<string> exclusiveParts = new();
                 foreach (ItemEffectEntry effect in definition.ExclusiveEffects)
                 {
-                    string part = BuildEffect(Stacked(definition, effect, stacks));
+                    string part = effect != null && effect.EffectType == ItemEffectType.EnhancedDroneStrength
+                        ? DroneStrengthText(definition, effect, stacks)
+                        : BuildEffect(Stacked(definition, effect, stacks));
                     if (!string.IsNullOrEmpty(part)) exclusiveParts.Add(part);
                 }
 
@@ -134,8 +138,30 @@ namespace TrickalFanGame.Frontend
         private static string CharacterName(string characterId) => characterId switch
         {
             "erpin" => "에르핀",
+            "elena" => "엘레나",
             _ => characterId,
         };
+
+        // Drone-0 (엘레나의 강화드론): one drone per stack up to IntegerAmount, then more damage per drone.
+        private static string DroneText(ItemEffectEntry effect, int stacks)
+        {
+            int drones = Mathf.Min(stacks, Mathf.Max(1, effect.IntegerAmount));
+            float damage = effect.Magnitude + effect.SecondaryMagnitude * Mathf.Max(0, stacks - effect.IntegerAmount);
+            return $"드론 {drones}대가 {Number(effect.IntervalSeconds)}초마다(공격속도 적용) 가까운 적에게 공격력의 " +
+                   $"{Percent(damage)} 투사체 발사" +
+                   (stacks < effect.IntegerAmount ? $" (중복 획득 시 드론 +1, 최대 {effect.IntegerAmount}대)" : string.Empty);
+        }
+
+        private static string DroneStrengthText(ItemDefinition definition, ItemEffectEntry effect, int stacks)
+        {
+            ItemEffectEntry drone = null;
+            foreach (ItemEffectEntry candidate in definition.Effects)
+                if (candidate != null && candidate.EffectType == ItemEffectType.EnhancedDrone) drone = candidate;
+            float growth = drone != null
+                ? drone.SecondaryMagnitude * Mathf.Max(0, stacks - drone.IntegerAmount)
+                : 0f;
+            return $"{Number(effect.IntervalSeconds)}초마다 공격력의 {Percent(effect.Magnitude + growth)}";
+        }
 
         private static string BuildLegacy(ItemEffectType type, float value)
         {
@@ -353,6 +379,9 @@ namespace TrickalFanGame.Frontend
                     "50% 확률로 가진 아티팩트를 모두 새로 뽑거나, 모두 그중 하나로 바꿈 (아티팩트가 없으면 사용 불가)",
                 ItemEffectType.GambleBasicStats => "기본 능력치가 무작위로 크게 바뀜",
                 ItemEffectType.Luck => $"행운 {TrickalFanGame.Item.Luck.Format(effect.IntegerAmount)}",
+                ItemEffectType.EnhancedDrone => DroneText(effect, 1),
+                ItemEffectType.EnhancedDroneStrength =>
+                    $"{Number(effect.IntervalSeconds)}초마다 공격력의 {Percent(effect.Magnitude)}",
                 ItemEffectType.CurrentRoomLuckBoost =>
                     $"현재 방에서 행운 +{effect.IntegerAmount}, 행운이 음수면 양수로 뒤집음 (방 이탈 시 해제)",
                 _ => effect.EffectType.ToString(),

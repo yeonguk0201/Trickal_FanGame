@@ -26,6 +26,8 @@ namespace TrickalFanGame.Player
         private PlayerActionState actionState;
         private float nextAttackTime;
 
+        // Drone-0: the drone fires the same shot Prefab.
+        public Projectile ProjectilePrefab => projectilePrefab;
         public float CurrentDamage => stats.AttackDamage;
         public float ProjectileSpeed => baseProjectileSpeed * stats.ProjectileSpeedMultiplier;
         public float ProjectileLifetime => baseProjectileLifetime * stats.ProjectileLifetimeMultiplier;

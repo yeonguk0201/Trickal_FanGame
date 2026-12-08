@@ -15,6 +15,9 @@ namespace TrickalFanGame.Item
 
         public int HitProgress { get; private set; }
         public int TriggerCount { get; private set; }
+        // Drone-0 (D13): drone shot hits count apart from the player's basic attack hits, with the same hit count.
+        public int DroneHitProgress { get; private set; }
+        public int DroneTriggerCount { get; private set; }
         public bool IsConfigured => requiredHitCount > 0 && damageMultiplier > 0f;
 
         private void Awake()
@@ -30,7 +33,9 @@ namespace TrickalFanGame.Item
 
         private void OnDisable()
         {
-            if (combatEvents != null) combatEvents.BasicAttackHit -= HandleBasicAttackHit;
+            if (combatEvents == null) return;
+            combatEvents.BasicAttackHit -= HandleBasicAttackHit;
+            combatEvents.DroneHit -= HandleDroneHit;
         }
 
         public void Configure(int configuredRequiredHitCount, float configuredDamageMultiplier)
@@ -73,10 +78,27 @@ namespace TrickalFanGame.Item
 
             HitProgress = 0;
             TriggerCount++;
-            if (hitEvent.Target.IsDead) return;
+            Strike(hitEvent.Target);
+        }
+
+        private void HandleDroneHit(PlayerBasicAttackHitEvent hitEvent)
+        {
+            if (!IsConfigured || hitEvent.Target == null) return;
+
+            DroneHitProgress++;
+            if (DroneHitProgress < requiredHitCount) return;
+
+            DroneHitProgress = 0;
+            DroneTriggerCount++;
+            Strike(hitEvent.Target);
+        }
+
+        private void Strike(Health target)
+        {
+            if (target.IsDead) return;
             if (stats == null) stats = GetComponent<PlayerStats>();
-            ClearWeatherLightning.Play(hitEvent.Target, gameObject);
-            hitEvent.Target.TakeDamage(new DamageContext(
+            ClearWeatherLightning.Play(target, gameObject);
+            target.TakeDamage(new DamageContext(
                 gameObject,
                 DamageSourceType.PlayerItemLightning,
                 stats.AttackDamage,
@@ -90,6 +112,8 @@ namespace TrickalFanGame.Item
             if (combatEvents == null) return;
             combatEvents.BasicAttackHit -= HandleBasicAttackHit;
             combatEvents.BasicAttackHit += HandleBasicAttackHit;
+            combatEvents.DroneHit -= HandleDroneHit;
+            combatEvents.DroneHit += HandleDroneHit;
         }
     }
 }
