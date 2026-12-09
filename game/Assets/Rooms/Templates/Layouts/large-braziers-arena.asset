@@ -22,15 +22,19 @@ MonoBehaviour:
   - direction: 0
     slotPosition: {x: -11.55, y: 0}
     safeEntryPosition: {x: -9.85, y: 0}
+    cell: {x: 0, y: 0}
   - direction: 1
     slotPosition: {x: 11.55, y: 0}
     safeEntryPosition: {x: 9.85, y: 0}
+    cell: {x: 0, y: 0}
   - direction: 2
     slotPosition: {x: 0, y: 6.3}
     safeEntryPosition: {x: 0, y: 4.85}
+    cell: {x: 0, y: 0}
   - direction: 3
     slotPosition: {x: 0, y: -6.3}
     safeEntryPosition: {x: 0, y: -4.85}
+    cell: {x: 0, y: 0}
   spawnPoints:
   - {x: -3, y: 2}
   - {x: 3, y: -2}
@@ -60,3 +64,4 @@ MonoBehaviour:
   noClearChest: 0
   retiredFromIntermediateRooms: 0
   exclusiveBossRoom: 0
+  shape: 0

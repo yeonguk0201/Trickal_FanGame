@@ -6,7 +6,7 @@ note: 거미줄 구석에 독버섯이 자라고 장판이 깔린 정원
 roles: 2=fly, 8=rear+lane, 11=rear+lane
 grid:
 ww~~~~ww....ww.ws.~~w
-.swwP.......wPPw.w..~
+.sww........wPPw.w..~
 .~wP.PP~....X~P..Pw..
 ~...X.~.w.P.w~~Pww~~.
 ....1.P..~..ww..4w~..
