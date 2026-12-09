@@ -305,7 +305,7 @@ namespace TrickalFanGame.Frontend
                     $"적을 맞히면 그 적의 상하좌우 {effect.IntegerAmount}방향으로 분열 (분열탄 피해 " +
                     $"{Percent(effect.SecondaryMagnitude)})",
                 ItemEffectType.WaterStreamAttack =>
-                    "기본 공격이 벽까지 뻗는 물줄기로 변경",
+                    "기본 공격이 벽까지 뻗는 물줄기로 변경 · 물줄기는 화상을 입히지 않음",
                 ItemEffectType.GainShield => $"방어막 {Hearts(effect.Magnitude)} 획득",
                 ItemEffectType.SpawnHealthPickups => $"주변에 딸기맛 캡슐 {effect.IntegerAmount}개 생성",
                 ItemEffectType.GainRandomGold =>

@@ -374,7 +374,8 @@ namespace TrickalFanGame.Room
         public bool RegisterPlayerHit() => RegisterPlayerHit(null);
 
         // hitPoint: the attack center or the shot's position, so a tree can fall away from the hit.
-        public bool RegisterPlayerHit(Vector2? hitPoint)
+        // canIgnite: false for a hit that never lights a tree (샤샤의 항아리's water stream).
+        public bool RegisterPlayerHit(Vector2? hitPoint, bool canIgnite = true)
         {
             if (isBroken || !isActiveAndEnabled || BreakRule != ObstacleBreakRule.Hits) return false;
             RememberHitPoint(hitPoint);
@@ -383,7 +384,7 @@ namespace TrickalFanGame.Room
             // Holding a burn artifact is enough; its burn chance is not rolled. The hit that breaks the obstacle
             // does not light it.
             if (!isBurning && burnHits > 0 && hitsTaken >= burnHits && hitsTaken < RequiredHits &&
-                burnSource != null && burnSource.HasBurnSource)
+                canIgnite && burnSource != null && burnSource.HasBurnSource)
             {
                 isBurning = true;
             }
@@ -474,11 +475,11 @@ namespace TrickalFanGame.Room
         }
 
         public static bool TryHitCollider(Collider2D collider, ISet<DestructibleObstacle> alreadyHit = null,
-            Vector2? hitPoint = null)
+            Vector2? hitPoint = null, bool canIgnite = true)
         {
             DestructibleObstacle obstacle = collider != null ? collider.GetComponentInParent<DestructibleObstacle>() : null;
             if (obstacle == null || (alreadyHit != null && !alreadyHit.Add(obstacle))) return false;
-            return obstacle.RegisterPlayerHit(hitPoint);
+            return obstacle.RegisterPlayerHit(hitPoint, canIgnite);
         }
 
         private void RememberHitPoint(Vector2? hitPoint)
