@@ -94,7 +94,7 @@ Luck-0(2026-12-03)에서 확률을 쓰는 코드를 전수 확인해 정리했�
 | Luck-0 | 행운 기반 | — | §2 대상 전수 확인·적용, §3 원칙(행운 0 동일·단조성 검증), 가짜마법 묶음 재추첨, 일시 행운 구조, 스탯 창 행운 표시, 개발 패널 `F1`에서 행운 ±조절과 현재 행운 표시 | 완료(2026-12-03 `Luck0LuckVerification.SetupAndVerifyBatch`·`VerifyWithRegressionsBatch` 통과, 사용자 Play 확인) |
 | Luck-1 | 우이의 네잎클로버·빛바랜 꽃 | Luck-0 | 전설 아티팩트 2종(`artifact-ui-four-leaf-clover`·`artifact-faded-flower`), 꽃의 스탯 강화 수치(L13), 해금 전에는 일반 드랍 후보에서 제외, 개발 패널 `— Artifact —` `Drop` 목록에 표시, Backend 카탈로그·seed 반영 | 완료(2026-12-03 `Luck1LuckArtifactVerification.SetupAndVerifyBatch`·`VerifyWithRegressionsBatch` 통과, 사용자 Play 확인) |
 | Luck-2 | 행복해져라~ | Luck-0 | 증가 방식 결정, 어디서나 사용 가능, 방을 나가면 해제, 개발 패널 `— Spell slot —` `Drop` 목록에 표시 | 완료(2026-12-03 `Luck2HappySpellVerification.SetupAndVerifyBatch`·`VerifyWithRegressionsBatch` 통과, 사용자 Play 확인) |
-| Field-0 | 행운의 연못·황무지와 클로버·꽃 해금 | Luck-1, 해금 저장 구조 | 2층 이상 낮은 확률 비밀방 2종, 제단 클로버·황무지 꽃 보상, Run 결과 보유 판정, 계정 해금 저장(오프라인 우선)과 해금 뒤 전설 드랍 후보 포함 | 방·고정 보상 자동 검증 통과, Play 미술 검수 및 계정 해금 미완료 |
+| Field-0 | 행운의 연못·황무지와 클로버·꽃 해금 | Luck-1, 해금 저장 구조 | 2층 이상 낮은 확률 비밀방 2종, 제단 클로버·황무지 꽃 보상, Run 결과 보유 판정, 계정 해금 저장(오프라인 우선)과 해금 뒤 전설 드랍 후보 포함 | 방·고정 보상 자동 검증 통과, 비밀방 Play 확인 완료(2026-12-09 사용자), 계정 해금 미완료 |
 | Luck-3 | Run 기록에 행운 남기기 | Luck-0 | Prisma·Backend DTO·Unity DTO·Web 표시, contract-drift-check | 완료(2026-12-03 Backend Jest·build, Web lint·build, `Luck3RunLuckVerification.VerifyWithRegressionsBatch` 통과, 2026-12-04 사용자 확인: 모험 저장 후 Web Run 상세에 행운 표시) |
 
 - **Luck-0 수동 확인**(Game Scene Play): `F1` → `— Player —`의 `Luck +1`·`Luck -1`·`Luck dev 0`으로 `LUCK` 줄이 바뀌고,
@@ -153,4 +153,4 @@ Luck-0(2026-12-03)에서 확률을 쓰는 코드를 전수 확인해 정리했�
 - 두 방 모두 별도 제단 스프라이트를 사용하지 않는다. 행운의 연못은 큰 바위가 포함된 최초 원화에 맞춰 충돌 범위를 잡고 원뿔형 빛과 먼지, 가장자리 명암을 유지한다. 황무지는 장애물 없이 꽃이 떠 있고 어두운 주변부와 중앙의 희미한 빛줄기, 옅은 모래 안개와 작은 입자를 표시한다.
 - 자동 검증 통과 — `Trickal Fan Game/Room/Verify Field-0 Luck Rooms`에서 생성, 고정 보상, 중복 상호작용과 층 재구성을 검사했다. 계정 해금은 L10의 별도 후속 작업이다.
 - 초기 분리형 제단 회귀 검증 — `LuckRoomVerification.VerifyWithRegressionsBatch` 통과. 두 방의 Unity 정지 렌더에서 제단과 보상 배치, 빛 영역과 모래 안개를 확인했다.
-- [ ] Play 확인 — Game Scene F1 → 시드 62(행운의 연못) 또는 152(황무지) → `Restart Run with this seed` → 2층 → `Secret room` → `Go to secret room`. 통로 개방, 연못 바위 충돌, 황무지 중앙 통과, 조명·모래의 움직임과 가독성을 확인한다. 다른 시드는 `Find F2 Lucky Pond`와 `Find F2 Wasteland`로 찾는다.
+- [x] Play 확인(2026-12-09 사용자 확인) — Game Scene F1 → 시드 62(행운의 연못) 또는 152(황무지) → `Restart Run with this seed` → 2층 → `Secret room` → `Go to secret room`. 통로 개방, 연못 바위 충돌, 황무지 중앙 통과, 조명·모래의 움직임과 가독성을 확인한다. 다른 시드는 `Find F2 Lucky Pond`와 `Find F2 Wasteland`로 찾는다.
