@@ -91,14 +91,14 @@ cd web && pnpm lint && pnpm build
 
 #### 5.1 계획 문서 체크박스
 
-현재 실행 계획(`docs/26-seventh-month-plan.md`) 확인:
+이번 작업과 관련된 진행 중 계획(`docs/plans/active/`, 목록은 `docs/README.md`) 확인:
 - `[x]` 항목에 해당 코드가 없음 → WARN
 - 코드 추가했는데 `[ ]` 그대로 → WARN (체크 권장)
 
 #### 5.2 새 ID 추가
 
-- 새 Item ID → `docs/03-game-design.md` 반영 권장
-- 새 API 엔드포인트 → `docs/07-api.md` 반영 권장
+- 새 Item ID → `docs/reference/03-game-design.md` 반영 권장
+- 새 API 엔드포인트 → `docs/reference/07-api.md` 반영 권장
 
 ## 리포트 형식
 

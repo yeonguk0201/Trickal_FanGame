@@ -12,13 +12,13 @@ TrickalFanGame에서 계획된 기능 하나를 검증 가능한 수직 조각�
 1. 저장소 루트와 적용되는 `AGENTS.md`를 확인한다. 모든 텍스트 파일과 텍스트 입출력은 UTF-8을 명시한다.
 2. `git status --short`로 기존 변경을 확인하고 사용자 변경을 보존한다. 관련 파일과 겹치면 내용을 먼저 이해한 뒤 최소 범위로 편집한다.
 3. 사용자가 지정한 기능과 완료 조건을 우선한다. 사용자가 단순히 다음 작업을 요청했다면 다음 순서로 근거를 찾는다.
-   - 현재 실행 계획: `docs/26-seventh-month-plan.md`
-   - 스킬·전투·방 전환의 의존성: `docs/12-skill-system-plan.md`의 구현 우선순위
-   - 장기 범위: `docs/02-roadmap.md`
+   - 현재 실행 계획: `docs/plans/active/`의 진행 중 계획(목록은 `docs/README.md`)
+   - 스킬·전투·방 전환의 의존성: `docs/reference/12-skill-system-plan.md`의 구현 우선순위
+   - 장기 범위: `docs/plans/active/02-roadmap.md`
 4. 현재 작업에 필요한 문서만 추가로 읽는다.
-   - 게임 규칙이나 밸런스: `docs/03-game-design.md`
-   - 계층 구조나 데이터 흐름: `docs/04-architecture.md`, `docs/08-project-structure.md`
-   - DB 또는 API 계약: `docs/06-database.md`, `docs/07-api.md`
+   - 게임 규칙이나 밸런스: `docs/reference/03-game-design.md`
+   - 계층 구조나 데이터 흐름: `docs/reference/04-architecture.md`, `docs/reference/08-project-structure.md`
+   - DB 또는 API 계약: `docs/reference/06-database.md`, `docs/reference/07-api.md`
 5. 구현 전에 이번 조각의 입력, 상태 변화, 출력과 관찰 가능한 완료 조건을 짧게 확정한다. 계획 문서가 충돌하면 더 최근에 확정된 의존성 문서를 우선하고 충돌을 알린다.
 
 ## 범위 결정

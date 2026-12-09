@@ -65,7 +65,7 @@ description: TrickalFanGame Unity 변경에 맞는 현재 Editor 검증기를 �
 
 1. `git status --short`와 diff, 사용자가 지정한 조각에서 변경된 동작과 공용 기반의 영향 범위를 확인한다.
 2. `game/Assets/Editor/`에서 변경 타입·조각 ID·불변조건으로 검색한다. 예: `rg -n 'MenuItem|public static void' game/Assets/Editor/Week22Jjangsem1Verification.cs`.
-3. 후보 검증기의 본문과 의존 Setup을 읽어 실제 검사 범위, 실행 전제, 로그 성공 메시지와 실패 방식을 확인한다. `docs/05-development-setup.md`의 실행법도 대조한다.
+3. 후보 검증기의 본문과 의존 Setup을 읽어 실제 검사 범위, 실행 전제, 로그 성공 메시지와 실패 방식을 확인한다. `docs/reference/05-development-setup.md`의 실행법도 대조한다.
 4. 완전한 namespace·class·public static method를 코드에서 확인한다. `Verify`, `SetupAndVerifyBatch`, `VerifyWithRegressionsBatch` 등 이름만으로 배치 호환성이나 부작용을 단정하지 않는다.
 
 ## 배치 실행

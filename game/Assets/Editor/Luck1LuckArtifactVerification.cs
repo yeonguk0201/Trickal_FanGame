@@ -16,7 +16,7 @@ using Object = UnityEngine.Object;
 
 namespace TrickalFanGame.Editor
 {
-    // Luck-1 (docs/34-luck-plan.md): 우이의 네잎클로버 (luck +1) and 빛바랜 꽃 (luck -1, attack +25%, attack speed +15%,
+    // Luck-1 (docs/plans/active/34-luck-plan.md): 우이의 네잎클로버 (luck +1) and 빛바랜 꽃 (luck -1, attack +25%, attack speed +15%,
     // move speed +5%) are Epic artifacts with no stack limit. Each stack adds its luck and stats, a rebuild (롤렛의
     // 마술도구) recounts the luck from the new stacks, and every reward draw skips both until the account unlocks them.
     public static class Luck1LuckArtifactVerification

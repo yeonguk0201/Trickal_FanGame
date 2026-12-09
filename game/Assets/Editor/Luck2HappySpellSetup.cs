@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace TrickalFanGame.Editor
 {
-    // Luck-2 (docs/34-luck-plan.md, 사용자 결정 2026-12-03): 행복해져라~, an Epic (전설) single-use spell that raises luck
+    // Luck-2 (docs/plans/active/34-luck-plan.md, 사용자 결정 2026-12-03): 행복해져라~, an Epic (전설) single-use spell that raises luck
     // until the room is left: +1 at luck 0 or more, a negative luck flips its sign, and another use in the same room
     // applies again. Like the other single-use spells it joins the chest table's spell list (so chests, shop spell
     // slots and rare obstacle drops hold it) and never the selection reward pool. Re-running updates the same asset,

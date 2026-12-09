@@ -1,4 +1,4 @@
-// Permanent Elif contract (docs/27-permanent-elif-contract.md).
+// Permanent Elif contract (docs/reference/27-permanent-elif-contract.md).
 // Upgrade IDs are stable keys like Item IDs: never rename, reuse, or delete them.
 
 export const ELIF_BALANCE_MAX = 9999;

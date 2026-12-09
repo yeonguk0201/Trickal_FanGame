@@ -48,7 +48,7 @@ Python 3.10 이상을 사용한다. Blender Python 작업에는 Blender에 포�
 
 ## 실제 이펙트 제작
 
-`docs/25-combat-effects-guide.md`에 따라 대표 형태 → 움직임 → 보조 효과 → Unity 연결 순서로 진행한다.
+`docs/reference/25-combat-effects-guide.md`에 따라 대표 형태 → 움직임 → 보조 효과 → Unity 연결 순서로 진행한다.
 크기·방향·시간을 다르게 조정할 요소는 분리하고, Blender 미리보기와 Unity 최종 표시를 구분한다.
 Blender 재질과 시뮬레이션이 Unity로 그대로 이식된다고 가정하지 않는다.
 필요한 메시·텍스처·PNG 시퀀스를 출력하고 Unity 재질·입자·실제 이벤트 연결을 별도로 구성한다.

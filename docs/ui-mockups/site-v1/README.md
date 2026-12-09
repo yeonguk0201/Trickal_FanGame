@@ -2,7 +2,7 @@
 
 `home.html`부터 브라우저에서 열고 헤더로 다른 탭을 오가면 된다. 공통 색·헤더·푸터·버튼은 `site.css`와 `site.js`에 있고,
 에셋은 `assets/`에 있다. 제목 글꼴 ONE 모바일POP은 라이선스상 파일을 재배포할 수 없어 눈누 CDN에서 불러오므로,
-오프라인에서는 기본 글꼴로 보인다. 배치는 [38번 계획 §4.2](../../38-beta-launch-and-site-renewal-plan.md)의
+오프라인에서는 기본 글꼴로 보인다. 배치는 [38번 계획 §4.2](../../plans/active/38-beta-launch-and-site-renewal-plan.md)의
 2026-12-07 사용자 결정을 따른다. 데이터는 모두 시안용 예시다.
 
 | 파일 | 탭 | 내용 |

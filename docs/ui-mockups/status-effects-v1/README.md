@@ -39,7 +39,7 @@
 
 재생성: 저장소 루트에서 `python docs/ui-mockups/status-effects-v1/build.py` (Pillow 필요).
 
-시안 자체는 Unity 런타임·Scene·Prefab을 바꾸지 않는다. 확정값은 Buff-0으로 구현했다([36-status-effect-hud-plan.md](../../36-status-effect-hud-plan.md)).
+시안 자체는 Unity 런타임·Scene·Prefab을 바꾸지 않는다. 확정값은 Buff-0으로 구현했다([36-status-effect-hud-plan.md](../../plans/done/36-status-effect-hud-plan.md)).
 
 ## 검증 (2026-12-05, 좌하단 배치 반영 후 재실행)
 

@@ -2,7 +2,7 @@
 
 - 작성: 2026-10-11
 - 상태: **1·2번 반영, 3~5번은 미착수.** 3~5번을 구현하면 이 문서는 지우고 계획·상태는
-  `docs/13-development-tooling-plan.md`, 실행 방법은 `docs/05-development-setup.md`에 반영한다.
+  `docs/plans/active/13-development-tooling-plan.md`, 실행 방법은 `docs/reference/05-development-setup.md`에 반영한다.
 - 2026-10-13 측정 후 갱신: 병목은 seed 루프 횟수가 아니라 층 생성마다 반복되던 방 Layout 검사였다. 그것을
   고쳐 회귀 묶음이 23분 39초에서 4분 24초로 줄었다. 아래 "왜 느린가"의 루프 크기 표는 실제 비용 순서와
   다르다. 3번의 중복 제거는 이제 약 40초 절약이고 4번은 필요 없어 보인다. 기록은
@@ -48,7 +48,7 @@
 ### 3. 회귀 묶음을 평평하게 만들고 중복 제거
 
 공용 러너 하나가 검증기 목록을 받아 각각 한 번씩만 실행하고, 검증기별 소요 시간과 통과·실패 목록을 출력한다.
-각 `VerifyWithRegressionsBatch`는 다른 묶음을 부르는 대신 러너에 목록을 넘긴다. `docs/13-development-tooling-plan.md`의
+각 `VerifyWithRegressionsBatch`는 다른 묶음을 부르는 대신 러너에 목록을 넘긴다. `docs/plans/active/13-development-tooling-plan.md`의
 "유효한 검증만 한 번에 돌리고 통과/실패 목록을 출력하는 회귀 실행기 배치 메서드" 후보와 같은 작업이다.
 
 - 효과: 위 중복 세 개가 사라지고, 4번을 판단할 시간 로그가 생긴다.

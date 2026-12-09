@@ -415,7 +415,7 @@ Setting-1C의 상세 스탯 상시 HUD 토글과 HUD-7C의 홈 나가기 확인�
 
 Unity 6000.3.22f1에서 `Week13Setting1AVerification.SetupAndVerifyBatch`와
 `Week13Setting1APlayVerification.RunBatch`가 모두 종료 코드 0으로 통과했다. 적용 음원의 출처와
-교체용 안정 경로는 `docs/audio-sources.md`에 기록했다. Unity 런타임·Scene·오디오 에셋만 변경했으며
+교체용 안정 경로는 `docs/reference/audio-sources.md`에 기록했다. Unity 런타임·Scene·오디오 에셋만 변경했으며
 Backend·Database·API DTO·Web 계약과 안정 ID에는 영향이 없다.
 
 사용자가 실제 실행 화면에서 홈·전투 BGM 전환과 UI 클릭 효과음을 청감 확인하고, 세 음량
@@ -483,7 +483,7 @@ Unity 6000.3.22f1에서 `Week13Setting1CVerification.SetupAndVerifyBatch`가 종
 - 포인트 부족·최대 레벨·진행 충돌·네트워크 실패의 전용 안내 통과.
 - Backend 사용자 Controller·Service·Repository Jest 3 suites, 41 tests 통과.
 
-Setup·검증·PNG 출력 메뉴와 배치 명령은 [개발 환경 설정 §17](../../05-development-setup.md)에 기록했다. 원본 Editor의 현재 Scene과 저장하지 않은 변경은 자동으로 전환하거나 덮어쓰지 않았다.
+Setup·검증·PNG 출력 메뉴와 배치 명령은 [개발 환경 설정 §17](../../reference/05-development-setup.md)에 기록했다. 원본 Editor의 현재 Scene과 저장하지 않은 변경은 자동으로 전환하거나 덮어쓰지 않았다.
 
 ## 영향 범위
 

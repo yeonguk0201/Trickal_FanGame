@@ -210,4 +210,4 @@ erpin
 
 ## 도구 계획 연동
 
-이 스킬은 `docs/13-development-tooling-plan.md`의 **T3 (Unity ↔ Backend 계약 검사)** 항목과 연동된다. 아이템 등급이나 메타 데이터 계약을 확장하기 전에 실행을 권장한다.
+이 스킬은 `docs/plans/active/13-development-tooling-plan.md`의 **T3 (Unity ↔ Backend 계약 검사)** 항목과 연동된다. 아이템 등급이나 메타 데이터 계약을 확장하기 전에 실행을 권장한다.

@@ -1,4 +1,4 @@
-# Render Blueprint for the beta Backend (Deploy-0). Setup steps: docs/05-development-setup.md
+# Render Blueprint for the beta Backend (Deploy-0). Setup steps: docs/reference/05-development-setup.md
 # "운영 배포 Deploy-0". Secrets (DATABASE_URL, CORS_ORIGIN) are entered in the Render dashboard.
 services:
   - type: web

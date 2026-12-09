@@ -221,7 +221,7 @@ namespace TrickalFanGame.Chapel
             AttackCount++;
             if (Kind == ChapelKeeperKind.Speaky)
             {
-                // Chapel-2 (docs/32-chapel-plan.md) turns this into the 스피키 fight.
+                // Chapel-2 (docs/plans/active/32-chapel-plan.md) turns this into the 스피키 fight.
                 hurtLineUntil = Time.unscaledTime + HurtLineSeconds;
                 speechBubble?.Show(ChapelScript.SpeakyHurt);
                 return;

@@ -18,7 +18,7 @@ using Object = UnityEngine.Object;
 
 namespace TrickalFanGame.Editor
 {
-    // Chapel-1: connects the 교단 (docs/32-chapel-plan.md). It imports the chapel room art and the keeper artwork built
+    // Chapel-1: connects the 교단 (docs/plans/active/32-chapel-plan.md). It imports the chapel room art and the keeper artwork built
     // by docs/art-prompts/chapel-room-v1/build_unity_art.py, builds the ChapelRoom Prefab (keeper, prompt, speech
     // bubble, solid body, hurtbox), the ChapelDefinition, and the dialogue box in the Game HUD, and connects them to the
     // room assembler. Running it again changes nothing that is already in place.

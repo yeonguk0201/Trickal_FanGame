@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 
 namespace TrickalFanGame.Editor
 {
-    // Luck-0 (docs/34-luck-plan.md): the luck math, luck 0 leaving every roll as it was, a higher luck never giving a
+    // Luck-0 (docs/plans/active/34-luck-plan.md): the luck math, luck 0 leaving every roll as it was, a higher luck never giving a
     // worse result for the same draw, the fake magic bundle redraw, the player's luck sources and the stat window row.
     public static class Luck0LuckVerification
     {

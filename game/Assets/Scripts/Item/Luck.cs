@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace TrickalFanGame.Item
 {
-    // Luck-0 (docs/34-luck-plan.md, 사용자 결정 2026-12-03): luck is an integer, 0 by default, with no bound. Luck +n
+    // Luck-0 (docs/plans/active/34-luck-plan.md, 사용자 결정 2026-12-03): luck is an integer, 0 by default, with no bound. Luck +n
     // acts as rolling n+1 times and keeping the best result, -n as rolling n+1 times and keeping the worst. Only the
     // threshold a roll is compared to changes: callers still draw one number, so luck 0 gives exactly today's result,
     // and with the same draw a higher luck never gives a worse result. A sure result (0% or 100%) stays sure.
