@@ -807,7 +807,7 @@ Floor 3
 
 생성 완료 후에는 전체 연결성, 좌표 중복, 문 방향 대응, 필수 Room 종류, 보스 최소 거리와 생성
 재시도 상한을 검증한다. 상세 참고 설계는
-[아이작식 층·방 생성 구조와 Unity MVP 설계안](./drafts/Isaac_Style_Roguelike_Floor_Room_Design.md)에 둔다.
+[로그라이크 층·방 생성 구조와 Unity MVP 설계안](./drafts/roguelike-floor-room-design.md)에 둔다.
 
 ---
 

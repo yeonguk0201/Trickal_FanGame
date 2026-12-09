@@ -3,7 +3,8 @@
 > 기준일: 2026-11-30
 > 관련: [30-beta-release-plan.md](./30-beta-release-plan.md), [12-skill-system-plan.md](./12-skill-system-plan.md)(시스템 의존성),
 > [27-permanent-elif-contract.md](./27-permanent-elif-contract.md)(서버·오프라인 저장 원칙)
-> 목표: 비밀방이 작은 확률로 특수한 방으로 바뀌게 한다(아이작의 천사방·악마방처럼). 첫 특수방은 교단이다.
+> 목표: 비밀방이 작은 확률로 특수한 방으로 바뀌게 한다. 첫 특수방은 교단이다.
+> 참고: 로그라이크의 특수방 구조(예: 아이작의 천사방·악마방)
 
 ## 1. 결정 사항(2026-11-30 사용자)
 

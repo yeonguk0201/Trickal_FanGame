@@ -363,7 +363,7 @@ Environment 충돌 처리로 즉시 회복 상태에 들어간다. 자동 우회
 Scene 오브젝트를 만들지 않고, seed와 생성 설정을 입력받아 순수한 `GeneratedFloorGraph`를 반환한다.
 `RoomGraphAssembler`가 생성 결과를 Room Prefab 인스턴스와 방향별 문 슬롯에 적용한다.
 방 수와 RoomType 같은 게임 규칙은 [게임 디자인](./03-game-design.md)을 기준으로 하고, 확장 아이디어는
-[아이작식 층·방 생성 구조와 Unity MVP 설계안](./drafts/Isaac_Style_Roguelike_Floor_Room_Design.md)을 참고한다.
+[로그라이크 층·방 생성 구조와 Unity MVP 설계안](./drafts/roguelike-floor-room-design.md)을 참고한다.
 
 ### 책임
 
