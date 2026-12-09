@@ -1508,6 +1508,12 @@ namespace TrickalFanGame.Run
         private void DrawSecretSection(RoomGraphAssembler assembler)
         {
             GUILayout.Label("— Secret room —");
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Find F2 Wasteland"))
+                FindSeed(assembler, n => n.LuckRoom == LuckRoomKind.Wasteland, "황무지", 2);
+            if (GUILayout.Button("Find F2 Lucky Pond"))
+                FindSeed(assembler, n => n.LuckRoom == LuckRoomKind.Pond, "행운의 연못", 2);
+            GUILayout.EndHorizontal();
             GeneratedFloor floor = assembler.GeneratedGraph?.FindFloor(assembler.Progress.CurrentFloor);
             GeneratedRoomNode secret = floor?.Nodes.FirstOrDefault(node => node.Role == GeneratedRoomRole.Secret);
             if (secret == null)
@@ -1519,7 +1525,8 @@ namespace TrickalFanGame.Run
                 RoomRunState state = assembler.Progress.GetRoomState(secret.RoomId);
                 GUILayout.Label($"{secret.RoomId} at {secret.GridPosition}, " +
                                 $"{(state?.IsSecretDiscovered == true ? "discovered" : "hidden")}" +
-                                (secret.IsGoldiShop ? ", Goldi shop" : string.Empty));
+                                (secret.IsGoldiShop ? ", Goldi shop" : secret.LuckRoom == LuckRoomKind.None ? string.Empty :
+                        ", " + LuckRoomDecor.Title(secret.LuckRoom)));
                 GUILayout.Label($"Walls in: {string.Join(", ", secret.ConnectedRoomIds)}");
             }
 

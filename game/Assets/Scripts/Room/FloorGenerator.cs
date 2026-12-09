@@ -114,6 +114,7 @@ namespace TrickalFanGame.Room
         public bool RequiresKey { get; private set; }
         // Shop-1: this secret room holds the 골디 shop instead of the treasure-style reward. Its role, definition,
         // position and hidden passages stay those of a secret room.
+        public LuckRoomKind LuckRoom { get; internal set; }
         public bool IsGoldiShop { get; private set; }
         // Chapel-1: this secret room is the 교단, where 네르 (or 스피키 imitating her) stands instead of the
         // treasure-style reward. Like the 골디 shop it stays a secret room in every other way.
@@ -861,6 +862,14 @@ namespace TrickalFanGame.Room
                 secret.AssignChapel(RollSpecialRoom(contentSeed, ChapelKeeperSalt, SpeakyChapelPercent)
                     ? ChapelKeeperKind.Speaky
                     : ChapelKeeperKind.Nere);
+            else if (floorNumber >= 2)
+            {
+                // Independent stream keeps topology, shops, chapel and encounters stable.
+                StableRandom field = new(unchecked((uint)DeriveSeed(contentSeed, 0, 0x4649454Cu)));
+                int roll = field.NextIndex(100);
+                secret.LuckRoom = roll < 5 ? LuckRoomKind.Wasteland :
+                    roll < 10 ? LuckRoomKind.Pond : LuckRoomKind.None;
+            }
 
             GeneratedRoomNode[] result = new GeneratedRoomNode[nodes.Length + 1];
             Array.Copy(nodes, result, nodes.Length);

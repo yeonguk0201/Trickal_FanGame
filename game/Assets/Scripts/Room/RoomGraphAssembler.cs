@@ -394,6 +394,12 @@ namespace TrickalFanGame.Room
                 }
                 if (generatedNode.Role == GeneratedRoomRole.Secret)
                     ConfigureSecretReturnLadder(instance, generatedNode, chapel);
+                if (generatedNode.LuckRoom != LuckRoomKind.None &&
+                    !LuckRoomDecor.TryBuild(instance, generatedNode.LuckRoom, selectionRewardPool, out error))
+                {
+                    DestroyFloor(nextRoot);
+                    return false;
+                }
                 instances.Add(generatedNode.RoomId, instance);
                 generatedNodes.Add(generatedNode.RoomId, generatedNode);
                 nodes.Add(node);
@@ -489,6 +495,12 @@ namespace TrickalFanGame.Room
             if (secretRoom == null || secretRoom.Role != GeneratedRoomRole.Secret)
             {
                 error = "This floor has no secret room.";
+                return false;
+            }
+
+            if (secretRoom.LuckRoom != LuckRoomKind.None)
+            {
+                error = "This secret room has a dedicated altar.";
                 return false;
             }
 
@@ -630,6 +642,12 @@ namespace TrickalFanGame.Room
             if (secretRoom == null || secretRoom.Role != GeneratedRoomRole.Secret)
             {
                 error = "This floor has no secret room.";
+                return false;
+            }
+
+            if (secretRoom.LuckRoom != LuckRoomKind.None)
+            {
+                error = "This secret room has a dedicated altar.";
                 return false;
             }
 
