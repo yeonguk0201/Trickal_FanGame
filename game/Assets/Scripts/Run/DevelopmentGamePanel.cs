@@ -148,6 +148,14 @@ namespace TrickalFanGame.Run
                 FindSeed(assembler, node => node.Role == GeneratedRoomRole.Shop, "Shop room");
             GUILayout.EndHorizontal();
             if (GUILayout.Button("Find Goldi shop F1")) FindSeed(assembler, node => node.IsGoldiShop, "Goldi shop");
+            // Ell-1: a seed whose first floor has a multi-cell (ㄱ자) room, and a jump into this floor's one.
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Find ell room F1")) FindSeed(assembler, node => node.IsMultiCell, "ell room");
+            GeneratedRoomNode ellRoom = assembler.GeneratedGraph?.FindFloor(assembler.Progress.CurrentFloor)?.Nodes
+                .FirstOrDefault(node => node.IsMultiCell);
+            if (ellRoom != null && AssistedButton($"Go to ell room ({RoomShapes.Id(ellRoom.Shape)})"))
+                Teleport(assembler, ellRoom.RoomId);
+            GUILayout.EndHorizontal();
             // Chapel-1: the 교단 is the floor's secret room, held by 네르 or by 스피키 imitating her.
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Find Nere chapel F1"))

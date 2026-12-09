@@ -13,6 +13,8 @@ namespace TrickalFanGame.Room
         private Transform roomAnchor;
         private RoomProfile activeProfile;
         private RoomCameraFrame activeFrame;
+        // Ell-1: a multi-cell room fits one cell in view (FramedSize) and then scrolls freely over its whole
+        // bounding rectangle like a Large room, showing the blocked quadrant beside the inner walls.
         private float activeAspect;
 
         public Camera RoomCamera => roomCamera;
@@ -85,7 +87,7 @@ namespace TrickalFanGame.Room
 
             ApplyOpaqueFrameClear();
 
-            float size = RoomCameraFraming.FitOrthographicSize(profile.InteriorSize, profile.CameraOrthographicSize,
+            float size = RoomCameraFraming.FitOrthographicSize(FramedSize(profile), profile.CameraOrthographicSize,
                 roomCamera.aspect);
             if (!RoomCameraFraming.TryCalculate(profile.InteriorSize, size, roomCamera.aspect,
                     out RoomCameraFrame frame, out error))
@@ -138,7 +140,7 @@ namespace TrickalFanGame.Room
         private void RefitToAspect()
         {
             activeAspect = roomCamera.aspect;
-            float size = RoomCameraFraming.FitOrthographicSize(activeProfile.InteriorSize,
+            float size = RoomCameraFraming.FitOrthographicSize(FramedSize(activeProfile),
                 activeProfile.CameraOrthographicSize, activeAspect);
             if (!RoomCameraFraming.TryCalculate(activeProfile.InteriorSize, size, activeAspect,
                     out RoomCameraFrame frame, out _)) return;
@@ -156,6 +158,9 @@ namespace TrickalFanGame.Room
             worldCenter.z = transform.position.z;
             return worldCenter;
         }
+
+        private static Vector2 FramedSize(RoomProfile profile) =>
+            RoomShapes.CellSize(profile.Shape, profile.InteriorSize);
 
         private void ApplyLayoutFraming()
         {

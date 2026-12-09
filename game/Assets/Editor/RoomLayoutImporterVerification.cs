@@ -412,9 +412,11 @@ namespace TrickalFanGame.Editor
             Assert(generator.RoomTemplates.Select(template => template.TemplateId).Distinct().Count() ==
                    generator.RoomTemplates.Count,
                 "The room catalog duplicates a template ID.");
-            // Layout-Only: a code-built template stays only for the start, reward and shop rooms.
-            Assert(generator.RoomTemplates.All(template =>
-                       template.IsRetiredFromIntermediateRooms != RoomLayoutImporter.IsImportedTemplate(template)),
+            // Layout-Only: a code-built template stays only for the start, reward and shop rooms (Ell-2: and a ㄱ/ㄴ
+            // shape without a Layout file).
+            Assert(generator.RoomTemplates.All(template => template.IsRetiredFromIntermediateRooms ==
+                                                           RoomLayoutImporter.ShouldRetire(template,
+                                                               generator.RoomTemplates)),
                 "Every code-built template must be retired from intermediate rooms and no imported one. Import again.");
             // No obstacle or pit of any catalog room may stand on a wall boundary.
             foreach (RoomTemplateDefinition template in generator.RoomTemplates)

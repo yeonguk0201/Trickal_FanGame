@@ -111,9 +111,13 @@ namespace TrickalFanGame.Editor
                 view.VisibleConnectionCount >= knownConnections.Length,
                 "HUD-4A must retain the explored graph and include every direct connection of the current room.");
             MinimapRoomMarkerView currentMarker = view.VisibleMarkers.Single(marker => marker.IsCurrent);
-            Assert(currentMarker.RoomId == current.RoomId &&
-                currentMarker.CurrentOutline.gameObject.activeSelf && currentMarker.SymbolText.text == "P",
-                $"HUD-4A must visibly mark the current room without relying only on color. " +
+            // 2026-12-09: the current room is its blue fill alone (no white frame, no "P"), like an ㄱ자 room.
+            Color currentFill = currentMarker.ShapeFills.Count > 0
+                ? currentMarker.ShapeFills[0].color
+                : currentMarker.RoomFill.color;
+            Assert(currentMarker.RoomId == current.RoomId && currentFill == MinimapRoomMarkerView.CurrentFillColor &&
+                !currentMarker.CurrentOutline.gameObject.activeSelf && currentMarker.SymbolText.text != "P",
+                $"HUD-4A must mark the current room with its blue fill only. " +
                 $"Room={currentMarker.RoomId}, Position={currentMarker.GetComponent<RectTransform>().anchoredPosition}, " +
                 $"Outline={currentMarker.CurrentOutline.gameObject.activeSelf}, Symbol='{currentMarker.SymbolText.text}'.");
 
@@ -121,12 +125,13 @@ namespace TrickalFanGame.Editor
             {
                 GeneratedRoomNode destination = FindRoom(floor, connection.DestinationRoomId);
                 MinimapRoomMarkerView marker = view.VisibleMarkers.Single(candidate => candidate.RoomId == destination.RoomId);
-                RoomGridPosition delta = new(destination.GridPosition.X - current.GridPosition.X,
-                    destination.GridPosition.Y - current.GridPosition.Y);
-                Vector2 expectedDelta = new(delta.X * view.EffectiveSpacing, delta.Y * view.EffectiveSpacing);
+                // Ell-1: a multi-cell room's marker sits at the middle of its 2x2 block, half a cell past its anchor.
+                Vector2 Center(GeneratedRoomNode node) => new Vector2(node.GridPosition.X, node.GridPosition.Y) +
+                                                          (node.IsMultiCell ? new Vector2(0.5f, 0.5f) : Vector2.zero);
+                Vector2 expectedDelta = (Center(destination) - Center(current)) * view.EffectiveSpacing;
                 Vector2 actualDelta = marker.GetComponent<RectTransform>().anchoredPosition -
                                       currentMarker.GetComponent<RectTransform>().anchoredPosition;
-                Assert(!marker.IsCurrent && actualDelta == expectedDelta &&
+                Assert(!marker.IsCurrent && (actualDelta - expectedDelta).sqrMagnitude < 0.0001f &&
                     !marker.CurrentOutline.gameObject.activeSelf,
                     $"HUD-4A room {destination.RoomId} does not match generated grid position {destination.GridPosition}.");
             }

@@ -50,7 +50,13 @@ namespace TrickalFanGame.Room
     public readonly struct GeneratedRoomConnection
     {
         public GeneratedRoomConnection(RoomDoorDirection direction, string destinationRoomId, bool isSecret = false)
-        { Direction = direction; DestinationRoomId = destinationRoomId; IsSecret = isSecret; }
+            : this(RoomShapes.Origin, direction, destinationRoomId, isSecret) { }
+        public GeneratedRoomConnection(RoomGridPosition doorCell, RoomDoorDirection direction, string destinationRoomId,
+            bool isSecret = false)
+        { DoorCell = doorCell; Direction = direction; DestinationRoomId = destinationRoomId; IsSecret = isSecret; }
+        // Ell-0: the cell of the room (anchor offset) whose side holds the door; (0, 0) for a single-cell room.
+        public RoomGridPosition DoorCell { get; }
+        public RoomDoorKey DoorKey => new(DoorCell, Direction);
         public RoomDoorDirection Direction { get; }
         public string DestinationRoomId { get; }
         // A hidden passage to or from the floor's secret room. It stays a wall until a bomb or an entry opens it,
@@ -66,15 +72,30 @@ namespace TrickalFanGame.Room
             : this(roomId, floorNumber, roomNumber, new RoomGridPosition(roomNumber - 1, 0),
                 role, 0, definition) { }
         public GeneratedRoomNode(string roomId, int floorNumber, int roomNumber,
-            RoomGridPosition gridPosition, GeneratedRoomRole role, int contentSeed, RoomDefinition definition)
+            RoomGridPosition gridPosition, GeneratedRoomRole role, int contentSeed, RoomDefinition definition,
+            RoomShapeKind shape = RoomShapeKind.Single)
         {
             RoomId = roomId; FloorNumber = floorNumber; RoomNumber = roomNumber;
             GridPosition = gridPosition; Role = role; ContentSeed = contentSeed; Definition = definition;
+            Shape = shape;
+            IReadOnlyList<RoomGridPosition> offsets = RoomShapes.Cells(shape);
+            RoomGridPosition[] cells = new RoomGridPosition[offsets.Count];
+            for (int i = 0; i < cells.Length; i++) cells[i] = RoomShapes.Add(gridPosition, offsets[i]);
+            Cells = cells;
         }
         public string RoomId { get; }
         public int FloorNumber { get; }
         public int RoomNumber { get; }
+        // The anchor cell. Ell-0: a multi-cell room covers Cells, which need not include the anchor.
         public RoomGridPosition GridPosition { get; }
+        public RoomShapeKind Shape { get; }
+        public bool IsMultiCell => RoomShapes.IsMultiCell(Shape);
+        public IReadOnlyList<RoomGridPosition> Cells { get; }
+        public bool CoversCell(RoomGridPosition cell)
+        {
+            foreach (RoomGridPosition covered in Cells) if (covered.Equals(cell)) return true;
+            return false;
+        }
         public GeneratedRoomRole Role { get; }
         public int ContentSeed { get; }
         public RoomDefinition Definition { get; }
@@ -109,17 +130,37 @@ namespace TrickalFanGame.Room
                 return ids;
             }
         }
-        public bool TryGetConnection(RoomDoorDirection direction, out GeneratedRoomConnection connection)
+        // The connection on the anchor cell's side. Ell-0: a multi-cell room can have several doors on one side, so
+        // its callers use the door-cell overload.
+        public bool TryGetConnection(RoomDoorDirection direction, out GeneratedRoomConnection connection) =>
+            TryGetConnection(RoomShapes.Origin, direction, out connection);
+        public bool TryGetConnection(RoomGridPosition doorCell, RoomDoorDirection direction,
+            out GeneratedRoomConnection connection)
         {
             foreach (GeneratedRoomConnection candidate in connections)
-                if (candidate.Direction == direction) { connection = candidate; return true; }
+                if (candidate.Direction == direction && candidate.DoorCell.Equals(doorCell))
+                { connection = candidate; return true; }
             connection = default; return false;
         }
-        internal void ConnectTo(RoomDoorDirection direction, string destinationRoomId, bool isSecret = false)
+        public bool TryGetConnection(RoomDoorKey door, out GeneratedRoomConnection connection) =>
+            TryGetConnection(door.Cell, door.Direction, out connection);
+        // The connection that leads to a room, if any (rooms are linked through at most one door).
+        public bool TryGetConnectionTo(string destinationRoomId, out GeneratedRoomConnection connection)
         {
-            if (TryGetConnection(direction, out _))
-                throw new InvalidOperationException($"Room {RoomId} already has a {direction} connection.");
-            connections.Add(new GeneratedRoomConnection(direction, destinationRoomId, isSecret));
+            foreach (GeneratedRoomConnection candidate in connections)
+                if (candidate.DestinationRoomId == destinationRoomId) { connection = candidate; return true; }
+            connection = default; return false;
+        }
+        internal void ConnectTo(RoomDoorDirection direction, string destinationRoomId, bool isSecret = false) =>
+            ConnectTo(RoomShapes.Origin, direction, destinationRoomId, isSecret);
+        internal void ConnectTo(RoomGridPosition doorCell, RoomDoorDirection direction, string destinationRoomId,
+            bool isSecret = false)
+        {
+            if (!RoomShapes.IsOuterDoor(Shape, new RoomDoorKey(doorCell, direction)))
+                throw new InvalidOperationException($"Room {RoomId} has no {direction} door on cell {doorCell}.");
+            if (TryGetConnection(doorCell, direction, out _))
+                throw new InvalidOperationException($"Room {RoomId} already has a {direction} connection on {doorCell}.");
+            connections.Add(new GeneratedRoomConnection(doorCell, direction, destinationRoomId, isSecret));
         }
 
         internal void AssignTemplate(RoomTemplateDefinition template)
@@ -237,14 +278,29 @@ namespace TrickalFanGame.Room
             }
             Dictionary<string, GeneratedRoomNode> byId = new(StringComparer.Ordinal);
             List<RoomGridPosition> positions = new(); int starts = 0, bosses = 0, treasures = 0, secrets = 0, shops = 0;
+            // Ell-1: only a Basic room fits beside a multi-cell room's walls in its empty cell, so only a one-cell
+            // intermediate room may take it (reached through the multi-cell room's inner doors or from outside).
+            HashSet<RoomGridPosition> emptyCells = new();
+            foreach (GeneratedRoomNode node in floor.Nodes)
+                if (node != null && node.IsMultiCell && RoomShapes.IsDefined(node.Shape))
+                    emptyCells.Add(RoomShapes.Add(node.GridPosition, RoomShapes.EmptyCell(node.Shape)));
             foreach (GeneratedRoomNode node in floor.Nodes)
             {
                 if (node == null || node.FloorNumber != floor.FloorNumber ||
                     string.IsNullOrWhiteSpace(node.RoomId) || !globalIds.Add(node.RoomId) || !byId.TryAdd(node.RoomId, node))
                 { error = $"Floor {floor.FloorNumber} has a missing, duplicated, or misplaced room ID '{node?.RoomId}'."; return false; }
-                if (positions.Contains(node.GridPosition))
-                { error = $"Floor {floor.FloorNumber} duplicates grid coordinate {node.GridPosition}."; return false; }
-                positions.Add(node.GridPosition);
+                // Ell-0: every cell a room covers is its own; only intermediate rooms cover several.
+                if (!RoomShapes.IsDefined(node.Shape) ||
+                    (node.IsMultiCell && node.Role != GeneratedRoomRole.Intermediate))
+                { error = $"Room {node.RoomId} has shape {node.Shape}, which its role {node.Role} cannot take."; return false; }
+                foreach (RoomGridPosition cell in node.Cells)
+                {
+                    if (positions.Contains(cell))
+                    { error = $"Floor {floor.FloorNumber} duplicates grid coordinate {cell}."; return false; }
+                    if (emptyCells.Contains(cell) && (node.IsMultiCell || node.Role != GeneratedRoomRole.Intermediate))
+                    { error = $"Room {node.RoomId} ({node.Role}) cannot take the empty cell {cell} of a multi-cell room."; return false; }
+                    positions.Add(cell);
+                }
                 if (node.RoomId != FloorGenerator.BuildRoomId(node.FloorNumber, node.RoomNumber))
                 { error = $"Room {node.RoomId} does not match the stable room ID contract."; return false; }
                 if (node.Definition == null)
@@ -275,7 +331,7 @@ namespace TrickalFanGame.Room
                 if (node.IsChapel && (node.Role != GeneratedRoomRole.Secret || node.IsGoldiShop))
                 { error = $"Room {node.RoomId} is the chapel but is not a plain secret room."; return false; }
                 if (node.Template != null &&
-                    (!node.Template.SupportsRoomType(node.RoomType) ||
+                    (node.Template.Shape != node.Shape || !node.Template.SupportsRoomType(node.RoomType) ||
                      !node.Template.SupportsConnections(node.DirectionalConnections)))
                 { error = $"Room {node.RoomId} has an incompatible template '{node.TemplateId}'."; return false; }
                 if (node.Encounter != null &&
@@ -295,14 +351,20 @@ namespace TrickalFanGame.Room
             { error = $"Floor {floor.FloorNumber} must have one start, one boss, and one treasure room."; return false; }
             foreach (GeneratedRoomNode node in floor.Nodes)
             {
-                HashSet<string> destinations = new(StringComparer.Ordinal); HashSet<RoomDoorDirection> directions = new();
+                HashSet<string> destinations = new(StringComparer.Ordinal); HashSet<RoomDoorKey> doors = new();
                 foreach (GeneratedRoomConnection connection in node.DirectionalConnections)
                 {
-                    if (!destinations.Add(connection.DestinationRoomId) || !directions.Add(connection.Direction) ||
+                    if (!destinations.Add(connection.DestinationRoomId) || !doors.Add(connection.DoorKey) ||
+                        !RoomShapes.IsOuterDoor(node.Shape, connection.DoorKey) ||
                         connection.DestinationRoomId == node.RoomId || !byId.TryGetValue(connection.DestinationRoomId, out GeneratedRoomNode destination))
-                    { error = $"Room {node.RoomId} has a duplicate, self, or missing connection."; return false; }
-                    if (!destination.GridPosition.Equals(node.GridPosition.Offset(connection.Direction)) ||
-                        !destination.TryGetConnection(Opposite(connection.Direction), out GeneratedRoomConnection reverse) || reverse.DestinationRoomId != node.RoomId ||
+                    { error = $"Room {node.RoomId} has a duplicate, self, misplaced, or missing connection."; return false; }
+                    // Ell-0: the door leads from its cell into the neighboring cell, which the destination covers
+                    // and whose opposite side holds the reverse door.
+                    RoomGridPosition arrival = RoomShapes.Add(node.GridPosition, connection.DoorCell).Offset(connection.Direction);
+                    if (!destination.CoversCell(arrival) ||
+                        !destination.TryGetConnection(RoomShapes.Subtract(arrival, destination.GridPosition),
+                            Opposite(connection.Direction), out GeneratedRoomConnection reverse) ||
+                        reverse.DestinationRoomId != node.RoomId ||
                         reverse.IsSecret != connection.IsSecret)
                     { error = $"Room {node.RoomId} has a direction or reverse-link mismatch at {connection.Direction}."; return false; }
                     bool touchesSecret = node.Role == GeneratedRoomRole.Secret || destination.Role == GeneratedRoomRole.Secret;
@@ -426,6 +488,14 @@ namespace TrickalFanGame.Room
             return result;
         }
 
+        // Ell-0: the door of the destination a connection arrives through: the opposite side of the cell it enters.
+        public static RoomDoorKey ArrivalDoor(GeneratedRoomNode source, GeneratedRoomConnection connection,
+            GeneratedRoomNode destination)
+        {
+            RoomGridPosition arrival = RoomShapes.Add(source.GridPosition, connection.DoorCell).Offset(connection.Direction);
+            return new RoomDoorKey(RoomShapes.Subtract(arrival, destination.GridPosition), Opposite(connection.Direction));
+        }
+
         public static RoomDoorDirection Opposite(RoomDoorDirection direction) => direction switch
         {
             RoomDoorDirection.Left => RoomDoorDirection.Right, RoomDoorDirection.Right => RoomDoorDirection.Left,
@@ -439,10 +509,18 @@ namespace TrickalFanGame.Room
         private const uint FloorSalt = 0xA341316Cu, TopologySalt = 0xC8013EA4u,
             ContentSalt = 0xAD90777Du, AttemptSalt = 0x7E95761Eu, TreasureLockSalt = 0x4B455931u,
             SecretRoomSalt = 0x53435254u, ShopRoomSalt = 0x53484F50u, FloorSizeSalt = 0x53495A45u,
-            GoldiShopSalt = 0x474F4C44u, ChapelSalt = 0x43484150u, ChapelKeeperSalt = 0x53504B59u;
+            GoldiShopSalt = 0x474F4C44u, ChapelSalt = 0x43484150u, ChapelKeeperSalt = 0x53504B59u,
+            MultiCellPlacementSalt = 0x454C4C50u;
         public const int TreasureLockPercent = 50;
         public const int SecretRoomPercent = 50;
         public const int ShopRoomPercent = 60;
+        // Ell-2 (2026-12-09): every branch room a configured floor grows first tries to be a multi-cell (ㄱ/ㄴ) room
+        // with this chance, so floors with more rooms hold more of them, up to the cap. A shape already on the floor
+        // keeps RepeatedShapeWeight out of FreshShapeWeight, so it rarely comes back. Only floors with a multi-cell room template try, so catalogs without one keep their floors.
+        public const int MultiCellStepPercent = 15;
+        public const int MaximumMultiCellRoomsPerFloor = 3;
+        public const int FreshShapeWeight = 20;
+        public const int RepeatedShapeWeight = 1;
         // Shop-1: how often a generated secret room holds the 골디 shop.
         public const int GoldiShopPercent = 20;
         // Chapel-1 (2026-11-30 사용자 결정, "작은 확률"): the roll for a secret room that is not the 골디 shop to become
@@ -471,6 +549,11 @@ namespace TrickalFanGame.Room
         // Empty keeps the legacy regular-room range. Otherwise one entry is required for every active floor.
         [SerializeField] private FloorGenerationSettings[] floorSettings = Array.Empty<FloorGenerationSettings>();
         private int runSeed; private bool hasRunSeed;
+        // Ell-0 verification only: shapes used in place of those the templates offer (null: from the templates).
+        // NonSerialized: the Editor's domain reload would otherwise restore null as an empty array (no shapes).
+        [NonSerialized] private RoomShapeKind[] multiCellShapeOverride;
+        public void ConfigureMultiCellShapeOverride(RoomShapeKind[] shapes) =>
+            multiCellShapeOverride = shapes != null ? (RoomShapeKind[])shapes.Clone() : null;
         public int RunSeed => runSeed;
         public bool HasRunSeed => hasRunSeed;
         public int FloorCount => floorCount;
@@ -606,13 +689,25 @@ namespace TrickalFanGame.Room
                 reservedSpecialRooms = (RollSpecialRoom(contentSeed, SecretRoomSalt, SecretRoomPercent) ? 1 : 0) +
                     (shop.Count > 0 && RollSpecialRoom(contentSeed, ShopRoomSalt, ShopRoomPercent) ? 1 : 0);
             }
+            RoomShapeKind[] multiCellShapes = settings != null ? MultiCellShapes(floorNumber) : Array.Empty<RoomShapeKind>();
+            bool forceMultiCell = false;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // Ell-2: a ㄱ/ㄴ Layout forced from the development panel fits only a room of its shape, so every floor it
+            // allows gets one (the per-room chance alone would leave many floors without it).
+            if (settings != null && TryGetDevelopmentForcedShape(floorNumber, out RoomShapeKind forcedShape))
+            {
+                multiCellShapes = new[] { forcedShape };
+                forceMultiCell = true;
+            }
+#endif
             for (int attempt = 0; attempt < generationRetryLimit; attempt++)
             {
                 StableRandom random = new(unchecked((uint)DeriveSeed(topologySeed, attempt, AttemptSalt)));
+                StableRandom shapeRandom = new(unchecked((uint)DeriveSeed(topologySeed, attempt, MultiCellPlacementSalt)));
                 List<MutableRoom> rooms = settings == null
                     ? Grow(random.NextInclusive(minimumRoomsPerFloor, maximumRoomsPerFloor), ref random)
                     : GrowWithBossRoute(totalRooms - reservedSpecialRooms, requiredBossDistance, startTreasure,
-                        ref random);
+                        multiCellShapes, forceMultiCell, ref random, ref shapeRandom);
                 if (rooms == null) continue;
                 Dictionary<int, int> distance = MutableDistances(rooms);
                 int startTreasureIndex = startTreasure ? requiredBossDistance + 1 : -1;
@@ -630,10 +725,10 @@ namespace TrickalFanGame.Room
                     IReadOnlyList<RoomDefinition> pool = role == GeneratedRoomRole.Boss ? boss : role == GeneratedRoomRole.Treasure ? reward : normal;
                     int roomSeed = DeriveSeed(contentSeed, i + 1, ContentSalt); StableRandom contentRandom = new(unchecked((uint)roomSeed));
                     nodes[i] = new GeneratedRoomNode(BuildRoomId(floorNumber, i + 1), floorNumber, i + 1,
-                        rooms[i].Position, role, roomSeed, pool[contentRandom.NextIndex(pool.Count)]);
+                        rooms[i].Position, role, roomSeed, pool[contentRandom.NextIndex(pool.Count)], rooms[i].Shape);
                 }
                 for (int i = 0; i < rooms.Count; i++) foreach (MutableConnection c in rooms[i].Connections)
-                    nodes[i].ConnectTo(c.Direction, nodes[c.Destination].RoomId);
+                    nodes[i].ConnectTo(c.DoorCell, c.Direction, nodes[c.Destination].RoomId);
                 Dictionary<string, GeneratedRoomNode> byId = new(StringComparer.Ordinal);
                 foreach (GeneratedRoomNode node in nodes) byId.Add(node.RoomId, node);
                 GeneratedRoomNode treasure = nodes[treasureIndex];
@@ -650,6 +745,41 @@ namespace TrickalFanGame.Room
                     nodes[0].RoomId, nodes[bossIndex].RoomId, nodes, settings); error = null; return true;
             }
             floor = null; error = $"Could not place an end-room boss at distance {requiredBossDistance}+, a separate treasure room, and the reserved special rooms."; return false;
+        }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private bool TryGetDevelopmentForcedShape(int floorNumber, out RoomShapeKind shape)
+        {
+            shape = RoomShapeKind.Single;
+            string forcedId = RoomTemplateSelector.DevelopmentForcedTemplateId;
+            if (string.IsNullOrEmpty(forcedId)) return false;
+            foreach (RoomTemplateDefinition template in roomTemplates)
+            {
+                if (template == null || !string.Equals(template.TemplateId, forcedId, StringComparison.Ordinal) ||
+                    !RoomShapes.IsMultiCell(template.Shape) || !template.SupportsRoomType(RoomType.Normal) ||
+                    !template.SupportsFloor(floorNumber) || template.IsRetiredFromIntermediateRooms) continue;
+                shape = template.Shape;
+                return true;
+            }
+
+            return false;
+        }
+#endif
+
+        // Ell-0: the multi-cell shapes an intermediate room of this floor can take, from the templates that exist.
+        public RoomShapeKind[] MultiCellShapes(int floorNumber)
+        {
+            if (multiCellShapeOverride != null) return (RoomShapeKind[])multiCellShapeOverride.Clone();
+            List<RoomShapeKind> shapes = new();
+            foreach (RoomShapeKind shape in RoomShapes.MultiCellKinds)
+            foreach (RoomTemplateDefinition template in roomTemplates)
+            {
+                if (template == null || template.Shape != shape || !template.SupportsRoomType(RoomType.Normal) ||
+                    !template.SupportsFloor(floorNumber) || template.IsRetiredFromIntermediateRooms) continue;
+                shapes.Add(shape);
+                break;
+            }
+            return shapes.ToArray();
         }
 
         public static bool UsesStartTreasure(int floorNumber, bool hasFloorSettings) =>
@@ -677,27 +807,32 @@ namespace TrickalFanGame.Room
             StableRandom random = new(unchecked((uint)DeriveSeed(contentSeed, 0, SecretRoomSalt)));
             if (random.NextIndex(100) >= SecretRoomPercent) return nodes;
 
+            // Ell-0: a multi-cell room is found from every cell it covers, and counts (and links) once.
             Dictionary<RoomGridPosition, GeneratedRoomNode> byPosition = new();
-            foreach (GeneratedRoomNode node in nodes) byPosition.Add(node.GridPosition, node);
+            foreach (GeneratedRoomNode node in nodes) foreach (RoomGridPosition covered in node.Cells) byPosition.Add(covered, node);
+            HashSet<RoomGridPosition> emptyCells = EmptyCells(nodes);
             RoomDoorDirection[] directions =
                 { RoomDoorDirection.Left, RoomDoorDirection.Right, RoomDoorDirection.Up, RoomDoorDirection.Down };
             List<RoomGridPosition> best = new();
             HashSet<RoomGridPosition> considered = new();
             int bestNeighbors = 0;
             foreach (GeneratedRoomNode node in nodes)
+            foreach (RoomGridPosition covered in node.Cells)
             {
                 foreach (RoomDoorDirection outward in directions)
                 {
-                    RoomGridPosition cell = node.GridPosition.Offset(outward);
+                    RoomGridPosition cell = covered.Offset(outward);
                     if (byPosition.ContainsKey(cell) || !considered.Add(cell)) continue;
-                    int neighbors = 0;
+                    if (emptyCells.Contains(cell)) continue;
+                    HashSet<GeneratedRoomNode> touching = new();
                     bool forbidden = false;
                     foreach (RoomDoorDirection direction in directions)
                     {
                         if (!byPosition.TryGetValue(cell.Offset(direction), out GeneratedRoomNode neighbor)) continue;
-                        neighbors++;
+                        touching.Add(neighbor);
                         forbidden |= neighbor.Role is GeneratedRoomRole.Start or GeneratedRoomRole.Boss;
                     }
+                    int neighbors = touching.Count;
 
                     if (forbidden || neighbors < bestNeighbors) continue;
                     if (neighbors > bestNeighbors) { bestNeighbors = neighbors; best.Clear(); }
@@ -713,9 +848,12 @@ namespace TrickalFanGame.Room
                 reward[random.NextIndex(reward.Count)]);
             foreach (RoomDoorDirection direction in directions)
             {
-                if (!byPosition.TryGetValue(position.Offset(direction), out GeneratedRoomNode neighbor)) continue;
+                RoomGridPosition neighborCell = position.Offset(direction);
+                if (!byPosition.TryGetValue(neighborCell, out GeneratedRoomNode neighbor) ||
+                    secret.TryGetConnectionTo(neighbor.RoomId, out _)) continue;
                 secret.ConnectTo(direction, neighbor.RoomId, true);
-                neighbor.ConnectTo(GeneratedFloorGraph.Opposite(direction), secret.RoomId, true);
+                neighbor.ConnectTo(RoomShapes.Subtract(neighborCell, neighbor.GridPosition),
+                    GeneratedFloorGraph.Opposite(direction), secret.RoomId, true);
             }
             if (allowGoldiShop && RollSpecialRoom(contentSeed, GoldiShopSalt, GoldiShopPercent)) secret.AssignGoldiShop();
             // Chapel-1: separate rolls after the 골디 one, so no 골디 shop, secret room or passage changes.
@@ -743,25 +881,29 @@ namespace TrickalFanGame.Room
             if (random.NextIndex(100) >= ShopRoomPercent) return nodes;
 
             HashSet<RoomGridPosition> occupied = new();
-            foreach (GeneratedRoomNode node in nodes) occupied.Add(node.GridPosition);
+            foreach (GeneratedRoomNode node in nodes) foreach (RoomGridPosition covered in node.Cells) occupied.Add(covered);
+            occupied.UnionWith(EmptyCells(nodes));
             RoomDoorDirection[] directions =
                 { RoomDoorDirection.Left, RoomDoorDirection.Right, RoomDoorDirection.Up, RoomDoorDirection.Down };
-            List<(GeneratedRoomNode Parent, RoomDoorDirection Direction)> candidates = new();
+            List<(GeneratedRoomNode Parent, RoomGridPosition DoorCell, RoomDoorDirection Direction)> candidates = new();
             foreach (GeneratedRoomNode node in nodes)
             {
                 if (node.Role is not (GeneratedRoomRole.Start or GeneratedRoomRole.Intermediate)) continue;
+                foreach (RoomGridPosition covered in node.Cells)
                 foreach (RoomDoorDirection direction in directions)
-                    if (!occupied.Contains(node.GridPosition.Offset(direction))) candidates.Add((node, direction));
+                    if (!occupied.Contains(covered.Offset(direction)))
+                        candidates.Add((node, RoomShapes.Subtract(covered, node.GridPosition), direction));
             }
             if (candidates.Count == 0) return nodes;
 
-            (GeneratedRoomNode parent, RoomDoorDirection outward) = candidates[random.NextIndex(candidates.Count)];
+            (GeneratedRoomNode parent, RoomGridPosition doorCell, RoomDoorDirection outward) =
+                candidates[random.NextIndex(candidates.Count)];
             int roomNumber = nodes.Length + 1;
             GeneratedRoomNode shopRoom = new(BuildRoomId(floorNumber, roomNumber), floorNumber, roomNumber,
-                parent.GridPosition.Offset(outward), GeneratedRoomRole.Shop,
+                RoomShapes.Add(parent.GridPosition, doorCell).Offset(outward), GeneratedRoomRole.Shop,
                 DeriveSeed(contentSeed, roomNumber, ContentSalt), shop[random.NextIndex(shop.Count)]);
             shopRoom.AssignKeyRequirement(!keyFree);
-            parent.ConnectTo(outward, shopRoom.RoomId);
+            parent.ConnectTo(doorCell, outward, shopRoom.RoomId);
             shopRoom.ConnectTo(GeneratedFloorGraph.Opposite(outward), parent.RoomId);
 
             GeneratedRoomNode[] result = new GeneratedRoomNode[nodes.Length + 1];
@@ -796,8 +938,13 @@ namespace TrickalFanGame.Room
         // This prevents small floors with a long minimum route from failing through unlucky shallow growth.
         // Power-2: with startTreasure the next room (index bossDistance + 1) is a leaf next to the start room that
         // never grows a branch, so it stays an end room one door from the start.
+        // Ell-2: with multi-cell shapes, each branch step first rolls MultiCellStepPercent on shapeRandom for a
+        // multi-cell room (falling back to a single room when no shape fits), up to MaximumMultiCellRoomsPerFloor.
+        // forceMultiCell (development panel) tries every step until one stands. Without shapes shapeRandom is never
+        // read.
         private static List<MutableRoom> GrowWithBossRoute(int count, int bossDistance, bool startTreasure,
-            ref StableRandom random)
+            IReadOnlyList<RoomShapeKind> multiCellShapes, bool forceMultiCell, ref StableRandom random,
+            ref StableRandom shapeRandom)
         {
             List<MutableRoom> rooms = new() { new MutableRoom(new RoomGridPosition(0, 0)) };
             HashSet<RoomGridPosition> occupied = new() { rooms[0].Position };
@@ -832,33 +979,122 @@ namespace TrickalFanGame.Room
                 protectedTreasure = rooms.Count;
                 AddRoom(rooms, 0, chosen, position);
             }
+            List<RoomShapeKind> placedShapes = new();
             while (rooms.Count < count)
             {
-                List<(int Source, RoomDoorDirection Direction, RoomGridPosition Position)> candidates = new();
+                if (multiCellShapes.Count > 0 && placedShapes.Count < MaximumMultiCellRoomsPerFloor &&
+                    ((forceMultiCell && placedShapes.Count == 0) ||
+                     shapeRandom.NextIndex(100) < MultiCellStepPercent) &&
+                    TryAddMultiCellRoom(rooms, occupied, protectedEnd, protectedTreasure, multiCellShapes,
+                        placedShapes, ref shapeRandom)) continue;
+                List<(int Source, RoomGridPosition DoorCell, RoomDoorDirection Direction, RoomGridPosition Position)>
+                    candidates = new();
                 for (int source = 0; source < rooms.Count; source++)
                 {
                     if (source == protectedEnd || source == protectedTreasure) continue;
+                    foreach (RoomGridPosition cell in rooms[source].Cells)
                     foreach (RoomDoorDirection direction in directions)
                     {
-                        RoomGridPosition position = rooms[source].Position.Offset(direction);
-                        if (!occupied.Contains(position)) candidates.Add((source, direction, position));
+                        RoomGridPosition position = cell.Offset(direction);
+                        if (!occupied.Contains(position))
+                            candidates.Add((source, RoomShapes.Subtract(cell, rooms[source].Position), direction, position));
                     }
                 }
                 if (candidates.Count == 0) return null;
                 var chosen = candidates[random.NextIndex(candidates.Count)];
                 occupied.Add(chosen.Position);
-                AddRoom(rooms, chosen.Source, chosen.Direction, chosen.Position);
+                AddRoom(rooms, chosen.Source, chosen.DoorCell, chosen.Direction, chosen.Position,
+                    RoomShapeKind.Single, chosen.Position);
+                // Ell-1: a room in a multi-cell room's empty cell stays an intermediate room (never boss or treasure).
+                foreach (MutableRoom room in rooms)
+                    if (room.IsMultiCell && RoomShapes.Add(room.Position, RoomShapes.EmptyCell(room.Shape))
+                            .Equals(chosen.Position))
+                        rooms[^1].InEmptyCell = true;
             }
             return rooms;
         }
 
-        private static void AddRoom(List<MutableRoom> rooms, int source, RoomDoorDirection direction, RoomGridPosition position)
+        // Ell-0: a multi-cell room on empty cells, entered from a cell next to a room that may still branch.
+        // Ell-1: the cells multi-cell rooms leave empty; secret rooms and shops never take them.
+        private static HashSet<RoomGridPosition> EmptyCells(IEnumerable<GeneratedRoomNode> nodes)
+        {
+            HashSet<RoomGridPosition> cells = new();
+            foreach (GeneratedRoomNode node in nodes)
+                if (node.IsMultiCell) cells.Add(RoomShapes.Add(node.GridPosition, RoomShapes.EmptyCell(node.Shape)));
+            return cells;
+        }
+
+        private static bool TryAddMultiCellRoom(List<MutableRoom> rooms, HashSet<RoomGridPosition> occupied,
+            int protectedEnd, int protectedTreasure, IReadOnlyList<RoomShapeKind> shapes,
+            List<RoomShapeKind> placedShapes, ref StableRandom random)
+        {
+            List<(int Source, RoomGridPosition DoorCell, RoomDoorDirection Direction, RoomShapeKind Shape,
+                RoomGridPosition Anchor, RoomGridPosition Arrival)> candidates = new();
+            // Ell-2: another multi-cell room's empty cell takes only a one-cell intermediate room.
+            HashSet<RoomGridPosition> reservedEmpty = new();
+            foreach (MutableRoom room in rooms)
+                if (room.IsMultiCell) reservedEmpty.Add(RoomShapes.Add(room.Position, RoomShapes.EmptyCell(room.Shape)));
+            for (int source = 0; source < rooms.Count; source++)
+            {
+                if (source == protectedEnd || source == protectedTreasure) continue;
+                foreach (RoomGridPosition cell in rooms[source].Cells)
+                foreach (RoomDoorDirection direction in RoomShapes.Directions)
+                {
+                    RoomGridPosition arrival = cell.Offset(direction);
+                    if (occupied.Contains(arrival)) continue;
+                    foreach (RoomShapeKind shape in shapes)
+                    foreach (RoomGridPosition offset in RoomShapes.Cells(shape))
+                    {
+                        RoomGridPosition anchor = RoomShapes.Subtract(arrival, offset);
+                        // Ell-1: the empty cell must be free too; a later branch may put an intermediate room there.
+                        bool free = !occupied.Contains(RoomShapes.Add(anchor, RoomShapes.EmptyCell(shape)));
+                        foreach (RoomGridPosition covered in RoomShapes.Cells(shape))
+                        {
+                            RoomGridPosition cellPosition = RoomShapes.Add(anchor, covered);
+                            free &= !occupied.Contains(cellPosition) && !reservedEmpty.Contains(cellPosition);
+                        }
+                        if (free)
+                            candidates.Add((source, RoomShapes.Subtract(cell, rooms[source].Position), direction,
+                                shape, anchor, arrival));
+                    }
+                }
+            }
+            if (candidates.Count == 0) return false;
+            // A shape already on the floor is rarely drawn again.
+            int total = 0;
+            foreach (var candidate in candidates) total += ShapeWeight(candidate.Shape);
+            int pick = random.NextIndex(total), chosenIndex = 0;
+            for (; chosenIndex < candidates.Count - 1; chosenIndex++)
+            {
+                pick -= ShapeWeight(candidates[chosenIndex].Shape);
+                if (pick < 0) break;
+            }
+
+            var chosen = candidates[chosenIndex];
+            placedShapes.Add(chosen.Shape);
+            foreach (RoomGridPosition covered in RoomShapes.Cells(chosen.Shape))
+                occupied.Add(RoomShapes.Add(chosen.Anchor, covered));
+            AddRoom(rooms, chosen.Source, chosen.DoorCell, chosen.Direction, chosen.Anchor, chosen.Shape,
+                chosen.Arrival);
+            return true;
+
+            int ShapeWeight(RoomShapeKind shape) =>
+                placedShapes.Contains(shape) ? RepeatedShapeWeight : FreshShapeWeight;
+        }
+
+        private static void AddRoom(List<MutableRoom> rooms, int source, RoomDoorDirection direction, RoomGridPosition position) =>
+            AddRoom(rooms, source, RoomShapes.Origin, direction, position, RoomShapeKind.Single, position);
+
+        // arrival is the destination cell the door leads into.
+        private static void AddRoom(List<MutableRoom> rooms, int source, RoomGridPosition sourceDoorCell,
+            RoomDoorDirection direction, RoomGridPosition anchor, RoomShapeKind shape, RoomGridPosition arrival)
         {
             int destination = rooms.Count;
-            MutableRoom added = new(position);
+            MutableRoom added = new(anchor, shape);
             rooms.Add(added);
-            rooms[source].Connections.Add(new MutableConnection(direction, destination));
-            added.Connections.Add(new MutableConnection(GeneratedFloorGraph.Opposite(direction), source));
+            rooms[source].Connections.Add(new MutableConnection(sourceDoorCell, direction, destination));
+            added.Connections.Add(new MutableConnection(RoomShapes.Subtract(arrival, anchor),
+                GeneratedFloorGraph.Opposite(direction), source));
         }
 
         private static int BossIndex(IReadOnlyList<MutableRoom> rooms, IReadOnlyDictionary<int, int> distances,
@@ -867,7 +1103,8 @@ namespace TrickalFanGame.Room
             List<int> choices = new(); int greatest = minimumBossDistance - 1;
             for (int i = 1; i < rooms.Count; i++)
             {
-                if (i == excluded || rooms[i].Connections.Count != 1 || distances[i] < minimumBossDistance) continue;
+                if (i == excluded || rooms[i].IsMultiCell || rooms[i].InEmptyCell || rooms[i].Connections.Count != 1 ||
+                    distances[i] < minimumBossDistance) continue;
                 if (distances[i] > greatest) { greatest = distances[i]; choices.Clear(); }
                 if (distances[i] == greatest) choices.Add(i);
             }
@@ -879,7 +1116,8 @@ namespace TrickalFanGame.Room
             List<int> ends = new(), fallback = new(); int farthest = -1;
             for (int i = 1; i < rooms.Count; i++)
             {
-                if (i == bossIndex) continue; fallback.Add(i);
+                // Ell-0: only intermediate rooms cover several cells.
+                if (i == bossIndex || rooms[i].IsMultiCell || rooms[i].InEmptyCell) continue; fallback.Add(i);
                 if (rooms[i].Connections.Count != 1) continue;
                 if (distances[i] > farthest) { farthest = distances[i]; ends.Clear(); }
                 if (distances[i] == farthest) ends.Add(i);
@@ -913,11 +1151,31 @@ namespace TrickalFanGame.Room
         }
 
         private sealed class MutableRoom
-        { public MutableRoom(RoomGridPosition position) { Position = position; } public RoomGridPosition Position { get; }
-          public List<MutableConnection> Connections { get; } = new(); }
+        {
+            public MutableRoom(RoomGridPosition position, RoomShapeKind shape = RoomShapeKind.Single)
+            {
+                Position = position; Shape = shape;
+                List<RoomGridPosition> cells = new();
+                foreach (RoomGridPosition offset in RoomShapes.Cells(shape)) cells.Add(RoomShapes.Add(position, offset));
+                Cells = cells;
+            }
+            public RoomGridPosition Position { get; }
+            public RoomShapeKind Shape { get; }
+            public bool IsMultiCell => RoomShapes.IsMultiCell(Shape);
+            // Ell-1: the room stands in a multi-cell room's empty cell, where only a Basic room fits.
+            public bool InEmptyCell { get; set; }
+            public IReadOnlyList<RoomGridPosition> Cells { get; }
+            public List<MutableConnection> Connections { get; } = new();
+        }
         private readonly struct MutableConnection
-        { public MutableConnection(RoomDoorDirection direction, int destination) { Direction = direction; Destination = destination; }
-          public RoomDoorDirection Direction { get; } public int Destination { get; } }
+        {
+            public MutableConnection(RoomDoorDirection direction, int destination)
+                : this(RoomShapes.Origin, direction, destination) { }
+            public MutableConnection(RoomGridPosition doorCell, RoomDoorDirection direction, int destination)
+            { DoorCell = doorCell; Direction = direction; Destination = destination; }
+            public RoomGridPosition DoorCell { get; }
+            public RoomDoorDirection Direction { get; } public int Destination { get; }
+        }
         private struct StableRandom
         {
             private uint state; public StableRandom(uint seed) { state = seed == 0 ? 0x6D2B79F5u : seed; }

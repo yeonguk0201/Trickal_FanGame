@@ -170,8 +170,10 @@ namespace TrickalFanGame.Frontend
             Dictionary<string, Vector2> positions = new(StringComparer.Ordinal);
             foreach (GeneratedRoomNode node in visibleNodes)
             {
-                Vector2 position = new((node.GridPosition.X - gridCenter.x) * EffectiveSpacing,
-                    (node.GridPosition.Y - gridCenter.y) * EffectiveSpacing);
+                // Ell-0: a multi-cell room sits at the middle of its 2x2 block; its marker draws its cells.
+                float blockOffset = node.IsMultiCell ? 0.5f : 0f;
+                Vector2 position = new((node.GridPosition.X + blockOffset - gridCenter.x) * EffectiveSpacing,
+                    (node.GridPosition.Y + blockOffset - gridCenter.y) * EffectiveSpacing);
                 positions.Add(node.RoomId, position);
             }
 
@@ -187,8 +189,14 @@ namespace TrickalFanGame.Frontend
                     string key = string.CompareOrdinal(node.RoomId, connection.DestinationRoomId) < 0
                         ? node.RoomId + "|" + connection.DestinationRoomId
                         : connection.DestinationRoomId + "|" + node.RoomId;
+                    // Ell-1: a passage runs between the two door cells (a multi-cell room's own cell, not its middle).
+                    GeneratedRoomNode destination = visibleNodes.First(other => other.RoomId == connection.DestinationRoomId);
+                    RoomGridPosition backCell = destination.TryGetConnectionTo(node.RoomId, out GeneratedRoomConnection back)
+                        ? back.DoorCell
+                        : RoomShapes.Origin;
                     if (drawnConnections.Add(key))
-                        AddConnection(positions[node.RoomId], positions[connection.DestinationRoomId], visualScale);
+                        AddConnection(CellPoint(node, connection.DoorCell, gridCenter),
+                            CellPoint(destination, backCell, gridCenter), visualScale);
                 }
             }
             foreach (GeneratedRoomNode node in visibleNodes)
@@ -210,6 +218,10 @@ namespace TrickalFanGame.Frontend
         }
 
         private RectTransform InstanceParent => content != null ? content : mapRoot;
+
+        private Vector2 CellPoint(GeneratedRoomNode node, RoomGridPosition cell, Vector2 gridCenter) =>
+            new((node.GridPosition.X + cell.X - gridCenter.x) * EffectiveSpacing,
+                (node.GridPosition.Y + cell.Y - gridCenter.y) * EffectiveSpacing);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         // Development panel only: shows secret rooms and hidden passages before they are discovered.
@@ -283,6 +295,7 @@ namespace TrickalFanGame.Frontend
             RectTransform rect = marker.GetComponent<RectTransform>();
             rect.anchoredPosition = position;
             rect.localScale = Vector3.one * visualScale;
+            marker.CellSpacing = roomSpacing;
             marker.Bind(node, state, isCurrent, ChapelRooms.Status(node, runProgress));
             visibleMarkers.Add(marker);
         }

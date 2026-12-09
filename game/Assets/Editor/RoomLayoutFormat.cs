@@ -62,7 +62,7 @@ namespace TrickalFanGame.Editor
     public sealed class RoomLayoutProfile
     {
         public RoomLayoutProfile(string profileId, string profilePath, Vector2 roomSize, string sourcePrefabPath,
-            int columns, int rows, int spawnPointCount)
+            int columns, int rows, int spawnPointCount, RoomShapeKind shape = RoomShapeKind.Single)
         {
             ProfileId = profileId;
             ProfilePath = profilePath;
@@ -71,10 +71,32 @@ namespace TrickalFanGame.Editor
             Columns = columns;
             Rows = rows;
             SpawnPointCount = spawnPointCount;
+            Shape = shape;
             Floor = FairyVillageArtworkSetup.WalkableFloor(roomSize);
+            blocked = new bool[columns, rows];
+            Rect[] blockedRects = RoomShapes.BlockedRects(shape);
+            for (int row = 0; row < rows; row++)
+            for (int column = 0; column < columns; column++)
+            {
+                Rect cell = CellRect(column, row);
+                blocked[column, row] = blockedRects.Any(rect =>
+                    Mathf.Min(cell.xMax, rect.xMax) - Mathf.Max(cell.xMin, rect.xMin) > BlockedOverlapTolerance &&
+                    Mathf.Min(cell.yMax, rect.yMax) - Mathf.Max(cell.yMin, rect.yMin) > BlockedOverlapTolerance);
+            }
         }
 
+        private const float BlockedOverlapTolerance = 0.001f;
+        private readonly bool[,] blocked;
+
         public string ProfileId { get; }
+        // Ell-2: a ㄱ/ㄴ room's grid spans its whole 2x2 block; the empty cell's quadrant is blocked (IsBlocked).
+        public RoomShapeKind Shape { get; }
+        public bool IsMultiCell => RoomShapes.IsMultiCell(Shape);
+
+        // Ell-2: a grid cell that touches the blocked quadrant (RoomShapes.BlockedRects) by any area. It must stay '.'.
+        public bool IsBlocked(int column, int row) => blocked[column, row];
+
+        public int OpenCellCount => Columns * Rows - blocked.Cast<bool>().Count(value => value);
         public string ProfilePath { get; }
         public Vector2 RoomSize { get; }
         public string SourcePrefabPath { get; }
@@ -256,7 +278,17 @@ namespace TrickalFanGame.Editor
                 Week14Room6Setup.TallPrefabPath, 13, 11, 5),
             new(Week14Room6Setup.LargeProfileId, Week14Room6Setup.LargeProfilePath, Week14Room6Setup.LargeSize,
                 Week14Room6Setup.LargePrefabPath, 21, 11, 6),
+            // Ell-2: the ㄱ/ㄴ rooms (Ell-1). Each cell is a Basic room with no wall between cells, so the grid is
+            // two Basic floors (13 x 7) plus the two wall bands between them: 13 + 3 + 13 by 7 + 2 + 7.
+            EllProfile(RoomShapeKind.EllGiyeok),
+            EllProfile(RoomShapeKind.EllNieun),
+            EllProfile(RoomShapeKind.EllGiyeokFlip),
+            EllProfile(RoomShapeKind.EllNieunFlip),
         };
+
+        private static RoomLayoutProfile EllProfile(RoomShapeKind kind) =>
+            new(RoomShapes.Id(kind), Ell1MultiCellRoomSetup.ProfilePath(kind), RoomShapes.MultiCellInteriorSize,
+                Ell1MultiCellRoomSetup.PrefabPath(kind), 29, 16, 6, kind);
 
         // Layout-Wave: the enemy names a wave line uses, kebab-case of EncounterEnemyRole (stable IDs; append only).
         public const string AutoWave = "auto";
@@ -646,6 +678,15 @@ namespace TrickalFanGame.Editor
                 return false;
             }
 
+            // Ell-2: 'ell-giyeok-flip-x' also starts with 'ell-giyeok-', so the longest matching profile names the room.
+            RoomLayoutProfile longer = Profiles.FirstOrDefault(other => other.ProfileId.Length > profileId.Length &&
+                id.StartsWith(other.ProfileId + "-", StringComparison.Ordinal));
+            if (longer != null)
+            {
+                error = $"Room ID '{id}' reads as profile '{longer.ProfileId}'; use that profile or another ID.";
+                return false;
+            }
+
             document.Id = id;
             if (header.TryGetValue("weight", out string weight) &&
                 (!int.TryParse(weight, out int parsedWeight) || parsedWeight < 1 || parsedWeight > MaximumWeight))
@@ -865,11 +906,20 @@ namespace TrickalFanGame.Editor
                     return false;
                 }
 
-                foreach (char symbol in rows[row])
+                for (int column = 0; column < rows[row].Length; column++)
                 {
+                    char symbol = rows[row][column];
                     if (!Symbols.TryGetValue(symbol, out RoomLayoutSymbol entry))
                     {
                         error = $"Grid row {row + 1} uses unknown symbol '{symbol}'.";
+                        return false;
+                    }
+
+                    // Ell-2: the empty cell's quadrant and the wall bands beside it are wall, not floor.
+                    if (entry.Kind != RoomLayoutCellKind.Empty && profile.IsBlocked(column, row))
+                    {
+                        error = $"Grid row {row + 1}, column {column + 1} ('{symbol}') is inside the blocked " +
+                                $"quadrant of '{profile.ProfileId}'; leave it '.'.";
                         return false;
                     }
 

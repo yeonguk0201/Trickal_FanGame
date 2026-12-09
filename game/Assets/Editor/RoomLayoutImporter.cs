@@ -22,7 +22,8 @@ namespace TrickalFanGame.Editor
     public static class RoomLayoutImporter
     {
         // Layout-1 added thirty rooms (six per profile), so the same seed now draws different templates.
-        public const int RoomContentVersion = 18;
+        // 20: Ell-2 Layout files replace the code-built ㄱ/ㄴ rooms (Ell-1 raised the catalog to 19).
+        public const int RoomContentVersion = 20;
         // Folder beside Assets, so the text files need no .meta.
         public const string LayoutFolderName = "RoomLayouts";
         public const string TemplateFolder = Week14Room1Setup.TemplateFolder + "/Layouts";
@@ -111,6 +112,12 @@ namespace TrickalFanGame.Editor
         public static bool IsRetiredFromIntermediateRooms(FloorGenerator generator, string templateId) =>
             generator.RoomTemplates.Any(template =>
                 template != null && template.TemplateId == templateId && template.IsRetiredFromIntermediateRooms);
+
+        // Layout-Only: every code-built template leaves the intermediate rooms. Ell-2: a code-built ㄱ/ㄴ room
+        // (Ell-1 *-standard) stays drawn only while no Layout file of its shape exists.
+        public static bool ShouldRetire(RoomTemplateDefinition template, IEnumerable<RoomTemplateDefinition> catalog) =>
+            !IsImportedTemplate(template) && (!RoomShapes.IsMultiCell(template.Shape) || catalog.Any(other =>
+                IsImportedTemplate(other) && other.Shape == template.Shape));
 
         // A retired template must never come back as an intermediate room.
         public static bool UsedAsIntermediateRoom(GeneratedFloorGraph graph, string templateId) =>
@@ -267,7 +274,7 @@ namespace TrickalFanGame.Editor
             // floor the player can actually stand on. The built template is validated against the profile again.
             Rect movementBounds = profile.Floor;
             Rect encounterBounds = Week14Room3Setup.EncounterBounds(profile.RoomSize);
-            RoomTemplateDoor[] doors = Week14Room3Setup.BuildDoorContracts(profile.RoomSize);
+            RoomTemplateDoor[] doors = DoorContracts(profile);
             BuildFootprints(document, out List<RoomObstacleFootprint> terrain,
                 out List<RoomObstacleFootprint> withChests, out List<RoomObstacleFootprint> floorTraps);
             for (int index = 0; index < spawnPoints.Length; index++)
@@ -332,6 +339,15 @@ namespace TrickalFanGame.Editor
         {
             RoomLayoutProfile profile = document.Profile;
             terrain = new List<RoomObstacleFootprint>();
+            // Ell-2: the blocked quadrant is a permanent wall to every check, as RoomObstacleLayout reads it from the
+            // built Prefab.
+            Rect[] blocked = RoomShapes.BlockedRects(profile.Shape);
+            for (int index = 0; index < blocked.Length; index++)
+            {
+                terrain.Add(new RoomObstacleFootprint($"{RoomShapes.BlockedFootprintPrefix}-{index + 1}", blocked[index],
+                    false));
+            }
+
             foreach (RoomLayoutCell cell in document.Obstacles)
             {
                 // Authored-Spawns (2026-11-26): trees break like rocks (Obstacle-7), so routes and sight treat them as
@@ -365,10 +381,35 @@ namespace TrickalFanGame.Editor
             // the old fill ("spawns: auto").
             if (!document.AutoSpawns) return document.SpawnPoints;
             return RoomSpawnPointDensity.Extend(document.Id, profile.Floor,
-                Week14Room3Setup.EncounterBounds(profile.RoomSize),
-                Week14Room3Setup.BuildDoorContracts(profile.RoomSize), document.SpawnPoints, withChests, floorTraps,
-                Density0Setup.SpawnPointTarget(profile.ProfileId));
+                Week14Room3Setup.EncounterBounds(profile.RoomSize), DoorContracts(profile), document.SpawnPoints,
+                withChests, floorTraps, SpawnPointTarget(profile));
         }
+
+        // Ell-2: a ㄱ/ㄴ room has a door on every outer cell side (eight), as its Ell-1 Prefab.
+        public static RoomTemplateDoor[] DoorContracts(RoomLayoutProfile profile) => profile.IsMultiCell
+            ? Ell1MultiCellRoomSetup.DoorContracts(profile.Shape)
+            : Week14Room3Setup.BuildDoorContracts(profile.RoomSize);
+
+        // Ell-2: a ㄱ/ㄴ room fights as a Large room (Ell1MultiCellRoomSetup.EncounterSourceProfileId).
+        public static int SpawnPointTarget(RoomLayoutProfile profile) => Density0Setup.SpawnPointTarget(
+            profile.IsMultiCell ? Ell1MultiCellRoomSetup.EncounterSourceProfileId : profile.ProfileId);
+
+        // Every non-empty set of the template's doors, as the connections a generated room may open. A one-cell
+        // room has 15 sets; a ㄱ/ㄴ room 255.
+        public static IEnumerable<GeneratedRoomConnection[]> DoorSets(RoomTemplateDefinition template)
+        {
+            RoomTemplateDoor[] doors = template.DoorSlots.ToArray();
+            for (int mask = 1; mask < 1 << doors.Length; mask++)
+            {
+                yield return doors.Where((_, index) => (mask & (1 << index)) != 0)
+                    .Select(door => new GeneratedRoomConnection(door.Cell, door.Direction, "layout-import")).ToArray();
+            }
+        }
+
+        private static string DescribeDoors(IEnumerable<GeneratedRoomConnection> connections) =>
+            string.Join("+", connections.Select(connection => connection.DoorCell.Equals(RoomShapes.Origin)
+                ? connection.Direction.ToString()
+                : connection.DoorKey.ToString()));
 
         // Every Encounter of the room's profile must be placeable whatever doors a generated room opens; a room
         // that fails would stop floor generation for the seeds that pick it.
@@ -399,7 +440,6 @@ namespace TrickalFanGame.Editor
             // points simply never rolls the big ones), so it needs one fitting Encounter per floor and door set.
             if (template.RestrictsEncounters || IsImportedTemplate(template))
                 return TryValidateNarrowed(template, generator, out error);
-            RoomDoorDirection[] directions = (RoomDoorDirection[])Enum.GetValues(typeof(RoomDoorDirection));
             bool anyEncounter = false;
             foreach (EncounterDefinition encounter in generator.EncounterDefinitions)
             {
@@ -410,12 +450,9 @@ namespace TrickalFanGame.Editor
                 {
                     if (!encounter.Supports(template.Profile, floor)) continue;
                     anyEncounter = true;
-                    for (int mask = 1; mask < 1 << directions.Length; mask++)
+                    foreach (GeneratedRoomConnection[] connections in DoorSets(template))
                     {
-                        GeneratedRoomConnection[] connections = directions
-                            .Where((_, index) => (mask & (1 << index)) != 0)
-                            .Select(direction => new GeneratedRoomConnection(direction, "layout-import")).ToArray();
-                        string doors = string.Join("+", connections.Select(connection => connection.Direction));
+                        string doors = DescribeDoors(connections);
                         if (!encounter.TryValidateFor(template, floor, connections, out error))
                         {
                             error = $"Encounter '{encounter.EncounterId}' cannot be placed with doors {doors} on " +
@@ -450,7 +487,6 @@ namespace TrickalFanGame.Editor
         private static bool TryValidateNarrowed(RoomTemplateDefinition template, FloorGenerator generator,
             out string error)
         {
-            RoomDoorDirection[] directions = (RoomDoorDirection[])Enum.GetValues(typeof(RoomDoorDirection));
             RoomDifficultyTable table = generator.DifficultyTable;
             string sizeId = template.Profile.ProfileId;
             int lastFloor = Math.Min(template.MaximumFloor, generator.EncounterDefinitions
@@ -464,12 +500,9 @@ namespace TrickalFanGame.Editor
                                                                    encounter.Supports(template.Profile, floor)))
                     continue;
                 anyFloor = true;
-                for (int mask = 1; mask < 1 << directions.Length; mask++)
+                foreach (GeneratedRoomConnection[] connections in DoorSets(template))
                 {
-                    GeneratedRoomConnection[] connections = directions
-                        .Where((_, index) => (mask & (1 << index)) != 0)
-                        .Select(direction => new GeneratedRoomConnection(direction, "layout-import")).ToArray();
-                    string doors = string.Join("+", connections.Select(connection => connection.Direction));
+                    string doors = DescribeDoors(connections);
                     EncounterDefinition fitting = null;
                     string firstRejection = null;
                     foreach (EncounterDefinition encounter in generator.EncounterDefinitions)
@@ -535,7 +568,6 @@ namespace TrickalFanGame.Editor
         private static bool TryValidateFixedWaves(RoomTemplateDefinition template, FloorGenerator generator,
             out string error)
         {
-            RoomDoorDirection[] directions = (RoomDoorDirection[])Enum.GetValues(typeof(RoomDoorDirection));
             int lastFloor = Math.Min(template.MaximumFloor, generator.EncounterDefinitions
                 .Where(encounter => encounter != null).Max(encounter => encounter.MaximumFloor));
             if (template.MinimumFloor > lastFloor)
@@ -546,15 +578,11 @@ namespace TrickalFanGame.Editor
 
             for (int floor = template.MinimumFloor; floor <= lastFloor; floor++)
             {
-                for (int mask = 1; mask < 1 << directions.Length; mask++)
+                foreach (GeneratedRoomConnection[] connections in DoorSets(template))
                 {
-                    GeneratedRoomConnection[] connections = directions
-                        .Where((_, index) => (mask & (1 << index)) != 0)
-                        .Select(direction => new GeneratedRoomConnection(direction, "layout-import")).ToArray();
                     if (TryValidateLayoutWaves(template, null, floor, connections, out error)) continue;
-                    error = $"The room's fixed waves cannot be placed with doors " +
-                            $"{string.Join("+", connections.Select(connection => connection.Direction))} on floor " +
-                            $"{floor}. {error}";
+                    error = $"The room's fixed waves cannot be placed with doors {DescribeDoors(connections)} on " +
+                            $"floor {floor}. {error}";
                     return false;
                 }
             }
@@ -610,22 +638,32 @@ namespace TrickalFanGame.Editor
                 throw new InvalidOperationException($"The importer is missing source Prefab {profile.SourcePrefabPath}.");
 
             Vector2[] spawnPoints = ResolveSpawnPoints(document);
-            Week14Room3Setup.ConfigureLayout(profile.ProfileId, document.Id, profile.ProfilePath, templatePath,
-                prefabPath, $"Room {document.Id}", profile.RoomSize, spawnPoints, source, null,
-                document.MinimumFloor, document.MaximumFloor, false);
+            if (profile.IsMultiCell)
+            {
+                BuildMultiCellPrefab(document, source, prefabPath, spawnPoints);
+                LoadOrCreateTemplate(templatePath);
+            }
+            else
+            {
+                Week14Room3Setup.ConfigureLayout(profile.ProfileId, document.Id, profile.ProfilePath, templatePath,
+                    prefabPath, $"Room {document.Id}", profile.RoomSize, spawnPoints, source, null,
+                    document.MinimumFloor, document.MaximumFloor, false);
+            }
+
             if (AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) == null) return null;
             PlaceContent(document, prefabPath);
-            // ConfigureLayout rebuilds the walls with placeholder sprites; restore the connected artwork.
-            FairyVillageArtworkSetup.ApplyToPrefab(prefabPath);
+            // ConfigureLayout rebuilds the walls with placeholder sprites; restore the connected artwork. A ㄱ/ㄴ room
+            // keeps the cell-by-cell artwork of its Ell-1 Prefab.
+            if (!profile.IsMultiCell) FairyVillageArtworkSetup.ApplyToPrefab(prefabPath);
 
             // Prefab editing can unload assets held only from C#, so everything is loaded again by path.
             RoomTemplateDefinition template = AssetDatabase.LoadAssetAtPath<RoomTemplateDefinition>(templatePath);
             RoomProfile profileAsset = AssetDatabase.LoadAssetAtPath<RoomProfile>(profile.ProfilePath);
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
             if (template == null || profileAsset == null || prefab == null) return null;
-            template.Configure(document.Id, profileAsset, prefab, new[] { RoomType.Normal },
-                Week14Room3Setup.BuildDoorContracts(profile.RoomSize), spawnPoints, document.MinimumFloor,
-                document.MaximumFloor, BuildSpawnPointRoles(profile, spawnPoints));
+            template.Configure(document.Id, profileAsset, prefab, new[] { RoomType.Normal }, DoorContracts(profile),
+                spawnPoints, document.MinimumFloor, document.MaximumFloor, BuildSpawnPointRoles(profile, spawnPoints));
+            template.ConfigureShape(profile.Shape);
             template.ConfigureCombatFree(document.IsCombatFree);
             template.ConfigureNoClearChest(document.HasNoClearChest);
             template.ConfigureLayoutDifficultyModifier(document.Difficulty);
@@ -641,6 +679,39 @@ namespace TrickalFanGame.Editor
             EditorUtility.SetDirty(template);
             AssetDatabase.SaveAssetIfDirty(template);
             return template;
+        }
+
+        // Ell-2: a copy of the shape's Ell-1 Prefab (eight door slots, blocked quadrant, cell artwork) with the
+        // Layout's SpawnPoints. Saving over an existing Prefab keeps its GUID.
+        private static void BuildMultiCellPrefab(RoomLayoutDocument document, GameObject source, string prefabPath,
+            Vector2[] spawnPoints)
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(AssetDatabase.GetAssetPath(source));
+            try
+            {
+                root.name = $"Room {document.Id}";
+                RoomPrefab room = root.GetComponent<RoomPrefab>();
+                if (room == null || room.Controller == null || room.Shape != document.Profile.Shape)
+                {
+                    throw new InvalidOperationException(
+                        $"{document.Profile.SourcePrefabPath} is not the {document.Profile.ProfileId} room. Run " +
+                        "Trickal Fan Game/Rooms/Setup Ell-1 Multi-Cell Rooms.");
+                }
+
+                RoomSpawnPointAuthoring.Sync(room.Controller, spawnPoints);
+                if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                    throw new InvalidOperationException($"The importer could not save {prefabPath}.");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static void LoadOrCreateTemplate(string templatePath)
+        {
+            if (AssetDatabase.LoadAssetAtPath<RoomTemplateDefinition>(templatePath) != null) return;
+            AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<RoomTemplateDefinition>(), templatePath);
         }
 
         // SpawnPoints 1~3 keep the roles every authored template uses (1 and 2 melee pressure, 3 the charge lane,
@@ -842,7 +913,7 @@ namespace TrickalFanGame.Editor
             // stay for the start, reward and shop rooms and for the verifiers that build them.
             foreach (RoomTemplateDefinition template in catalog)
             {
-                bool retired = !IsImportedTemplate(template);
+                bool retired = ShouldRetire(template, catalog);
                 if (template.IsRetiredFromIntermediateRooms == retired) continue;
                 Undo.RecordObject(template, "Retire code-built room template");
                 template.ConfigureRetiredFromIntermediateRooms(retired);
@@ -892,7 +963,7 @@ namespace TrickalFanGame.Editor
                 Chests = document.CellsOf(RoomLayoutCellKind.Chest).Count(),
                 // Floor traps do not block movement, so they are not part of the density.
                 Density = (rocks + fixedObstacles + trees + obstacleTraps + pitCells) /
-                          (float)(document.Profile.Columns * document.Profile.Rows),
+                          (float)document.Profile.OpenCellCount,
                 Rebuilt = rebuilt,
                 CombatFree = document.IsCombatFree,
             };
@@ -946,10 +1017,16 @@ namespace TrickalFanGame.Editor
         {
             using SHA1 sha = SHA1.Create();
             byte[] bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(
-                $"{BuildRevision}\n{RoomSpawnPointDensity.Revision}/{Density0Setup.SpawnPointTarget(document.Profile.ProfileId)}\n" +
-                document.NormalizedText));
+                $"{BuildRevision}\n{RoomSpawnPointDensity.Revision}/{SpawnPointTarget(document.Profile)}\n" +
+                SourcePrefabHash(document.Profile) + document.NormalizedText));
             return string.Concat(bytes.Select(value => value.ToString("x2")));
         }
+
+        // Ell-2: a ㄱ/ㄴ room copies its Ell-1 Prefab, so a rebuilt Ell-1 Prefab (wall art, doors) rebuilds its rooms.
+        // A one-cell room adds nothing, so its hash stays as before.
+        private static string SourcePrefabHash(RoomLayoutProfile profile) => profile.IsMultiCell
+            ? AssetDatabase.GetAssetDependencyHash(profile.SourcePrefabPath) + "\n"
+            : string.Empty;
 
         // The hash of the text a room was last built from is kept in the template asset's .meta user data.
         private static bool IsUpToDate(RoomLayoutDocument document)

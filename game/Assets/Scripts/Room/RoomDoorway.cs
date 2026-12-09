@@ -97,12 +97,20 @@ namespace TrickalFanGame.Room
         public bool IsMovingIntoPassage(Vector2 movementIntent)
         {
             if (source == null || movementIntent.sqrMagnitude < 0.001f) return false;
-            Vector2 outward = transform.position - source.transform.position;
             // Use the door normal, not the player's facing or collision velocity. A player can
             // still face the exit while standing still, or have zero velocity against a barrier.
-            outward = Mathf.Abs(outward.x) > Mathf.Abs(outward.y)
-                ? new Vector2(Mathf.Sign(outward.x), 0f)
-                : new Vector2(0f, Mathf.Sign(outward.y));
+            // Ell-1: the slot's own direction. Guessing it from the room center fails for the inner doors of a
+            // multi-cell room, which stand beside the center rather than out from it.
+            RoomDoorSlot slot = GetComponentInParent<RoomDoorSlot>();
+            Vector2 outward;
+            if (slot != null) outward = RoomLayout.Direction(slot.Direction);
+            else
+            {
+                outward = transform.position - source.transform.position;
+                outward = Mathf.Abs(outward.x) > Mathf.Abs(outward.y)
+                    ? new Vector2(Mathf.Sign(outward.x), 0f)
+                    : new Vector2(0f, Mathf.Sign(outward.y));
+            }
             return Vector2.Dot(movementIntent.normalized, outward) > 0.5f;
         }
 
