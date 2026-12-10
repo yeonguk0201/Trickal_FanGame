@@ -346,6 +346,15 @@ Web에 `DATABASE_URL`, Supabase database password, service role key를 넣지 �
    - Web 운영 도메인에서 그 닉네임 검색 → 사용자 페이지에 Run 1판, Run 상세 열림, 브라우저 콘솔에 CORS 오류 없음
    - 확인이 끝나면 메뉴 토글을 끈다(켜 둔 채면 Editor Play가 운영 서버에 기록한다).
 
+### 11.5 베타 실제 빌드(Build-0)
+
+- Editor 메뉴 `Trickal Fan Game/Beta/Build-0 Release Windows Build`, 또는 배치
+  `-executeMethod TrickalFanGame.Editor.Build0ReleaseBuild.BuildBatch`. Build Settings의 Scene으로 Windows 64비트 빌드를
+  `game/Builds/Release/Windows/`에 만든다(매번 폴더를 비우고 다시 만든다).
+- Development Build는 끄므로 개발 패널(`F1`)·프로필 초기화·플레이테스트 기록이 빠진다. LZ4HC 압축을 켠다. 텍스처가 대부분
+  비압축이라 압축 없이는 2.9GB, 켜면 약 915MB다(2026-12-10).
+- 업로드 zip은 `TrickalFanGame_BurstDebugInformation_DoNotShip` 폴더를 빼고 만든다.
+
 ---
 
 ## 12. 로컬 포트와 실행 순서

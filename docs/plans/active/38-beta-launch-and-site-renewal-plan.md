@@ -92,12 +92,12 @@
 
 | 조각 | 작업 | 선행 | 완료 기준 | 상태 |
 | ---- | ---- | ---- | --------- | ---- |
-| Build-0 | 개발 패널 없는 실제 빌드 | 없음 | §3의 확인 4가지 | 예정. 2026-12-07 기존 빌드는 Development Build라 해당 없음 |
+| Build-0 | 개발 패널 없는 실제 빌드 | 없음 | §3의 확인 4가지 | 진행 중. 2026-12-10 `Build0ReleaseBuild`로 Development Build 없이 빌드 성공(LZ4HC, 915MB, zip 754MB). exe 확인 4가지 남음 |
 | Site-0 | 사이트 디자인 방향과 HTML 목업 | 없음 | §4.2 페이지별 배치를 사용자가 확인 | 예정 |
 | Site-1 | 공통 레이아웃·메뉴·홈 리뉴얼 | Site-0 | 새 헤더에서 기존 전적 페이지로 이동, PC 헤더 검색, 홈에 영상·소개·다운로드, Web lint·build | 완료(2026-12-07). 전 탭 리뉴얼, Web lint·test·build 통과. 소개 영상 ID는 2026-12-08 연결(`Iuf-u3SZ6Kk`), 다운로드 링크는 `web/src/lib/site-config.ts`에 비워 둠 |
 | Site-2 | 다운로드·가이드·크레딧 페이지 | Site-1, G1 | 빌드를 실제로 내려받아 실행, 조작 안내가 게임 키와 일치 | 진행 중. 페이지 완료(2026-12-07), 빌드 링크(G1)와 실제 다운로드 확인 남음 |
 | Site-3 | 피드백 게시판(Backend·DB·Web) | Site-1 | 글쓰기 → DB 저장, 공개/비공개 표시, 비밀번호 열람·삭제, 빈도·길이 제한, Backend Jest·build, Web lint·build, 운영 배포 확인 | 진행 중. 코드·테스트 완료, 화면은 모의 API로 확인(2026-12-07). 운영 DB 마이그레이션·배포 확인 남음 |
-| Beta-0 | 게임 안 버전 표시·사이트 링크, 업로드 | Build-0, Site-2, Site-3 | §4.4, 전적 사이트와 외부 채널 업로드, 외부 채널 소개글에 사이트 링크 | 진행 중. 소개 영상 완료(2026-12-07). 2026-12-08 게임 쪽 코드 작성: 타이틀·홈 좌하단 `Beta <bundleVersion>`, 홈 우하단 "개발자에게 / 피드백 하러 가기" 링크(`BetaSiteLinks`가 `/feedback?nickname=&version=`을 연다). `Trickal Fan Game/Beta/Setup Beta-0 Version and Feedback Link` → `Verify Beta-0 Version and Feedback Link` 실행 대기. 설정 화면 버전 표시는 일시정지 메뉴 복사(UX-0) 때문에 넣지 않았다. 가이드 버튼은 미정 |
+| Beta-0 | 게임 안 버전 표시·사이트 링크, 업로드 | Build-0, Site-2, Site-3 | §4.4, 전적 사이트와 외부 채널 업로드, 외부 채널 소개글에 사이트 링크 | 진행 중. 소개 영상 완료(2026-12-07). 2026-12-08 게임 쪽 코드 작성: 타이틀·홈 좌하단 `Beta <bundleVersion>`, 홈 우하단 "개발자에게 / 피드백 하러 가기" 링크(`BetaSiteLinks`가 `/feedback?nickname=&version=`을 연다). `Verify Beta-0 Version and Feedback Link` 배치 통과(2026-12-10). 설정 화면 버전 표시는 일시정지 메뉴 복사(UX-0) 때문에 넣지 않았다. 가이드 버튼은 미정 |
 
 순서: Build-0과 Site-0은 병렬 → Site-1 → Site-2·Site-3 병렬 → Beta-0. 영상 공개 뒤 2~3일 안에 끝내야 하므로, 밀리면
 가이드 페이지의 아이템 소개와 운영자 확인 화면부터 뺀다. Build-0·다운로드·피드백 제출은 줄이지 않는다.
