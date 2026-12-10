@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import ItemIcon from "@/components/item-icon";
 import PageBanner from "@/components/page-banner";
+import WalkingLoader from "@/components/walking-loader";
 import { useState } from "react";
 import {
   getCharacterStatistics,
@@ -67,7 +68,7 @@ export default function StatisticsDashboard({ initialState }: { initialState: St
     return (
       <main className="status-page" aria-live="polite">
         <span className="tag outline">모든 교주의 기록</span>
-        <h1>통계를 불러오는 중입니다…</h1>
+        <WalkingLoader as="h1" message="통계를 불러오는 중입니다…" />
       </main>
     );
   }
