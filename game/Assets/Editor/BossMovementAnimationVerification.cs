@@ -194,6 +194,7 @@ namespace TrickalFanGame.Editor
                 runtime.TickPattern(BossActionState.Active, BossPatternExecution.SaemaeumJumpSequence, jumpDuration * 0.5f);
                 animator.RenderPose(0f, false);
                 Require(animator.Artwork.sprite == animator.GetJumpCycleFrame(3), "Real attack flight must select the drawn airborne pose.");
+                Require(animator.Artwork.sortingOrder == 6, "Airborne vault must draw above the flying player.");
                 Require(runtime.IsJumping && animator.Source.transform.position.y - root.transform.position.y > 1.9f,
                     "Pattern jump must preserve its authored visual height.");
                 Require(animator.GetTreasure(0).transform.localPosition == Vector3.zero && animator.GetTreasure(1).transform.localPosition == Vector3.zero,
@@ -202,6 +203,7 @@ namespace TrickalFanGame.Editor
                 runtime.TickPattern(BossActionState.Active, BossPatternExecution.SaemaeumJumpSequence, jumpDuration * 0.86f);
                 animator.RenderPose(0f, false);
                 Require(animator.Artwork.sprite == animator.GetJumpCycleFrame(5), "Real attack landing must select the drawn landing pose.");
+                Require(animator.Artwork.sortingOrder == animator.Source.sortingOrder, "Landing must restore ground sorting.");
                 Vector3 landingFloor = animator.Source.transform.TransformPoint(Vector3.up * animator.BodySprite.bounds.min.y);
                 Require(runtime.CurrentVisualScale == Vector3.one && Mathf.Abs(landingFloor.y -
                         (root.transform.position.y + animator.BodySprite.bounds.min.y * root.transform.lossyScale.y)) < 0.001f,

@@ -61,6 +61,7 @@ namespace TrickalFanGame.Enemy
         private EnemyAttackPresentation attackPresentation;
         private readonly List<IBossPatternRuntime> patternRuntimes = new();
         private Transform target;
+        internal Transform CombatTarget => target;
         private float[] nextReusableTimes = Array.Empty<float>();
         private uint randomState;
         private float stateEndsAt;

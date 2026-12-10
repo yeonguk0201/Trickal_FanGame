@@ -176,6 +176,9 @@ namespace TrickalFanGame.Editor
                 float airStart = Values.takeoff;
                 Require(runtime.IsWhirlwindAirborne && runtime.WhirlwindPoseIndex == 4,
                     "Active must start in the air on the spread-wing frame.");
+                var animator = root.GetComponent<BossMovementAnimator>();
+                animator.RenderPose(0f, false);
+                Require(animator.Artwork.sortingOrder == 6, "Hover must draw above the flying player.");
                 Require(bossHealth.IsInvulnerable && root.GetComponentsInChildren<Collider2D>().All(own => !own.enabled) &&
                         runtime.AirborneDisabledColliderCount > 0,
                     "The hovering hero must take no damage and have every collider off.");
@@ -201,6 +204,9 @@ namespace TrickalFanGame.Editor
                 Require(runtime.IsWhirlwindAirborne && runtime.LeapWhirlwindCount > 0,
                     "The hero must stay up while its whirlwinds are still out.");
                 float landedAt = TickUntilLanding(runtime, end + 0.3f, end + 20f);
+                animator.RenderPose(0f, false);
+                Require(animator.Artwork.sortingOrder == animator.Source.sortingOrder,
+                    "Whirlwind landing must restore ground sorting.");
                 Require(runtime.LeapWhirlwindCount == 0 && runtime.PendingWhirlwindSpawnCount == 0 &&
                         landedAt >= zonesGone - 0.05f && landedAt <= zonesGone + 0.3f,
                     $"The hero must land once its last whirlwind is gone, landed at {landedAt} (zones gone {zonesGone}).");
