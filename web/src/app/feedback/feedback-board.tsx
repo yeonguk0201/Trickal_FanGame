@@ -377,7 +377,7 @@ function ViewModal({ post, onClose, onDelete }: { post: FeedbackPostDto; onClose
           </div>
         ) : (
           <div className="modal-actions">
-            <button type="button" className={styles.del} onClick={() => setConfirming(true)}>삭제</button>
+            <button type="button" className={`btn-ghost btn-sm ${styles.del}`} onClick={() => setConfirming(true)}>삭제</button>
             <button type="button" className="btn-ghost btn-sm" onClick={onClose}>닫기</button>
           </div>
         )}
