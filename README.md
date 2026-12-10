@@ -51,7 +51,7 @@ flowchart LR
 캐릭터를 골라 요정왕국 3개 층을 탐색하고, 방마다 전투를 치르며 아이템으로 빌드를 만들어 층별 보스를 쓰러뜨리는 구조입니다.
 
 - **절차적 층 생성** — Run seed에서 층별 seed를 파생해 격자형 방 그래프를 만듭니다. 같은 seed는 항상 같은 층을 만들고, 연결성·보스방 거리·필수 방 같은 불변조건을 검증한 뒤 실패하면 제한 횟수 안에서만 재시도합니다.
-- **텍스트로 작성하는 방 Layout 52종** — Small·Basic·Wide·Tall·Large 다섯 크기의 방을 `game/RoomLayouts/*.room.txt` 문자 격자로 그리고, 가져오기 도구가 Prefab으로 만듭니다. 장애물·구덩이·함정·스폰 지점·웨이브 구성을 파일 하나에 적고, 문 사이 경로·스폰·상자 위치를 가져올 때 검증합니다. 작성법은 [방 Layout 가이드](docs/31-room-layout-guide.md)에 있습니다.
+- **텍스트로 작성하는 방 Layout 52종** — Small·Basic·Wide·Tall·Large 다섯 크기의 방을 `game/RoomLayouts/*.room.txt` 문자 격자로 그리고, 가져오기 도구가 Prefab으로 만듭니다. 장애물·구덩이·함정·스폰 지점·웨이브 구성을 파일 하나에 적고, 문 사이 경로·스폰·상자 위치를 가져올 때 검증합니다. 작성법은 [방 Layout 가이드](docs/reference/31-room-layout-guide.md)에 있습니다.
 - **전투** — 추적형·원거리형·돌진형·자폭형·곡사형·잠복형 일반 적과 속성 변형·엘리트·챔피언, 방 크기별 적 수와 웨이브 단위 Encounter, 가시·불·독가스·거미줄 같은 함정 7종, 층별 보스 3종(부스러기 · 새마음금고 · 크레용사용).
 - **캐릭터 에르핀** — 기본 투사체 공격, 유도탄 4발을 쏘는 저학년 스킬, 조작 가능한 무적 돌진인 고학년 스킬.
 - **아이템** — 등급과 스택이 있는 아티팩트, 한 칸을 공유하는 일회용 스펠·짱셈스펠, 방 클리어로 게이지를 채워 쓰는 교주의 권능 6종, 일반·황금·다이아몬드 상자, 열쇠·폭탄·골드 경제와 상점.
@@ -81,7 +81,7 @@ flowchart LR
 
 ## API
 
-기본 경로는 `/api`입니다. 상세 계약은 [docs/07-api.md](docs/07-api.md)에 있습니다.
+기본 경로는 `/api`입니다. 상세 계약은 [docs/reference/07-api.md](docs/reference/07-api.md)에 있습니다.
 
 | Method | Path | 설명 |
 |---|---|---|
@@ -128,7 +128,7 @@ flowchart LR
 | Phase 7 | 밸런스·경제 측정, 여러 seed 실제 Run 검증, 게임 빌드, 베타 공개 | 진행 중 |
 | Phase 8 | 전체 시연 영상, 회고 | 예정 |
 
-함정·신규 적·교주의 권능을 다룬 [일곱째 달 계획](docs/26-seventh-month-plan.md)의 콘텐츠 조각을 마쳤고, 지금은 밸런스 조정과 실제 빌드 검증을 거쳐 베타를 공개하는 [베타 공개 전 작업 계획](docs/30-beta-release-plan.md)을 진행하고 있습니다. 전체 계획은 [로드맵](docs/02-roadmap.md)에 있습니다.
+함정·신규 적·교주의 권능을 다룬 [일곱째 달 계획](docs/plans/done/26-seventh-month-plan.md)의 콘텐츠 조각을 마쳤고, 지금은 밸런스 조정과 실제 빌드 검증을 거쳐 베타를 공개하는 [베타 공개와 사이트 리뉴얼 계획](docs/plans/active/38-beta-launch-and-site-renewal-plan.md)을 진행하고 있습니다. 전체 계획은 [로드맵](docs/plans/active/02-roadmap.md)에 있습니다.
 
 ## 로컬 실행
 
@@ -161,7 +161,7 @@ pnpm dev                # backend :3001, web :3000
 | `pnpm --dir web lint` | web lint |
 | `pnpm db:studio` | Prisma Studio |
 
-자세한 환경 구성과 운영 배포 절차는 [개발 환경 설정 가이드](docs/05-development-setup.md)를 참고합니다.
+자세한 환경 구성과 운영 배포 절차는 [개발 환경 설정 가이드](docs/reference/05-development-setup.md)를 참고합니다.
 
 ## 저장소 구조
 
@@ -170,22 +170,23 @@ pnpm dev                # backend :3001, web :3000
 ├── backend/    NestJS API, Prisma 스키마와 마이그레이션
 ├── render.yaml Backend 운영 배포 Blueprint
 ├── web/        Next.js 전적·통계 웹
-└── docs/       설계 문서, 월별 계획, 트러블슈팅
+└── docs/       기준 문서(reference), 계획(plans/active·done), 트러블슈팅
 ```
 
 ## 문서
 
 | 문서 | 내용 |
 |---|---|
-| [00-project-overview](docs/00-project-overview.md) | 프로젝트 목적과 범위 |
-| [03-game-design](docs/03-game-design.md) | 게임 규칙과 콘텐츠 |
-| [04-architecture](docs/04-architecture.md) | 시스템 구조와 데이터 흐름 |
-| [06-database](docs/06-database.md) | 데이터 모델 |
-| [07-api](docs/07-api.md) | API 계약 |
-| [08-project-structure](docs/08-project-structure.md) | 디렉터리와 책임 |
-| [25-combat-effects-guide](docs/25-combat-effects-guide.md) | 전투 이펙트 제작·검수 기준 |
-| [30-beta-release-plan](docs/30-beta-release-plan.md) | 베타 공개 조건, 서버·오프라인 설계 |
-| [31-room-layout-guide](docs/31-room-layout-guide.md) | 텍스트 방 Layout 작성법 |
+| [docs/README](docs/README.md) | 전체 문서 색인(기준 문서·진행 중·끝난 계획) |
+| [00-project-overview](docs/reference/00-project-overview.md) | 프로젝트 목적과 범위 |
+| [03-game-design](docs/reference/03-game-design.md) | 게임 규칙과 콘텐츠 |
+| [04-architecture](docs/reference/04-architecture.md) | 시스템 구조와 데이터 흐름 |
+| [06-database](docs/reference/06-database.md) | 데이터 모델 |
+| [07-api](docs/reference/07-api.md) | API 계약 |
+| [08-project-structure](docs/reference/08-project-structure.md) | 디렉터리와 책임 |
+| [25-combat-effects-guide](docs/reference/25-combat-effects-guide.md) | 전투 이펙트 제작·검수 기준 |
+| [30-beta-release-plan](docs/plans/done/30-beta-release-plan.md) | 베타 공개 조건, 서버·오프라인 설계 |
+| [31-room-layout-guide](docs/reference/31-room-layout-guide.md) | 텍스트 방 Layout 작성법 |
 | [17-troubleshooting](docs/troubleshooting/17-troubleshooting.md) | 문제 해결 기록 |
 
 ## 저작권

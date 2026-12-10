@@ -281,7 +281,8 @@ namespace TrickalFanGame.Item
                         // Trap-0: water puts a 불 out in one hit.
                         if (!obstacle.TryGetComponent(out RoomTrap trap) || !trap.TryExtinguish())
                         {
-                            DestructibleObstacle.TryHitCollider(hit.collider, null, hit.point);
+                            // The stream is water: it never sets a tree on fire.
+                            DestructibleObstacle.TryHitCollider(hit.collider, null, hit.point, false);
                         }
                     }
 
@@ -311,7 +312,8 @@ namespace TrickalFanGame.Item
         {
             float impactDistance = Vector2.Distance(transform.position, target.transform.position);
             DamageContext context = stats
-                .CreateDirectDamageContext(gameObject, DamageSourceType.PlayerProjectile, damageScale)
+                .CreateDirectDamageContext(gameObject, DamageSourceType.PlayerProjectile,
+                    damageScale * stats.BasicShotDamageFactor)
                 .WithImpactDistance(impactDistance);
             float healthBeforeHit = target.CurrentHealth + target.CurrentShield;
             target.TakeDamage(context);
@@ -325,9 +327,10 @@ namespace TrickalFanGame.Item
             {
                 EnemyStatusEffects.TryApplyPoison(target, gameObject, stats.AttackDamage, hitEffects.Poison,
                     Random.value, hitEffects.StatusTickDamageMultiplier);
-                EnemyStatusEffects.TryApplyBurn(target, gameObject, stats.AttackDamage, hitEffects.Burn,
-                    Random.value, hitEffects.StatusTickDamageMultiplier);
+                // The stream is water: it never burns. The drone's shots still do.
                 EnemyStatusEffects.TryApplyShock(target, hitEffects.Shock, Random.value);
+                // Honey-1: the stream is the basic attack, so 베니의 꿀단지 slows what it hits too.
+                EnemyStatusEffects.TryApplyHoney(target, hitEffects.Honey);
             }
 
             // The stream uses the reference shot speed: shot speed items do not change it.

@@ -187,6 +187,10 @@ namespace TrickalFanGame.Room
             clearCondition = configuredClearCondition;
         }
 
+        // Ell-1: adds a room profile (the multi-cell rooms) without touching anything else of the Encounter.
+        public void ConfigureAllowedProfiles(RoomProfile[] configuredProfiles) =>
+            allowedProfiles = configuredProfiles ?? Array.Empty<RoomProfile>();
+
         public void ConfigureFloorRange(int configuredMinimumFloor, int configuredMaximumFloor)
         {
             minimumFloor = configuredMinimumFloor;
@@ -475,8 +479,9 @@ namespace TrickalFanGame.Room
             IReadOnlyList<GeneratedRoomConnection> connections)
         {
             if (connections == null) return template.DoorSlots.ToList();
-            HashSet<RoomDoorDirection> directions = new(connections.Select(connection => connection.Direction));
-            return template.DoorSlots.Where(door => directions.Contains(door.Direction)).ToList();
+            // Ell-0: doors are matched by cell and side, since a multi-cell room has several per side.
+            HashSet<RoomDoorKey> doors = new(connections.Select(connection => connection.DoorKey));
+            return template.DoorSlots.Where(door => doors.Contains(door.Key)).ToList();
         }
     }
 

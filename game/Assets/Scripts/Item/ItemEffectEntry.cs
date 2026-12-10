@@ -430,6 +430,31 @@ namespace TrickalFanGame.Item
                     }
 
                     break;
+                case ItemEffectType.BasicAttackHoneySlow:
+                    if (magnitude > 1f || durationSeconds <= 0f)
+                    {
+                        error = "BasicAttackHoneySlow requires a slow within (0, 1] and a positive duration.";
+                        return false;
+                    }
+
+                    break;
+                case ItemEffectType.ProjectileSpeedFactor:
+                    if (magnitude > 1f || secondaryMagnitude <= 0f || secondaryMagnitude > 1f)
+                    {
+                        error = "ProjectileSpeedFactor requires first and further stack factors within (0, 1].";
+                        return false;
+                    }
+
+                    break;
+                case ItemEffectType.AttackSpeedFactor:
+                case ItemEffectType.BasicShotDamageFactor:
+                    if (magnitude > 1f)
+                    {
+                        error = $"{effectType} requires a factor within (0, 1].";
+                        return false;
+                    }
+
+                    break;
                 case ItemEffectType.Luck:
                     if (integerAmount == 0)
                     {
@@ -450,6 +475,23 @@ namespace TrickalFanGame.Item
                     if (magnitude >= 1f)
                     {
                         error = "UltimateCooldownReductionPercent requires a reduction within (0, 1).";
+                        return false;
+                    }
+
+                    break;
+                case ItemEffectType.EnhancedDrone:
+                    if (intervalSeconds <= 0f || integerAmount <= 0 || secondaryMagnitude < 0f)
+                    {
+                        error = "EnhancedDrone requires a positive interval, a positive drone count and a " +
+                                "non-negative damage share per extra stack.";
+                        return false;
+                    }
+
+                    break;
+                case ItemEffectType.EnhancedDroneStrength:
+                    if (intervalSeconds <= 0f)
+                    {
+                        error = "EnhancedDroneStrength requires a positive interval.";
                         return false;
                     }
 

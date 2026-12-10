@@ -88,6 +88,12 @@ namespace TrickalFanGame.Editor
                 // unlocks them (Field-0) every draw skips them (ArtifactUnlocks); then they are treasure finds.
                 ["artifact-ui-four-leaf-clover"] = Build,
                 ["artifact-faded-flower"] = Build,
+                // Drone-0: 엘레나의 강화드론 (auto-firing drones) shapes a build, so it is a treasure find.
+                ["artifact-elena-enhanced-drone"] = Build,
+                // Shotgun-0: 엘프식 산탄총 changes how the basic attack fires (two shots, slower), so it shapes a build.
+                ["artifact-elf-shotgun"] = Build,
+                // Pistol-0: 시스트의 권총 is the active pierce (with shot speed and critical damage), a build piece.
+                ["artifact-sist-pistol"] = Build,
             };
 
         public static readonly IReadOnlyList<ItemPoolSource> DrawSources =
@@ -123,7 +129,7 @@ namespace TrickalFanGame.Editor
         // classified, so a new artifact fails here until it gets a pool.
         public static ItemPoolSource ExpectedSources(ItemDefinition item)
         {
-            if (item == null || !item.IsActive || GoldenChestExclusivePool.IsExclusive(item)) return ItemPoolSource.None;
+            if (item == null || !item.IsActive || ObstacleExclusivePool.IsKeptOutOfRewards(item)) return ItemPoolSource.None;
             if (Sources.TryGetValue(item.ItemId, out ItemPoolSource sources)) return sources;
             throw new InvalidOperationException(
                 $"Pool-0: active artifact {item.ItemId} has no reward pool. Add it to Pool0ItemPoolSetup.Sources.");

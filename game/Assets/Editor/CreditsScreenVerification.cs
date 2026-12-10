@@ -16,7 +16,7 @@ namespace TrickalFanGame.Editor
     // invisible by eye, so each part is checked here and the check fails loudly.
     public static class CreditsScreenVerification
     {
-        // Mirrors the confirmed credit block in docs/audio-sources.md ("크레딧 표기 의무"). Kept in the verifier
+        // Mirrors the confirmed credit block in docs/reference/audio-sources.md ("크레딧 표기 의무"). Kept in the verifier
         // rather than in the data, so deleting an entry from Credits.json fails instead of passing quietly.
         // Modified: whether the game plays an edited version, which CC BY 4.0 requires the credit to say.
         private const string ByLicenseName = "Attribution 4.0";

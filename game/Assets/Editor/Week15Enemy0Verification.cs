@@ -153,6 +153,12 @@ namespace TrickalFanGame.Editor
                 Assert(!contact.TryApplyDamage(playerHealth, Time.time),
                     "Contact damage must stay off after the action delay until the longer contact grace ends.");
 
+                behavior.BeginWaveSpawnGrace(Time.time - EnemyBehaviorContext.SpawnContactGraceSeconds);
+                Assert(Mathf.Approximately(EnemyBehaviorContext.WaveSpawnActionDelaySeconds, 0.8f) &&
+                       Mathf.Approximately(EnemyBehaviorContext.WaveSpawnContactGraceSeconds, 0.8f) &&
+                       behavior.IsSpawnActionDelayed && !contact.TryApplyDamage(playerHealth, Time.time),
+                    "A wave enemy must wait 0.8s to act and to touch, past a split's 0.3s / 0.5s.");
+
                 behavior.BeginSpawnGrace(Time.time - EnemyBehaviorContext.SpawnContactGraceSeconds);
                 Assert(contact.TryApplyDamage(playerHealth, Time.time) &&
                        playerHealth.CurrentHealth < playerHealth.MaxHealth,

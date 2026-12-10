@@ -16,7 +16,7 @@ using Object = UnityEngine.Object;
 
 namespace TrickalFanGame.Editor
 {
-    // docs/ingame-presentation-asset-guide.md: the first-entry banner, the reward altar, the 권능 slot art, the stat
+    // docs/reference/ingame-presentation-asset-guide.md: the first-entry banner, the reward altar, the 권능 slot art, the stat
     // icons and the ESC pause window in the magic-library look. Only appearance changes; every runtime reference and
     // behaviour stays. Rerunning finds the same objects by name, so nothing is duplicated. HUD-3C/7B/7C/7D, UX-0 and
     // UX-1 call back into this (ReapplyPause, Week27Power1Setup.BuildHud), so rerunning them keeps this look.

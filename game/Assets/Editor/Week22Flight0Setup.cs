@@ -80,7 +80,7 @@ namespace TrickalFanGame.Editor
             RoomGraphAssembler assembler = scene.GetRootGameObjects()
                 .SelectMany(root => root.GetComponentsInChildren<RoomGraphAssembler>(true)).Single();
             ItemDefinition[] pool = assembler.SelectionRewardPool.ToArray();
-            ItemDefinition[] retained = pool.Where(item => !GoldenChestExclusivePool.IsExclusive(item)).ToArray();
+            ItemDefinition[] retained = pool.Where(item => !ObstacleExclusivePool.IsKeptOutOfRewards(item)).ToArray();
             if (retained.Length == pool.Length) return;
 
             Undo.RecordObject(assembler, "Remove golden exclusive artifacts from the reward pool");

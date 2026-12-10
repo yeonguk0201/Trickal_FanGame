@@ -85,7 +85,7 @@ namespace TrickalFanGame.Editor
                     Mathf.Approximately(runtime.ShockwaveGapGrowth, 0.12f) &&
                     Mathf.Approximately(runtime.ShockwaveThickness, 0.9f) &&
                     Mathf.Approximately(runtime.ShockwaveGapSeparationDegrees, 60f) &&
-                    Mathf.Approximately(runtime.GoldenSecondShockwaveDelay, 0.45f), "Shockwave values drifted.");
+                    Mathf.Approximately(runtime.GoldenSecondShockwaveDelay, 0.9f), "Shockwave values drifted.");
 
             var animator = prefab.GetComponent<BossMovementAnimator>();
             Require(animator.NormalPlungeFrameCount == BossMovementAnimator.PlungeFrameCount &&
@@ -345,10 +345,11 @@ namespace TrickalFanGame.Editor
                     "The golden ring must turn 55 degrees/s.");
                 Require(first.Length == 4 && runtime.HasPendingShockwave, "Golden: 4 gaps and a second ring pending.");
                 runtime.TickPattern(BossActionState.Active, Plunge, impact + 0.3f);
-                Require(runtime.ActiveShockwaveCount == 1, "The second ring must wait 0.45s.");
-                runtime.TickPattern(BossActionState.Active, Plunge, impact + 0.46f);
+                runtime.TickPattern(BossActionState.Active, Plunge, impact + 0.85f);
+                Require(runtime.ActiveShockwaveCount == 1, "The second ring must wait 0.9s.");
+                runtime.TickPattern(BossActionState.Active, Plunge, impact + 0.91f);
                 Require(runtime.ActiveShockwaveCount == 2 && !runtime.HasPendingShockwave,
-                    "The second golden ring must follow 0.45s after the first.");
+                    "The second golden ring must follow 0.9s after the first.");
                 Require(runtime.LastShockwaveGaps.Count == 4 && !runtime.LastShockwaveGaps.SequenceEqual(first),
                     "The second ring must have 4 other gaps.");
                 Require(Mathf.Approximately(runtime.LastShockwaveSpin, -firstSpin),

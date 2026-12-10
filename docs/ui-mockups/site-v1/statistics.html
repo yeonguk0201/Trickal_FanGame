@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>던전 앤 볼 · 통계 시안 v1</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  .note { display: flex; gap: 10px; align-items: center; margin: 16px 0 26px; font-size: 13.5px; color: var(--muted); }
+  .note .tag { flex-shrink: 0; }
+  .two { display: grid; grid-template-columns: 1fr 1.4fr; gap: 22px; margin-bottom: 22px; align-items: start; }
+
+  .chars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .ch { text-align: center; background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 8px 14px; }
+  .ch img { width: 84px; height: 84px; object-fit: contain; }
+  .ch.soon img { filter: brightness(0) opacity(.18); }
+  .ch h3 { font: 15px var(--pop); color: var(--plum); margin-top: 6px; }
+  .ch p { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  .ch b { color: var(--ink); }
+
+  .art-head, .art-row { display: grid; grid-template-columns: 40px 140px 1fr 56px 86px; gap: 12px; align-items: center; }
+  .art-head { font-size: 12px; color: var(--muted); padding: 0 0 6px; border-bottom: 1px solid #eadfc6; }
+  .art-head span:nth-child(4), .art-head span:nth-child(5) { text-align: right; }
+  .art-row { padding: 7px 0; font-size: 14px; }
+  .art-row img { width: 36px; height: 36px; border-radius: 9px; padding: 2px; }
+  .r0 { background: #f1ece2; } .r1 { background: #cfeec4; } .r2 { background: #cfe0fb; } .r3 { background: #e3d0f6; }
+  .art-row .val, .art-row .cl { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .art-row .cl { color: var(--muted); font-weight: 600; }
+  .art-row .bar-track { height: 12px; }
+  .art-row:hover { background: #fbf3e2; border-radius: 8px; }
+  .more { display: block; text-align: center; margin-top: 12px; font-size: 13.5px; color: var(--purple); font-weight: 700; }
+
+  /* 층 통계: 지표 셋을 각각 따로(작은 배수) 그린다. 한 지표 = 한 색, 값은 글자로도 */
+  .floors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .metric h3 { font: 16px var(--pop); color: var(--plum); margin-bottom: 4px; }
+  .metric p { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+  .metric .bar-row { grid-template-columns: 40px 1fr 52px; }
+  .metric.death .bar-fill { background: #b0607a; }
+  .metric.death .bar-track { background: #f1dde4; }
+  .metric.clear .bar-fill { background: #3f9d74; }
+  .metric.clear .bar-track { background: #d8efe4; }
+  @media (max-width: 980px) {
+    .two { grid-template-columns: 1fr; }
+    .floors { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 820px) {
+    .art-head, .art-row { grid-template-columns: 36px 1fr 52px 64px; }
+    .art-head span:nth-child(3), .art-row .bar-track { display: none; }
+  }
+</style>
+</head>
+<body data-page="statistics">
+
+<section class="banner" data-fade>
+  <span class="ribbon">모든 교주의 기록</span>
+  <h1>전체 통계</h1>
+  <p>저장된 모든 모험을 같은 기준으로 모아 봤어요.</p>
+</section>
+
+<main class="page">
+  <div class="stat-tiles">
+    <div class="stat"><span>플레이</span><b>1,284</b><small>회</small></div>
+    <div class="stat"><span>클리어</span><b>173</b><small>회</small></div>
+    <div class="stat"><span>클리어율</span><b>13.5</b><small>%</small></div>
+    <div class="stat"><span>최고 도달</span><b>3</b><small>층</small></div>
+    <div class="stat"><span>평균 도달</span><b>1.8</b><small>층</small></div>
+    <div class="stat"><span>평균 시간</span><b>11:06</b></div>
+  </div>
+  <p class="note"><span class="tag outline">기준</span>베타 기간(0.1.x)에 저장된 모험만 집계해요. 같은 모험이 다시 전송돼도 한 번만 셉니다.</p>
+
+  <div class="two">
+    <section class="panel">
+      <h2 class="section-title sm">캐릭터</h2>
+      <div class="chars">
+        <div class="ch"><img src="assets/erpin.png" alt=""><h3>에르핀</h3><p>플레이 <b>1,284</b></p><p>클리어율 <b>13.5%</b></p></div>
+        <div class="ch soon"><img src="assets/erpin.png" alt=""><h3>???</h3><p>준비 중</p></div>
+        <div class="ch soon"><img src="assets/erpin.png" alt=""><h3>???</h3><p>준비 중</p></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="section-title sm">아티팩트</h2>
+      <div class="art-head"><span></span><span>이름</span><span>선택률</span><span></span><span>획득 후 클리어</span></div>
+      <div id="arts"></div>
+      <a class="more" href="#">전체 아티팩트 보기 ↓</a>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2 class="section-title sm">층</h2>
+    <div class="floors">
+      <div class="metric"><h3>도달률</h3><p>모험 중 그 층에 들어간 비율</p><div id="reach"></div></div>
+      <div class="metric death"><h3>사망률</h3><p>그 층에 들어간 모험 중 쓰러진 비율</p><div id="death"></div></div>
+      <div class="metric clear"><h3>클리어율</h3><p>그 층에 들어간 모험 중 층 보스를 쓰러뜨린 비율</p><div id="clear"></div></div>
+    </div>
+  </section>
+</main>
+
+<script src="site.js"></script>
+<script>
+  // 시안용 예시 데이터
+  const arts = [
+    ["artifact-golden-crown", "황금 왕관", 2, 41.2, 24.8], ["artifact-blazing-bow", "활활 불타활", 1, 37.5, 18.1],
+    ["artifact-life-gem", "생명의 보석", 2, 33.0, 21.4], ["artifact-kanna-cannon", "칸나의 대포", 2, 28.4, 19.9],
+    ["artifact-fox-dagger", "여우 단검", 1, 25.7, 12.3], ["artifact-jade-grimoire", "옥빛 마법서", 2, 22.1, 16.0],
+    ["artifact-explosive-muffin", "폭발 머핀", 2, 19.8, 14.2], ["artifact-fairy-robe", "요정 로브", 0, 15.3, 9.7],
+  ];
+  document.getElementById("arts").innerHTML = arts.map(([id, n, r, sel, cl]) => `<div class="art-row" title="${n} · 선택률 ${sel}% · 획득 후 클리어 ${cl}%">
+    <img class="r${r}" src="assets/icons/${id}.png" alt=""><span>${n}</span>
+    <div class="bar-track"><div class="bar-fill" style="width:${sel / 50 * 100}%"></div></div>
+    <span class="val">${sel}%</span><span class="cl">${cl}%</span></div>`).join("");
+  const bars = (el, rows) => (document.getElementById(el).innerHTML = rows.map(([f, v]) => `<div class="bar-row" title="${f} ${v}%">
+    <span>${f}</span><div class="bar-track"><div class="bar-fill" style="width:${v}%"></div></div><span class="val">${v}%</span></div>`).join(""));
+  bars("reach", [["1층", 100], ["2층", 61.4], ["3층", 27.9]]);
+  bars("death", [["1층", 38.6], ["2층", 54.6], ["3층", 51.6]]);
+  bars("clear", [["1층", 61.4], ["2층", 45.4], ["3층", 48.4]]);
+</script>
+</body>
+</html>

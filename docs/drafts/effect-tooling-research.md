@@ -1,8 +1,8 @@
 # 이펙트 제작 도구 조사 메모
 
 작성일: 2026-11-30. 조사 메모이며 도입 결정이나 구현 완료를 의미하지 않는다.
-제작 기준은 [전투 이펙트 제작 가이드](../25-combat-effects-guide.md)를 따른다.
-도입하기로 정한 도구는 [개발 도구 계획](../13-development-tooling-plan.md)과 가이드의 "외부 제작 도구 선택" 표로 옮긴다.
+제작 기준은 [전투 이펙트 제작 가이드](../reference/25-combat-effects-guide.md)를 따른다.
+도입하기로 정한 도구는 [개발 도구 계획](../plans/active/13-development-tooling-plan.md)과 가이드의 "외부 제작 도구 선택" 표로 옮긴다.
 
 ## 1. 조사 배경
 

@@ -882,7 +882,7 @@ namespace TrickalFanGame.Editor
                            view.Cells[offer.SlotIndex].PriceText.text == CellPriceText(view, shop, offer) &&
                            view.Cells[offer.SlotIndex].ShowsSale == (view.UsesArtwork &&
                                ShopView.ShowsListedPrice(shop.GetStatus(offer.SlotIndex, session.Inventory),
-                                   offer.Price, shop.GetPrice(offer)))) &&
+                                   shop.GetListedPrice(offer), shop.GetPrice(offer)))) &&
                        shop.Stock.Offers.Where(offer => view.Cells[offer.SlotIndex].ShowsSale).All(offer =>
                            view.Cells[offer.SlotIndex].ListedPriceText.text == offer.Price.ToString() &&
                            view.Cells[offer.SlotIndex].ListedPriceText.gameObject.activeSelf &&
@@ -893,6 +893,18 @@ namespace TrickalFanGame.Editor
                                view.Cells[offer.SlotIndex].SaleArrowText.rectTransform,
                                view.Cells[offer.SlotIndex].PriceText.rectTransform)),
                     "A sale offer must show its listed price slashed with an arrow before the sale price.");
+                // With the sale at its top level, an elif offer must still show only its elif price.
+                ShopOffer toElif = shop.Stock.Offers.FirstOrDefault(offer =>
+                    offer.Kind == ShopOfferKind.Item && !offer.IsElifPriced && !shop.Stock.IsPurchased(offer.SlotIndex));
+                if (toElif != null) shop.Stock.TryConvertToElifPrice(toElif.SlotIndex);
+                view.Refresh();
+                Assert(shop.Stock.Offers.Any(offer => offer.IsElifPriced),
+                    "The screen check needs an elif offer.");
+                Assert(shop.Stock.Offers.Where(offer => offer.IsElifPriced).All(offer =>
+                           shop.GetListedPrice(offer) == offer.ElifPrice &&
+                           !view.Cells[offer.SlotIndex].ShowsSale &&
+                           !view.Cells[offer.SlotIndex].PriceText.text.Contains("<s>")),
+                    "An elif offer is never on sale, so its gold base price must not show as a slashed price.");
                 Assert(!view.UsesArtwork || view.Cells.All(cell => cell.ListedPriceText != null &&
                                                                   cell.ListedPriceSlash != null &&
                                                                   cell.SaleArrowText != null),
@@ -936,7 +948,7 @@ namespace TrickalFanGame.Editor
             return view.UsesArtwork
                 ? ShopView.FormatCompactPriceLabel(status, price)
                 : ShopView.WithListedPrice(ShopView.FormatPriceLabel(status, price, offer.IsElifPriced), status,
-                    offer.Price, price);
+                    shop.GetListedPrice(offer), price);
         }
 
         // The sale pill reads coin, slashed listed price, arrow, sale price from left to right.

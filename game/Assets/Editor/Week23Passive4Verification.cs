@@ -197,9 +197,12 @@ namespace TrickalFanGame.Editor
                 Assert(player.GetComponent<PlayerInventory>().TryAcquire(LoadItem(Week23Artifact2Setup.GunId)),
                     "앗땃따건 must be acquirable.");
                 stats.AddBasicAttackShock(1f, 0.1f, 2.5f, 4);
+                stats.AddBasicAttackBurn(1f, 0.2f, 3f, 1f);
                 stream.Tick(Vector2.right, Start + 2f);
                 EnemyStatusEffects status = near.GetComponent<EnemyStatusEffects>();
                 Assert(status != null && status.IsShocked, "A stream hit must apply the basic attack status effects.");
+                // The stream is water: a sure burn chance still never burns what it hits.
+                Assert(!status.IsBurning, "A stream hit must never burn, even with a 100% basic attack burn.");
             }
             finally
             {

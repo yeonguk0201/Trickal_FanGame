@@ -19,9 +19,9 @@ MonoBehaviour:
   isActive: 1
   effects:
   - effectType: 70
-    magnitude: 4
+    magnitude: 2
     healthThreshold: 0
-    secondaryMagnitude: 0
+    secondaryMagnitude: 0.08
     integerAmount: 0
     minimumDistance: 0
     maximumDistance: 0
@@ -31,7 +31,7 @@ MonoBehaviour:
     scaleMultiplier: 0
     durationSeconds: 0
   effectType: 70
-  effectValue: 4
+  effectValue: 2
   stackMode: 0
   maxStacks: 1
   activeChargeRooms: 4

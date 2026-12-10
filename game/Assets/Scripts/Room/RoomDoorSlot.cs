@@ -9,8 +9,13 @@ namespace TrickalFanGame.Room
         [SerializeField] private Transform entryPoint;
         [SerializeField] private DoorController blocker;
         [SerializeField] private GameObject seal;
+        // Ell-0: the shape cell (anchor offset) whose side holds this slot; (0, 0) for a single-cell room.
+        [SerializeField] private Vector2Int cell;
 
         public RoomDoorDirection Direction => direction;
+        public RoomGridPosition Cell => new(cell.x, cell.y);
+        public RoomDoorKey Key => new(Cell, direction);
+        public void ConfigureCell(Vector2Int configuredCell) => cell = configuredCell;
         public RoomDoorway Doorway => doorway;
         public Transform EntryPoint => entryPoint;
         public DoorController Blocker => blocker;

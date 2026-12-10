@@ -36,6 +36,7 @@ describe("RankingsDashboard states", () => {
     })} />);
 
     expect(screen.getByRole("link", { name: runRanking.nickname })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "클리어 타임" }));
     expect(screen.getByRole("alert")).toHaveTextContent("클리어 타임 랭킹을 불러오지 못했습니다.");
     expect(screen.getAllByText("표시할 랭킹 기록이 없습니다.")).toHaveLength(1);
   });

@@ -12,7 +12,7 @@ using Object = UnityEngine.Object;
 
 namespace TrickalFanGame.Editor
 {
-    // Luck-3 (docs/34-luck-plan.md L12): the Run save request carries the player's luck when the Run ended. Clear and
+    // Luck-3 (docs/plans/active/34-luck-plan.md L12): the Run save request carries the player's luck when the Run ended. Clear and
     // death requests both send it, a pending request saved before Luck-3 reads as luck 0 (the Backend keeps the
     // pre-Luck fingerprint for 0), and the Backend DTO and fingerprint name the same field.
     public static class Luck3RunLuckVerification

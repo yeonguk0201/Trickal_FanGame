@@ -16,7 +16,7 @@ using Object = UnityEngine.Object;
 
 namespace TrickalFanGame.Editor
 {
-    // docs/ingame-presentation-asset-guide.md: the art is connected where the guide says, nothing else changed its
+    // docs/reference/ingame-presentation-asset-guide.md: the art is connected where the guide says, nothing else changed its
     // job, and reruns (this setup and the older pause/HUD setups) keep the look without duplicates.
     // Behaviour stays covered by HUD-3C/4C/7B/7C/7D, UX-0/1, Setting-1C, Power-1 and Reward-3.
     public static class InGamePresentationVerification

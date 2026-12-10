@@ -161,3 +161,45 @@ export interface RankingMetaDto {
   total: number;
   totalPages: number;
 }
+
+// Feedback board (backend src/modules/feedback). Private posts list with title null; their body comes only from unlock.
+export type FeedbackKind = "BUG" | "BALANCE" | "OPINION";
+
+export interface FeedbackSummaryDto {
+  id: string;
+  kind: FeedbackKind;
+  title: string | null;
+  isPrivate: boolean;
+  nickname: string | null;
+  gameVersion: string | null;
+  createdAt: string;
+}
+
+export interface FeedbackPostDto {
+  id: string;
+  kind: FeedbackKind;
+  title: string;
+  body: string;
+  isPrivate: boolean;
+  nickname: string | null;
+  gameVersion: string | null;
+  createdAt: string;
+}
+
+export interface FeedbackListDto {
+  posts: FeedbackSummaryDto[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface CreateFeedbackRequest {
+  kind: FeedbackKind;
+  title: string;
+  body: string;
+  isPrivate: boolean;
+  password: string;
+  nickname?: string;
+  gameVersion?: string;
+}

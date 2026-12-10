@@ -33,7 +33,7 @@ namespace TrickalFanGame.Item
             return node.Role switch
             {
                 GeneratedRoomRole.Treasure => IsGuaranteedInTreasureRoom(node.FloorNumber),
-                GeneratedRoomRole.Secret => !node.IsGoldiShop && RollSecretRoom(node.ContentSeed),
+                GeneratedRoomRole.Secret => !node.IsGoldiShop && node.LuckRoom == LuckRoomKind.None && RollSecretRoom(node.ContentSeed),
                 _ => false,
             };
         }

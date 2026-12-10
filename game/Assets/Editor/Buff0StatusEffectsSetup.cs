@@ -11,7 +11,7 @@ using UnityEngine.UI;
 
 namespace TrickalFanGame.Editor
 {
-    // Buff-0: the status effect row at the bottom-left of the Game Scene HUD (docs/36-status-effect-hud-plan.md).
+    // Buff-0: the status effect row at the bottom-left of the Game Scene HUD (docs/plans/done/36-status-effect-hud-plan.md).
     // It keeps the 20 px margin the top-left HUD keeps from the screen edge. Re-running reuses the row and template.
     public static class Buff0StatusEffectsSetup
     {

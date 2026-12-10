@@ -417,11 +417,14 @@ namespace TrickalFanGame.Editor
             RoomDifficultyTable table = generator.DifficultyTable;
             Undo.RecordObject(table, "Configure Density-0 room sizes");
             table.ConfigureSizeDifficulties(SizeDifficulties());
+            // Ell-1: the multi-cell rooms take the Large size and its Encounters; rewriting both must keep that.
+            Ell1MultiCellRoomSetup.AddMultiCellSizes(table);
             EditorUtility.SetDirty(table);
             if (!table.TryValidate(out string error))
                 throw new InvalidOperationException($"Density-0 difficulty table is invalid. {error}");
 
             EncounterDefinition[] updated = ConfigureEncounters(Week27Curve1Setup.Patterns, table);
+            Ell1MultiCellRoomSetup.AddMultiCellProfiles(updated);
             HashSet<string> updatedIds = new(updated.Select(definition => definition.EncounterId),
                 StringComparer.Ordinal);
             EncounterDefinition[] definitions = generator.EncounterDefinitions

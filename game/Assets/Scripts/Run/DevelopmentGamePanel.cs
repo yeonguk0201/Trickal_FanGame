@@ -148,6 +148,14 @@ namespace TrickalFanGame.Run
                 FindSeed(assembler, node => node.Role == GeneratedRoomRole.Shop, "Shop room");
             GUILayout.EndHorizontal();
             if (GUILayout.Button("Find Goldi shop F1")) FindSeed(assembler, node => node.IsGoldiShop, "Goldi shop");
+            // Ell-1: a seed whose first floor has a multi-cell (ㄱ자) room, and a jump into this floor's one.
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Find ell room F1")) FindSeed(assembler, node => node.IsMultiCell, "ell room");
+            GeneratedRoomNode ellRoom = assembler.GeneratedGraph?.FindFloor(assembler.Progress.CurrentFloor)?.Nodes
+                .FirstOrDefault(node => node.IsMultiCell);
+            if (ellRoom != null && AssistedButton($"Go to ell room ({RoomShapes.Id(ellRoom.Shape)})"))
+                Teleport(assembler, ellRoom.RoomId);
+            GUILayout.EndHorizontal();
             // Chapel-1: the 교단 is the floor's secret room, held by 네르 or by 스피키 imitating her.
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Find Nere chapel F1"))
@@ -531,6 +539,7 @@ namespace TrickalFanGame.Run
             ChestContentTable table = assembler.ChestContentTable;
             Transform player = assembler.Graph?.Player != null ? assembler.Graph.Player.transform : null;
             DrawArtifactStateRows(player);
+            DrawDroneRows(player);
             PlayerWaterStream water = player != null ? player.GetComponent<PlayerWaterStream>() : null;
             if (water != null)
             {
@@ -591,6 +600,40 @@ namespace TrickalFanGame.Run
             return tag.Length > 0 ? $"[{tag}]" : "[-]";
         }
 
+        // Drone-0 (엘레나의 강화드론): drones, damage, interval and range, the drone-only counters of 날씨는 맑음 카드 and
+        // 폭발 머핀, and a toggle that forces Elena's exclusive strength while no playable Elena exists (assisted Run).
+        private static void DrawDroneRows(Transform player)
+        {
+            if (player == null || !player.TryGetComponent(out PlayerEnhancedDrone drone) || !drone.IsConfigured) return;
+            GUILayout.Label($"Drone x{drone.HeldStacks}: {drone.DroneCount} drone(s)  dmg {drone.DamageRatio:P0}  " +
+                            $"every {drone.FireInterval:0.##}s  range {drone.Range:0.0}  shots {drone.ShotsFired}" +
+                            (drone.IsExclusiveActive ? "  [Elena]" : string.Empty));
+            PlayerBasicAttackLightning lightning = player.GetComponent<PlayerBasicAttackLightning>();
+            PlayerBasicAttackExplosion explosion = player.GetComponent<PlayerBasicAttackExplosion>();
+            if (lightning != null && lightning.IsConfigured)
+                GUILayout.Label($"  drone lightning {lightning.DroneHitProgress}/{lightning.RequiredHitCount}  " +
+                                $"(player {lightning.HitProgress}/{lightning.RequiredHitCount})");
+            if (explosion != null && explosion.IsConfigured)
+                GUILayout.Label($"  drone muffin {explosion.DroneHitProgress}/{explosion.RequiredHitCount}  " +
+                                $"(player {explosion.HitProgress}/{explosion.RequiredHitCount})");
+            bool forced = GUILayout.Toggle(drone.IsExclusiveForced, "Drone: force Elena exclusive (1.5s, 15%)");
+            if (forced != drone.IsExclusiveForced)
+            {
+                ItemEffectEntry strength = null;
+                PlayerInventory inventory = player.GetComponent<PlayerInventory>();
+                if (forced && inventory != null)
+                    foreach (ItemDefinition definition in inventory.AcquiredDefinitions)
+                    foreach (ItemEffectEntry effect in definition != null
+                                 ? definition.ExclusiveEffects
+                                 : System.Array.Empty<ItemEffectEntry>())
+                        if (effect != null && effect.EffectType == ItemEffectType.EnhancedDroneStrength)
+                            strength = effect;
+                drone.SetDevelopmentExclusive(strength);
+            }
+
+            if (drone.IsExclusiveForced) MarkAssisted("Forced drone exclusive");
+        }
+
         // Artifact-2: the state of artifacts whose effect is not visible on the HUD, and the status effects on
         // the enemy nearest to the player.
         private static void DrawArtifactStateRows(Transform player)
@@ -605,6 +648,13 @@ namespace TrickalFanGame.Run
                 GUILayout.Label($"HP {HealthUnits.FormatHearts(health.CurrentHealth)}  shield " +
                                 $"{HealthUnits.FormatHearts(health.CurrentShield)}" +
                                 (health.IsInvulnerable ? "  INVULNERABLE" : string.Empty));
+            // Shotgun-0·Pistol-0: the basic shot as fired (엘프식 산탄총's volley and costs, 시스트의 권총's pierce).
+            PlayerStats shotStats = player.GetComponent<PlayerStats>();
+            if (shotStats != null)
+                GUILayout.Label($"Shot x{shotStats.ProjectileCount} dmg {shotStats.BasicShotDamageFactor:P0}  " +
+                                $"ASPD {shotStats.AttackSpeed:0.##} (x{shotStats.AttackSpeedFactor:0.##})  " +
+                                $"speed x{shotStats.ProjectileSpeedMultiplier:0.##}  pierce {shotStats.PierceCount}  " +
+                                $"crit {shotStats.CriticalChance:P0}/x{shotStats.CriticalDamageMultiplier:0.##}");
             if (frenzy != null)
                 GUILayout.Label($"Glove stacks {frenzy.Stacks}  " +
                                 (frenzy.Stacks > 0
@@ -911,6 +961,7 @@ namespace TrickalFanGame.Run
             RoomPrefab room = CurrentRoom(assembler);
             Transform player = assembler.Graph?.Player != null ? assembler.Graph.Player.transform : null;
             DrawTreeBurnRows(assembler, room, player);
+            DrawBeehiveRows(assembler, room, player);
             RoomObstacleVariantSlot nearest = room == null || player == null
                 ? null
                 : room.GetComponentsInChildren<RoomObstacleVariantSlot>(false)
@@ -935,6 +986,54 @@ namespace TrickalFanGame.Run
                 obstacle.ApplyVariant(entry.Variant);
                 status = $"{obstacle.ObstacleId} is now {entry.Variant.VariantId}.";
             }
+        }
+
+        // Honey-0: 벌집 is only where a Layout puts it, so the panel places one on the cell to the right of the player,
+        // bound the way the room build binds an authored one (assisted Run). It lasts until the floor is rebuilt.
+        private void DrawBeehiveRows(RoomGraphAssembler assembler, RoomPrefab room, Transform player)
+        {
+            DestructibleObstacle hive = room == null || player == null
+                ? null
+                : room.GetComponentsInChildren<DestructibleObstacle>(false)
+                    .Where(obstacle => obstacle.EnemiesPerHit > 0 && !obstacle.IsBroken)
+                    .OrderBy(obstacle => (obstacle.transform.position - player.position).sqrMagnitude)
+                    .FirstOrDefault();
+            GUILayout.Label(hive != null
+                ? $"Nearest beehive {hive.ObstacleId}: {hive.HitsTaken}/{hive.RequiredHits} hits, " +
+                  $"{hive.HitEnemies.Count} released"
+                : "No unbroken beehive in this room.");
+            DestructibleObstacle.DevelopmentForceNextFeaturedArtifact = GUILayout.Toggle(
+                DestructibleObstacle.DevelopmentForceNextFeaturedArtifact, "Next broken beehive drops its artifact");
+            if (DestructibleObstacle.DevelopmentForceNextFeaturedArtifact) MarkAssisted("Forced beehive artifact");
+#if UNITY_EDITOR
+            if (room == null || player == null || !AssistedButton("Place beehive")) return;
+            const string obstaclePrefabPath = "Assets/Prefabs/DestructibleObstacle.prefab";
+            const string beehivePath = "Assets/Rooms/ObstacleVariants/beehive.asset";
+            GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(obstaclePrefabPath);
+            ObstacleVariantDefinition beehive =
+                UnityEditor.AssetDatabase.LoadAssetAtPath<ObstacleVariantDefinition>(beehivePath);
+            if (prefab == null || beehive == null)
+            {
+                status = "No beehive kind. Run the Honey-0 setup.";
+                return;
+            }
+
+            Transform content = room.Node.ContentRoot.transform;
+            Vector2 local = content.InverseTransformPoint((Vector2)player.position + Vector2.right * 1.5f);
+            GameObject instance = Instantiate(prefab, content);
+            instance.transform.localPosition = new Vector3(Mathf.Floor(local.x) + 0.5f, Mathf.Floor(local.y) + 0.5f);
+            string id = $"dev-beehive-{++placedTrapCount:000}";
+            instance.name = $"Obstacle ({id})";
+            if (instance.TryGetComponent(out RoomObstacleVariantSlot slot)) Destroy(slot);
+            DestructibleObstacle obstacle = instance.GetComponent<DestructibleObstacle>();
+            obstacle.ConfigureObstacleId(id);
+            obstacle.ConfigureFixedVariant(beehive);
+            obstacle.Bind(assembler.Progress.GetRoomState(room.Node.RoomId), 0, content, assembler.Progress, null,
+                room.Node, room.Controller);
+            obstacle.BindRareItems(assembler.SelectionRewardPool, player.GetComponent<PlayerInventory>());
+            obstacle.BindBurnSource(player.GetComponent<PlayerStats>());
+            status = $"Placed beehive {id} to the right of the player.";
+#endif
         }
 
         // Obstacle-7: the toggle stands in for holding a burn artifact (활활 불타활, 불타는 가지) (assisted Run).
@@ -1409,6 +1508,12 @@ namespace TrickalFanGame.Run
         private void DrawSecretSection(RoomGraphAssembler assembler)
         {
             GUILayout.Label("— Secret room —");
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Find F2 Wasteland"))
+                FindSeed(assembler, n => n.LuckRoom == LuckRoomKind.Wasteland, "황무지", 2);
+            if (GUILayout.Button("Find F2 Lucky Pond"))
+                FindSeed(assembler, n => n.LuckRoom == LuckRoomKind.Pond, "행운의 연못", 2);
+            GUILayout.EndHorizontal();
             GeneratedFloor floor = assembler.GeneratedGraph?.FindFloor(assembler.Progress.CurrentFloor);
             GeneratedRoomNode secret = floor?.Nodes.FirstOrDefault(node => node.Role == GeneratedRoomRole.Secret);
             if (secret == null)
@@ -1420,7 +1525,8 @@ namespace TrickalFanGame.Run
                 RoomRunState state = assembler.Progress.GetRoomState(secret.RoomId);
                 GUILayout.Label($"{secret.RoomId} at {secret.GridPosition}, " +
                                 $"{(state?.IsSecretDiscovered == true ? "discovered" : "hidden")}" +
-                                (secret.IsGoldiShop ? ", Goldi shop" : string.Empty));
+                                (secret.IsGoldiShop ? ", Goldi shop" : secret.LuckRoom == LuckRoomKind.None ? string.Empty :
+                        ", " + LuckRoomDecor.Title(secret.LuckRoom)));
                 GUILayout.Label($"Walls in: {string.Join(", ", secret.ConnectedRoomIds)}");
             }
 

@@ -205,6 +205,14 @@ MonoBehaviour:
       y: 0
       width: 741
       height: 1278
+  - id: obstacle-beehive
+    sprite: {fileID: 21300000, guid: 125109902020d61459885466194dabc1, type: 3}
+    visibleRect:
+      serializedVersion: 2
+      x: 170
+      y: 5
+      width: 897
+      height: 1228
   - id: obstacle-erpin-snack-box
     sprite: {fileID: 21300000, guid: 3b42d915570f46398546146c4bf171e6, type: 3}
     visibleRect:

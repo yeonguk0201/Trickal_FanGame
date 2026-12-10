@@ -1,0 +1,845 @@
+fileFormatVersion: 2
+guid: ff872d6eda1fcfc43a4cd0e8dab6ffe0
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -6513790630309902039
+    second: artifact-beni-honey-pot_0
+  - first:
+      213: -8963991555986826863
+    second: artifact-beni-honey-pot_1
+  - first:
+      213: -699663756013801550
+    second: artifact-beni-honey-pot_2
+  - first:
+      213: -4472075053938904159
+    second: artifact-beni-honey-pot_3
+  - first:
+      213: 3332346184059450526
+    second: artifact-beni-honey-pot_4
+  - first:
+      213: 5334607533811466724
+    second: artifact-beni-honey-pot_5
+  - first:
+      213: -2083949046088809034
+    second: artifact-beni-honey-pot_6
+  - first:
+      213: -6326315295511512605
+    second: artifact-beni-honey-pot_7
+  - first:
+      213: 1687388670459035484
+    second: artifact-beni-honey-pot_8
+  - first:
+      213: 7007841967720492222
+    second: artifact-beni-honey-pot_9
+  - first:
+      213: 2348729049366507212
+    second: artifact-beni-honey-pot_10
+  - first:
+      213: 5505041884009719759
+    second: artifact-beni-honey-pot_11
+  - first:
+      213: -5704165733068889823
+    second: artifact-beni-honey-pot_12
+  - first:
+      213: -7190127791570824071
+    second: artifact-beni-honey-pot_13
+  - first:
+      213: -28210832303075656
+    second: artifact-beni-honey-pot_14
+  - first:
+      213: -5217714337442135596
+    second: artifact-beni-honey-pot_15
+  - first:
+      213: -6377829641090820651
+    second: artifact-beni-honey-pot_16
+  - first:
+      213: -8808526398838504125
+    second: artifact-beni-honey-pot_17
+  - first:
+      213: -5864886627327289760
+    second: artifact-beni-honey-pot_18
+  - first:
+      213: -1106157992779644291
+    second: artifact-beni-honey-pot_19
+  - first:
+      213: 832244355694522280
+    second: artifact-beni-honey-pot_20
+  - first:
+      213: -763768447924432823
+    second: artifact-beni-honey-pot_21
+  - first:
+      213: 7565069087205172004
+    second: artifact-beni-honey-pot_22
+  - first:
+      213: -2310868741647770133
+    second: artifact-beni-honey-pot_23
+  - first:
+      213: 8991356861701214151
+    second: artifact-beni-honey-pot_24
+  - first:
+      213: 8169217776917481042
+    second: artifact-beni-honey-pot_25
+  - first:
+      213: 6762444987925563322
+    second: artifact-beni-honey-pot_26
+  - first:
+      213: -4307148025857441451
+    second: artifact-beni-honey-pot_27
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1251
+        height: 1238
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9294c1beeed5a95a0800000000000000
+      internalID: -6513790630309902039
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_1
+      rect:
+        serializedVersion: 2
+        x: 1139
+        y: 1078
+        width: 10
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 199ddcf4c21899380800000000000000
+      internalID: -8963991555986826863
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_2
+      rect:
+        serializedVersion: 2
+        x: 1157
+        y: 1043
+        width: 16
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2bfe498558b4a46f0800000000000000
+      internalID: -699663756013801550
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_3
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 956
+        width: 11
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a3f519be6fffe1c0800000000000000
+      internalID: -4472075053938904159
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_4
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 949
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e94fd79e23fde3e20800000000000000
+      internalID: 3332346184059450526
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_5
+      rect:
+        serializedVersion: 2
+        x: 86
+        y: 958
+        width: 12
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e184fcb945580a40800000000000000
+      internalID: 5334607533811466724
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_6
+      rect:
+        serializedVersion: 2
+        x: 86
+        y: 953
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b5ccd142635413e0800000000000000
+      internalID: -2083949046088809034
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_7
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 916
+        width: 39
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e97ae9c1c96438a0800000000000000
+      internalID: -6326315295511512605
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_8
+      rect:
+        serializedVersion: 2
+        x: 69
+        y: 933
+        width: 12
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c5fbabc3e0fca6710800000000000000
+      internalID: 1687388670459035484
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_9
+      rect:
+        serializedVersion: 2
+        x: 90
+        y: 949
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ebced08f32bd04160800000000000000
+      internalID: 7007841967720492222
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_10
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 900
+        width: 22
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ccea12550ac589020800000000000000
+      internalID: 2348729049366507212
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_11
+      rect:
+        serializedVersion: 2
+        x: 92
+        y: 922
+        width: 14
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc7eb023d66d56c40800000000000000
+      internalID: 5505041884009719759
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_12
+      rect:
+        serializedVersion: 2
+        x: 1222
+        y: 859
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 121297cdc7bb6d0b0800000000000000
+      internalID: -5704165733068889823
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_13
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 737
+        width: 5
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 974d1c55ed8873c90800000000000000
+      internalID: -7190127791570824071
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_14
+      rect:
+        serializedVersion: 2
+        x: 1238
+        y: 776
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8bec1c1c566cb9ff0800000000000000
+      internalID: -28210832303075656
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_15
+      rect:
+        serializedVersion: 2
+        x: 1238
+        y: 691
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d18c496474f697b0800000000000000
+      internalID: -5217714337442135596
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_16
+      rect:
+        serializedVersion: 2
+        x: 1230
+        y: 592
+        width: 24
+        height: 63
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d513dc8bb56d77a0800000000000000
+      internalID: -6377829641090820651
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_17
+      rect:
+        serializedVersion: 2
+        x: 1236
+        y: 650
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 345849ae8e3d1c580800000000000000
+      internalID: -8808526398838504125
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_18
+      rect:
+        serializedVersion: 2
+        x: 14
+        y: 286
+        width: 19
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 066d73a9facbb9ea0800000000000000
+      internalID: -5864886627327289760
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_19
+      rect:
+        serializedVersion: 2
+        x: 1222
+        y: 290
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7209ee8a2326a0f0800000000000000
+      internalID: -1106157992779644291
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_20
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 184
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8afee7305d9bc8b00800000000000000
+      internalID: 832244355694522280
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_21
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 182
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94010daa4ac8665f0800000000000000
+      internalID: -763768447924432823
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_22
+      rect:
+        serializedVersion: 2
+        x: 1147
+        y: 184
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 423272cd0468cf860800000000000000
+      internalID: 7565069087205172004
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_23
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 152
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bedd78b7f152eefd0800000000000000
+      internalID: -2310868741647770133
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_24
+      rect:
+        serializedVersion: 2
+        x: 87
+        y: 136
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7cfc87e6d67b7cc70800000000000000
+      internalID: 8991356861701214151
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_25
+      rect:
+        serializedVersion: 2
+        x: 1133
+        y: 128
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 25609f52944ee5170800000000000000
+      internalID: 8169217776917481042
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_26
+      rect:
+        serializedVersion: 2
+        x: 108
+        y: 103
+        width: 18
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab78c6633e709dd50800000000000000
+      internalID: 6762444987925563322
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: artifact-beni-honey-pot_27
+      rect:
+        serializedVersion: 2
+        x: 117
+        y: 113
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5510eb3d0bfe934c0800000000000000
+      internalID: -4307148025857441451
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      artifact-beni-honey-pot_0: -6513790630309902039
+      artifact-beni-honey-pot_1: -8963991555986826863
+      artifact-beni-honey-pot_10: 2348729049366507212
+      artifact-beni-honey-pot_11: 5505041884009719759
+      artifact-beni-honey-pot_12: -5704165733068889823
+      artifact-beni-honey-pot_13: -7190127791570824071
+      artifact-beni-honey-pot_14: -28210832303075656
+      artifact-beni-honey-pot_15: -5217714337442135596
+      artifact-beni-honey-pot_16: -6377829641090820651
+      artifact-beni-honey-pot_17: -8808526398838504125
+      artifact-beni-honey-pot_18: -5864886627327289760
+      artifact-beni-honey-pot_19: -1106157992779644291
+      artifact-beni-honey-pot_2: -699663756013801550
+      artifact-beni-honey-pot_20: 832244355694522280
+      artifact-beni-honey-pot_21: -763768447924432823
+      artifact-beni-honey-pot_22: 7565069087205172004
+      artifact-beni-honey-pot_23: -2310868741647770133
+      artifact-beni-honey-pot_24: 8991356861701214151
+      artifact-beni-honey-pot_25: 8169217776917481042
+      artifact-beni-honey-pot_26: 6762444987925563322
+      artifact-beni-honey-pot_27: -4307148025857441451
+      artifact-beni-honey-pot_3: -4472075053938904159
+      artifact-beni-honey-pot_4: 3332346184059450526
+      artifact-beni-honey-pot_5: 5334607533811466724
+      artifact-beni-honey-pot_6: -2083949046088809034
+      artifact-beni-honey-pot_7: -6326315295511512605
+      artifact-beni-honey-pot_8: 1687388670459035484
+      artifact-beni-honey-pot_9: 7007841967720492222
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

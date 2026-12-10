@@ -107,6 +107,12 @@ namespace TrickalFanGame.Shop
                 ? 0
                 : stock.GetDiscountPercent(offer.SlotIndex, DiscountLevel);
 
+        // The price before the 상점 할인 sale, which the screen strikes through when it is above GetPrice. An elif
+        // offer is never on sale, so its listed price is its elif price (the gold price it came from would read as
+        // a sale, 10 -> 1).
+        public int GetListedPrice(ShopOffer offer) =>
+            offer == null ? 0 : offer.IsElifPriced ? offer.ElifPrice : offer.Price;
+
         // What a purchase pays now: nothing when free (멤버십카드), the elif price for an elif offer, otherwise the
         // gold price after the 상점 할인 sale when this offer is on it.
         public int GetPrice(ShopOffer offer)

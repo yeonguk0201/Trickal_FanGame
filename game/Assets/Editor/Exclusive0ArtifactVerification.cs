@@ -80,7 +80,7 @@ namespace TrickalFanGame.Editor
                 "다야의 다이아몬드 커터 description drifted: " + ArtifactEffectDescription.Build(cutter));
 
             ItemDefinition jar = LoadItem(Exclusive0ArtifactSetup.JarId);
-            Assert(ArtifactEffectDescription.Build(jar) == "기본 공격이 벽까지 뻗는 물줄기로 변경",
+            Assert(ArtifactEffectDescription.Build(jar) == Week23Passive4Setup.JarDescription,
                 "샤샤의 항아리 must read without the parenthesized note: " + ArtifactEffectDescription.Build(jar));
 
             TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Week13FrontendSetup.FontPath);

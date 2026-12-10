@@ -25,17 +25,31 @@ namespace TrickalFanGame.Room
         [SerializeField] private RoomDoorDirection direction;
         [SerializeField] private Vector2 slotPosition;
         [SerializeField] private Vector2 safeEntryPosition;
+        // Ell-0: the shape cell (anchor offset) whose side holds this door; (0, 0) for a single-cell room.
+        [SerializeField] private Vector2Int cell;
 
         public RoomTemplateDoor(
             RoomDoorDirection configuredDirection,
             Vector2 configuredSlotPosition,
             Vector2 configuredSafeEntryPosition)
+            : this(Vector2Int.zero, configuredDirection, configuredSlotPosition, configuredSafeEntryPosition)
         {
+        }
+
+        public RoomTemplateDoor(
+            Vector2Int configuredCell,
+            RoomDoorDirection configuredDirection,
+            Vector2 configuredSlotPosition,
+            Vector2 configuredSafeEntryPosition)
+        {
+            cell = configuredCell;
             direction = configuredDirection;
             slotPosition = configuredSlotPosition;
             safeEntryPosition = configuredSafeEntryPosition;
         }
 
+        public RoomGridPosition Cell => new(cell.x, cell.y);
+        public RoomDoorKey Key => new(Cell, direction);
         public RoomDoorDirection Direction => direction;
         public Vector2 SlotPosition => slotPosition;
         public Vector2 SafeEntryPosition => safeEntryPosition;
@@ -163,6 +177,8 @@ namespace TrickalFanGame.Room
         // Boss-Room-0 (2026-11-30): a boss room of this template's floors always uses an exclusive boss template (no
         // shared room such as basic-standard), and is placed before the floor's other rooms so it always fits.
         [SerializeField] private bool exclusiveBossRoom;
+        // Ell-0: the floor-grid cells the room covers. A multi-cell template has one door slot per outer cell side.
+        [SerializeField] private RoomShapeKind shape;
 
         public const int DefaultSelectionWeight = 100;
         public const int MaximumLayoutWaves = 6;
@@ -201,6 +217,21 @@ namespace TrickalFanGame.Room
 
         public bool IsRetiredFromIntermediateRooms => retiredFromIntermediateRooms;
         public bool IsExclusiveBossRoom => exclusiveBossRoom;
+        public RoomShapeKind Shape => shape;
+
+        public void ConfigureShape(RoomShapeKind configuredShape)
+        {
+            shape = configuredShape;
+        }
+
+        public bool TryGetDoor(RoomDoorKey key, out RoomTemplateDoor door)
+        {
+            if (doorSlots != null)
+                foreach (RoomTemplateDoor candidate in doorSlots)
+                    if (candidate.Key.Equals(key)) { door = candidate; return true; }
+            door = default;
+            return false;
+        }
 
         public void ConfigureExclusiveBossRoom(bool exclusive)
         {
@@ -544,17 +575,7 @@ namespace TrickalFanGame.Room
 
             foreach (GeneratedRoomConnection connection in connections)
             {
-                bool found = false;
-                foreach (RoomTemplateDoor door in doorSlots)
-                {
-                    if (door.Direction == connection.Direction)
-                    {
-                        found = true;
-                        break;
-                    }
-                }
-
-                if (!found)
+                if (!TryGetDoor(connection.DoorKey, out _))
                 {
                     return false;
                 }
@@ -649,22 +670,37 @@ namespace TrickalFanGame.Room
                 }
             }
 
-            if (doorSlots == null || doorSlots.Length != 4)
+            // Ell-0: one door slot per outer side of the shape's cells (four for a single-cell room).
+            if (!RoomShapes.IsDefined(shape) || prefab.Shape != shape || profile.Shape != shape)
             {
-                error = $"Room template '{templateId}' requires exactly four directional door slots.";
+                error = $"Room template '{templateId}' shape {shape} does not match its Prefab shape {prefab.Shape} or profile shape {profile.Shape}.";
                 return false;
             }
 
-            HashSet<RoomDoorDirection> uniqueDirections = new();
+            if (shape != RoomShapeKind.Single &&
+                (allowedRoomTypes.Length != 1 || allowedRoomTypes[0] != RoomType.Normal || exclusiveBossRoom))
+            {
+                error = $"Room template '{templateId}' covers several cells, so it must be a Normal-only room.";
+                return false;
+            }
+
+            IReadOnlyList<RoomDoorKey> outerDoors = RoomShapes.OuterDoors(shape);
+            if (doorSlots == null || doorSlots.Length != outerDoors.Count)
+            {
+                error = $"Room template '{templateId}' requires exactly {outerDoors.Count} door slots for shape {shape}.";
+                return false;
+            }
+
+            HashSet<RoomDoorKey> uniqueDoors = new();
             foreach (RoomTemplateDoor door in doorSlots)
             {
-                if (!uniqueDirections.Add(door.Direction))
+                if (!uniqueDoors.Add(door.Key) || !RoomShapes.IsOuterDoor(shape, door.Key))
                 {
-                    error = $"Room template '{templateId}' duplicates its {door.Direction} door contract.";
+                    error = $"Room template '{templateId}' duplicates or misplaces its {door.Key} door contract.";
                     return false;
                 }
 
-                RoomDoorSlot prefabSlot = prefab.FindSlot(door.Direction);
+                RoomDoorSlot prefabSlot = prefab.FindSlot(door.Key);
                 if (prefabSlot == null ||
                     !Approximately(ToLocal(prefab.transform, prefabSlot.transform), door.SlotPosition) ||
                     !Approximately(ToLocal(prefab.transform, prefabSlot.EntryPoint), door.SafeEntryPosition) ||
@@ -845,7 +881,7 @@ namespace TrickalFanGame.Room
             {
                 foreach (RoomTemplateDoor door in doorSlots)
                 {
-                    key.Append((int)door.Direction).Append(',');
+                    key.Append((int)door.Direction).Append(',').Append(door.Cell.X).Append(',').Append(door.Cell.Y).Append(',');
                     AppendKey(key, door.SlotPosition);
                     AppendKey(key, door.SafeEntryPosition);
                 }

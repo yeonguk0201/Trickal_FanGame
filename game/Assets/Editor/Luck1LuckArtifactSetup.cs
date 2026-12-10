@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace TrickalFanGame.Editor
 {
-    // Luck-1 (docs/34-luck-plan.md, 사용자 결정 2026-12-03): 우이의 네잎클로버 (luck +1) and 빛바랜 꽃 (luck -1, attack
+    // Luck-1 (docs/plans/active/34-luck-plan.md, 사용자 결정 2026-12-03): 우이의 네잎클로버 (luck +1) and 빛바랜 꽃 (luck -1, attack
     // +25%, attack speed +15%, move speed +5%), both Epic (전설) with no stack limit, so each stack adds its luck and
     // stats again. They join the selection reward pool as treasure finds, but every reward draw skips them until the
     // account unlocks them (ArtifactUnlocks, Field-0). Re-running updates the same assets and keeps their GUIDs.

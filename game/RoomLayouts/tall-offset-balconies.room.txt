@@ -8,11 +8,11 @@ grid:
 ooooZ...TTsss
 oooo.........
 oooo.4.....w.
-oooo1...2...w
-..oo.....oo..
-..oo.3...oo..
-..oo.....oo..
-.w.......oooo
+...o1...2...w
+...o.....o...
+...o.3...o...
+...o.....o...
+.w.......o...
 w......5.oooo
 ....Z....oooo
 sssZT...Zoooo

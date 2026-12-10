@@ -42,7 +42,9 @@ namespace TrickalFanGame.Frontend
             List<string> parts = new();
             foreach (ItemEffectEntry effect in effects)
             {
-                string part = BuildEffect(Stacked(definition, effect, stacks));
+                string part = effect != null && effect.EffectType == ItemEffectType.EnhancedDrone
+                    ? DroneText(effect, stacks)
+                    : BuildEffect(Stacked(definition, effect, stacks));
                 if (!string.IsNullOrEmpty(part)) parts.Add(part);
             }
 
@@ -53,7 +55,9 @@ namespace TrickalFanGame.Frontend
                 List<string> exclusiveParts = new();
                 foreach (ItemEffectEntry effect in definition.ExclusiveEffects)
                 {
-                    string part = BuildEffect(Stacked(definition, effect, stacks));
+                    string part = effect != null && effect.EffectType == ItemEffectType.EnhancedDroneStrength
+                        ? DroneStrengthText(definition, effect, stacks)
+                        : BuildEffect(Stacked(definition, effect, stacks));
                     if (!string.IsNullOrEmpty(part)) exclusiveParts.Add(part);
                 }
 
@@ -108,6 +112,9 @@ namespace TrickalFanGame.Frontend
                     return WithMagnitude(effect, effect.Magnitude * repeats);
                 case ItemEffectType.MoveSpeedPenaltyPercent:
                     return WithMagnitude(effect, 1f - Mathf.Pow(1f - effect.Magnitude, repeats));
+                // Honey-1: the first stack's factor, then the further stacks' factor once per extra stack.
+                case ItemEffectType.ProjectileSpeedFactor:
+                    return WithMagnitude(effect, effect.Magnitude * Mathf.Pow(effect.SecondaryMagnitude, repeats - 1));
                 case ItemEffectType.MultiShot:
                 case ItemEffectType.Pierce:
                 case ItemEffectType.MaxSP:
@@ -131,8 +138,30 @@ namespace TrickalFanGame.Frontend
         private static string CharacterName(string characterId) => characterId switch
         {
             "erpin" => "에르핀",
+            "elena" => "엘레나",
             _ => characterId,
         };
+
+        // Drone-0 (엘레나의 강화드론): one drone per stack up to IntegerAmount, then more damage per drone.
+        private static string DroneText(ItemEffectEntry effect, int stacks)
+        {
+            int drones = Mathf.Min(stacks, Mathf.Max(1, effect.IntegerAmount));
+            float damage = effect.Magnitude + effect.SecondaryMagnitude * Mathf.Max(0, stacks - effect.IntegerAmount);
+            return $"드론 {drones}대가 {Number(effect.IntervalSeconds)}초마다(공격속도 적용) 가까운 적에게 공격력의 " +
+                   $"{Percent(damage)} 투사체 발사" +
+                   (stacks < effect.IntegerAmount ? $" (중복 획득 시 드론 +1, 최대 {effect.IntegerAmount}대)" : string.Empty);
+        }
+
+        private static string DroneStrengthText(ItemDefinition definition, ItemEffectEntry effect, int stacks)
+        {
+            ItemEffectEntry drone = null;
+            foreach (ItemEffectEntry candidate in definition.Effects)
+                if (candidate != null && candidate.EffectType == ItemEffectType.EnhancedDrone) drone = candidate;
+            float growth = drone != null
+                ? drone.SecondaryMagnitude * Mathf.Max(0, stacks - drone.IntegerAmount)
+                : 0f;
+            return $"{Number(effect.IntervalSeconds)}초마다 공격력의 {Percent(effect.Magnitude + growth)}";
+        }
 
         private static string BuildLegacy(ItemEffectType type, float value)
         {
@@ -239,6 +268,16 @@ namespace TrickalFanGame.Frontend
                 ItemEffectType.BasicAttackShock =>
                     $"기본 공격 적중 시 {Percent(effect.Magnitude)} 확률로 감전 ({Number(effect.DurationSeconds)}초간 " +
                     $"이동속도 -{Percent(effect.SecondaryMagnitude)}, 최대 {effect.IntegerAmount}중첩)",
+                ItemEffectType.BasicAttackHoneySlow =>
+                    $"기본 공격에 맞은 적은 {Number(effect.DurationSeconds)}초간 이동속도 -{Percent(effect.Magnitude)}",
+                // Shotgun-0: a factor grown back to 1 (엘프식 산탄총 at three stacks) leaves no cost to show.
+                ItemEffectType.ProjectileSpeedFactor => effect.Magnitude >= 0.999f
+                    ? string.Empty
+                    : $"탄속 -{Percent(1f - effect.Magnitude)}",
+                ItemEffectType.AttackSpeedFactor => effect.Magnitude >= 0.999f
+                    ? string.Empty
+                    : $"공격속도 -{Percent(1f - effect.Magnitude)}",
+                ItemEffectType.BasicShotDamageFactor => $"탄당 피해 {Percent(effect.Magnitude)}",
                 ItemEffectType.StatusTickDamagePercent => $"상태이상 피해 +{Percent(effect.Magnitude)}",
                 ItemEffectType.DirectDamagePercentVsBurning =>
                     $"화상에 걸린 적에게 주는 직접 피해 +{Percent(effect.Magnitude)}",
@@ -266,7 +305,7 @@ namespace TrickalFanGame.Frontend
                     $"적을 맞히면 그 적의 상하좌우 {effect.IntegerAmount}방향으로 분열 (분열탄 피해 " +
                     $"{Percent(effect.SecondaryMagnitude)})",
                 ItemEffectType.WaterStreamAttack =>
-                    "기본 공격이 벽까지 뻗는 물줄기로 변경",
+                    "기본 공격이 벽까지 뻗는 물줄기로 변경 · 물줄기는 화상을 입히지 않음",
                 ItemEffectType.GainShield => $"방어막 {Hearts(effect.Magnitude)} 획득",
                 ItemEffectType.SpawnHealthPickups => $"주변에 딸기맛 캡슐 {effect.IntegerAmount}개 생성",
                 ItemEffectType.GainRandomGold =>
@@ -275,7 +314,7 @@ namespace TrickalFanGame.Frontend
                     $"사용한 전투방에서 치명타 확률 +{PercentPoint(effect.SecondaryMagnitude)}·치명타 피해 " +
                     $"+{PercentPoint(effect.Magnitude)} (방을 떠나면 해제)",
                 ItemEffectType.ReduceAndRecoverDamageTaken =>
-                    $"{Number(effect.DurationSeconds)}초간 받는 피해 -{Hearts(effect.Magnitude)}, HP 피해를 받으면 " +
+                    $"{Number(effect.DurationSeconds)}초간 받는 피해 -{Hearts(effect.Magnitude)}, 피해를 받으면 " +
                     $"{Number(effect.IntervalSeconds)}초 뒤 그 피해 +{Hearts(effect.IntegerAmount)} 회복",
                 ItemEffectType.DuplicateRoomChestsAndPickups =>
                     "현재 방의 열지 않은 상자와 바닥 소모품을 하나씩 복제 (복제 상자는 내용물을 따로 추첨)",
@@ -300,7 +339,10 @@ namespace TrickalFanGame.Frontend
                 ItemEffectType.PowerRoomEnemyVulnerability =>
                     $"방의 모든 적이 {Number(effect.DurationSeconds)}초간 받는 피해 +{Percent(effect.Magnitude)}",
                 ItemEffectType.PowerGainShield =>
-                    $"방어막 {Hearts(effect.Magnitude)} 획득 (HP·방어막 합 15칸 상한)",
+                    $"방어막 {Hearts(effect.Magnitude)} 획득" +
+                    (effect.SecondaryMagnitude > 0f
+                        ? $", 방어막이 남아 있는 동안 이동속도 +{Percent(effect.SecondaryMagnitude)}"
+                        : string.Empty) + " (HP·방어막 합 15칸 상한)",
                 ItemEffectType.PowerOverdrive =>
                     $"{Number(effect.DurationSeconds)}초간 공격속도 +{Percent(effect.Magnitude)}·이동속도 " +
                     $"+{Percent(effect.SecondaryMagnitude)}·고학년 스킬 쿨타임 {Percent(effect.ScaleMultiplier)} 감소",
@@ -344,6 +386,9 @@ namespace TrickalFanGame.Frontend
                     "50% 확률로 가진 아티팩트를 모두 새로 뽑거나, 모두 그중 하나로 바꿈 (아티팩트가 없으면 사용 불가)",
                 ItemEffectType.GambleBasicStats => "기본 능력치가 무작위로 크게 바뀜",
                 ItemEffectType.Luck => $"행운 {TrickalFanGame.Item.Luck.Format(effect.IntegerAmount)}",
+                ItemEffectType.EnhancedDrone => DroneText(effect, 1),
+                ItemEffectType.EnhancedDroneStrength =>
+                    $"{Number(effect.IntervalSeconds)}초마다 공격력의 {Percent(effect.Magnitude)}",
                 ItemEffectType.CurrentRoomLuckBoost =>
                     $"현재 방에서 행운 +{effect.IntegerAmount}, 행운이 음수면 양수로 뒤집음 (방 이탈 시 해제)",
                 _ => effect.EffectType.ToString(),

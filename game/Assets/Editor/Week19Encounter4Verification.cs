@@ -67,6 +67,10 @@ namespace TrickalFanGame.Editor
             ValidateRuntimeBinding(assembler, swarmSeed);
         }
 
+        // Ell-2: a ㄱ·ㄴ room takes the Large size's SpawnPoint target (RoomLayoutImporter.SpawnPointTarget).
+        private static string SizeProfileId(RoomTemplateDefinition template) =>
+            RoomShapes.IsMultiCell(template.Shape) ? Week14Room6Setup.LargeProfileId : template.Profile.ProfileId;
+
         private static Dictionary<string, int> SpawnTransformCounts()
         {
             Week18Obstacle2Setup.OpenGameScene();
@@ -107,13 +111,15 @@ namespace TrickalFanGame.Editor
                 // 'spawns: auto') and its own roles, so the exact count and roles are matched against the file by
                 // RoomLayoutImporterVerification. Here every point still declares one role.
                 Assert(template.SpawnPointRoles.Count == template.SpawnPoints.Count &&
-                       template.SpawnPoints.Count <= Math.Max(expectedCounts[template.Profile.ProfileId],
+                       template.SpawnPoints.Count <= Math.Max(expectedCounts[SizeProfileId(template)],
                            RoomLayoutFormat.MaximumSpawnPoints),
                     $"Imported template '{template.TemplateId}' must declare one role per SpawnPoint.");
             }
 
             RoomTemplateDefinition[] normal = generator.RoomTemplates
                 .Where(template => template != null && template.SupportsRoomType(RoomType.Normal))
+                // Ell-1: the code-built ㄱ·ㄴ rooms are checked by Ell1MultiCellRoomVerification.
+                .Where(template => !RoomShapes.IsMultiCell(template.Shape))
                 .Except(imported).ToArray();
             Assert(normal.Select(template => template.TemplateId).OrderBy(id => id, StringComparer.Ordinal)
                     .SequenceEqual(Week19Encounter4Setup.AddedSpawnPoints.Keys.OrderBy(id => id, StringComparer.Ordinal)),
@@ -240,7 +246,9 @@ namespace TrickalFanGame.Editor
             foreach (RoomTemplateDefinition template in generator.RoomTemplates.Where(template =>
                          template != null && template.SupportsRoomType(RoomType.Normal) &&
                          !template.RestrictsEncounters && !template.HasOnlyFixedWaves && !template.IsCombatFree &&
-                         !RoomLayoutImporter.IsImportedTemplate(template)))
+                         !RoomLayoutImporter.IsImportedTemplate(template) &&
+                         // Ell-1: the ㄱ·ㄴ rooms' doors sit per cell; Ell1MultiCellRoomVerification places their Encounters.
+                         !RoomShapes.IsMultiCell(template.Shape)))
             {
                 string profileId = template.Profile.ProfileId;
                 EncounterDefinition swarm = Find(generator, Week19Spawn2Setup.EncounterId(profileId, "swarm"));

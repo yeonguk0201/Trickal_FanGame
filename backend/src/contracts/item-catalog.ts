@@ -451,7 +451,7 @@ export const ITEM_CATALOG = [
     id: 'jjangsem-bigwood-fruit',
     name: '빅우드의 열매',
     description:
-      '사용하면 10초 동안 받는 피해가 하트 반 칸씩 줄고, HP 피해를 받을 때마다 2초 뒤 그 피해에 하트 1칸을 더해 회복합니다. 방어막이 막은 피해는 회복하지 않으며, 사망하면 효과가 끝납니다. 다이아몬드 상자에서만 얻을 수 있습니다.',
+      '사용하면 10초 동안 받는 피해가 하트 반 칸씩 줄고, 피해를 받을 때마다 2초 뒤 그 피해에 하트 1칸을 더해 회복합니다. 방어막이 막은 피해는 회복하지 않으며, 사망하면 효과가 끝납니다. 다이아몬드 상자에서만 얻을 수 있습니다.',
     rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
@@ -658,6 +658,29 @@ export const ITEM_CATALOG = [
     ],
   },
   {
+    id: 'artifact-beni-honey-pot',
+    name: '베니의 꿀단지',
+    description:
+      '공격력이 스택당 3% 증가합니다. 기본 공격의 탄속이 20% 느려지며, 2개째부터 하나당 5%씩 곱으로 더 느려집니다. 기본 공격에 맞은 적은 2초 동안 이동속도가 20% 느려지고(2개째부터 하나당 3%p 증가), 다시 맞으면 시간이 갱신됩니다. 벌집에서만 얻을 수 있습니다.',
+    rarity: 'UNCOMMON',
+    isActive: true,
+    maxStacks: 0,
+    effects: [
+      { type: 'AttackDamagePercent', magnitude: 0.03 },
+      {
+        type: 'ProjectileSpeedFactor',
+        magnitude: 0.8,
+        secondaryMagnitude: 0.95,
+      },
+      {
+        type: 'BasicAttackHoneySlow',
+        magnitude: 0.2,
+        durationSeconds: 2,
+        stack: { magnitudePerStack: 0.03 },
+      },
+    ],
+  },
+  {
     id: 'artifact-atta-sword',
     name: '앗따검',
     description:
@@ -827,7 +850,7 @@ export const ITEM_CATALOG = [
     id: 'artifact-shasha-jar',
     name: '샤샤의 항아리',
     description:
-      '기본 공격이 투사체 대신 물줄기가 됩니다. 물줄기는 공격 키를 누르고 있으면 공격 쿨다운마다 한 번씩 발사되어 벽이나 문까지 일직선으로 뻗고, 장애물을 타격하며 넘어가고, 줄기 위의 모든 적을 맞힙니다. 넉백은 투사체의 30%이며 사거리와 탄속 효과는 적용되지 않습니다.',
+      '기본 공격이 투사체 대신 물줄기가 됩니다. 물줄기는 공격 키를 누르고 있으면 공격 쿨다운마다 한 번씩 발사되어 벽이나 문까지 일직선으로 뻗고, 장애물을 타격하며 넘어가고, 줄기 위의 모든 적을 맞힙니다. 넉백은 투사체의 30%이며 사거리와 탄속 효과는 적용되지 않습니다. 물줄기는 화상을 입히지 않습니다.',
     rarity: 'EPIC',
     isActive: true,
     maxStacks: 1,
@@ -919,11 +942,13 @@ export const ITEM_CATALOG = [
     id: 'active-freeloader-shield',
     name: '날먹보호막',
     description:
-      '교주의 권능. 방 4개를 클리어하면 충전됩니다. 방어막 2칸을 얻습니다(HP·방어막 합 15칸 상한).',
+      '교주의 권능. 방 4개를 클리어하면 충전됩니다. 방어막 1칸을 얻고, 방어막이 남아 있는 동안 이동속도가 8% 증가합니다(HP·방어막 합 15칸 상한).',
     rarity: 'RARE',
     isActive: true,
     maxStacks: 1,
-    effects: [{ type: 'PowerGainShield', magnitude: 4 }],
+    effects: [
+      { type: 'PowerGainShield', magnitude: 2, secondaryMagnitude: 0.08 },
+    ],
   },
   {
     id: 'active-sudden-acceleration',
@@ -1382,6 +1407,77 @@ export const ITEM_CATALOG = [
       { type: 'AttackSpeedPercent', magnitude: 0.15 },
       { type: 'MoveSpeedPercent', magnitude: 0.05 },
       { type: 'Luck', integerAmount: -1 },
+    ],
+  },
+  // Drone-0 (docs/plans/active/35 §2.2): one drone per stack up to three, then +3%p damage per drone each stack.
+  // Elena's exclusive strength replaces the damage share and the interval.
+  {
+    id: 'artifact-elena-enhanced-drone',
+    name: '엘레나의 강화드론',
+    description:
+      '드론이 주변을 돌며 2초마다(공격속도 적용) 가까운 적에게 공격력의 20% 투사체를 쏩니다. 중복 획득 시 드론이 1대 늘어납니다(최대 3대). 엘레나 전용: 1.5초마다 공격력의 30%로 쏩니다.',
+    rarity: 'EPIC',
+    isActive: true,
+    maxStacks: 0,
+    effects: [
+      {
+        type: 'EnhancedDrone',
+        magnitude: 0.2,
+        secondaryMagnitude: 0.03,
+        integerAmount: 3,
+        intervalSeconds: 2,
+      },
+    ],
+    exclusiveCharacterId: 'elena',
+    exclusiveEffects: [
+      { type: 'EnhancedDroneStrength', magnitude: 0.3, intervalSeconds: 1.5 },
+    ],
+  },
+  // Shotgun-0 (docs/plans/active/35 §2.3): two shots of 80%; the volley costs ease with stacks, crit keeps adding.
+  {
+    id: 'artifact-elf-shotgun',
+    name: '엘프식 산탄총',
+    description:
+      '기본 공격을 2발씩 쏘고 탄당 피해는 80%입니다. 공격속도가 30%, 탄속이 20% 느려집니다. 2개째에 공격속도 감소가 15%로, 3개째에 공격속도 감소가 사라지고 탄속 감소가 10%로 줄어듭니다. 치명타 확률이 스택당 4%p 증가합니다.',
+    rarity: 'RARE',
+    isActive: true,
+    maxStacks: 0,
+    effects: [
+      { type: 'MultiShot', integerAmount: 1, stack: { limit: 1 } },
+      { type: 'BasicShotDamageFactor', magnitude: 0.8, stack: { limit: 1 } },
+      {
+        type: 'AttackSpeedFactor',
+        magnitude: 0.7,
+        stack: { limit: 3, magnitudePerStack: 0.15 },
+      },
+      {
+        type: 'ProjectileSpeedFactor',
+        magnitude: 0.8,
+        secondaryMagnitude: 1,
+        stack: {
+          limit: 3,
+          stepStartStack: 3,
+          stepInterval: 1,
+          stepCount: 1,
+          magnitudePerStep: 0.1,
+        },
+      },
+      { type: 'CriticalChance', magnitude: 0.04 },
+    ],
+  },
+  // Pistol-0 (docs/plans/active/35 §2.4): one pierce, faster shots and critical damage. No debuff.
+  {
+    id: 'artifact-sist-pistol',
+    name: '시스트의 권총',
+    description:
+      '기본 공격이 적 1명을 관통합니다(중복 획득해도 1명). 탄속이 스택당 10%, 치명타 피해가 스택당 25%p 증가합니다.',
+    rarity: 'RARE',
+    isActive: true,
+    maxStacks: 0,
+    effects: [
+      { type: 'Pierce', integerAmount: 1, stack: { limit: 1 } },
+      { type: 'ProjectileSpeedPercent', magnitude: 0.1 },
+      { type: 'CriticalDamage', magnitude: 0.25 },
     ],
   },
   // Luck-2 (docs/34): luck until the room is left; +1 at 0 or more, a negative luck flips its sign.

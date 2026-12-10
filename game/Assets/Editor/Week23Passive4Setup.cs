@@ -14,7 +14,7 @@ namespace TrickalFanGame.Editor
         public const string JarName = "샤샤의 항아리";
         public const float StreamWidth = 0.2f;
         public const float KnockbackShare = 0.3f;
-        public const string JarDescription = "기본 공격이 벽까지 뻗는 물줄기로 변경";
+        public const string JarDescription = "기본 공격이 벽까지 뻗는 물줄기로 변경 · 물줄기는 화상을 입히지 않음";
 
         [MenuItem("Trickal Fan Game/Week 23/Setup Passive-4 Shasha Jar")]
         public static void Setup()

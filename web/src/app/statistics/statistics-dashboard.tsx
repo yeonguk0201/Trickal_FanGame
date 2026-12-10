@@ -1,6 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
+import ItemIcon from "@/components/item-icon";
+import PageBanner from "@/components/page-banner";
 import { useState } from "react";
 import {
   getCharacterStatistics,
@@ -15,6 +18,7 @@ import type {
   ItemStatisticsDto,
   StatisticsOverviewDto,
 } from "@/lib/meta-api-contract";
+import { characterPortrait } from "@/lib/site-config";
 import styles from "./statistics.module.css";
 
 export type StatisticsState = {
@@ -61,8 +65,8 @@ export default function StatisticsDashboard({ initialState }: { initialState: St
 
   if (loading) {
     return (
-      <main className={styles.statusPage} aria-live="polite">
-        <p className={styles.eyebrow}>DATA ARCHIVE</p>
+      <main className="status-page" aria-live="polite">
+        <span className="tag outline">모든 교주의 기록</span>
         <h1>통계를 불러오는 중입니다…</h1>
       </main>
     );
@@ -71,8 +75,8 @@ export default function StatisticsDashboard({ initialState }: { initialState: St
   const allFailed = Object.keys(state.errors).length === 4;
   if (allFailed) {
     return (
-      <main className={styles.statusPage}>
-        <p className={styles.eyebrow}>DATA ARCHIVE</p>
+      <main className="status-page">
+        <span className="tag outline">모든 교주의 기록</span>
         <h1>통계를 불러오지 못했습니다</h1>
         <p>{state.errors.overview}</p>
         <button onClick={() => void load()}>다시 시도</button>
@@ -82,83 +86,161 @@ export default function StatisticsDashboard({ initialState }: { initialState: St
   }
 
   return (
-    <main className={styles.page}>
-      <PageHeader eyebrow="GAME DATA" title="전체 통계" description="저장된 모든 모험을 같은 기준으로 비교합니다." />
+    <>
+      <PageBanner ribbon="모든 교주의 기록" title="전체 통계" description="저장된 모든 모험을 같은 기준으로 모아 봤어요." />
+      <main className="page">
+        {state.overview ? (
+          <section aria-labelledby="overview-title">
+            <h2 id="overview-title" className="visually-hidden">전체 요약</h2>
+            <div className="stat-tiles">
+              <Summary label="플레이" value={state.overview.totalRuns.toLocaleString("ko-KR")} unit="회" />
+              <Summary label="클리어" value={state.overview.totalClears.toLocaleString("ko-KR")} unit="회" />
+              <Summary label="클리어율" value={state.overview.clearRate.toFixed(1)} unit="%" />
+              <Summary label="최고 도달" value={state.overview.highestReachedFloor} unit="층" />
+              <Summary label="평균 도달" value={state.overview.averageReachedFloor.toFixed(1)} unit="층" />
+              <Summary label="평균 시간" value={formatTime(state.overview.averagePlayTime)} />
+            </div>
+          </section>
+        ) : <SectionError message={state.errors.overview} retry={load} />}
 
-      {state.overview ? (
-        <section aria-labelledby="overview-title">
-          <h2 id="overview-title" className={styles.visuallyHidden}>전체 요약</h2>
-          <div className={styles.summaryGrid}>
-            <Summary label="플레이" value={`${state.overview.totalRuns}회`} />
-            <Summary label="클리어" value={`${state.overview.totalClears}회`} />
-            <Summary label="클리어율" value={percent(state.overview.clearRate)} />
-            <Summary label="최고 도달" value={`${state.overview.highestReachedFloor}층`} />
-            <Summary label="평균 도달" value={`${state.overview.averageReachedFloor.toFixed(1)}층`} />
-            <Summary label="평균 시간" value={formatTime(state.overview.averagePlayTime)} />
-          </div>
+        <section className={styles.note} aria-labelledby="criteria-title">
+          <h2 id="criteria-title" className="tag outline">기준</h2>
+          <p>
+            모든 비율은 저장된 모험 전체를 기준으로 계산하고, 분모가 0이면 0%로 표시해요. 아티팩트는 같은 모험에서 여러 번
+            얻어도 1회로 셉니다. 층별 사망률과 클리어율의 분모는 그 층에 도달한 모험이에요.
+          </p>
         </section>
-      ) : <SectionError message={state.errors.overview} retry={load} />}
 
-      <section className={styles.explainer} aria-labelledby="criteria-title">
-        <h2 id="criteria-title">데이터를 읽는 기준</h2>
-        <p>모든 비율은 전체 저장 모험을 기준으로 계산하며, 분모가 0이면 0%로 표시합니다.</p>
-        <p>아티팩트 선택은 같은 모험에서 여러 번 얻어도 1회로 셉니다. 층별 사망률과 클리어율의 분모는 해당 층에 도달한 모험입니다.</p>
-      </section>
+        <div className={styles.two}>
+          <StatisticsSection title="캐릭터" error={state.errors.characters} retry={load}>
+            {state.characters && state.characters.length > 0 ? (
+              <>
+                <div className={styles.chars}>
+                  {state.characters.map((item) => <CharacterCard key={item.characterId} item={item} />)}
+                  {Array.from({ length: Math.max(0, 3 - state.characters.length) }, (_, index) => (
+                    <div key={`soon-${index}`} className={`${styles.ch} ${styles.soon}`} aria-hidden="true">
+                      <Image src="/site/erpin.webp" alt="" width={84} height={84} />
+                      <h3>???</h3><p>준비 중</p>
+                    </div>
+                  ))}
+                </div>
+                <TableView>
+                  <table><thead><tr><th>캐릭터</th><th>플레이</th><th>클리어율</th><th>평균 도달</th></tr></thead><tbody>{state.characters.map((item) => <tr key={item.characterId}><th>{item.characterName}</th><td>{item.totalRuns}회</td><td>{percent(item.clearRate)}</td><td>{item.averageReachedFloor.toFixed(1)}층</td></tr>)}</tbody></table>
+                </TableView>
+              </>
+            ) : <EmptyState text="집계할 캐릭터 데이터가 없습니다." />}
+          </StatisticsSection>
 
-      <StatisticsSection title="캐릭터 통계" description="플레이 횟수와 클리어율" error={state.errors.characters} retry={load}>
-        {state.characters && state.characters.length > 0 ? (
-          <>
-            <BarChart label="캐릭터별 플레이 횟수" rows={state.characters.map((item) => ({ key: item.characterId, label: item.characterName, value: item.totalRuns, display: `${item.totalRuns}회` }))} />
-            <div className={styles.tableWrap}><table><thead><tr><th>캐릭터</th><th>플레이</th><th>클리어율</th><th>평균 도달</th></tr></thead><tbody>{state.characters.map((item) => <tr key={item.characterId}><th>{item.characterName}</th><td>{item.totalRuns}회</td><td>{percent(item.clearRate)}</td><td>{item.averageReachedFloor.toFixed(1)}층</td></tr>)}</tbody></table></div>
-          </>
-        ) : <EmptyState text="집계할 캐릭터 데이터가 없습니다." />}
-      </StatisticsSection>
+          <StatisticsSection title="아티팩트" error={state.errors.items} retry={load}>
+            {state.items && state.items.length > 0 ? <ItemList items={state.items} /> : <EmptyState text="집계할 아티팩트 데이터가 없습니다." />}
+          </StatisticsSection>
+        </div>
 
-      <StatisticsSection title="아티팩트 통계" description="선택률과 획득 후 클리어율" error={state.errors.items} retry={load}>
-        {state.items && state.items.length > 0 ? (
-          <>
-            <BarChart label="아티팩트 선택률" rows={state.items.map((item) => ({ key: item.itemId, label: item.itemName, value: item.selectionRate, display: percent(item.selectionRate) }))} max={100} />
-            <div className={styles.tableWrap}><table><thead><tr><th>아티팩트</th><th>선택 모험</th><th>선택률</th><th>획득 후 클리어율</th></tr></thead><tbody>{state.items.map((item) => <tr key={item.itemId}><th>{item.itemName}</th><td>{item.acquiredRunCount}회</td><td>{percent(item.selectionRate)}</td><td>{percent(item.clearRateAfterAcquisition)}</td></tr>)}</tbody></table></div>
-          </>
-        ) : <EmptyState text="집계할 아티팩트 데이터가 없습니다." />}
-      </StatisticsSection>
-
-      <StatisticsSection title="층 통계" description="도달률·사망률·클리어율" error={state.errors.floors} retry={load}>
-        {state.floors && state.floors.length > 0 ? (
-          <>
-            <BarChart label="층별 도달률" rows={state.floors.map((item) => ({ label: `${item.floor}층`, value: item.reachRate, display: percent(item.reachRate) }))} max={100} />
-            <div className={styles.tableWrap}><table><thead><tr><th>층</th><th>도달 모험</th><th>도달률</th><th>사망률</th><th>클리어율</th></tr></thead><tbody>{state.floors.map((item) => <tr key={item.floor}><th>{item.floor}층</th><td>{item.reachedRunCount}회</td><td>{percent(item.reachRate)}</td><td>{percent(item.deathRate)}</td><td>{percent(item.clearRate)}</td></tr>)}</tbody></table></div>
-          </>
-        ) : <EmptyState text="집계할 층 데이터가 없습니다." />}
-      </StatisticsSection>
-    </main>
+        <StatisticsSection title="층" error={state.errors.floors} retry={load}>
+          {state.floors && state.floors.length > 0 ? (
+            <>
+              <div className={styles.floors}>
+                <FloorMetric title="도달률" description="모험 중 그 층에 들어간 비율" floors={state.floors} pick={(item) => item.reachRate} />
+                <FloorMetric title="사망률" description="그 층에 들어간 모험 중 쓰러진 비율" floors={state.floors} pick={(item) => item.deathRate} tone={styles.death} />
+                <FloorMetric title="클리어율" description="그 층에 들어간 모험 중 끝까지 클리어한 비율" floors={state.floors} pick={(item) => item.clearRate} tone={styles.clear} />
+              </div>
+              <TableView>
+                <table><thead><tr><th>층</th><th>도달 모험</th><th>도달률</th><th>사망률</th><th>클리어율</th></tr></thead><tbody>{state.floors.map((item) => <tr key={item.floor}><th>{item.floor}층</th><td>{item.reachedRunCount}회</td><td>{percent(item.reachRate)}</td><td>{percent(item.deathRate)}</td><td>{percent(item.clearRate)}</td></tr>)}</tbody></table>
+              </TableView>
+            </>
+          ) : <EmptyState text="집계할 층 데이터가 없습니다." />}
+        </StatisticsSection>
+      </main>
+    </>
   );
 }
 
-function PageHeader({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
-  return <header className={styles.header}><nav aria-label="주요 메뉴"><Link href="/">홈</Link><Link href="/rankings">랭킹</Link></nav><p className={styles.eyebrow}>{eyebrow}</p><h1>{title}</h1><p>{description}</p></header>;
+const ITEM_PREVIEW = 8;
+
+function ItemList({ items }: { items: ItemStatisticsDto[] }) {
+  const [showAll, setShowAll] = useState(false);
+  const sorted = [...items].sort((a, b) => b.selectionRate - a.selectionRate);
+  const visible = showAll ? sorted : sorted.slice(0, ITEM_PREVIEW);
+  const scale = Math.max(1, ...sorted.map((item) => item.selectionRate));
+  return (
+    <>
+      <div className={styles.artHead} aria-hidden="true"><span /><span>이름</span><span>선택률</span><span /><span>획득 후 클리어</span></div>
+      <div role="img" aria-label="아티팩트 선택률">
+        {visible.map((item) => (
+          // Rows key by itemId: item names are not unique (그건 내 잔상 is both an artifact and a spell).
+          <div className={styles.artRow} key={item.itemId} title={`${item.itemName} · 선택률 ${percent(item.selectionRate)} · 획득 후 클리어 ${percent(item.clearRateAfterAcquisition)}`}>
+            <ItemIcon itemId={item.itemId} size={36} />
+            <span className={styles.artName}>{item.itemName}</span>
+            <div className="bar-track"><div className="bar-fill" style={{ width: `${Math.min(100, (item.selectionRate / scale) * 100)}%` }} /></div>
+            <span className={styles.val}>{percent(item.selectionRate)}</span>
+            <span className={styles.cl}>{percent(item.clearRateAfterAcquisition)}</span>
+          </div>
+        ))}
+      </div>
+      {sorted.length > ITEM_PREVIEW && (
+        <button type="button" className={styles.moreButton} onClick={() => setShowAll((value) => !value)}>
+          {showAll ? "접기 ↑" : `전체 ${sorted.length}개 보기 ↓`}
+        </button>
+      )}
+      <TableView>
+        <table><thead><tr><th>아티팩트</th><th>선택 모험</th><th>선택률</th><th>획득 후 클리어율</th></tr></thead><tbody>{sorted.map((item) => <tr key={item.itemId}><th>{item.itemName}</th><td>{item.acquiredRunCount}회</td><td>{percent(item.selectionRate)}</td><td>{percent(item.clearRateAfterAcquisition)}</td></tr>)}</tbody></table>
+      </TableView>
+    </>
+  );
 }
 
-function Summary({ label, value }: { label: string; value: string }) {
-  return <div><span>{label}</span><strong>{value}</strong></div>;
+function CharacterCard({ item }: { item: CharacterStatisticsDto }) {
+  const portrait = characterPortrait(item.characterId);
+  return (
+    <div className={styles.ch}>
+      {portrait ? <Image src={portrait} alt="" width={84} height={84} /> : <span className={styles.noPortrait} />}
+      <h3>{item.characterName}</h3>
+      <p>플레이 <b>{item.totalRuns.toLocaleString("ko-KR")}</b></p>
+      <p>클리어율 <b>{percent(item.clearRate)}</b></p>
+    </div>
+  );
 }
 
-function StatisticsSection({ title, description, error, retry, children }: { title: string; description: string; error?: string; retry: () => Promise<void>; children: React.ReactNode }) {
-  return <section className={styles.section}><div className={styles.sectionHeading}><div><p className={styles.eyebrow}>{description}</p><h2>{title}</h2></div></div>{error ? <SectionError message={error} retry={retry} /> : children}</section>;
+function FloorMetric({ title, description, floors, pick, tone }: {
+  title: string;
+  description: string;
+  floors: FloorStatisticsDto[];
+  pick: (item: FloorStatisticsDto) => number;
+  tone?: string;
+}) {
+  return (
+    <div className={`${styles.metric} ${tone ?? ""}`} role="img" aria-label={`층별 ${title}: ${floors.map((item) => `${item.floor}층 ${percent(pick(item))}`).join(", ")}`}>
+      <h3>{title}</h3>
+      <p>{description}</p>
+      {floors.map((item) => (
+        <div className="bar-row" key={item.floor} title={`${item.floor}층 ${percent(pick(item))}`}>
+          <span>{item.floor}층</span>
+          <div className="bar-track"><div className="bar-fill" style={{ width: `${Math.min(100, pick(item))}%` }} /></div>
+          <span className="val">{percent(pick(item))}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TableView({ children }: { children: React.ReactNode }) {
+  return <details className={styles.tableView}><summary>표로 보기</summary><div className={styles.tableWrap}>{children}</div></details>;
+}
+
+function Summary({ label, value, unit }: { label: string; value: string | number; unit?: string }) {
+  return <div className="stat"><span>{label}</span><b>{value}</b>{unit && <small>{unit}</small>}</div>;
+}
+
+function StatisticsSection({ title, error, retry, children }: { title: string; error?: string; retry: () => Promise<void>; children: React.ReactNode }) {
+  return <section className={`panel ${styles.section}`}><h2 className="section-title sm">{title}</h2>{error ? <SectionError message={error} retry={retry} /> : children}</section>;
 }
 
 function SectionError({ message, retry }: { message?: string; retry: () => Promise<void> }) {
-  return <div className={styles.error} role="alert"><p>{message ?? "데이터를 불러오지 못했습니다."}</p><button onClick={() => void retry()}>다시 시도</button></div>;
+  return <div className="inline-error" role="alert"><p>{message ?? "데이터를 불러오지 못했습니다."}</p><button onClick={() => void retry()}>다시 시도</button></div>;
 }
 
 function EmptyState({ text }: { text: string }) {
-  return <div className={styles.empty}>{text}</div>;
-}
-
-// Rows key by a stable id when one exists: item names are not unique (그건 내 잔상 is both an artifact and a spell).
-function BarChart({ label, rows, max }: { label: string; rows: { key?: string; label: string; value: number; display: string }[]; max?: number }) {
-  const scale = max ?? Math.max(1, ...rows.map((row) => row.value));
-  return <div className={styles.chart} role="img" aria-label={label}>{rows.map((row) => <div className={styles.barRow} key={row.key ?? row.label}><span title={row.label}>{row.label}</span><div className={styles.track}><i style={{ width: `${Math.min(100, (row.value / scale) * 100)}%` }} /></div><strong>{row.display}</strong></div>)}</div>;
+  return <div className="empty">{text}</div>;
 }
 
 function percent(value: number) { return `${value.toFixed(1)}%`; }

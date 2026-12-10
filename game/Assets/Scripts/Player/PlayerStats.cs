@@ -66,6 +66,12 @@ namespace TrickalFanGame.Player
         private ProjectileBounceSettings projectileBounce;
         private BurnSettings basicAttackBurn;
         private ShockSettings basicAttackShock;
+        // Honey-1 (베니의 꿀단지): the hit slow, and the shot speed factor applied after the Pool-1 shot speed clamp.
+        private HoneySettings basicAttackHoney;
+        private float projectileSpeedFactor = 1f;
+        // Shotgun-0 (엘프식 산탄총): the final attack speed factor and the damage of each basic attack shot.
+        private float attackSpeedFactor = 1f;
+        private float basicShotDamageFactor = 1f;
         private int burnSourceCount;
         private float criticalDamageBonus;
         private float statusTickDamagePercentBonus;
@@ -145,7 +151,12 @@ namespace TrickalFanGame.Player
                             singleUseRoomAttackSpeedPercentBonus + killFrenzyAttackSpeedPercent +
                             powerAttackSpeedPercentBonus + tarotAttackSpeedPercent,
                     MinimumAttackSpeedMultiplier, MaximumAttackSpeedMultiplier) + fakeMagicAttackSpeedPercent,
-                MinimumAttackSpeedMultiplier, MaximumFakeMagicAttackSpeedMultiplier);
+                MinimumAttackSpeedMultiplier, MaximumFakeMagicAttackSpeedMultiplier) * attackSpeedFactor;
+        // Shotgun-0: the share of the final attack speed left by 엘프식 산탄총 (1 = unchanged). It applies after the
+        // clamps, so the cost stays the same share at the cap; the drone divides it back out (D22).
+        public float AttackSpeedFactor => attackSpeedFactor;
+        // Shotgun-0: the damage of each basic attack shot the player fires (1 = unchanged). Not the drone's.
+        public float BasicShotDamageFactor => basicShotDamageFactor;
 
         // Pool-1: overall caps, so pure-stat artifacts can stack without limit and still not break the game.
         // Critical chance stops at 100%, health at the 15-heart ceiling (Health), basic shot size at
@@ -228,11 +239,13 @@ namespace TrickalFanGame.Player
         // MinimumProjectileSpeedMultiplier and MaximumProjectileSpeedMultiplier (Pool-1).
         // FakeMagic-0: the fake magic share is added after the clamp and may reach
         // MaximumFakeMagicProjectileSpeedMultiplier; range keeps only its floor.
+        // Honey-1: 베니의 꿀단지 multiplies the result and may take it under the floor (no limit, plan 35 D20).
         public float ProjectileSpeedMultiplier =>
             Mathf.Clamp(
                 Mathf.Clamp(1f + projectileSpeedPercentBonus + tarotShotSpeedPercent,
                     MinimumProjectileSpeedMultiplier, MaximumProjectileSpeedMultiplier) + fakeMagicShotSpeedPercent,
-                MinimumProjectileSpeedMultiplier, MaximumFakeMagicProjectileSpeedMultiplier);
+                MinimumProjectileSpeedMultiplier, MaximumFakeMagicProjectileSpeedMultiplier) * projectileSpeedFactor;
+        public float ProjectileSpeedFactor => projectileSpeedFactor;
         public float ProjectileLifetimeMultiplier =>
             Mathf.Max(MinimumTarotMultiplier,
                 1f + projectileLifetimePercentBonus + tarotRangePercent + fakeMagicRangePercent);
@@ -248,11 +261,12 @@ namespace TrickalFanGame.Player
         public bool HasWaterStream { get; private set; }
         public BurnSettings BasicAttackBurn => basicAttackBurn;
         public ShockSettings BasicAttackShock => basicAttackShock;
+        public HoneySettings BasicAttackHoney => basicAttackHoney;
         // Added to the tick damage of every status effect the player applies (앗따검, 탐욕의 반지).
         public float StatusTickDamagePercentBonus => statusTickDamagePercentBonus;
         public float ExecuteHealthThreshold => executeHealthThreshold;
         public ProjectileHitEffects BasicAttackHitEffects => new(true, basicAttackPoison, basicAttackBurn,
-            basicAttackShock, statusTickDamagePercentBonus, killFrenzyKnockbackPercent);
+            basicAttackShock, statusTickDamagePercentBonus, killFrenzyKnockbackPercent, basicAttackHoney);
         // Obstacle-7: whether the player holds a burn artifact (활활 불타활, 불타는 가지). Their burn effect calls
         // AddBurnSource.
         public bool HasBurnSource
@@ -338,6 +352,10 @@ namespace TrickalFanGame.Player
             projectileBounce = default;
             basicAttackBurn = default;
             basicAttackShock = default;
+            basicAttackHoney = default;
+            projectileSpeedFactor = 1f;
+            attackSpeedFactor = 1f;
+            basicShotDamageFactor = 1f;
             burnSourceCount = 0;
             criticalDamageBonus = 0f;
             statusTickDamagePercentBonus = 0f;
@@ -423,7 +441,7 @@ namespace TrickalFanGame.Player
         // 이성의 끈 doubles basic attacks, skills and artifact damage (lightning, aura, explosion). 권능 damage, status
         // ticks, bombs and jjangsem spell pulses are left out.
         public static bool IsRoomDamageMultiplierSource(DamageSourceType sourceType) => sourceType is
-            DamageSourceType.PlayerProjectile or DamageSourceType.PlayerAttack or
+            DamageSourceType.PlayerProjectile or DamageSourceType.PlayerAttack or DamageSourceType.PlayerDrone or
             DamageSourceType.PlayerSkillExplosion or DamageSourceType.PlayerUltimateImpact or
             DamageSourceType.PlayerDamageAura or DamageSourceType.PlayerItemLightning or
             DamageSourceType.PlayerItemExplosion;
@@ -789,6 +807,28 @@ namespace TrickalFanGame.Player
             }
         }
 
+        // Honey-1: the slow adds up across sources (one artifact grows it per stack); the latest duration wins.
+        public void AddBasicAttackHoneySlow(float slow, float durationSeconds)
+        {
+            HoneySettings configured = new(basicAttackHoney.Slow + slow, durationSeconds);
+            if (configured.IsEnabled) basicAttackHoney = configured;
+        }
+
+        public void MultiplyProjectileSpeedFactor(float factor)
+        {
+            if (factor > 0f) projectileSpeedFactor *= factor;
+        }
+
+        public void MultiplyAttackSpeedFactor(float factor)
+        {
+            if (factor > 0f) attackSpeedFactor *= factor;
+        }
+
+        public void MultiplyBasicShotDamageFactor(float factor)
+        {
+            if (factor > 0f) basicShotDamageFactor *= factor;
+        }
+
         // Bonuses that depend on the target's status when the hit lands. Only direct player hits gain them;
         // status ticks, auras and bombs do not.
         public DamageContext ApplyTargetBonuses(Health target, DamageContext context)
@@ -808,8 +848,9 @@ namespace TrickalFanGame.Player
                 return context;
             }
 
+            // Drone-0: a drone shot inherits the basic attack's bonuses against burning, debuffed and shocked enemies.
             bool isBasicAttack = context.SourceType is DamageSourceType.PlayerProjectile or
-                DamageSourceType.PlayerAttack;
+                DamageSourceType.PlayerAttack or DamageSourceType.PlayerDrone;
             bool isSkill = context.SourceType is DamageSourceType.PlayerSkillExplosion or
                 DamageSourceType.PlayerUltimateImpact;
             if (!isBasicAttack && !isSkill && context.SourceType is not (DamageSourceType.PlayerItemLightning or
@@ -917,8 +958,9 @@ namespace TrickalFanGame.Player
             DamageSourceType sourceType,
             float multiplier = 1f)
         {
+            // Drone-0: drone shots take the basic attack damage bonuses too.
             float roomMultiplier = sourceType is DamageSourceType.PlayerAttack or
-                DamageSourceType.PlayerProjectile
+                DamageSourceType.PlayerProjectile or DamageSourceType.PlayerDrone
                 ? BasicAttackRoomDamageMultiplier
                 : 1f;
             return new DamageContext(

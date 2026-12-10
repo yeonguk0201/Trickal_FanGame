@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>던전 앤 볼 · 사용자 전적 시안 v1</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  .profile { display: flex; align-items: center; justify-content: center; gap: 22px; text-align: left; }
+  .profile .portrait { width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(#fff7dd, #f2d79c); border: 3px solid var(--gold-soft); overflow: hidden; flex-shrink: 0; }
+  .profile .portrait img { width: 118%; margin: 2% 0 0 -9%; }
+  .profile h1 { font-size: 36px; }
+  .profile p { margin-top: 4px; }
+  .back { display: inline-block; margin-bottom: 14px; font-size: 13.5px; color: #d9d3ea; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: 22px; margin-top: 22px; }
+  .char { display: grid; grid-template-columns: 120px 1fr; gap: 18px; align-items: center; }
+  .char img { width: 120px; }
+  .char h3 { font: 20px var(--pop); color: var(--plum); }
+  .lv { font: 14px var(--pop); color: #fff; background: var(--purple); padding: 2px 10px; border-radius: 999px; margin-left: 6px; vertical-align: 3px; }
+  .exp { margin: 12px 0 4px; height: 12px; background: var(--bar-soft); border-radius: 4px; overflow: hidden; }
+  .exp div { height: 100%; width: 62%; background: linear-gradient(90deg, var(--mint), #4cc9a6); border-radius: 4px; }
+  .exp-label { font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; }
+  .skills { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .skill { background: #fff; border: 1.5px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 13px; color: var(--muted); }
+  .skill b { display: block; color: var(--ink); font: 16px var(--pop); margin-top: 2px; }
+  .points { margin-top: 12px; font-size: 13.5px; }
+  .points b { color: var(--purple); }
+
+  /* 최근 모험별 도달 층: 단일 계열 세로 막대, 클리어는 막대 위 ★와 라벨로도 표시 */
+  .chart { position: relative; height: 200px; margin: 22px 0 0 34px; }
+  .y-axis span { position: absolute; left: -34px; width: 28px; text-align: right; font-size: 12px; color: var(--muted); translate: 0 50%; }
+  .plot {
+    position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 10px; padding: 0 6px;
+    border-bottom: 1.5px solid #d8c7a3;
+    background: repeating-linear-gradient(to top, transparent 0 calc(33.333% - 1px), #e6d8bb calc(33.333% - 1px) 33.333%);
+  }
+  .col { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .col .b { width: 100%; max-width: 30px; background: var(--bar); border-radius: 4px 4px 0 0; transition: filter .12s; }
+  .col .star { position: absolute; font-size: 13px; color: var(--gold); line-height: 1; }
+  .col .x { position: absolute; bottom: -22px; font-size: 11.5px; color: var(--muted); }
+  .col:hover .b { filter: brightness(1.15); }
+  .col .tip { display: none; position: absolute; bottom: calc(100% + 6px); white-space: nowrap; background: var(--night); color: #fff; font-size: 12px; padding: 6px 9px; border-radius: 8px; z-index: 2; }
+  .col:hover .tip { display: block; }
+  .legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--muted); margin-top: 32px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--bar); vertical-align: -1px; margin-right: 5px; }
+
+  .runs { margin-top: 22px; }
+  .runs-head { display: flex; align-items: baseline; justify-content: space-between; }
+  .run {
+    display: grid; grid-template-columns: 74px 120px 90px 90px 1fr 130px 70px; gap: 14px; align-items: center;
+    padding: 14px 6px; border-top: 1px solid #eadfc6; font-size: 14px;
+  }
+  .run:first-of-type { border-top: 0; }
+  .run .char-mini { display: flex; align-items: center; gap: 8px; }
+  .run .char-mini img { width: 30px; height: 30px; border-radius: 50%; background: #f2d79c; object-fit: cover; object-position: top; }
+  .run .floor { font: 17px var(--pop); color: var(--plum); }
+  .arts { display: flex; gap: 4px; }
+  .arts img { width: 30px; height: 30px; border-radius: 8px; padding: 2px; }
+  .r0 { background: #f1ece2; } .r1 { background: #cfeec4; } .r2 { background: #cfe0fb; } .r3 { background: #e3d0f6; }
+  .arts .more { font-size: 12px; color: var(--muted); align-self: center; margin-left: 2px; }
+  .run .date { color: var(--muted); font-size: 13px; }
+  .run a { color: var(--purple); font-weight: 700; font-size: 13.5px; }
+  .pager { display: flex; justify-content: center; gap: 6px; margin-top: 18px; }
+  .pager a { min-width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; font-size: 14px; background: #fff; border: 1.5px solid var(--line); padding: 0 10px; }
+  .pager a.on { background: var(--purple); color: #fff; border-color: var(--purple); }
+  @media (max-width: 980px) {
+    .grid { grid-template-columns: 1fr; }
+    .run { grid-template-columns: 64px 1fr auto; row-gap: 6px; }
+    .run .char-mini, .run .time, .run .date { display: none; }
+    .run .arts { grid-column: 1 / -1; }
+  }
+  @media (max-width: 820px) {
+    .profile { flex-direction: column; text-align: center; }
+    .char { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  }
+</style>
+</head>
+<body data-page="user">
+
+<section class="banner" data-fade>
+  <a class="back" href="records.html">← 전적 검색</a>
+  <div class="profile">
+    <div class="portrait"><img src="assets/erpin.png" alt=""></div>
+    <div>
+      <span class="ribbon">교주의 모험 기록</span>
+      <h1>볼따구</h1>
+      <p>마지막 모험 2026.12.11 21:40</p>
+    </div>
+  </div>
+</section>
+
+<main class="page">
+  <div class="stat-tiles">
+    <div class="stat"><span>플레이</span><b>42</b><small>회</small></div>
+    <div class="stat"><span>클리어</span><b>7</b><small>회</small></div>
+    <div class="stat"><span>최고 층</span><b>3</b><small>층</small></div>
+    <div class="stat"><span>평균 도달 층</span><b>2.1</b><small>층</small></div>
+    <div class="stat"><span>평균 플레이 시간</span><b>14:32</b></div>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <h2 class="section-title sm">캐릭터 진행</h2>
+      <div class="char">
+        <img src="assets/erpin.png" alt="에르핀">
+        <div>
+          <h3>에르핀 <span class="lv">Lv.6</span></h3>
+          <div class="exp"><div></div></div>
+          <div class="exp-label"><span>경험치</span><span>620 / 1,000</span></div>
+          <div class="skills">
+            <div class="skill">저학년 스킬<b>Lv.4</b></div>
+            <div class="skill">고학년 스킬<b>Lv.2</b></div>
+          </div>
+          <p class="points">사용 가능한 스킬 포인트 <b>1</b></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="section-title sm">최근 플레이 기록</h2>
+      <div class="chart" role="img" aria-label="최근 모험 10개의 도달 층. 클리어 3회.">
+        <div class="y-axis"><span style="bottom:100%">3층</span><span style="bottom:66.67%">2층</span><span style="bottom:33.33%">1층</span></div>
+        <div class="plot" id="plot"></div>
+      </div>
+      <div class="legend"><span><i></i>도달 층</span><span><b style="color:var(--gold)">★</b> 클리어</span><span>오래된 순 →</span></div>
+    </section>
+  </div>
+
+  <section class="panel runs">
+    <div class="runs-head"><h2 class="section-title sm">모험 전적</h2><span class="muted" style="font-size:13px">페이지당 10개</span></div>
+    <div id="runs"></div>
+    <nav class="pager" aria-label="모험 전적 페이지"><a class="on" href="#">1</a><a href="#">2</a><a href="#">3</a><a href="#">4</a><a href="#">5</a><a href="#">다음 →</a></nav>
+  </section>
+</main>
+
+<script src="site.js"></script>
+<script>
+  // 시안용 예시 데이터
+  const runs = [
+    [3, true, "18:04", "12.11 21:40", ["artifact-golden-crown", 2, "artifact-blazing-bow", 1, "artifact-life-gem", 2, "artifact-fox-dagger", 1], 3],
+    [2, false, "11:20", "12.11 20:58", ["artifact-jade-grimoire", 2, "artifact-greed-ring", 1], 0],
+    [3, true, "16:47", "12.10 23:12", ["artifact-kanna-cannon", 2, "artifact-explosive-muffin", 2, "artifact-fairy-robe", 0], 2],
+    [1, false, "04:38", "12.10 22:30", ["artifact-fairy-robe", 0], 0],
+    [2, false, "12:55", "12.10 21:51", ["artifact-shining-tiara", 1, "artifact-fox-dagger", 1], 1],
+    [3, false, "15:10", "12.09 19:02", ["artifact-life-gem", 2, "artifact-blazing-bow", 1, "artifact-greed-ring", 1], 1],
+    [2, false, "09:41", "12.09 18:20", ["artifact-explosive-muffin", 2], 0],
+    [3, true, "17:33", "12.08 22:47", ["artifact-golden-crown", 2, "artifact-jade-grimoire", 2, "artifact-kanna-cannon", 2], 4],
+    [1, false, "03:12", "12.08 22:05", [], 0],
+    [2, false, "10:28", "12.08 21:30", ["artifact-shining-tiara", 1], 0],
+  ];
+  const plot = document.getElementById("plot");
+  runs.slice().reverse().forEach(([floor, clear, time], i) => {
+    plot.insertAdjacentHTML("beforeend", `<div class="col${clear ? " clear" : ""}">
+      <span class="tip">${i + 1}번째 · ${floor}층${clear ? " 클리어" : ""} · ${time}</span>
+      ${clear ? `<span class="star" aria-hidden="true" style="bottom:calc(${(floor / 3) * 100}% + 4px)">★</span>` : ""}
+      <div class="b" style="height:${(floor / 3) * 100}%"></div><span class="x">${i + 1}</span></div>`);
+  });
+  const list = document.getElementById("runs");
+  runs.forEach(([floor, clear, time, date, arts, more]) => {
+    let icons = "";
+    for (let k = 0; k < arts.length; k += 2) icons += `<img class="r${arts[k + 1]}" src="assets/icons/${arts[k]}.png" alt="">`;
+    list.insertAdjacentHTML("beforeend", `<article class="run">
+      <span class="tag ${clear ? "clear" : "fail"}">${clear ? "클리어" : "실패"}</span>
+      <span class="char-mini"><img src="assets/erpin.png" alt="">에르핀</span>
+      <span class="floor">${floor}층</span>
+      <span class="time">${time}</span>
+      <span class="arts">${icons || '<span class="more">아티팩트 없음</span>'}${more ? `<span class="more">+${more}</span>` : ""}</span>
+      <span class="date">2026.${date}</span>
+      <a href="#">상세 →</a></article>`);
+  });
+</script>
+</body>
+</html>

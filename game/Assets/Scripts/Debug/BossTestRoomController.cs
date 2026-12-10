@@ -35,6 +35,31 @@ namespace TrickalFanGame.Debugging
         [SerializeField] private bool showDebugPanel = true;
         [SerializeField] private bool showCrayonRecognitionRadius;
 
+        [Header("Test tuning")]
+        [Tooltip("켜면 플레이어가 피해는 받지만 마지막 반 칸에서 죽지 않습니다.")]
+        [SerializeField] private bool preventPlayerDeath = true;
+        [SerializeField, Range(MinimumSpeedMultiplier, MaximumSpeedMultiplier)]
+        private float playerMoveSpeedMultiplier = 1f;
+        [SerializeField, Range(MinimumSpeedMultiplier, MaximumSpeedMultiplier)]
+        private float crayonMoveSpeedMultiplier = 1f;
+
+        // Crayon hero combo (index = CrayonMeleeAction): x = length scale, y = width scale.
+        private readonly Vector2[] crayonHitboxScales = { Vector2.one, Vector2.one, Vector2.one };
+        private CrayonMeleeAction? crayonLockedAction;
+        // Golden plunge: seconds from the first ring to the second. NaN = the prefab's own value.
+        private float crayonSecondShockwaveDelay = float.NaN;
+        private float crayonDefaultSecondShockwaveDelay = float.NaN;
+        private const float MaximumSecondShockwaveDelay = 1.5f;
+
+        private static readonly CrayonMeleeAction[] CrayonMeleeActions =
+        {
+            CrayonMeleeAction.Swing, CrayonMeleeAction.HorizontalSlash, CrayonMeleeAction.Thrust,
+        };
+        private const float MinimumHitboxScale = 0.5f;
+        private const float MaximumHitboxScale = 1.5f;
+        private const float MinimumSpeedMultiplier = 0.25f;
+        private const float MaximumSpeedMultiplier = 2f;
+
         private GameObject spawnedBoss;
         private int selectedBossIndex;
         private Vector2 panelScroll;
@@ -46,6 +71,9 @@ namespace TrickalFanGame.Debugging
             ? spawnedBoss.GetComponent<BossController>()
             : null;
         public bool ShowCrayonRecognitionRadius => showCrayonRecognitionRadius;
+        public bool PreventPlayerDeath => preventPlayerDeath;
+        public float PlayerMoveSpeedMultiplier => playerMoveSpeedMultiplier;
+        public float CrayonMoveSpeedMultiplier => crayonMoveSpeedMultiplier;
 
         public void Configure(
             PlayerInventory configuredInventory,
@@ -80,6 +108,8 @@ namespace TrickalFanGame.Debugging
                 return;
             }
 
+            SetPreventPlayerDeath(preventPlayerDeath);
+            SetPlayerMoveSpeedMultiplier(playerMoveSpeedMultiplier);
             if (bossPrefabs.Length > 0)
             {
                 SpawnBoss(0);
@@ -152,6 +182,9 @@ namespace TrickalFanGame.Debugging
             spawnedBoss.name = $"Test Boss - {GetBossName(index)}";
             selectedBossIndex = index;
             ApplyCrayonRecognitionRadius();
+            ApplyCrayonMoveSpeedMultiplier();
+            ApplyCrayonComboTuning();
+            ApplyCrayonSecondShockwaveDelay(true);
 
             Debug.Log($"[BossTestRoom] Spawned {GetBossName(index)}.", this);
         }
@@ -200,6 +233,82 @@ namespace TrickalFanGame.Debugging
         {
             showCrayonRecognitionRadius = visible;
             ApplyCrayonRecognitionRadius();
+        }
+
+        public void SetPreventPlayerDeath(bool prevent)
+        {
+            preventPlayerDeath = prevent;
+            playerHealth?.SetPreventDeathForTesting(prevent);
+        }
+
+        public void SetPlayerMoveSpeedMultiplier(float multiplier)
+        {
+            playerMoveSpeedMultiplier = Mathf.Clamp(multiplier, MinimumSpeedMultiplier, MaximumSpeedMultiplier);
+            if (playerInventory != null && playerInventory.TryGetComponent(out PlayerMovement movement))
+                movement.SetTestMoveSpeedMultiplier(playerMoveSpeedMultiplier);
+        }
+
+        public void SetCrayonMoveSpeedMultiplier(float multiplier)
+        {
+            crayonMoveSpeedMultiplier = Mathf.Clamp(multiplier, MinimumSpeedMultiplier, MaximumSpeedMultiplier);
+            ApplyCrayonMoveSpeedMultiplier();
+        }
+
+        public Vector2 GetCrayonHitboxScale(CrayonMeleeAction action) => crayonHitboxScales[(int)action];
+        public CrayonMeleeAction? CrayonLockedAction => crayonLockedAction;
+
+        public void SetCrayonHitboxScale(CrayonMeleeAction action, float lengthScale, float widthScale)
+        {
+            crayonHitboxScales[(int)action] = new Vector2(
+                Mathf.Clamp(lengthScale, MinimumHitboxScale, MaximumHitboxScale),
+                Mathf.Clamp(widthScale, MinimumHitboxScale, MaximumHitboxScale));
+            ApplyCrayonComboTuning();
+        }
+
+        public void SetCrayonLockedAction(CrayonMeleeAction? action)
+        {
+            crayonLockedAction = action;
+            ApplyCrayonComboTuning();
+        }
+
+        public float CrayonSecondShockwaveDelay => crayonSecondShockwaveDelay;
+
+        // NaN returns to the prefab's value.
+        public void SetCrayonSecondShockwaveDelay(float seconds)
+        {
+            crayonSecondShockwaveDelay = float.IsNaN(seconds)
+                ? float.NaN
+                : Mathf.Clamp(seconds, 0f, MaximumSecondShockwaveDelay);
+            ApplyCrayonSecondShockwaveDelay(false);
+        }
+
+        private void ApplyCrayonSecondShockwaveDelay(bool spawned)
+        {
+            CrayonHeroBossPatternRuntime crayon = spawnedBoss?.GetComponent<CrayonHeroBossPatternRuntime>();
+            if (crayon == null) return;
+            if (spawned) crayonDefaultSecondShockwaveDelay = crayon.GoldenSecondShockwaveDelay;
+            float delay = float.IsNaN(crayonSecondShockwaveDelay)
+                ? crayonDefaultSecondShockwaveDelay
+                : crayonSecondShockwaveDelay;
+            if (!float.IsNaN(delay)) crayon.SetGoldenSecondShockwaveDelay(delay);
+        }
+
+        private void ApplyCrayonComboTuning()
+        {
+            CrayonHeroBossPatternRuntime crayon = spawnedBoss?.GetComponent<CrayonHeroBossPatternRuntime>();
+            if (crayon == null) return;
+            foreach (CrayonMeleeAction action in CrayonMeleeActions)
+            {
+                Vector2 scale = crayonHitboxScales[(int)action];
+                crayon.SetTestMeleeHitboxScale(action, scale.x, scale.y);
+            }
+            crayon.SetTestLockedMeleeAction(crayonLockedAction);
+        }
+
+        private void ApplyCrayonMoveSpeedMultiplier()
+        {
+            spawnedBoss?.GetComponent<CrayonHeroBossPatternRuntime>()
+                ?.SetTestMoveSpeedMultiplier(crayonMoveSpeedMultiplier);
         }
 
         private void ApplyCrayonRecognitionRadius()
@@ -275,7 +384,7 @@ namespace TrickalFanGame.Debugging
                 bossVitals + "\n" +
                 $"ATK {playerStats.AttackDamage:0.##}  ASPD {playerStats.AttackSpeed:0.##}  " +
                 $"CRIT {playerStats.CriticalChance:P0}\n" +
-                $"MOVE {playerStats.MoveSpeed:0.##}  SHOT {playerStats.ProjectileCount}  PIERCE {playerStats.PierceCount}",
+                $"MOVE {playerStats.MoveSpeed * playerMoveSpeedMultiplier:0.##}  SHOT {playerStats.ProjectileCount}  PIERCE {playerStats.PierceCount}",
                 GUI.skin.box);
 
             // Control buttons
@@ -304,6 +413,7 @@ namespace TrickalFanGame.Debugging
             CrayonHeroBossPatternRuntime crayonRuntime = spawnedBoss != null
                 ? spawnedBoss.GetComponent<CrayonHeroBossPatternRuntime>()
                 : null;
+            DrawTuning(crayonRuntime);
             if (crayonRuntime != null)
             {
                 bool requested = GUILayout.Toggle(showCrayonRecognitionRadius,
@@ -315,6 +425,11 @@ namespace TrickalFanGame.Debugging
             // Boss selection
             GUILayout.Label("Boss Selection", GUI.skin.box);
             panelScroll = GUILayout.BeginScrollView(panelScroll);
+            if (crayonRuntime != null)
+            {
+                DrawCrayonComboTuning(crayonRuntime);
+                DrawCrayonShockwaveTuning(crayonRuntime);
+            }
             DrawPatternButtons(activeBoss);
 
             for (int i = 0; i < bossPrefabs.Length; i++)
@@ -364,6 +479,86 @@ namespace TrickalFanGame.Debugging
             }
             GUILayout.Label("아이템은 보스를 바꿔도 유지됩니다. 초기화는 Play Mode를 다시 시작하세요.");
             GUILayout.EndArea();
+        }
+
+        private void DrawTuning(CrayonHeroBossPatternRuntime crayonRuntime)
+        {
+            GUILayout.BeginHorizontal();
+            bool prevent = GUILayout.Toggle(preventPlayerDeath, "Player can't die");
+            if (prevent != preventPlayerDeath) SetPreventPlayerDeath(prevent);
+            GUILayout.Label($"prevented deaths {playerHealth.PreventedDeathCount}");
+            if (GUILayout.Button("Reset", GUILayout.Width(52f))) playerHealth.ResetPreventedDeathCount();
+            GUILayout.EndHorizontal();
+
+            float player = DrawSpeedSlider("Player move", playerMoveSpeedMultiplier);
+            if (!Mathf.Approximately(player, playerMoveSpeedMultiplier)) SetPlayerMoveSpeedMultiplier(player);
+            if (crayonRuntime == null) return;
+            float crayon = DrawSpeedSlider($"Crayon move ({crayonRuntime.CurrentApproachSpeed:0.##})",
+                crayonMoveSpeedMultiplier);
+            if (!Mathf.Approximately(crayon, crayonMoveSpeedMultiplier)) SetCrayonMoveSpeedMultiplier(crayon);
+        }
+
+        // Crayon hero combo: one action on repeat, and each action's hit box length and width.
+        private void DrawCrayonComboTuning(CrayonHeroBossPatternRuntime crayon)
+        {
+            GUILayout.Label("Crayon combo test", GUI.skin.box);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Toggle(!crayonLockedAction.HasValue, "Random", GUI.skin.button) && crayonLockedAction.HasValue)
+                SetCrayonLockedAction(null);
+            foreach (CrayonMeleeAction action in CrayonMeleeActions)
+            {
+                bool selected = crayonLockedAction == action;
+                if (GUILayout.Toggle(selected, "Only " + ShortName(action), GUI.skin.button) && !selected)
+                    SetCrayonLockedAction(action);
+            }
+            GUILayout.EndHorizontal();
+            if (crayonLockedAction.HasValue)
+                GUILayout.Label("고정 중: 콤보 패턴만 반복하고 모든 동작이 이 공격입니다.");
+
+            foreach (CrayonMeleeAction action in CrayonMeleeActions)
+            {
+                Vector2 scale = crayonHitboxScales[(int)action];
+                GUILayout.Label($"{ShortName(action)} hitbox  length {crayon.MeleeLength(action):0.##}  " +
+                                $"width {crayon.MeleeWidth(action):0.##}");
+                float length = DrawScaleSlider("  length", scale.x, MinimumHitboxScale, MaximumHitboxScale);
+                float width = DrawScaleSlider("  width", scale.y, MinimumHitboxScale, MaximumHitboxScale);
+                if (!Mathf.Approximately(length, scale.x) || !Mathf.Approximately(width, scale.y))
+                    SetCrayonHitboxScale(action, length, width);
+            }
+        }
+
+        // Golden leap plunge: when the second ring follows the first (phase two only).
+        private void DrawCrayonShockwaveTuning(CrayonHeroBossPatternRuntime crayon)
+        {
+            GUILayout.Label($"Golden plunge 2nd shockwave  {crayon.GoldenSecondShockwaveDelay:0.00}s after the 1st " +
+                            $"(prefab {crayonDefaultSecondShockwaveDelay:0.00}s, phase 2 only)", GUI.skin.box);
+            GUILayout.BeginHorizontal();
+            float current = crayon.GoldenSecondShockwaveDelay;
+            float next = Mathf.Round(GUILayout.HorizontalSlider(current, 0f, MaximumSecondShockwaveDelay) * 20f) / 20f;
+            if (GUILayout.Button("prefab", GUILayout.Width(56f))) SetCrayonSecondShockwaveDelay(float.NaN);
+            else if (!Mathf.Approximately(next, current)) SetCrayonSecondShockwaveDelay(next);
+            GUILayout.EndHorizontal();
+        }
+
+        private static string ShortName(CrayonMeleeAction action) => action switch
+        {
+            CrayonMeleeAction.HorizontalSlash => "Slash",
+            CrayonMeleeAction.Thrust => "Thrust",
+            _ => "Swing",
+        };
+
+        private static float DrawSpeedSlider(string label, float value) =>
+            DrawScaleSlider(label, value, MinimumSpeedMultiplier, MaximumSpeedMultiplier);
+
+        // Steps of 0.05 so the value reads cleanly; the x1 button resets it.
+        private static float DrawScaleSlider(string label, float value, float minimum, float maximum)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label($"{label} x{value:0.00}", GUILayout.Width(170f));
+            float next = GUILayout.HorizontalSlider(value, minimum, maximum);
+            if (GUILayout.Button("x1", GUILayout.Width(32f))) next = 1f;
+            GUILayout.EndHorizontal();
+            return Mathf.Round(next * 20f) / 20f;
         }
 
         // Boss-Pattern-3: start any of the boss's patterns at once, and reach its second phase.

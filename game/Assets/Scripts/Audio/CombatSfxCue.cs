@@ -231,5 +231,9 @@ namespace TrickalFanGame.Audio
         DialogueOpen,
         DialogueBlip,
         DialogueAdvance,
+
+        // 2026-12-08: 산사모-우울's healing field, looped on a voice of its own while it heals from underground
+        // (EnemyBurrowHealerController's Healing state) and faded out when it climbs back up.
+        SansamoHealLoop,
     }
 }

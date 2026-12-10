@@ -46,10 +46,31 @@ namespace TrickalFanGame.Room
             ? Room.Node.ContentRoot.transform
             : Room.transform;
 
-        // The old clear drop fell at the room controller; chests prefer the same point.
-        public Vector2 PreferredLocal => Room.Controller != null
-            ? (Vector2)Room.transform.InverseTransformPoint(Room.Controller.transform.position)
-            : Vector2.zero;
+        // The old clear drop fell at the room controller; chests prefer the same point. Ell-1: a multi-cell room's
+        // center is the blocked corner, so its chests prefer the center of the cell the player stands in.
+        public Vector2 PreferredLocal => RoomShapes.IsMultiCell(Template.Shape)
+            ? PreferredMultiCellLocal(Template.Shape, Template.Profile.InteriorSize, AvoidLocal)
+            : Room.Controller != null
+                ? (Vector2)Room.transform.InverseTransformPoint(Room.Controller.transform.position)
+                : Vector2.zero;
+
+        // The center of the room's cell nearest the player (the bend cell without a player).
+        public static Vector2 PreferredMultiCellLocal(RoomShapeKind shape, Vector2 interiorSize, Vector2? playerLocal)
+        {
+            Vector2 best = RoomShapes.LocalCellCenter(shape, RoomShapes.HubCell(shape), interiorSize);
+            if (!playerLocal.HasValue) return best;
+            float bestDistance = (best - playerLocal.Value).sqrMagnitude;
+            foreach (RoomGridPosition cell in RoomShapes.Cells(shape))
+            {
+                Vector2 center = RoomShapes.LocalCellCenter(shape, cell, interiorSize);
+                float distance = (center - playerLocal.Value).sqrMagnitude;
+                if (distance >= bestDistance) continue;
+                best = center;
+                bestDistance = distance;
+            }
+
+            return best;
+        }
     }
 
     // Chest-1: puts a chest into a room at a safe position and, when it opens, drops its rolled contents at free points

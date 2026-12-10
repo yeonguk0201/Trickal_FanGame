@@ -24,6 +24,9 @@ namespace TrickalFanGame.Item
 
         public int HitProgress { get; private set; }
         public int TriggerCount { get; private set; }
+        // Drone-0 (D13): drone shot hits count apart from the player's basic attack hits, with the same hit count.
+        public int DroneHitProgress { get; private set; }
+        public int DroneTriggerCount { get; private set; }
         public float Radius => radius;
         public bool IsConfigured => requiredHitCount > 0 && damageMultiplier > 0f && radius > 0f;
 
@@ -34,7 +37,9 @@ namespace TrickalFanGame.Item
 
         private void OnDisable()
         {
-            if (combatEvents != null) combatEvents.BasicAttackHit -= HandleBasicAttackHit;
+            if (combatEvents == null) return;
+            combatEvents.BasicAttackHit -= HandleBasicAttackHit;
+            combatEvents.DroneHit -= HandleDroneHit;
         }
 
         public void Configure(int configuredRequiredHitCount, float configuredDamageMultiplier, float configuredRadius)
@@ -84,6 +89,18 @@ namespace TrickalFanGame.Item
             Explode(hitEvent.Target.transform.position);
         }
 
+        private void HandleDroneHit(PlayerBasicAttackHitEvent hitEvent)
+        {
+            if (!IsConfigured || hitEvent.Target == null) return;
+
+            DroneHitProgress++;
+            if (DroneHitProgress < requiredHitCount) return;
+
+            DroneHitProgress = 0;
+            DroneTriggerCount++;
+            Explode(hitEvent.Target.transform.position);
+        }
+
         private void Explode(Vector2 center)
         {
             if (stats == null) stats = GetComponent<PlayerStats>();
@@ -114,6 +131,8 @@ namespace TrickalFanGame.Item
             if (combatEvents == null) return;
             combatEvents.BasicAttackHit -= HandleBasicAttackHit;
             combatEvents.BasicAttackHit += HandleBasicAttackHit;
+            combatEvents.DroneHit -= HandleDroneHit;
+            combatEvents.DroneHit += HandleDroneHit;
         }
     }
 }

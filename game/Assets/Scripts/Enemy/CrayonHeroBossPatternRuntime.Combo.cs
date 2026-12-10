@@ -12,10 +12,12 @@ namespace TrickalFanGame.Enemy
     public sealed class CrayonMeleeComboSettings
     {
         // Ranges: length runs along the attack, width across it. The swing keeps the runtime's swingRange/swingWidth.
-        [Min(0.1f)] public float horizontalSlashLength = 2.35f;
-        [Min(0.1f)] public float horizontalSlashWidth = 5f;
-        [Min(0.1f)] public float thrustLength = 3.4f;
-        [Min(0.1f)] public float thrustWidth = 1.6f;
+        // 2026-12-07 boss test room Play (user): slash length x0.75 and width x1.25, thrust length x1.5 and
+        // width x1.05 from 2.35 x 5 and 3.4 x 1.6.
+        [Min(0.1f)] public float horizontalSlashLength = 1.7625f;
+        [Min(0.1f)] public float horizontalSlashWidth = 6.25f;
+        [Min(0.1f)] public float thrustLength = 5.1f;
+        [Min(0.1f)] public float thrustWidth = 1.68f;
         // 2026-12-06 Play feedback: the horizontal slash and the thrust hit half a heart (one unit) below the
         // swing's tier damage; the vertical swing keeps it. Never below the one-heart enemy minimum.
         [Min(0)] public int slashThrustDamageReductionUnits = 1;
@@ -51,7 +53,7 @@ namespace TrickalFanGame.Enemy
         [Min(0f)] public float goldenSkillCooldown = 5f;
         // The horizontal sweep sheet is stretched across the attack to this height (2026-12-06 user: a tall cut
         // rather than the sheet's own thin shape), the hit box's width by default.
-        [Min(0.1f)] public float slashLightHeight = 5f;
+        [Min(0.1f)] public float slashLightHeight = 6.25f;
         // Along the attack, the sweep spans this share of the body gap plus the slash's length.
         [Min(0.1f)] public float slashLightLengthScale = 1.3f;
 
@@ -110,9 +112,23 @@ namespace TrickalFanGame.Enemy
         public Vector2 MeleeAdvanceEnd => meleeAdvanceEnd;
         public int CurrentMeleeMaxActions => IsGolden ? melee.goldenMaxActions : melee.maxActions;
         public float CurrentMeleeActionGap => IsGolden ? melee.goldenActionGap : melee.actionGap;
-        public float SlashTriggerRange => (SwingStartOffset + melee.horizontalSlashLength) * swingRecognitionMultiplier;
+        public float SlashTriggerRange =>
+            (SwingStartOffset + MeleeLength(CrayonMeleeAction.HorizontalSlash)) * swingRecognitionMultiplier;
         // Lunging does not add reach (2026-12-06), so the thrust is recognized by its own length too.
-        public float ThrustTriggerRange => (SwingStartOffset + melee.thrustLength) * swingRecognitionMultiplier;
+        public float ThrustTriggerRange =>
+            (SwingStartOffset + MeleeLength(CrayonMeleeAction.Thrust)) * swingRecognitionMultiplier;
+
+        // Boss test room: per-action scales on the hit box (and its warning and recognition), 1 everywhere else.
+        private readonly Vector2[] testMeleeHitboxScales = { Vector2.one, Vector2.one, Vector2.one };
+        // Boss test room: every combo action is this one and the combo is the only pattern picked. Null = off.
+        private CrayonMeleeAction? testLockedMeleeAction;
+
+        public CrayonMeleeAction? TestLockedMeleeAction => testLockedMeleeAction;
+        public void SetTestLockedMeleeAction(CrayonMeleeAction? action) => testLockedMeleeAction = action;
+        // x = length (along the attack), y = width (across it).
+        public Vector2 TestMeleeHitboxScale(CrayonMeleeAction action) => testMeleeHitboxScales[(int)action];
+        public void SetTestMeleeHitboxScale(CrayonMeleeAction action, float lengthScale, float widthScale) =>
+            testMeleeHitboxScales[(int)action] = new Vector2(Mathf.Max(0.1f, lengthScale), Mathf.Max(0.1f, widthScale));
 
         public void ConfigureMeleeCombo(CrayonMeleeComboSettings settings) =>
             melee = settings != null ? settings.Clone() : new CrayonMeleeComboSettings();
@@ -122,14 +138,14 @@ namespace TrickalFanGame.Enemy
         public void ForceNextMeleeActions(params CrayonMeleeAction[] actions) =>
             forcedMeleeActions = actions != null && actions.Length > 0 ? (CrayonMeleeAction[])actions.Clone() : null;
 
-        public float MeleeLength(CrayonMeleeAction action) => action switch
+        public float MeleeLength(CrayonMeleeAction action) => testMeleeHitboxScales[(int)action].x * action switch
         {
             CrayonMeleeAction.HorizontalSlash => melee.horizontalSlashLength,
             CrayonMeleeAction.Thrust => melee.thrustLength,
             _ => swingRange,
         };
 
-        public float MeleeWidth(CrayonMeleeAction action) => action switch
+        public float MeleeWidth(CrayonMeleeAction action) => testMeleeHitboxScales[(int)action].y * action switch
         {
             CrayonMeleeAction.HorizontalSlash => melee.horizontalSlashWidth,
             CrayonMeleeAction.Thrust => melee.thrustWidth,
@@ -193,6 +209,11 @@ namespace TrickalFanGame.Enemy
         {
             action = CrayonMeleeAction.Swing;
             if (target == null) return false;
+            if (testLockedMeleeAction.HasValue)
+            {
+                action = testLockedMeleeAction.Value;
+                return true;
+            }
             var weights = new int[3];
             ResolveMeleeWeights(Vector2.Distance(CurrentMovePosition, target.position), weights);
             return PickMeleeAction(weights, meleeActionUses, melee.usedActionWeight, NextRandom, out action);
@@ -248,7 +269,8 @@ namespace TrickalFanGame.Enemy
             }
             if (distance <= MeleeTriggerRange(pendingMeleeAction))
                 BeginMeleeAction(pendingMeleeAction, now);
-            else if (now - meleeChaseStartedAt >= melee.chaseFallback && distance <= ThrustTriggerRange)
+            else if (!testLockedMeleeAction.HasValue && now - meleeChaseStartedAt >= melee.chaseFallback &&
+                     distance <= ThrustTriggerRange)
                 BeginMeleeAction(CrayonMeleeAction.Thrust, now);
         }
 

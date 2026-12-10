@@ -200,9 +200,7 @@ namespace TrickalFanGame.Editor
                 {
                     GeneratedRoomNode first = floor.Nodes[firstIndex];
                     GeneratedRoomNode second = floor.Nodes[secondIndex];
-                    Assert(!RoomTemplateSelector.LayoutsOverlap(first.GridPosition,
-                            first.Template.Profile.InteriorSize, second.GridPosition,
-                            second.Template.Profile.InteriorSize, GridSpacing),
+                    Assert(!RoomTemplateSelector.NodesOverlap(first, second, GridSpacing),
                         $"Room-6 layouts {first.RoomId}/{first.TemplateId} and " +
                         $"{second.RoomId}/{second.TemplateId} overlap.");
                 }

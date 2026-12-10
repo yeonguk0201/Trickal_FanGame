@@ -129,7 +129,8 @@ namespace TrickalFanGame.Room
         private static RoomTemplateDefinition[] Candidates(GeneratedRoomNode node,
             IEnumerable<RoomTemplateDefinition> templates) =>
             templates
-                .Where(template => template.SupportsRoomType(node.RoomType) &&
+                .Where(template => template.Shape == node.Shape &&
+                                   template.SupportsRoomType(node.RoomType) &&
                                    template.SupportsFloor(node.FloorNumber) &&
                                    template.SupportsConnections(node.DirectionalConnections) &&
                                    // Layout-Only: intermediate rooms draw from the room Layout files only.
@@ -164,20 +165,40 @@ namespace TrickalFanGame.Room
             IReadOnlyList<GeneratedRoomNode> assigned,
             Vector2 gridSpacing)
         {
+            // Ell-0: a multi-cell room covers one rectangle per cell, so a room may sit in its empty cell.
+            Rect[] rects = RoomShapes.WorldRects(node.GridPosition, node.Shape, candidate.Profile.InteriorSize,
+                gridSpacing);
             foreach (GeneratedRoomNode other in assigned)
             {
-                if (LayoutsOverlap(
-                        node.GridPosition,
-                        candidate.Profile.InteriorSize,
-                        other.GridPosition,
-                        other.Template.Profile.InteriorSize,
-                        gridSpacing))
-                {
-                    return true;
-                }
+                Rect[] otherRects = RoomShapes.WorldRects(other.GridPosition, other.Shape,
+                    other.Template.Profile.InteriorSize, gridSpacing);
+                foreach (Rect rect in rects)
+                foreach (Rect otherRect in otherRects)
+                    if (RectsOverlap(rect, otherRect)) return true;
             }
 
             return false;
+        }
+
+        // Ell-0: two placed rooms overlap when any of their cell rectangles do, so a room may sit in the empty
+        // cell of a multi-cell room.
+        public static bool NodesOverlap(GeneratedRoomNode first, GeneratedRoomNode second, Vector2 gridSpacing)
+        {
+            Rect[] firstRects = RoomShapes.WorldRects(first.GridPosition, first.Shape,
+                first.Template.Profile.InteriorSize, gridSpacing);
+            Rect[] secondRects = RoomShapes.WorldRects(second.GridPosition, second.Shape,
+                second.Template.Profile.InteriorSize, gridSpacing);
+            return firstRects.Any(rect => secondRects.Any(other => RectsOverlap(rect, other)));
+        }
+
+        // Same rule as LayoutsOverlap: touching edges do not overlap.
+        public static bool RectsOverlap(Rect first, Rect second)
+        {
+            Vector2 separation = new(Mathf.Abs(first.center.x - second.center.x),
+                Mathf.Abs(first.center.y - second.center.y));
+            Vector2 requiredSeparation = (first.size + second.size) * 0.5f;
+            return separation.x < requiredSeparation.x - OverlapTolerance &&
+                   separation.y < requiredSeparation.y - OverlapTolerance;
         }
 
         // The index a seed picks among candidates, each with a chance proportional to its selection weight.

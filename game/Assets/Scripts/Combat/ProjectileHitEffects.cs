@@ -69,6 +69,21 @@ namespace TrickalFanGame.Combat
         public bool IsEnabled => Chance > 0f && SlowPerStack > 0f && DurationSeconds > 0f && MaximumStacks > 0;
     }
 
+    // Honey-1 (베니의 꿀단지): every basic attack hit slows the enemy's ordinary movement by Slow for DurationSeconds.
+    // No chance roll and no stacking; a new hit renews it. It is a debuff (DebuffKind.Honey).
+    public readonly struct HoneySettings
+    {
+        public HoneySettings(float slow, float durationSeconds)
+        {
+            Slow = Mathf.Clamp01(slow);
+            DurationSeconds = Mathf.Max(0f, durationSeconds);
+        }
+
+        public float Slow { get; }
+        public float DurationSeconds { get; }
+        public bool IsEnabled => Slow > 0f && DurationSeconds > 0f;
+    }
+
     // Passive-0 §4.4: a basic attack shot that hit an enemy turns toward another enemy (칸타의 팽이).
     // Balance (user decision, 2026-11-13): every bounce multiplies the shot's damage by one ratio, chosen by where
     // it goes: OtherEnemyDamageRatio to another enemy, RepeatDamageRatio back to the same enemy. The ratios compound
@@ -137,12 +152,14 @@ namespace TrickalFanGame.Combat
             BurnSettings burn = default,
             ShockSettings shock = default,
             float statusTickDamageBonus = 0f,
-            float knockbackBonus = 0f)
+            float knockbackBonus = 0f,
+            HoneySettings honey = default)
         {
             AppliesKnockback = appliesKnockback;
             Poison = poison;
             Burn = burn;
             Shock = shock;
+            Honey = honey;
             this.statusTickDamageBonus = Mathf.Max(0f, statusTickDamageBonus);
             KnockbackBonus = Mathf.Max(0f, knockbackBonus);
         }
@@ -151,6 +168,7 @@ namespace TrickalFanGame.Combat
         public PoisonSettings Poison { get; }
         public BurnSettings Burn { get; }
         public ShockSettings Shock { get; }
+        public HoneySettings Honey { get; }
         // Multiplies the tick damage of poison and burn this shot applies (앗따검, 탐욕의 반지).
         public float StatusTickDamageMultiplier => 1f + statusTickDamageBonus;
         // Knockback bonus of the Passive-0 §4.6 formula (슈슈슈슉 글러브).

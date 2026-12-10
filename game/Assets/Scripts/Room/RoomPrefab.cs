@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TrickalFanGame.Item;
 using UnityEngine;
 
@@ -91,7 +92,11 @@ namespace TrickalFanGame.Room
         [SerializeField] private RoomController controller;
         [SerializeField] private RewardRoom rewardRoom;
         [SerializeField] private RoomDoorSlot[] doorSlots = Array.Empty<RoomDoorSlot>();
+        // Ell-0: the floor-grid cells this room covers; one door slot per outer cell side.
+        [SerializeField] private RoomShapeKind shape;
 
+        public RoomShapeKind Shape => shape;
+        public void ConfigureShape(RoomShapeKind configuredShape) => shape = configuredShape;
         public RoomNode Node => node;
         public RoomController Controller => controller;
         public RewardRoom RewardRoom => rewardRoom;
@@ -101,21 +106,25 @@ namespace TrickalFanGame.Room
         { node = configuredNode; controller = configuredController; rewardRoom = configuredRewardRoom;
           doorSlots = configuredSlots ?? Array.Empty<RoomDoorSlot>(); }
 
-        public RoomDoorSlot FindSlot(RoomDoorDirection direction)
-        { foreach (RoomDoorSlot slot in doorSlots) if (slot != null && slot.Direction == direction) return slot; return null; }
+        // The slot on the anchor cell's side. Ell-0: a multi-cell room has several slots per side; use the key.
+        public RoomDoorSlot FindSlot(RoomDoorDirection direction) => FindSlot(new RoomDoorKey(RoomShapes.Origin, direction));
+
+        public RoomDoorSlot FindSlot(RoomDoorKey key)
+        { foreach (RoomDoorSlot slot in doorSlots) if (slot != null && slot.Key.Equals(key)) return slot; return null; }
 
         public bool TryValidate(out string error)
         {
-            if (node == null || controller == null || doorSlots == null || doorSlots.Length != 4)
-            { error = "RoomPrefab requires a RoomNode, RoomController, and exactly four door slots."; return false; }
-            bool[] found = new bool[4];
+            IReadOnlyList<RoomDoorKey> outerDoors = RoomShapes.OuterDoors(shape);
+            if (node == null || controller == null || doorSlots == null || !RoomShapes.IsDefined(shape) ||
+                doorSlots.Length != outerDoors.Count)
+            { error = $"RoomPrefab requires a RoomNode, RoomController, and exactly {outerDoors.Count} door slots for shape {shape}."; return false; }
+            HashSet<RoomDoorKey> found = new();
             foreach (RoomDoorSlot slot in doorSlots)
             {
                 if (slot == null || slot.Doorway == null || slot.EntryPoint == null || slot.Blocker == null || slot.Seal == null)
                 { error = "Every RoomPrefab door slot needs a doorway, opposite entry point, blocker, and seal."; return false; }
-                int index = (int)slot.Direction;
-                if (found[index]) { error = $"RoomPrefab duplicates its {slot.Direction} slot."; return false; }
-                found[index] = true;
+                if (!RoomShapes.IsOuterDoor(shape, slot.Key) || !found.Add(slot.Key))
+                { error = $"RoomPrefab duplicates or misplaces its {slot.Key} slot."; return false; }
             }
             error = null; return true;
         }

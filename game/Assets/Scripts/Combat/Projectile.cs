@@ -101,9 +101,14 @@ namespace TrickalFanGame.Combat
         // Extra flight time for the way back, so a pushed enemy is still reached.
         private const float RepeatReturnLifetimeMargin = 0.3f;
         private const float WallClearance = 0.02f;
+        // Contract 24 §4.3 (Honey-1): while a shot passes through an enemy it pierced, it hits it again this often.
+        public const float PassRehitIntervalSeconds = 0.2f;
 
         // How often this shot has hit each enemy. Only a bounce (Passive-0 §4.4) hits the same enemy again.
         private readonly Dictionary<Health, int> hitCounts = new();
+        // Contract 24 §4.3: enemies this shot pierced and still overlaps, with the time left to the next re-hit.
+        private readonly Dictionary<Health, float> passRehitTimers = new();
+        private readonly List<Health> passRehitScratch = new();
         private int remainingPierces;
         private ProjectileBounceSettings bounceSettings;
         private ProjectileHomingSettings homingSettings;
@@ -124,6 +129,8 @@ namespace TrickalFanGame.Combat
         private float maximumTravelDistance;
         private bool isSplitProjectile;
         private ProjectileHitEffects hitEffects;
+        // Drone-0: share of the knockback formula this shot pushes with (the drone's weak knockback).
+        private float knockbackScale = 1f;
         private float resolvedLifetime;
         private float remainingLifetime;
         private bool isSpent;
@@ -144,6 +151,7 @@ namespace TrickalFanGame.Combat
         public Health BounceTarget => bounceTarget;
         public Health RepeatTarget => repeatTarget;
         public ProjectileHomingSettings Homing => homingSettings;
+        public float KnockbackScale => knockbackScale;
         public Health HomingTarget { get; private set; }
         public Vector2 Velocity => body != null ? body.linearVelocity : Vector2.zero;
 
@@ -156,7 +164,8 @@ namespace TrickalFanGame.Combat
 
         private void FixedUpdate()
         {
-            if (TickLifetime(Time.fixedDeltaTime) || TickBounce(Time.fixedDeltaTime))
+            if (TickLifetime(Time.fixedDeltaTime) || TickBounce(Time.fixedDeltaTime) ||
+                TickPassRehits(Time.fixedDeltaTime))
             {
                 return;
             }
@@ -243,6 +252,55 @@ namespace TrickalFanGame.Combat
             }
 
             return isSpent;
+        }
+
+        // Contract 24 §4.3: a pierced enemy the shot still overlaps is hit again every PassRehitIntervalSeconds. A
+        // re-hit is a whole hit (critical roll, BasicAttackHit, status effects, knockback) but uses no pierce and
+        // never splits or bounces. The overlap lasts (enemy + shot diameter) / speed, so only a slow or large shot
+        // gets one. Returns true when the shot was used up.
+        public bool TickPassRehits(float deltaTime)
+        {
+            if (passRehitTimers.Count == 0 || isSpent) return isSpent;
+            Collider2D ownCollider = GetComponent<Collider2D>();
+            passRehitScratch.Clear();
+            passRehitScratch.AddRange(passRehitTimers.Keys);
+            foreach (Health target in passRehitScratch)
+            {
+                if (isSpent) break;
+                if (target == null || target.IsDead || !target.gameObject.activeInHierarchy ||
+                    !Overlaps(ownCollider, target))
+                {
+                    passRehitTimers.Remove(target);
+                    continue;
+                }
+
+                float left = passRehitTimers[target] - Mathf.Max(0f, deltaTime);
+                if (left > 0f)
+                {
+                    passRehitTimers[target] = left;
+                    continue;
+                }
+
+                passRehitTimers[target] = PassRehitIntervalSeconds;
+                DealHit(target);
+            }
+
+            return isSpent;
+        }
+
+        public int PassingTargetCount => passRehitTimers.Count;
+
+        private static bool Overlaps(Collider2D ownCollider, Health target)
+        {
+            if (ownCollider == null) return false;
+            foreach (Collider2D targetCollider in target.GetComponentsInChildren<Collider2D>())
+            {
+                if (targetCollider != null && targetCollider.enabled &&
+                    ownCollider.Distance(targetCollider).isOverlapped)
+                    return true;
+            }
+
+            return false;
         }
 
         // Passive-0 §4.2: turns the flight toward the nearest enemy in front of the shot, keeping its speed, so the
@@ -420,7 +478,8 @@ namespace TrickalFanGame.Combat
             float configuredLifetime = 0f,
             ProjectileHitEffects configuredHitEffects = default,
             ProjectileBounceSettings configuredBounce = default,
-            ProjectileHomingSettings configuredHoming = default)
+            ProjectileHomingSettings configuredHoming = default,
+            float configuredKnockbackScale = 1f)
         {
             if (body == null)
             {
@@ -439,6 +498,7 @@ namespace TrickalFanGame.Combat
             splitSettings = configuredAsSplitProjectile ? default : configuredSplitSettings;
             isSplitProjectile = configuredAsSplitProjectile;
             hitEffects = configuredHitEffects;
+            knockbackScale = Mathf.Max(0f, configuredKnockbackScale);
             bounceSettings = configuredBounce;
             remainingBounces = configuredBounce.IsEnabled ? configuredBounce.BounceCount : 0;
             bounceDamageMultiplier = 1f;
@@ -447,6 +507,7 @@ namespace TrickalFanGame.Combat
             HomingTarget = null;
             bounceTarget = null;
             repeatTarget = null;
+            passRehitTimers.Clear();
             flightVelocity = velocity;
             maximumTravelDistance = Mathf.Max(0f, configuredMaximumTravelDistance);
             launchPosition = transform.position;
@@ -546,22 +607,7 @@ namespace TrickalFanGame.Combat
         {
             bounceTarget = null;
             repeatTarget = null;
-            hitCounts.TryGetValue(target, out int earlierHits);
-            hitCounts[target] = earlierHits + 1;
-            // Every bounce so far has cut the damage; the hit before the first bounce is always whole.
-            DamageContext context = bouncesTaken > 0
-                ? damageContext.ScaleMultiplier(bounceDamageMultiplier)
-                : damageContext;
-            float impactDistance = Vector2.Distance(launchPosition, transform.position);
-            float healthBeforeHit = target.CurrentHealth + target.CurrentShield;
-            target.TakeDamage(context.WithImpactDistance(impactDistance));
-            float appliedDamage = healthBeforeHit - (target.CurrentHealth + target.CurrentShield);
-            if (appliedDamage > 0f)
-            {
-                HitSpark.Play(transform.position, flightVelocity, target);
-            }
-
-            ApplyHitEffects(target, appliedDamage);
+            DealHit(target);
 
             IgnoreTargetColliders(target);
             if (!isSplitProjectile && splitSettings.IsEnabled)
@@ -587,10 +633,36 @@ namespace TrickalFanGame.Combat
             if (remainingPierces > 0)
             {
                 remainingPierces--;
+                // Contract 24 §4.3: split shots never re-hit while passing.
+                if (!isSplitProjectile && !target.IsDead) passRehitTimers[target] = PassRehitIntervalSeconds;
                 return;
             }
 
             DestroyProjectile();
+        }
+
+        // The damage and hit effects of one hit, shared by a first hit and a pass re-hit.
+        private void DealHit(Health target)
+        {
+            hitCounts.TryGetValue(target, out int earlierHits);
+            hitCounts[target] = earlierHits + 1;
+            // Every bounce so far has cut the damage; the hit before the first bounce is always whole.
+            DamageContext context = bouncesTaken > 0
+                ? damageContext.ScaleMultiplier(bounceDamageMultiplier)
+                : damageContext;
+            float impactDistance = Vector2.Distance(launchPosition, transform.position);
+            float healthBeforeHit = target.CurrentHealth + target.CurrentShield;
+            target.TakeDamage(context.WithImpactDistance(impactDistance));
+            float appliedDamage = healthBeforeHit - (target.CurrentHealth + target.CurrentShield);
+            if (appliedDamage > 0f)
+            {
+                if (context.SourceType == DamageSourceType.PlayerDrone)
+                    DroneLaserImpact.Play(transform.position, GetComponent<SpriteRenderer>());
+                else
+                    HitSpark.Play(transform.position, flightVelocity, target);
+            }
+
+            ApplyHitEffects(target, appliedDamage);
         }
 
         private bool TryBounce(Health from)
@@ -731,13 +803,15 @@ namespace TrickalFanGame.Combat
                 EnemyStatusEffects.TryApplyBurn(target, damageContext.Source, damageContext.BaseDamage,
                     hitEffects.Burn, Random.value, hitEffects.StatusTickDamageMultiplier);
                 EnemyStatusEffects.TryApplyShock(target, hitEffects.Shock, Random.value);
+                // Honey-1: honey needs no roll, so it never consumes one of the rolls above.
+                EnemyStatusEffects.TryApplyHoney(target, hitEffects.Honey);
             }
 
             if (hitEffects.AppliesKnockback)
             {
                 // A hit after a bounce pushes much less, so a bouncing shot does not scatter a crowd.
                 BasicAttackKnockback.TryApply(target, flightVelocity, hitEffects.KnockbackBonus,
-                    bouncesTaken > 0 ? ProjectileBounceSettings.BouncedKnockbackScale : 1f);
+                    knockbackScale * (bouncesTaken > 0 ? ProjectileBounceSettings.BouncedKnockbackScale : 1f));
             }
         }
 
@@ -764,7 +838,8 @@ namespace TrickalFanGame.Combat
                     configuredLifetime: resolvedLifetime,
                     configuredHitEffects: hitEffects,
                     // Passive-0 §4.4: a split shot inherits one bounce.
-                    configuredBounce: bounceSettings.IsEnabled ? bounceSettings.WithBounceCount(1) : default);
+                    configuredBounce: bounceSettings.IsEnabled ? bounceSettings.WithBounceCount(1) : default,
+                    configuredKnockbackScale: knockbackScale);
                 splitProjectile.hitCounts[firstTarget] = 1;
                 splitProjectile.IgnoreTargetColliders(firstTarget);
             }
@@ -795,7 +870,8 @@ namespace TrickalFanGame.Combat
                     configuredMaximumTravelDistance: splitSettings.MaximumDistance,
                     configuredLifetime: resolvedLifetime,
                     configuredHitEffects: hitEffects,
-                    configuredBounce: bounceSettings.IsEnabled ? bounceSettings.WithBounceCount(1) : default);
+                    configuredBounce: bounceSettings.IsEnabled ? bounceSettings.WithBounceCount(1) : default,
+                    configuredKnockbackScale: knockbackScale);
                 if (remainingPierces <= 0)
                 {
                     splitProjectile.hitCounts[hitTarget] = 1;

@@ -1,7 +1,7 @@
 # 요정왕국 에셋 크기 불일치 (임시 메모)
 
 - 작성: 2026-10-10
-- 상태: **원인 확인만 완료, 수정 전.** 수정이 끝나면 이 문서는 지우고 결과를 `docs/05-development-setup.md`의 요정왕국 에셋 절에 반영한다.
+- 상태: **원인 확인만 완료, 수정 전.** 수정이 끝나면 이 문서는 지우고 결과를 `docs/reference/05-development-setup.md`의 요정왕국 에셋 절에 반영한다.
 - 범위: `FairyKingdomArtworkSetup`으로 연결한 초안 그림(`Assets/Art/Drafts/FairyKingdom/`)의 게임 내 표시 크기.
 
 ## 원인

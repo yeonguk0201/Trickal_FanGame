@@ -539,6 +539,15 @@ namespace TrickalFanGame.Editor
                 enemy.TakeDamage(new DamageContext(player, DamageSourceType.PlayerProjectile, 1f));
                 Assert(enemy.IsDead && Near(enemy.CurrentHealth, 0f) && kills == 1,
                     "An enemy left at 20% health must be executed and credited to the player once.");
+                ScytheExecuteMark[] marks = Object.FindObjectsByType<ScytheExecuteMark>(FindObjectsSortMode.None);
+                if (marks.Length == 1) marks[0].RenderAt(ScytheExecuteMark.PopSeconds);
+                Assert(marks.Length == 1 && marks[0].Icon != null && marks[0].Icon.enabled &&
+                       marks[0].Side < ScytheExecuteMark.FallbackHeight &&
+                       marks[0].transform.position.y - marks[0].Side * 0.5f > marks[0].HeadY,
+                    "An execution must show the scythe over the enemy's head, smaller than the enemy.");
+                marks[0].RenderAt(ScytheExecuteMark.Lifetime);
+                Assert(!marks[0].Icon.enabled, "The scythe must be gone after its lifetime.");
+                Object.DestroyImmediate(marks[0].gameObject);
 
                 Health ticked = CreateEnemy(root.transform, Origin + Vector2.up * 10f, 100f);
                 ticked.TakeDamage(new DamageContext(player, DamageSourceType.PlayerStatusEffect, 85f,
@@ -560,9 +569,13 @@ namespace TrickalFanGame.Editor
                 SetMaxHealth(boss, 100f);
                 boss.TakeDamage(new DamageContext(player, DamageSourceType.PlayerProjectile, 85f));
                 Assert(!boss.IsDead && Near(boss.CurrentHealth, 15f) && kills == 2, "A boss must never be executed.");
+                Assert(Object.FindObjectsByType<ScytheExecuteMark>(FindObjectsSortMode.None).Length == 1,
+                    "Only the executed status-tick enemy may add a scythe; unexecuted hits and bosses show none.");
             }
             finally
             {
+                foreach (ScytheExecuteMark mark in Object.FindObjectsByType<ScytheExecuteMark>(FindObjectsSortMode.None))
+                    Object.DestroyImmediate(mark.gameObject);
                 Object.DestroyImmediate(root);
             }
         }

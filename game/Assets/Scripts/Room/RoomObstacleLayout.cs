@@ -85,6 +85,18 @@ namespace TrickalFanGame.Room
                 footprints.Add(new RoomObstacleFootprint(pit.PitId, bounds, false, true));
             }
 
+            // Ell-1: a multi-cell room's empty cell is solid wall to every Layout check (routes, sight, chests).
+            RoomPrefab shaped = roomPrefab.GetComponent<RoomPrefab>();
+            if (shaped != null && RoomShapes.IsMultiCell(shaped.Shape))
+            {
+                Rect[] blocked = RoomShapes.BlockedRects(shaped.Shape);
+                for (int index = 0; index < blocked.Length; index++)
+                {
+                    footprints.Add(new RoomObstacleFootprint($"{RoomShapes.BlockedFootprintPrefix}-{index + 1}",
+                        blocked[index], false));
+                }
+            }
+
             error = null;
             return true;
         }
@@ -483,8 +495,9 @@ namespace TrickalFanGame.Room
 
                 for (int other = 0; other < index; other++)
                 {
-                    float gap = Gap(bounds, OccupiedCells(footprints[other].Bounds));
-                    if (!IsNarrowGap(gap)) continue;
+                    Rect otherBounds = OccupiedCells(footprints[other].Bounds);
+                    float gap = Gap(bounds, otherBounds);
+                    if (!IsNarrowGap(gap) || IsBridged(bounds, otherBounds, footprints, index, other)) continue;
                     error = $"Layout '{layoutId}' leaves a {gap:0.##}-unit gap between {footprints[other].Kind} " +
                             $"'{footprints[other].ObstacleId}' and {footprint.Kind} '{footprint.ObstacleId}'; close " +
                             $"it or keep it {MinimumPassageWidth} wide.";
@@ -503,6 +516,49 @@ namespace TrickalFanGame.Room
             Mathf.Ceil(bounds.yMax / GridStep - Tolerance) * GridStep);
 
         private static bool IsNarrowGap(float gap) => gap > Tolerance && gap < MinimumPassageWidth - Tolerance;
+
+        // Ell-2: the space between two footprints is no gap when other footprints fill it. A ㄱ/ㄴ room's blocked
+        // quadrant is several touching rectangles (RoomShapes.BlockedRects), so an obstacle at one of their seams sits
+        // 0.5 from one rectangle while the next one closes that corner. The space is the rectangle between the two
+        // (their overlap on an axis where they overlap, a line where they only touch); it is sampled at 0.25 steps.
+        private static bool IsBridged(Rect first, Rect second, IReadOnlyList<RoomObstacleFootprint> footprints,
+            int firstIndex, int secondIndex)
+        {
+            (float min, float max) x = Between(first.xMin, first.xMax, second.xMin, second.xMax);
+            (float min, float max) y = Between(first.yMin, first.yMax, second.yMin, second.yMax);
+            foreach (float sampleX in Samples(x.min, x.max))
+            foreach (float sampleY in Samples(y.min, y.max))
+            {
+                bool covered = false;
+                for (int index = 0; index < footprints.Count && !covered; index++)
+                {
+                    if (index == firstIndex || index == secondIndex) continue;
+                    Rect cells = OccupiedCells(footprints[index].Bounds);
+                    covered = sampleX >= cells.xMin - Tolerance && sampleX <= cells.xMax + Tolerance &&
+                              sampleY >= cells.yMin - Tolerance && sampleY <= cells.yMax + Tolerance;
+                }
+
+                if (!covered) return false;
+            }
+
+            return true;
+
+            static (float, float) Between(float aMin, float aMax, float bMin, float bMax) =>
+                aMax <= bMin + Tolerance ? (aMax, bMin)
+                : bMax <= aMin + Tolerance ? (bMax, aMin)
+                : (Mathf.Max(aMin, bMin), Mathf.Min(aMax, bMax));
+
+            static IEnumerable<float> Samples(float min, float max)
+            {
+                if (max - min < Tolerance)
+                {
+                    yield return min;
+                    yield break;
+                }
+
+                for (float value = min + 0.125f; value < max; value += 0.25f) yield return value;
+            }
+        }
 
         // Shortest distance between two rectangles; 0 when they touch.
         private static float Gap(Rect first, Rect second)

@@ -206,6 +206,11 @@ namespace TrickalFanGame.Editor
                        tree.LastDrops.Count == 0 && progress.BurnedObstacleCount == 1,
                     "Breaking a burning tree must record one burned obstacle and still drop nothing.");
 
+                // 샤샤의 항아리's water stream hits without lighting the tree, even with a burn artifact held.
+                Assert(fresh.RegisterPlayerHit(null, false) && fresh.RegisterPlayerHit(null, false) &&
+                       !fresh.IsBurning && !fresh.IsBroken,
+                    "A hit that cannot ignite (the water stream) must never set a tree on fire.");
+
                 bombed.RegisterPlayerHit();
                 bombed.RegisterPlayerHit();
                 Assert(bombed.IsBurning && !fresh.IsBurning &&

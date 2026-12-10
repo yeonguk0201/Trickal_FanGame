@@ -12,6 +12,8 @@ namespace TrickalFanGame.Editor
     public static class Week15Boss3Setup
     {
         public const string BossPrefabPath = "Assets/Prefabs/CrayonHeroBoss.prefab";
+        // 2026-12-07 user: the golden chase speed (phase two), set as a multiplier of the base 4.95.
+        public const float GoldenApproachSpeed = 6.01f;
         // Boss-Pattern-2: after a dash chain the hero must swing at least once before dashing again.
         public const float DashReuseCooldown = 4f;
         public const string ArcherPrefabPath = "Assets/Prefabs/CrayonArcherMinion.prefab";
@@ -110,8 +112,9 @@ namespace TrickalFanGame.Editor
                     Load<GameObject>(AxePrefabPath),
                     Load<GameObject>(ShieldPrefabPath),
                 }, 4, 2.5f, 0.15f);
-                // Boss-Pattern-2: faster than the player's base 5 so distance alone cannot dodge the swing.
-                runtime.ConfigureSwing(5.5f, 1.35f, 2.75f, 3f, 0.15f, 0.3f, 0.7f, 0.12f, EnemyDamageTier.Medium);
+                // Boss-Pattern-2: 5.5, then x0.9 (2026-12-07 Play; x0.85 made the combo too easy to dodge): a little
+                // under the player's base 5, so stepping away can open distance while the longer thrust still reaches.
+                runtime.ConfigureSwing(4.95f, GoldenApproachSpeed / 4.95f, 2.75f, 3f, 0.15f, 0.3f, 0.7f, 0.12f, EnemyDamageTier.Medium);
                 runtime.ConfigureSwingRecognition(BossPattern1Setup.SwingRecognition);
                 runtime.ConfigureSwingMoveSpeed(0.55f);
                 runtime.ConfigureDash(0.05f, 0.7f, 1.2f, EnemyDamageTier.Light);

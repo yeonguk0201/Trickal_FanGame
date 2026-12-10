@@ -16,6 +16,8 @@ namespace TrickalFanGame.Room
         [SerializeField] private Vector2[] minimapSilhouette = Array.Empty<Vector2>();
         // Charge-0 (doc 33 §3.2): 권능 charge for clearing a combat room of this size. A new room shape only sets this.
         [SerializeField, Min(0)] private int powerClearCharge = DefaultPowerClearCharge;
+        // Ell-1 (docs/plans/active/40-multi-cell-rooms-plan.md): the floor-grid cells a room of this profile covers.
+        [SerializeField] private RoomShapeKind shape;
 
         public const int DefaultPowerClearCharge = 1;
 
@@ -27,6 +29,9 @@ namespace TrickalFanGame.Room
         public Rect CameraBounds => cameraBounds;
         public IReadOnlyList<Vector2> MinimapSilhouette => minimapSilhouette;
         public int PowerClearCharge => Mathf.Max(0, powerClearCharge);
+        public RoomShapeKind Shape => shape;
+
+        public void ConfigureShape(RoomShapeKind configuredShape) => shape = configuredShape;
 
         public void ConfigurePowerClearCharge(int charge) => powerClearCharge = Mathf.Max(0, charge);
 
@@ -71,6 +76,13 @@ namespace TrickalFanGame.Room
             if (interiorSize.x <= 0f || interiorSize.y <= 0f)
             {
                 error = $"Room profile '{profileId}' needs a positive interior size.";
+                return false;
+            }
+
+            if (!RoomShapes.IsDefined(shape) || (RoomShapes.IsMultiCell(shape) &&
+                                                 (interiorSize - RoomShapes.MultiCellInteriorSize).sqrMagnitude > 0.0001f))
+            {
+                error = $"Room profile '{profileId}' shape {shape} needs the multi-cell interior size.";
                 return false;
             }
 

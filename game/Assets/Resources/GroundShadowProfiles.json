@@ -899,6 +899,15 @@
       "offsetX": 0.06,
       "offsetY": -0.25,
       "opacity": 0.34
+    },
+    {
+      "number": 159,
+      "id": "obstacle-beehive",
+      "widthMultiplier": 1.2,
+      "thickness": 0.3,
+      "offsetX": 0.0,
+      "offsetY": 0.0,
+      "opacity": 0.74
     }
   ]
 }

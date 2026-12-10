@@ -320,10 +320,8 @@ namespace TrickalFanGame.Room
                 if (sourcePrefab == null) { DestroyFloor(nextRoot); return false; }
                 RoomPrefab instance = Instantiate(sourcePrefab, nextRoot.transform);
                 instance.name = generatedNode.RoomId;
-                instance.transform.localPosition = new Vector3(
-                    generatedNode.GridPosition.X * RoomLayout.RoomSpacingX,
-                    generatedNode.GridPosition.Y * RoomLayout.RoomSpacingY,
-                    0f);
+                instance.transform.localPosition = RoomShapes.WorldCenter(generatedNode.GridPosition,
+                    generatedNode.Shape, new Vector2(RoomLayout.RoomSpacingX, RoomLayout.RoomSpacingY));
                 if (!instance.TryValidate(out error)) { DestroyFloor(nextRoot); return false; }
 
                 RoomNode node = instance.Node;
@@ -396,6 +394,12 @@ namespace TrickalFanGame.Room
                 }
                 if (generatedNode.Role == GeneratedRoomRole.Secret)
                     ConfigureSecretReturnLadder(instance, generatedNode, chapel);
+                if (generatedNode.LuckRoom != LuckRoomKind.None &&
+                    !LuckRoomDecor.TryBuild(instance, generatedNode.LuckRoom, selectionRewardPool, out error))
+                {
+                    DestroyFloor(nextRoot);
+                    return false;
+                }
                 instances.Add(generatedNode.RoomId, instance);
                 generatedNodes.Add(generatedNode.RoomId, generatedNode);
                 nodes.Add(node);
@@ -406,17 +410,21 @@ namespace TrickalFanGame.Room
             {
                 RoomPrefab instance = instances[generatedNode.RoomId];
                 List<RoomDoorway> doorways = new();
-                foreach (RoomDoorDirection direction in Enum.GetValues(typeof(RoomDoorDirection)))
+                // Ell-0: every outer cell side of the room's shape (Left, Right, Up, Down for a single room).
+                foreach (RoomDoorKey door in RoomShapes.OuterDoors(generatedNode.Shape))
                 {
-                    RoomDoorSlot slot = instance.FindSlot(direction);
-                    if (slot == null) { error = $"{generatedNode.RoomId} is missing its {direction} slot."; DestroyFloor(nextRoot); return false; }
+                    RoomDoorSlot slot = instance.FindSlot(door);
+                    if (slot == null) { error = $"{generatedNode.RoomId} is missing its {door} slot."; DestroyFloor(nextRoot); return false; }
                     RoomNode destination = null; Transform entry = null;
-                    if (generatedNode.TryGetConnection(direction, out GeneratedRoomConnection connection))
+                    if (generatedNode.TryGetConnection(door, out GeneratedRoomConnection connection))
                     {
                         RoomPrefab destinationPrefab = instances[connection.DestinationRoomId];
                         GeneratedRoomNode destinationGenerated = generatedNodes[connection.DestinationRoomId];
                         destination = destinationPrefab.Node;
-                        entry = destinationPrefab.FindSlot(GeneratedFloorGraph.Opposite(direction)).EntryPoint;
+                        RoomDoorSlot arrivalSlot = destinationPrefab.FindSlot(
+                            GeneratedFloorGraph.ArrivalDoor(generatedNode, connection, destinationGenerated));
+                        if (arrivalSlot == null) { error = $"{destinationGenerated.RoomId} is missing the slot {generatedNode.RoomId} leads into."; DestroyFloor(nextRoot); return false; }
+                        entry = arrivalSlot.EntryPoint;
                         doorways.Add(slot.Doorway);
                         bool requiresKey = destinationGenerated.RequiresKey;
                         slot.Blocker.ConfigureVisualKind(ConnectionVisualKind(generatedNode, destinationGenerated, connection.IsSecret));
@@ -487,6 +495,12 @@ namespace TrickalFanGame.Room
             if (secretRoom == null || secretRoom.Role != GeneratedRoomRole.Secret)
             {
                 error = "This floor has no secret room.";
+                return false;
+            }
+
+            if (secretRoom.LuckRoom != LuckRoomKind.None)
+            {
+                error = "This secret room has a dedicated altar.";
                 return false;
             }
 
@@ -583,8 +597,9 @@ namespace TrickalFanGame.Room
             }
 
             RoomPrefab neighbor = found ? FindRoomInstance(exit.DestinationRoomId) : null;
-            RoomDoorSlot arrival = neighbor != null
-                ? neighbor.FindSlot(GeneratedFloorGraph.Opposite(exit.Direction))
+            GeneratedRoomNode neighborNode = found ? FindGeneratedNode(exit.DestinationRoomId) : null;
+            RoomDoorSlot arrival = neighbor != null && neighborNode != null
+                ? neighbor.FindSlot(GeneratedFloorGraph.ArrivalDoor(chapel, exit, neighborNode))
                 : null;
             if (arrival == null || arrival.EntryPoint == null ||
                 !graph.TryTeleport(chapelRoom.Node, neighbor.Node, arrival.EntryPoint.position, graph.Player))
@@ -627,6 +642,12 @@ namespace TrickalFanGame.Room
             if (secretRoom == null || secretRoom.Role != GeneratedRoomRole.Secret)
             {
                 error = "This floor has no secret room.";
+                return false;
+            }
+
+            if (secretRoom.LuckRoom != LuckRoomKind.None)
+            {
+                error = "This secret room has a dedicated altar.";
                 return false;
             }
 
@@ -950,7 +971,12 @@ namespace TrickalFanGame.Room
                     RoomClearRewardSpawner rewardSpawner = controller.GetComponent<RoomClearRewardSpawner>();
                     if (rewardSpawner == null)
                         rewardSpawner = controller.gameObject.AddComponent<RoomClearRewardSpawner>();
-                    rewardSpawner.Configure(encounterClearDropTable, controller.transform,
+                    // Ell-1: a multi-cell room's center is the corner of its empty cell; its drop falls at the bend.
+                    Transform rewardPoint = RoomShapes.IsMultiCell(instance.Shape) &&
+                                            instance.Node.InitialSpawnPoint != null
+                        ? instance.Node.InitialSpawnPoint
+                        : controller.transform;
+                    rewardSpawner.Configure(encounterClearDropTable, rewardPoint,
                         instance.Node.ContentRoot.transform, state,
                         RoomClearRewardSpawner.DeriveDropSeed(node.ContentSeed), runProgress);
                     controller.ConfigureClearReward(rewardSpawner);

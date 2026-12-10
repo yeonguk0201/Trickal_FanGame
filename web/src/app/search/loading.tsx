@@ -1,15 +1,12 @@
-import styles from "./search.module.css";
+import PageBanner from "@/components/page-banner";
 
 export default function Loading() {
   return (
-    <main className={styles.page} aria-busy="true">
-      <header className={styles.header}>
-        <p className={styles.eyebrow}>던전 앤 볼 전적</p>
-        <h1>유저 검색</h1>
-      </header>
-      <p className={styles.status} role="status">
-        검색 결과를 불러오는 중입니다…
-      </p>
-    </main>
+    <>
+      <PageBanner ribbon="교주의 모험 기록" title="전적 검색" />
+      <main className="page" aria-busy="true">
+        <p className="panel empty" role="status">검색 결과를 불러오는 중입니다…</p>
+      </main>
+    </>
   );
 }

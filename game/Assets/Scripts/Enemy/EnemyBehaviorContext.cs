@@ -16,6 +16,10 @@ namespace TrickalFanGame.Enemy
         // itself cannot hit a player standing on the spawn point. It can be damaged the whole time.
         public const float SpawnActionDelaySeconds = 0.3f;
         public const float SpawnContactGraceSeconds = 0.5f;
+        // 2026-12-07 user: an Encounter wave's enemies wait longer before acting and touching (0.3 / 0.5 -> 0.8),
+        // since the next wave appears the moment the last enemy falls. Splits and summons keep the values above.
+        public const float WaveSpawnActionDelaySeconds = 0.8f;
+        public const float WaveSpawnContactGraceSeconds = 0.8f;
         // Entry-Hold (user decision, 2026-11-26): the enemies of the wave that starts as the player walks in neither
         // move nor attack for this long, so the player's entry stop (0.2 s) never meets a shot. Later waves keep
         // their spawn timing. Bosses have their own intro.
@@ -96,6 +100,13 @@ namespace TrickalFanGame.Enemy
         {
             spawnActionReadyTime = currentTime + SpawnActionDelaySeconds;
             spawnContactReadyTime = currentTime + SpawnContactGraceSeconds;
+        }
+
+        // An enemy a room wave spawns (RoomController).
+        public void BeginWaveSpawnGrace(float currentTime)
+        {
+            spawnActionReadyTime = currentTime + WaveSpawnActionDelaySeconds;
+            spawnContactReadyTime = currentTime + WaveSpawnContactGraceSeconds;
         }
 
         public bool IsSpawnContactGraceActive(float currentTime) => currentTime < spawnContactReadyTime;

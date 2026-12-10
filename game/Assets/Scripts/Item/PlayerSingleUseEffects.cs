@@ -1432,7 +1432,7 @@ namespace TrickalFanGame.Item
             {
                 foreach (GeneratedRoomConnection connection in generated.DirectionalConnections)
                 {
-                    RoomDoorSlot slot = prefab.FindSlot(connection.Direction);
+                    RoomDoorSlot slot = prefab.FindSlot(connection.DoorKey);
                     if (slot != null && slot.EntryPoint != null) return slot.EntryPoint.position;
                 }
             }

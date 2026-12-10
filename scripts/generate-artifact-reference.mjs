@@ -291,7 +291,7 @@ out.push("- `원본 효과`는 나무위키 카드 정보 틀의 설명/수치 �
 out.push("- `Lv.1 능력치`와 `레벨별 수치`는 원문에 값이 있는 항목만 표시한다.");
 out.push("- `애착 효과`와 `원문 해설`은 시너지 후보를 찾기 위한 참고 정보이며 팬게임 설계안이 아니다.");
 out.push("- 원문에 제목이나 짧은 메모만 있는 항목은 확인 가능한 필드만 기록하고 나머지를 `-`로 표시한다.");
-out.push("- 나무위키 매크로를 제거하는 과정에서 표시가 단순화될 수 있으므로 정확한 원문은 [원본 보관 파일](references/trickcal-revive-artifacts-namuwiki-source.txt)에서 대조한다.");
+out.push("- 나무위키 매크로를 제거하는 과정에서 표시가 단순화될 수 있으므로 정확한 원문은 [원본 보관 파일](sources/trickcal-revive-artifacts-namuwiki-source.txt)에서 대조한다.");
 out.push("");
 out.push("## 빠른 분류");
 out.push("");
@@ -342,7 +342,7 @@ out.push("");
 out.push("새 원본 TXT를 받으면 아래 명령으로 참고표와 원본 보관 파일을 함께 갱신한다.");
 out.push("");
 out.push("```powershell");
-out.push("node scripts/generate-artifact-reference.mjs <원본-TXT> docs/11-artifact-reference.md docs/references/trickcal-revive-artifacts-namuwiki-source.txt");
+out.push("node scripts/generate-artifact-reference.mjs <원본-TXT> docs/reference/11-artifact-reference.md docs/reference/sources/trickcal-revive-artifacts-namuwiki-source.txt");
 out.push("```");
 out.push("");
 

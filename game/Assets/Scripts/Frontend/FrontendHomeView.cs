@@ -10,7 +10,8 @@ namespace TrickalFanGame.Frontend
     {
         CharacterSelection,
         SkillUpgrade,
-        Settings
+        Settings,
+        Codex
     }
 
     public sealed class FrontendHomeView : MonoBehaviour
@@ -18,6 +19,7 @@ namespace TrickalFanGame.Frontend
         public const string CharacterSelectionTitle = "캐릭터 선택";
         public const string SkillUpgradeTitle = "스킬 강화";
         public const string SettingsTitle = "설정";
+        public const string CodexTitle = "도감";
         public const string PreparationMessage = "다음 작업에서 기능이 연결됩니다.";
         public const string QuitMessage = "게임을 종료합니다.";
         public const string HomeArtworkKey = "home-background"; // home, settings, credits
@@ -49,6 +51,13 @@ namespace TrickalFanGame.Frontend
         [Header("Credits")]
         [SerializeField] private Button creditsButton;
 
+        [Header("Codex")]
+        [SerializeField] private Button codexButton;
+        [SerializeField] private FrontendCodexView codexView;
+
+        [Header("Feedback")]
+        [SerializeField] private Button feedbackButton;
+
         public GameObject HomePanel => homePanel;
         public TMP_Text WelcomeText => welcomeText;
         public Button GameStartButton => gameStartButton;
@@ -65,6 +74,10 @@ namespace TrickalFanGame.Frontend
         public GameObject SkillUpgradePanel => skillUpgradePanel;
         public FrontendSkillUpgradeView SkillUpgradeView => skillUpgradeView;
         public Button CreditsButton => creditsButton;
+        public Button CodexButton => codexButton;
+        public FrontendCodexView CodexView => codexView;
+        public Button FeedbackButton => feedbackButton;
+        public string CurrentNickname { get; private set; }
         public FrontendDestination? CurrentDestination { get; private set; }
 
         public event Action<FrontendDestination> OnDestinationRequested;
@@ -114,9 +127,22 @@ namespace TrickalFanGame.Frontend
             skillUpgradeView = view;
         }
 
+        // Codex-0: the 도감 button and screen (Codex setup).
+        public void ConfigureCodex(Button button, FrontendCodexView view)
+        {
+            codexButton = button;
+            codexView = view;
+        }
+
         public void ConfigureCredits(Button button)
         {
             creditsButton = button;
+        }
+
+        // Beta-0: the bottom-right link that opens the site's feedback board.
+        public void ConfigureFeedback(Button button)
+        {
+            feedbackButton = button;
         }
 
         private void OnEnable()
@@ -127,6 +153,9 @@ namespace TrickalFanGame.Frontend
             if (settingsButton != null) settingsButton.onClick.AddListener(RequestSettings);
             if (quitButton != null) quitButton.onClick.AddListener(RequestQuit);
             if (creditsButton != null) creditsButton.onClick.AddListener(RequestCredits);
+            if (codexButton != null) codexButton.onClick.AddListener(RequestCodex);
+            if (feedbackButton != null) feedbackButton.onClick.AddListener(RequestFeedback);
+            if (codexView != null) codexView.OnBackRequested += ReturnHome;
             if (backButton != null) backButton.onClick.AddListener(ReturnHome);
             if (settingsView != null) settingsView.OnBackRequested += ReturnHomeFromSettings;
             if (characterSelectionView != null)
@@ -175,6 +204,9 @@ namespace TrickalFanGame.Frontend
             if (settingsButton != null) settingsButton.onClick.RemoveListener(RequestSettings);
             if (quitButton != null) quitButton.onClick.RemoveListener(RequestQuit);
             if (creditsButton != null) creditsButton.onClick.RemoveListener(RequestCredits);
+            if (codexButton != null) codexButton.onClick.RemoveListener(RequestCodex);
+            if (feedbackButton != null) feedbackButton.onClick.RemoveListener(RequestFeedback);
+            if (codexView != null) codexView.OnBackRequested -= ReturnHome;
             if (backButton != null) backButton.onClick.RemoveListener(ReturnHome);
             if (settingsView != null) settingsView.OnBackRequested -= ReturnHomeFromSettings;
             if (characterSelectionView != null)
@@ -190,11 +222,13 @@ namespace TrickalFanGame.Frontend
         {
             gameObject.SetActive(true);
             CurrentDestination = null;
+            CurrentNickname = nickname;
             if (homePanel != null) homePanel.SetActive(true);
             if (destinationPanel != null) destinationPanel.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
             if (characterSelectionPanel != null) characterSelectionPanel.SetActive(false);
             if (skillUpgradePanel != null) skillUpgradePanel.SetActive(false);
+            if (codexView != null) codexView.Hide();
             if (welcomeText != null) welcomeText.text = $"{nickname} 님, 환영합니다";
             Focus(gameStartButton);
         }
@@ -204,6 +238,7 @@ namespace TrickalFanGame.Frontend
             CurrentDestination = null;
             if (characterSelectionView != null) characterSelectionView.Hide();
             if (skillUpgradeView != null) skillUpgradeView.Hide();
+            if (codexView != null) codexView.Hide();
             gameObject.SetActive(false);
         }
 
@@ -254,8 +289,25 @@ namespace TrickalFanGame.Frontend
             if (settingsPanel != null) settingsPanel.SetActive(false);
             if (characterSelectionView != null) characterSelectionView.Hide();
             if (skillUpgradeView != null) skillUpgradeView.Hide();
-            Focus(gameStartButton);
+            if (codexView != null) codexView.Hide();
+            Focus(codexReturnFocus ? codexButton : gameStartButton);
+            codexReturnFocus = false;
         }
+
+        // Codex-0: the 도감 replaces the home menu; its back button returns here with the 도감 button focused.
+        public void RequestCodex()
+        {
+            if (codexView == null) return;
+            CurrentDestination = FrontendDestination.Codex;
+            if (homePanel != null) homePanel.SetActive(false);
+            if (destinationPanel != null) destinationPanel.SetActive(false);
+            if (settingsPanel != null) settingsPanel.SetActive(false);
+            codexReturnFocus = true;
+            codexView.Show();
+            OnDestinationRequested?.Invoke(FrontendDestination.Codex);
+        }
+
+        private bool codexReturnFocus;
 
         private void ReturnHomeFromSettings()
         {
@@ -281,6 +333,9 @@ namespace TrickalFanGame.Frontend
         {
             OnCreditsRequested?.Invoke();
         }
+
+        // The site fills the write form with this nickname and version; the home menu stays as it is.
+        public void RequestFeedback() => BetaSiteLinks.OpenFeedback(CurrentNickname);
 
         public void RequestQuit()
         {
@@ -309,6 +364,7 @@ namespace TrickalFanGame.Frontend
                 FrontendDestination.CharacterSelection => CharacterSelectionTitle,
                 FrontendDestination.SkillUpgrade => SkillUpgradeTitle,
                 FrontendDestination.Settings => SettingsTitle,
+                FrontendDestination.Codex => CodexTitle,
                 _ => throw new ArgumentOutOfRangeException(nameof(destination), destination, null)
             };
         }

@@ -48,6 +48,9 @@ description: TrickalFanGame Unity 변경에 맞는 현재 Editor 검증기를 �
 | 행운(Luck-0: `Luck`·`PlayerLuck`, 드랍·상자·등급·치명타·발동 확률·타로·스피키·가짜마법 묶음, ESC 스탯 창 행운 줄) | `Luck0LuckVerification.Verify` (스탯 창 줄 Setup 포함: `SetupAndVerifyBatch`, Scene 저장함, `-nographics` 없이) | `Luck0LuckVerification.VerifyWithRegressionsBatch` (`-nographics` 없이) |
 | 행운 아티팩트(Luck-1: 우이의 네잎클로버·빛바랜 꽃, `ItemEffectType.Luck`, `ArtifactUnlocks` 해금 전 추첨 제외, 재구성 시 행운 재계산) | `Luck1LuckArtifactVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`, Scene 저장함) | `Luck1LuckArtifactVerification.VerifyWithRegressionsBatch` |
 | 행복해져라~(Luck-2: `CurrentRoomLuckBoost`, `Luck.HappyBoostGain`, `PlayerLuck` 방 단위 일시 행운, 상자·장애물 스펠 목록) | `Luck2HappySpellVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`) | `Luck2HappySpellVerification.VerifyWithRegressionsBatch` |
+| 엘레나의 강화드론(Drone-0: `PlayerEnhancedDrone`, `EnhancedDrone`·`EnhancedDroneStrength`, 피해 출처 `PlayerDrone`, `PlayerCombatEvents.DroneHit`, `Projectile` 넉백 배율) | `Drone0EnhancedDroneVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`, Scene 저장함) | `Drone0EnhancedDroneVerification.VerifyWithRegressionsBatch` (`-nographics` 없이) |
+| 엘프식 산탄총(Shotgun-0: `AttackSpeedFactor`·`BasicShotDamageFactor`, `ProjectileSpeedFactor` 스택 성장, 드론 공속 제외) | `Shotgun0ElfShotgunVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`, Scene 저장함) | `Shotgun0ElfShotgunVerification.VerifyWithRegressionsBatch` (`-nographics` 없이) |
+| 시스트의 권총(Pistol-0: 관통 한계 1·탄속·치명타 피해) | `Pistol0SistPistolVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`, Scene 저장함) | `Pistol0SistPistolVerification.VerifyWithRegressionsBatch` (`-nographics` 없이) |
 | 아티팩트 스택 규칙·효과 상한·보상 가중치(Stack-0: `ItemEffectStackRule`, `PlayerInventory` 스택 적용, `ArtifactRewardSelector.GetStackWeight`) | `Stack0ArtifactStackVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`) | `Stack0ArtifactStackVerification.VerifyWithRegressionsBatch` (`-nographics` 없이) |
 | 지속 효과 HUD(Buff-0: `PlayerStatusEffectSource`, `StatusEffectRowModel`, `GameStatusEffectsView`, 좌하단 효과 줄) | `Buff0StatusEffectsVerification.Verify` (Setup 포함: `SetupAndVerifyBatch`, Scene 저장함) | `Buff0StatusEffectsVerification.VerifyWithRegressionsBatch` |
 | 사용자 제공 원화 연결 | `UserArtworkVerification.Verify` | — |
@@ -62,7 +65,7 @@ description: TrickalFanGame Unity 변경에 맞는 현재 Editor 검증기를 �
 
 1. `git status --short`와 diff, 사용자가 지정한 조각에서 변경된 동작과 공용 기반의 영향 범위를 확인한다.
 2. `game/Assets/Editor/`에서 변경 타입·조각 ID·불변조건으로 검색한다. 예: `rg -n 'MenuItem|public static void' game/Assets/Editor/Week22Jjangsem1Verification.cs`.
-3. 후보 검증기의 본문과 의존 Setup을 읽어 실제 검사 범위, 실행 전제, 로그 성공 메시지와 실패 방식을 확인한다. `docs/05-development-setup.md`의 실행법도 대조한다.
+3. 후보 검증기의 본문과 의존 Setup을 읽어 실제 검사 범위, 실행 전제, 로그 성공 메시지와 실패 방식을 확인한다. `docs/reference/05-development-setup.md`의 실행법도 대조한다.
 4. 완전한 namespace·class·public static method를 코드에서 확인한다. `Verify`, `SetupAndVerifyBatch`, `VerifyWithRegressionsBatch` 등 이름만으로 배치 호환성이나 부작용을 단정하지 않는다.
 
 ## 배치 실행

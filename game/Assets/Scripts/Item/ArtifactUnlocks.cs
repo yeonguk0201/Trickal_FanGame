@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace TrickalFanGame.Item
 {
-    // Luck-1 (docs/34-luck-plan.md L10): some artifacts stay out of every reward draw until the account unlocks them.
+    // Luck-1 (docs/plans/active/34-luck-plan.md L10): some artifacts stay out of every reward draw until the account unlocks them.
     // Until then they come only from their own source (the clover and the flower from the Field-0 secret rooms). Every
     // artifact draw (ArtifactRewardSelector, 롤렛의 마술도구) skips a locked one, so unlocking only flips this check and
     // the artifacts join the pools they are already listed in. The account unlock store comes with Field-0; until then

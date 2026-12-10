@@ -166,7 +166,7 @@ namespace TrickalFanGame.Editor
             (CombatSfxCue.PowerBlanketCast, "SFX_Power_Blanket_Cast.mp3", 0.65f, 0.1f, 10f),
             (CombatSfxCue.SkillUpperWingWind, "SFX_Skill_Upper_Wing_Wind.wav", 0.75f, 0.1f, 10.3f),
             (CombatSfxCue.ShieldAbsorb, "SFX_Shield_Absorb.mp3", 0.6f, 0.1f, 1.5f),
-            // An 8-second seamless loop: a tap and a pool return jet mixed at equal loudness (docs/audio-sources.md).
+            // An 8-second seamless loop: a tap and a pool return jet mixed at equal loudness (docs/reference/audio-sources.md).
             (CombatSfxCue.ShashaWaterLoop, "SFX_Shasha_Water_Loop.wav", 0.5f, 0.05f, 8.5f),
             // 2026-12-06 crayon hero leaps. The landing is an 8-second blend and the tornado a 12-second loop
             // (AudioLoopCutter). The mixer's 0.31 and 0.17 were lost under the boss music in play (2026-12-06 user),
@@ -182,6 +182,8 @@ namespace TrickalFanGame.Editor
             (CombatSfxCue.DialogueOpen, "SFX_Dialogue_Open.wav", 0.7f, 0.1f, 1f),
             (CombatSfxCue.DialogueBlip, "SFX_Dialogue_Blip.wav", 0.45f, 0.07f, 0.5f),
             (CombatSfxCue.DialogueAdvance, "SFX_Dialogue_Advance.wav", 0.6f, 0.05f, 1f),
+            // 2026-12-08: 산사모-우울's heal, loops while it heals (Pixabay #533279 by tommasomotteran, 2.5s, as supplied).
+            (CombatSfxCue.SansamoHealLoop, "SFX_Sansamo_Heal_Loop.mp3", 0.5f, 0.05f, 3f),
         };
 
         public static string PathFor(CombatSfxCue cue)

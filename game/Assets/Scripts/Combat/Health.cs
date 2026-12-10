@@ -30,6 +30,13 @@ namespace TrickalFanGame.Combat
         // Pool-2 (ShieldGainBonus): added to every shield gain. Only the player sets it.
         private float shieldGainBonus;
         private DamageInvulnerability damageInvulnerability;
+        // Boss test room: hits still land, but the last half heart (or sliver) stays. Not cleared by ResetHealth.
+        private bool preventDeathForTesting;
+
+        public bool PreventDeathForTesting => preventDeathForTesting;
+        public int PreventedDeathCount { get; private set; }
+        public void SetPreventDeathForTesting(bool prevent) => preventDeathForTesting = prevent;
+        public void ResetPreventedDeathCount() => PreventedDeathCount = 0;
 
         public float CurrentHealth { get; private set; }
         public float MaxHealth => maxHealth;
@@ -154,9 +161,11 @@ namespace TrickalFanGame.Combat
             float previousHealth = CurrentHealth;
             CurrentHealth = Mathf.Max(0f, CurrentHealth - amount);
             // 림의 낫: the same hit finishes a weakened enemy, so the kill is credited through this context.
+            bool executed = false;
             if (CurrentHealth > 0f && attacker != null && attacker.Executes(this, context))
             {
                 CurrentHealth = 0f;
+                executed = true;
             }
             float removedHealth = previousHealth - CurrentHealth;
             bool deferred = false;
@@ -168,6 +177,12 @@ namespace TrickalFanGame.Combat
                     CurrentHealth = Mathf.Min(restored, maxHealth);
                     deferred = true;
                 }
+            }
+            if (CurrentHealth <= 0f && preventDeathForTesting)
+            {
+                CurrentHealth = TestSurvivalHealth;
+                PreventedDeathCount++;
+                deferred = true;
             }
             if (CurrentHealth > 0f)
             {
@@ -189,6 +204,8 @@ namespace TrickalFanGame.Combat
             }
 
             ResolvePlayerCombatEvents(context.Source)?.TryReportBasicAttackHit(this, context, removedHealth);
+            // The scythe shows only when the execution really kills (not when the death was put off).
+            if (executed) ScytheExecuteMark.Spawn(this);
             Die(context);
         }
 
@@ -215,6 +232,9 @@ namespace TrickalFanGame.Combat
             lethalDeferral = deferral;
         }
 
+        private float TestSurvivalHealth => Mathf.Min(maxHealth,
+            useHealthUnits ? HealthUnits.HalfHeartDamageUnits : Mathf.Max(0.0001f, maxHealth * 0.01f));
+
         // Variant-2: life running out on its own. Reported as a change only (no damage number, hit flash or hit
         // window) and ignores invulnerability. At 0 the death goes through with the given blow as the killing blow
         // (its kill credit included); the deferral is not asked.
@@ -222,6 +242,11 @@ namespace TrickalFanGame.Combat
         {
             if (IsDead || amount <= 0f || CurrentHealth <= 0f) return;
             CurrentHealth = Mathf.Max(0f, CurrentHealth - amount);
+            if (CurrentHealth <= 0f && preventDeathForTesting)
+            {
+                CurrentHealth = TestSurvivalHealth;
+                PreventedDeathCount++;
+            }
             Changed?.Invoke(CurrentHealth, MaxHealth);
             if (CurrentHealth <= 0f) Die(killingBlow);
         }

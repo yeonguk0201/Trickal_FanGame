@@ -27,8 +27,9 @@ namespace TrickalFanGame.Enemy
         [SerializeField, Range(0.01f, 1f)] private float summonReactivationHealthFraction = 0.15f;
 
         [Header("Approach swing")]
-        [SerializeField, Min(0f)] private float approachSpeed = 5.5f;
-        [SerializeField, Min(1f)] private float phaseTwoSpeedMultiplier = 1.35f;
+        [SerializeField, Min(0f)] private float approachSpeed = 4.95f;
+        // 2026-12-07 user: golden speed 6.01 (4.95 x 1.2141414), from x1.35.
+        [SerializeField, Min(1f)] private float phaseTwoSpeedMultiplier = 1.2141414f;
         [SerializeField, Min(0.1f)] private float swingRange = 2.28f;
         [SerializeField, Min(0.1f)] private float swingWidth = 3f;
         [SerializeField, Min(0f)] private float swingStartGap = 0.15f;
@@ -277,13 +278,19 @@ namespace TrickalFanGame.Enemy
         public bool SummonAvailable => summonAvailable;
         public int CompletedPressureActions => completedPressureActions;
         public float NextSlashEligibleAt => nextSlashEligibleAt;
-        public float CurrentApproachSpeed => approachSpeed *
+        public float CurrentApproachSpeed => approachSpeed * testMoveSpeedMultiplier *
             (boss != null && boss.CurrentPhase >= 2 ? phaseTwoSpeedMultiplier : 1f);
+        // Boss test room: a test-only scale on the walking speed (chase and swing steps). 1 everywhere else.
+        private float testMoveSpeedMultiplier = 1f;
+        public float TestMoveSpeedMultiplier => testMoveSpeedMultiplier;
+        public void SetTestMoveSpeedMultiplier(float multiplier) => testMoveSpeedMultiplier = Mathf.Max(0f, multiplier);
+        public float PhaseTwoSpeedMultiplier => phaseTwoSpeedMultiplier;
         public float SwingRange => swingRange;
         public float SwingWidth => swingWidth;
         public float SwingStartOffset => ResolveBodyRadius() + swingStartGap;
         public float SwingAttackReach => SwingStartOffset + swingRange;
-        public float SwingTriggerRange => SwingAttackReach * swingRecognitionMultiplier;
+        public float SwingTriggerRange =>
+            (SwingStartOffset + MeleeLength(CrayonMeleeAction.Swing)) * swingRecognitionMultiplier;
         public float SwingRecognitionMultiplier => swingRecognitionMultiplier;
         public float SwingWindup => swingWindup;
         public float SwingInterval => swingInterval;
@@ -485,6 +492,7 @@ namespace TrickalFanGame.Enemy
 
         public bool CanSelect(BossPatternExecution execution)
         {
+            if (testLockedMeleeAction.HasValue) return execution == BossPatternExecution.CrayonHeroApproachSwing;
             if (IsSkill(execution) && !IsSkillGateOpen) return false;
             return execution switch
             {

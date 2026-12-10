@@ -252,5 +252,29 @@ namespace TrickalFanGame.Item
         // counts, and another use in the same room applies again on top. Usable anywhere (spent even where nothing
         // rolls). The share is a PlayerLuck temporary source (LeaveRoom). No other value fields are used.
         CurrentRoomLuckBoost = 98,
+        // Honey-1 (베니의 꿀단지, docs/plans/active/35 §2.1): an enemy the basic attack hits moves Magnitude slower for
+        // DurationSeconds (a debuff, DebuffKind.Honey). A new hit renews it and never stacks; the stack rule grows
+        // Magnitude. Every slow source together stops at the common limit (EnemyStatusEffects.LimitSlow).
+        BasicAttackHoneySlow = 99,
+        // Honey-1: multiplies the basic attack shot speed. Magnitude = factor of the first stack, SecondaryMagnitude =
+        // factor each further stack multiplies in. It applies after the Pool-1 shot speed floor, so it has no limit;
+        // flight time is not changed, so range and knockback fall with it (D18).
+        ProjectileSpeedFactor = 100,
+        // Drone-0 (엘레나의 강화드론, docs/plans/active/35 §2.2): drones circle the player and fire one shot at the
+        // nearest enemy in range (PlayerEnhancedDrone). Magnitude = shot damage as a share of attack power,
+        // IntervalSeconds = seconds between one drone's shots at attack speed 1 (attack speed divides it),
+        // IntegerAmount = most drones (one per stack), SecondaryMagnitude = damage share each stack past that adds to every drone. Numbered apart from the
+        // values above so a parallel piece can take the next free numbers.
+        EnhancedDrone = 110,
+        // Drone-0 (D12, D19): the Elena-exclusive drone strength. Magnitude replaces the shot damage share and
+        // IntervalSeconds the interval of EnhancedDrone; the per-stack growth still adds on top.
+        EnhancedDroneStrength = 111,
+        // Shotgun-0 (엘프식 산탄총, docs/plans/active/35 §2.3): multiplies the final attack speed (after the Pool-1
+        // clamps) by Magnitude, so the cost stays the same share in a fast build. A stack rule can grow it back toward
+        // 1. The drone keeps its own clock without it: it never fires the volley this pays for (D22).
+        AttackSpeedFactor = 120,
+        // Shotgun-0: Magnitude = the damage of each basic attack shot the player fires (projectile and Shasha's
+        // water stream), not the drone's. Numbered apart from the values above like Drone-0.
+        BasicShotDamageFactor = 121,
     }
 }

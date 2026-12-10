@@ -37,25 +37,34 @@ namespace TrickalFanGame.Combat
 
         public event Action<PlayerEnemyKilledEvent> EnemyKilled;
         public event Action<PlayerBasicAttackHitEvent> BasicAttackHit;
+        // Drone-0 (D13): a drone shot hit. 날씨는 맑음 카드 and 폭발 머핀 count these on their own drone counters, apart
+        // from the basic attack hits.
+        public event Action<PlayerBasicAttackHitEvent> DroneHit;
 
         internal bool TryReportBasicAttackHit(Health target, DamageContext damage, float appliedDamage)
         {
             if (target == null || target.gameObject == gameObject || appliedDamage <= 0f ||
                 damage.Source != gameObject ||
-                damage.SourceType is not (DamageSourceType.PlayerAttack or DamageSourceType.PlayerProjectile))
+                damage.SourceType is not (DamageSourceType.PlayerAttack or DamageSourceType.PlayerProjectile
+                    or DamageSourceType.PlayerDrone))
             {
                 return false;
             }
 
-            BasicAttackHit?.Invoke(new PlayerBasicAttackHitEvent(target, damage, appliedDamage));
+            PlayerBasicAttackHitEvent hit = new(target, damage, appliedDamage);
+            if (damage.SourceType == DamageSourceType.PlayerDrone) DroneHit?.Invoke(hit);
+            else BasicAttackHit?.Invoke(hit);
             return true;
         }
 
         internal bool TryReportEnemyKilled(Health target, DamageContext killingBlow)
         {
+            // Drone-0 (D14): a drone's kill still clears the room and drops its loot (Health.Died), but kill rewards
+            // (코미의 베개, 슈슈슈슉 글러브, heal on kill) do not see it.
             if (target == null || target.gameObject == gameObject || !target.IsDead ||
                 killingBlow.Source != gameObject ||
                 !IsPlayerDamage(killingBlow.SourceType) ||
+                killingBlow.SourceType == DamageSourceType.PlayerDrone ||
                 !reportedTargetIds.Add(target.GetInstanceID()))
             {
                 return false;
@@ -76,7 +85,8 @@ namespace TrickalFanGame.Combat
                    sourceType == DamageSourceType.PlayerStatusEffect ||
                    sourceType == DamageSourceType.PlayerItemExplosion ||
                    sourceType == DamageSourceType.PlayerPower ||
-                   sourceType == DamageSourceType.PlayerSpell;
+                   sourceType == DamageSourceType.PlayerSpell ||
+                   sourceType == DamageSourceType.PlayerDrone;
         }
     }
 }

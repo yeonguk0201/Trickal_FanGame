@@ -1,11 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import PageBanner from "@/components/page-banner";
 import { getErrorMessage, getRankings } from "@/lib/api-client";
 import type { ClearRankingDto, RunRankingDto } from "@/lib/meta-api-contract";
+import { characterPortrait } from "@/lib/site-config";
 import styles from "./rankings.module.css";
-import shared from "../statistics/statistics.module.css";
 
 export type RankingState = {
   highest: RunRankingDto[] | null;
@@ -14,11 +16,23 @@ export type RankingState = {
   errors: Partial<Record<"highest" | "fastest" | "clears", string>>;
 };
 
+type TabKey = "highest" | "fastest" | "clears";
+
+// One display row for both ranking shapes.
+type Row = { key: string; rank: number; nickname: string; sub: string; value: string; runId?: string; characterId?: string };
+
+const TABS: { key: TabKey; label: string; rule: string }[] = [
+  { key: "highest", label: "최고 도달 층", rule: "층이 높은 순 · 같으면 빠른 시간 순" },
+  { key: "fastest", label: "클리어 타임", rule: "클리어한 모험 중 빠른 시간 순" },
+  { key: "clears", label: "클리어 횟수", rule: "클리어 수가 많은 순 · 같으면 총 플레이가 적은 순" },
+];
+
 const emptyState: RankingState = { highest: null, fastest: null, clears: null, errors: {} };
 
 export default function RankingsDashboard({ initialState }: { initialState: RankingState }) {
   const [state, setState] = useState<RankingState>(initialState);
   const [loading, setLoading] = useState(false);
+  const [tab, setTab] = useState<TabKey>("highest");
 
   const load = async () => {
     setLoading(true);
@@ -43,37 +57,115 @@ export default function RankingsDashboard({ initialState }: { initialState: Rank
     return <Status title="랭킹을 불러오지 못했습니다" message={state.errors.highest} action={<button onClick={() => void load()}>다시 시도</button>} />;
   }
 
+  const rows: Record<TabKey, Row[] | null> = {
+    highest: state.highest?.map((row) => runRow(row, `${row.reachedFloor}층`, formatTime(row.playTime))) ?? null,
+    fastest: state.fastest?.map((row) => runRow(row, formatTime(row.playTime), `${row.reachedFloor}층`)) ?? null,
+    clears: state.clears?.map((row) => ({
+      key: row.nickname, rank: row.rank, nickname: row.nickname, sub: `총 ${row.totalRuns}회 플레이`, value: `${row.clears}회`,
+    })) ?? null,
+  };
+
   return (
-    <main className={shared.page}>
-      <header className={shared.header}>
-        <nav aria-label="주요 메뉴"><Link href="/">홈</Link><Link href="/statistics">통계</Link></nav>
-        <p className={shared.eyebrow}>HALL OF FAME</p>
-        <h1>랭킹</h1>
-        <p>각 유저의 최고 기록 하나를 기준으로 순위를 표시합니다. 같은 기준 값은 API의 안정적인 보조 정렬 순서를 따릅니다.</p>
-      </header>
-      <RankingSection title="최고 도달 층" subtitle="층 · 빠른 시간 순" error={state.errors.highest} retry={load}>
-        <RunRankingTable rows={state.highest} value={(row) => `${row.reachedFloor}층`} />
-      </RankingSection>
-      <RankingSection title="클리어 타임" subtitle="클리어 모험 · 빠른 시간 순" error={state.errors.fastest} retry={load}>
-        <RunRankingTable rows={state.fastest} value={(row) => formatTime(row.playTime)} />
-      </RankingSection>
-      <RankingSection title="클리어 횟수" subtitle="클리어 수 · 총 플레이 순" error={state.errors.clears} retry={load}>
-        {state.clears && state.clears.length > 0 ? <div className={styles.list}>{state.clears.map((row) => <article className={styles.rankCard} key={row.nickname}><Rank rank={row.rank} /><div><Link href={`/users/${encodeURIComponent(row.nickname)}`}>{row.nickname}</Link><span>총 {row.totalRuns}회 플레이</span></div><strong>{row.clears}회</strong></article>)}</div> : <Empty />}
-      </RankingSection>
-    </main>
+    <>
+      <PageBanner ribbon="HALL OF FAME" title="랭킹" description="교주마다 가장 좋은 기록 하나로 순위를 매겨요." />
+      <main className="page">
+        <div className={styles.tabs}>
+          <div className="seg" role="tablist" aria-label="랭킹 종류">
+            {TABS.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                role="tab"
+                id={`tab-${item.key}`}
+                aria-selected={tab === item.key}
+                aria-controls={`panel-${item.key}`}
+                className={tab === item.key ? "on" : undefined}
+                onClick={() => setTab(item.key)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {TABS.map((item) => (
+          <section
+            key={item.key}
+            id={`panel-${item.key}`}
+            role="tabpanel"
+            aria-labelledby={`tab-${item.key}`}
+            hidden={tab !== item.key}
+          >
+            <p className={styles.rule}>{item.rule}</p>
+            {state.errors[item.key] ? (
+              <div className="inline-error" role="alert">
+                <p>{state.errors[item.key]}</p>
+                <button onClick={() => void load()}>다시 시도</button>
+              </div>
+            ) : (
+              <Board rows={rows[item.key]} />
+            )}
+          </section>
+        ))}
+      </main>
+    </>
   );
 }
 
-function RankingSection({ title, subtitle, error, retry, children }: { title: string; subtitle: string; error?: string; retry: () => Promise<void>; children: React.ReactNode }) {
-  return <section className={shared.section}><div className={shared.sectionHeading}><div><p className={shared.eyebrow}>{subtitle}</p><h2>{title}</h2></div></div>{error ? <div className={shared.error} role="alert"><p>{error}</p><button onClick={() => void retry()}>다시 시도</button></div> : children}</section>;
+function runRow(row: RunRankingDto, value: string, extra: string): Row {
+  return {
+    key: row.runId, rank: row.rank, nickname: row.nickname, value, runId: row.runId, characterId: row.character.id,
+    sub: `${row.character.name} · ${extra}`,
+  };
 }
 
-function RunRankingTable({ rows, value }: { rows: RunRankingDto[] | null; value: (row: RunRankingDto) => string }) {
-  if (!rows || rows.length === 0) return <Empty />;
-  return <div className={styles.list}>{rows.map((row) => <article className={styles.rankCard} key={row.runId}><Rank rank={row.rank} /><div><Link href={`/users/${encodeURIComponent(row.nickname)}`}>{row.nickname}</Link><span>{row.character.name} · <Link className={styles.detailLink} href={`/runs/${row.runId}`}>모험 상세</Link></span></div><strong>{value(row)}</strong></article>)}</div>;
+function Board({ rows }: { rows: Row[] | null }) {
+  if (!rows || rows.length === 0) return <div className="panel empty">표시할 랭킹 기록이 없습니다.</div>;
+  const top = rows.slice(0, 3);
+  const rest = rows.slice(3);
+  // Podium order: 2nd, 1st, 3rd.
+  const podium = [top[1], top[0], top[2]].filter((row): row is Row => Boolean(row));
+  return (
+    <>
+      <div className={styles.podium} style={{ gridTemplateColumns: `repeat(${podium.length}, minmax(0, 1fr))`, maxWidth: podium.length * 290 }}>
+        {podium.map((row) => <Podium key={row.key} row={row} />)}
+      </div>
+      {rest.length > 0 && (
+        <ol className={`panel ${styles.list}`}>
+          {rest.map((row) => (
+            <li key={row.key} className={styles.row}>
+              <span className={styles.rank} aria-label={`${row.rank}위`}>{row.rank}</span>
+              <span className={styles.name}>
+                <Link href={userHref(row.nickname)}>{row.nickname}</Link>
+                <small>{row.sub}</small>
+              </span>
+              <strong className={styles.value}>{row.value}</strong>
+              {row.runId ? <Link className={styles.detail} href={`/runs/${row.runId}`}>모험 상세 →</Link> : <span />}
+            </li>
+          ))}
+        </ol>
+      )}
+    </>
+  );
 }
 
-function Rank({ rank }: { rank: number }) { return <span className={styles.rank} aria-label={`${rank}위`}>{rank}</span>; }
-function Empty() { return <div className={shared.empty}>표시할 랭킹 기록이 없습니다.</div>; }
-function Status({ title, message, action }: { title: string; message?: string; action?: React.ReactNode }) { return <main className={shared.statusPage}><p className={shared.eyebrow}>HALL OF FAME</p><h1>{title}</h1>{message && <p>{message}</p>}{action}<Link href="/">홈으로</Link></main>; }
+function Podium({ row }: { row: Row }) {
+  const first = row.rank === 1;
+  const portrait = characterPortrait(row.characterId ?? "erpin");
+  return (
+    <article className={`${styles.pod} ${first ? styles.first : ""}`}>
+      {first && <Image className={styles.crown} src="/site/crown.webp" alt="" width={44} height={30} />}
+      <div className={styles.avatar}>{portrait && <Image src={portrait} alt="" width={120} height={120} />}</div>
+      <span className={`${styles.medal} ${styles[`m${Math.min(row.rank, 3)}`]}`} aria-label={`${row.rank}위`}>{row.rank}</span>
+      <h3><Link href={userHref(row.nickname)}>{row.nickname}</Link></h3>
+      <p className={styles.who}>{row.sub}</p>
+      <p className={styles.podValue}>{row.value}</p>
+      {row.runId && <Link className={styles.detail} href={`/runs/${row.runId}`}>모험 상세 →</Link>}
+    </article>
+  );
+}
+
+function userHref(nickname: string) { return `/users/${encodeURIComponent(nickname)}`; }
+function Status({ title, message, action }: { title: string; message?: string; action?: React.ReactNode }) {
+  return <main className="status-page"><span className="tag outline">HALL OF FAME</span><h1>{title}</h1>{message && <p>{message}</p>}{action}<Link href="/">홈으로</Link></main>;
+}
 function formatTime(seconds: number) { const rounded = Math.round(seconds); return `${Math.floor(rounded / 60)}:${String(rounded % 60).padStart(2, "0")}`; }

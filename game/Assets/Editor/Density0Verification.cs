@@ -181,8 +181,11 @@ namespace TrickalFanGame.Editor
                 "Density-0 must keep the table-wide limits, tier bands and floor ranges.");
 
             RoomSizeDifficulty[] expected = Density0Setup.SizeDifficulties();
-            Assert(table.SizeDifficulties.Count == expected.Length,
-                $"The difficulty table must hold {expected.Length} room sizes.");
+            // Ell-1: each multi-cell room adds a copy of the Large size (checked by Ell1MultiCellRoomVerification).
+            int multiCell = table.SizeDifficulties.Count(size =>
+                RoomShapes.MultiCellKinds.Any(kind => RoomShapes.Id(kind) == size.ProfileId));
+            Assert(table.SizeDifficulties.Count == expected.Length + multiCell,
+                $"The difficulty table must hold {expected.Length} room sizes and the multi-cell copies.");
             foreach (RoomSizeDifficulty want in expected)
             {
                 Assert(table.TryGetSizeDifficulty(want.ProfileId, out RoomSizeDifficulty size) &&
@@ -401,8 +404,15 @@ namespace TrickalFanGame.Editor
             int generatedTotal = 0;
             foreach (RoomTemplateDefinition template in generator.RoomTemplates.Where(IsCombatTemplate))
             {
+                // Ell-1: the code-built ㄱ·ㄴ rooms take their SpawnPoints from their own Prefab, checked by
+                // Ell1MultiCellRoomVerification.
+                if (RoomShapes.IsMultiCell(template.Shape) && !RoomLayoutImporter.IsImportedTemplate(template))
+                    continue;
+                // Ell-2: an imported ㄱ·ㄴ room takes the Large size's target (RoomLayoutImporter.SpawnPointTarget).
                 string profileId = template.Profile.ProfileId;
-                int target = Density0Setup.SpawnPointTarget(profileId);
+                int target = Density0Setup.SpawnPointTarget(RoomShapes.IsMultiCell(template.Shape)
+                    ? Week14Room6Setup.LargeProfileId
+                    : profileId);
                 Assert(template.TryValidate(out string error) && template.TryValidateLayout(out error), error);
                 // Authored-Spawns (2026-11-26): a room Layout keeps exactly the SpawnPoints its file marks; only the
                 // hand-built templates are still filled up to the size's target.

@@ -98,7 +98,7 @@ namespace TrickalFanGame.Editor
                 "2 seconds (D10).");
 
             string description = ArtifactEffectDescription.Build(fruit);
-            Assert(description == "10초간 받는 피해 -반 칸, HP 피해를 받으면 2초 뒤 그 피해 +1칸 회복",
+            Assert(description == "10초간 받는 피해 -반 칸, 피해를 받으면 2초 뒤 그 피해 +1칸 회복",
                 $"Unexpected fruit description: {description}");
             TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Week13FrontendSetup.FontPath);
             Assert(font != null && font.HasCharacters(fruit.DisplayName + description),

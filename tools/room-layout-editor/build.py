@@ -5,7 +5,9 @@ import re
 
 ROOT = Path(__file__).resolve().parents[2]
 SIZES = {'small': (10,5), 'basic': (13,7), 'wide': (21,7), 'tall': (13,11), 'large': (21,11)}
-guide = (ROOT / 'docs/31-room-layout-guide.md').read_text(encoding='utf-8')
+guide = (ROOT / 'docs/reference/31-room-layout-guide.md').read_text(encoding='utf-8')
+# Ell-2: the ㄱ/ㄴ rooms' grid (two Basic floors and the wall bands between them); their masks come from ell_drafts.
+ELL_SIZE = (29,16)
 masks = {p: re.search(r'`'+p+r'` \([^\n]+\)\s+```text\n(.*?)\n```',guide,re.S).group(1).splitlines() for p in SIZES}
 draft = ROOT / 'tmp/room-layout-30-drafts.md'
 titles = {}
@@ -32,7 +34,7 @@ for path in sorted((ROOT / 'game/RoomLayouts').glob('*.room.txt')):
         for r,line in enumerate(timing):
             for c,d in enumerate(line):
                 if d not in '.0': spikes[f'{r},{c}']='0123456789ab'.index(d)
-    w,h=SIZES[fields['profile']]
+    w,h=SIZES.get(fields['profile'],ELL_SIZE if fields['profile'].startswith('ell-') else None)
     assert len(rows)==h and all(len(r)==w for r in rows),path
     # Layout-Wave: wave1~wave6 as {auto} or {entries:[{roles,count,variant?,points?}]}, the editor's room shape.
     waves=[]
@@ -61,7 +63,6 @@ for path in sorted((ROOT / 'game/RoomLayouts').glob('*.room.txt')):
     # Layout-Empty: waves: none is a room without enemies.
     # Clear-Chest: clearChest: none is a combat room without a clear chest.
     rooms.append(dict(autoSpawns='spawns' in fields,noEnemies=fields.get('waves')=='none',noClearChest=fields.get('clearChest')=='none',spikes=spikes,roles=roles,exclude=exclude,id=fields['id'],profile=fields['profile'],title=titles.get(fields['id'],fields['id']),note=fields.get('note',''),weight=int(fields.get('weight',100)),difficulty=int(fields.get('difficulty',1 if any(ch not in '.123456789scgd' for ch in ''.join(rows)) else 0)),floors=fields.get('floors',''),waves=waves,grid=rows,source='현재 프로젝트'))
-payload=json.dumps({'rooms':rooms,'masks':masks},ensure_ascii=False).replace('<','\\u003c')
 template=(Path(__file__).parent/'editor.html').read_text(encoding='utf-8')
 out=ROOT/'tmp/room-layout-editor.html'
 out.parent.mkdir(exist_ok=True)
@@ -83,7 +84,27 @@ def preview_art():
             else:
                 src='data:image/png;base64,'+base64.b64encode(path.read_bytes()).decode('ascii')
             art[group][key]=dict(src=src,min=entry['min'],max=entry['max'])
+    hive = ROOT / 'game/Assets/Art/Drafts/FairyKingdom/Obstacles/obstacle-beehive.png'
+    art['symbols']['H'] = dict(src='data:image/png;base64,' + base64.b64encode(hive.read_bytes()).decode('ascii'),
+                               min=[-0.6, -0.5], max=[0.6, 0.7])
     return art
 art=json.dumps(preview_art()).replace('<','\\u003c')
-out.write_text(template.replace('__ROOM_DATA__',payload).replace('__PREVIEW_ART__',art),encoding='utf-8')
-print(f'Built {out} ({len(rooms)} rooms)')
+from ell_drafts import build as build_ell
+
+ell = build_ell()
+edited = Path(__file__).with_name('ell-edited.json')
+if edited.exists():
+    ell['rooms'] = json.loads(edited.read_text(encoding='utf-8'))['rooms']
+    assert all(r['profile'] in ell['labels'] for r in ell['rooms'])
+# Ell-2: ㄱ/ㄴ rooms in game/RoomLayouts replace the drafts of the same ID; the drafts left over follow them.
+files = [r for r in rooms if r['profile'] in ell['labels']]
+rooms = [r for r in rooms if r['profile'] not in ell['labels']]
+ell['rooms'] = files + [r for r in ell['rooms'] if r['id'] not in {f['id'] for f in files}]
+
+def write_editor(path, data):
+    payload = json.dumps(data, ensure_ascii=False).replace('<', r'\u003c')
+    path.write_text(template.replace('__ROOM_DATA__', payload).replace('__PREVIEW_ART__', art), encoding='utf-8')
+    print(f"Built {path} ({len(data['rooms'])} rooms)")
+
+write_editor(out, dict(ell, rooms=rooms + ell['rooms'], masks={**masks, **ell['masks']}, combined=True))
+write_editor(out.with_name('room-layout-ell-editor.html'), ell)

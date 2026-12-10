@@ -30,7 +30,8 @@ describe("StatisticsDashboard states", () => {
   it("renders zero summary and explicit empty states without a database", () => {
     render(<StatisticsDashboard initialState={state()} />);
 
-    expect(screen.getAllByText("0회")).toHaveLength(2);
+    expect(screen.getByText("플레이").parentElement).toHaveTextContent("플레이0회");
+    expect(screen.getByText("클리어").parentElement).toHaveTextContent("클리어0회");
     expect(screen.getByText("집계할 캐릭터 데이터가 없습니다.")).toBeInTheDocument();
     expect(screen.getByText("집계할 아티팩트 데이터가 없습니다.")).toBeInTheDocument();
     expect(screen.getByText("집계할 층 데이터가 없습니다.")).toBeInTheDocument();

@@ -15,6 +15,10 @@ MonoBehaviour:
   encounterId: spawn-large-jyubi-swarm-v1
   allowedProfiles:
   - {fileID: 11400000, guid: 5ad08fbc187b8fa4f8866429fe478968, type: 2}
+  - {fileID: 11400000, guid: 904dfd0fc550dbf4cb4e4da72ddedd81, type: 2}
+  - {fileID: 11400000, guid: 6d74041b989b38547a22bc145ed3ad63, type: 2}
+  - {fileID: 11400000, guid: eeefa26682a76a9408a6de624f802d4d, type: 2}
+  - {fileID: 11400000, guid: bdeb39691fd12dc4c8db467f3a86dafc, type: 2}
   minimumFloor: 1
   maximumFloor: 3
   minimumPlayerDistance: 1.5

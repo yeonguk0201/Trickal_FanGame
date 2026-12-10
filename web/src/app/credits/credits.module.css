@@ -1,0 +1,16 @@
+.notice p { font-size: 14.5px; line-height: 1.7; color: var(--muted); }
+.list { list-style: none; }
+.list li {
+  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1fr); gap: 4px 16px; align-items: baseline;
+  padding: 9px 0; border-top: 1px solid #eadfc6; font-size: 14px;
+}
+.list li:first-child { border-top: 0; }
+.list b { overflow-wrap: anywhere; }
+.list span { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.list em { font-style: normal; color: var(--purple-deep); font-size: 13px; text-align: right; }
+.list a { text-decoration: underline; text-underline-offset: 3px; }
+main > :global(.panel) + :global(.panel) { margin-top: 18px; }
+@media (max-width: 820px) {
+  .list li { grid-template-columns: 1fr; }
+  .list em { text-align: left; }
+}

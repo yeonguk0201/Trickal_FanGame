@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TrickalFanGame.Combat;
+using TrickalFanGame.Meta;
 using TrickalFanGame.Player;
 using TrickalFanGame.Resource;
 using TrickalFanGame.Room;
@@ -198,6 +199,9 @@ namespace TrickalFanGame.Item
                 int newStackCount = currentStacks + 1;
                 stackCounts[definition.ItemId] = newStackCount;
                 if (currentStacks == 0) acquiredDefinitions.Add(definition);
+                // Codex-0: an artifact that arrives through a replacement (a duplicated or rerolled set) is held, so
+                // the codex counts it as found even though the Run record does not log it as a pickup.
+                ItemDiscoveryLog.Record(definition.ItemId);
                 previous.TryGetValue(definition.ItemId, out int heldBefore);
                 ApplyEffect(definition, newStackCount, newStackCount > heldBefore);
             }
@@ -224,6 +228,7 @@ namespace TrickalFanGame.Item
             if (TryGetComponent(out PlayerKillFrenzy frenzy)) frenzy.ClearArtifactConfiguration();
             if (TryGetComponent(out PlayerWaterStream water)) water.ClearArtifactConfiguration();
             if (TryGetComponent(out PlayerLuck luck)) luck.ClearArtifactLuck();
+            if (TryGetComponent(out PlayerEnhancedDrone drone)) drone.ClearArtifactConfiguration();
         }
 
         private void FinishArtifactRebuild()
@@ -297,6 +302,8 @@ namespace TrickalFanGame.Item
         {
             int floor = Mathf.Max(1, runProgress != null ? runProgress.CurrentFloor : 1);
             recordedRarities[definition.ItemId] = definition.Rarity;
+            // Codex-0: the codex marks an item found the moment it is picked up, whether or not the Run is saved.
+            ItemDiscoveryLog.Record(definition.ItemId);
             acquiredItems.Add(new AcquiredItem(
                 definition.ItemId,
                 floor,
@@ -332,7 +339,8 @@ namespace TrickalFanGame.Item
             foreach (ItemEffectEntry effect in definition.Effects)
             {
                 if (effect != null && effect.EffectType is ItemEffectType.MoveSpeedPenaltyPercent or
-                        ItemEffectType.BasicAttackDamagePenaltyPercent) continue;
+                        ItemEffectType.BasicAttackDamagePenaltyPercent or ItemEffectType.ProjectileSpeedFactor or
+                        ItemEffectType.AttackSpeedFactor or ItemEffectType.BasicShotDamageFactor) continue;
                 if (effect == null || !stats.IsAtOverallCap(effect.EffectType)) return false;
                 hasBenefit = true;
             }
@@ -455,6 +463,16 @@ namespace TrickalFanGame.Item
                 case ItemEffectType.BasicAttackShock:
                     stats.AddBasicAttackShock(current.Magnitude - previous.Magnitude, current.SecondaryMagnitude,
                         current.DurationSeconds, current.IntegerAmount);
+                    break;
+                case ItemEffectType.BasicAttackHoneySlow:
+                    stats.AddBasicAttackHoneySlow(current.Magnitude - previous.Magnitude, current.DurationSeconds);
+                    break;
+                // Shotgun-0: factors move from the previous stack's value to the current one.
+                case ItemEffectType.ProjectileSpeedFactor:
+                    if (previous.Magnitude > 0f) stats.MultiplyProjectileSpeedFactor(current.Magnitude / previous.Magnitude);
+                    break;
+                case ItemEffectType.AttackSpeedFactor:
+                    if (previous.Magnitude > 0f) stats.MultiplyAttackSpeedFactor(current.Magnitude / previous.Magnitude);
                     break;
                 default:
                     // ItemEffectStackRule.TryValidate keeps growth on the types above, so this is a missed case.
@@ -707,6 +725,22 @@ namespace TrickalFanGame.Item
                         effect.DurationSeconds,
                         effect.IntegerAmount);
                     break;
+                case ItemEffectType.BasicAttackHoneySlow:
+                    stats.AddBasicAttackHoneySlow(effect.Magnitude, effect.DurationSeconds);
+                    break;
+                case ItemEffectType.ProjectileSpeedFactor:
+                    // The first held stack takes the first factor; every further stack (also when a rebuild
+                    // applies the stacks again in order) multiplies in the second.
+                    stats.MultiplyProjectileSpeedFactor(GetStackCount(definition.ItemId) <= 1
+                        ? effect.Magnitude
+                        : effect.SecondaryMagnitude);
+                    break;
+                case ItemEffectType.AttackSpeedFactor:
+                    stats.MultiplyAttackSpeedFactor(effect.Magnitude);
+                    break;
+                case ItemEffectType.BasicShotDamageFactor:
+                    stats.MultiplyBasicShotDamageFactor(effect.Magnitude);
+                    break;
                 case ItemEffectType.StatusTickDamagePercent:
                     stats.AddStatusTickDamagePercent(effect.Magnitude);
                     break;
@@ -766,6 +800,13 @@ namespace TrickalFanGame.Item
                 case ItemEffectType.WaterStreamAttack:
                     stats.EnableWaterStream();
                     GetOrAdd<PlayerWaterStream>().Configure(effect.Magnitude, effect.SecondaryMagnitude);
+                    break;
+                case ItemEffectType.EnhancedDrone:
+                    // Drone-0: every stack adds one; the drone counts drones and growth from the held stacks.
+                    GetOrAdd<PlayerEnhancedDrone>().AddStack(effect, definition.ItemId);
+                    break;
+                case ItemEffectType.EnhancedDroneStrength:
+                    GetOrAdd<PlayerEnhancedDrone>().ConfigureExclusive(effect);
                     break;
                 default:
                     // G-2 through G-6 connect the remaining validated contract types to runtime systems.

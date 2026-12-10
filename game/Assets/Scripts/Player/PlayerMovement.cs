@@ -22,7 +22,11 @@ namespace TrickalFanGame.Player
         public Vector2 FacingDirection { get; private set; } = Vector2.down;
         public bool IsAimingAttack { get; private set; }
         public Vector2 CurrentVelocity => body.linearVelocity;
-        public float CurrentMoveSpeed => stats.MoveSpeed;
+        // Boss test room: a test-only scale on the final speed. 1 everywhere else.
+        public float TestMoveSpeedMultiplier { get; private set; } = 1f;
+        public void SetTestMoveSpeedMultiplier(float multiplier) =>
+            TestMoveSpeedMultiplier = Mathf.Max(0f, multiplier);
+        public float CurrentMoveSpeed => stats.MoveSpeed * TestMoveSpeedMultiplier;
         public Vector2 MovementIntent => health != null && !health.IsDead ? movement : Vector2.zero;
 
         // Hitbox-0: the terrain collider. A fixture built without one falls back to the root.

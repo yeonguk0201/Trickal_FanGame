@@ -44,6 +44,7 @@ describe('Item catalog', () => {
       'artifact-explosive-muffin',
       'artifact-blazing-bow',
       'artifact-attatta-gun',
+      'artifact-beni-honey-pot',
       'artifact-atta-sword',
       'artifact-burning-branch',
       'artifact-amelia-epad-classic',
@@ -94,6 +95,9 @@ describe('Item catalog', () => {
       'jjangsem-ellis-fake-magic',
       'artifact-ui-four-leaf-clover',
       'artifact-faded-flower',
+      'artifact-elena-enhanced-drone',
+      'artifact-elf-shotgun',
+      'artifact-sist-pistol',
       'single-spell-be-happy',
     ]);
     expect(active.map((item) => item.rarity)).toEqual([
@@ -138,6 +142,7 @@ describe('Item catalog', () => {
       'UNCOMMON',
       'UNCOMMON',
       'UNCOMMON',
+      'UNCOMMON',
       'EPIC',
       'UNCOMMON',
       'EPIC',
@@ -186,9 +191,12 @@ describe('Item catalog', () => {
       'EPIC',
       'EPIC',
       'EPIC',
+      'EPIC',
+      'RARE',
+      'RARE',
       'EPIC',
     ]);
-    expect(new Set(active.map((item) => item.id)).size).toBe(90);
+    expect(new Set(active.map((item) => item.id)).size).toBe(94);
     expect(
       // Stack-0: for artifacts maxStacks is the effect cap (0 = some effect always grows).
       active.every((item) => item.maxStacks >= 0 && item.effects.length > 0),
@@ -398,6 +406,11 @@ describe('Item catalog', () => {
         maxStacks: 0,
       },
       {
+        id: 'artifact-beni-honey-pot',
+        rarity: 'UNCOMMON',
+        maxStacks: 0,
+      },
+      {
         id: 'artifact-atta-sword',
         rarity: 'UNCOMMON',
         maxStacks: 0,
@@ -555,6 +568,21 @@ describe('Item catalog', () => {
       {
         id: 'artifact-faded-flower',
         rarity: 'EPIC',
+        maxStacks: 0,
+      },
+      {
+        id: 'artifact-elena-enhanced-drone',
+        rarity: 'EPIC',
+        maxStacks: 0,
+      },
+      {
+        id: 'artifact-elf-shotgun',
+        rarity: 'RARE',
+        maxStacks: 0,
+      },
+      {
+        id: 'artifact-sist-pistol',
+        rarity: 'RARE',
         maxStacks: 0,
       },
     ]);
@@ -1004,6 +1032,20 @@ describe('Item catalog', () => {
         durationSeconds: 2.5,
       },
     ]);
+    expect(effectsOf('artifact-beni-honey-pot')).toMatchObject([
+      { type: 'AttackDamagePercent', magnitude: 0.03 },
+      {
+        type: 'ProjectileSpeedFactor',
+        magnitude: 0.8,
+        secondaryMagnitude: 0.95,
+      },
+      {
+        type: 'BasicAttackHoneySlow',
+        magnitude: 0.2,
+        durationSeconds: 2,
+        stack: { magnitudePerStack: 0.03 },
+      },
+    ]);
     expect(effectsOf('artifact-atta-sword')).toMatchObject([
       { type: 'StatusTickDamagePercent', magnitude: 0.1 },
       { type: 'AttackDamagePercent', magnitude: 0.05 },
@@ -1295,6 +1337,34 @@ describe('Item catalog', () => {
         { type: 'AttackSpeedPercent', magnitude: 0.15 },
         { type: 'MoveSpeedPercent', magnitude: 0.05 },
         { type: 'Luck', integerAmount: -1 },
+      ],
+    });
+  });
+
+  it('adds the Drone-0 enhanced drone as an Epic artifact with an Elena-exclusive strength', () => {
+    expect(
+      ITEM_CATALOG.find((item) => item.id === 'artifact-elena-enhanced-drone'),
+    ).toMatchObject({
+      name: '엘레나의 강화드론',
+      rarity: 'EPIC',
+      isActive: true,
+      maxStacks: 0,
+      effects: [
+        {
+          type: 'EnhancedDrone',
+          magnitude: 0.2,
+          secondaryMagnitude: 0.03,
+          integerAmount: 3,
+          intervalSeconds: 2,
+        },
+      ],
+      exclusiveCharacterId: 'elena',
+      exclusiveEffects: [
+        {
+          type: 'EnhancedDroneStrength',
+          magnitude: 0.3,
+          intervalSeconds: 1.5,
+        },
       ],
     });
   });

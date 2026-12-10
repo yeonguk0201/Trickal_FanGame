@@ -8,6 +8,7 @@ import { PrismaModule } from './database/prisma.module';
 import { RunsModule } from './modules/runs/runs.module';
 import { UsersModule } from './modules/users/users.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
+import { FeedbackModule } from './modules/feedback/feedback.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { AnalyticsModule } from './modules/analytics/analytics.module';
     RunsModule,
     UsersModule,
     AnalyticsModule,
+    FeedbackModule,
   ],
   controllers: [AppController, HealthController],
   providers: [AppService, HealthService],

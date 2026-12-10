@@ -81,7 +81,10 @@ namespace TrickalFanGame.Editor
                 new ItemEffectEntry(ItemEffectType.PowerRoomEnemyVulnerability, configuredMagnitude: 0.5f,
                     configuredDurationSeconds: 6f)),
             new PowerSpec(FreeloaderShieldId, "날먹보호막", 4,
-                new ItemEffectEntry(ItemEffectType.PowerGainShield, configuredMagnitude: 4f)),
+                // 2026-12-08 user: one heart, and +8% move speed while any shield is left after the use (not more: other
+                // shields keep it up for long).
+                new ItemEffectEntry(ItemEffectType.PowerGainShield, configuredMagnitude: 2f,
+                    configuredSecondaryMagnitude: 0.08f)),
             new PowerSpec(SuddenAccelerationId, "급발진", 5,
                 new ItemEffectEntry(ItemEffectType.PowerOverdrive, configuredMagnitude: 0.6f,
                     configuredSecondaryMagnitude: 0.2f, configuredScaleMultiplier: 0.4f, configuredDurationSeconds: 15f),

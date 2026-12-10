@@ -16,7 +16,7 @@ using Object = UnityEngine.Object;
 
 namespace TrickalFanGame.Editor
 {
-    // Luck-2 (docs/34-luck-plan.md L15~L17): 행복해져라~ is an Epic single-use spell held by chests, shop spell slots and
+    // Luck-2 (docs/plans/active/34-luck-plan.md L15~L17): 행복해져라~ is an Epic single-use spell held by chests, shop spell slots and
     // rare obstacle drops (never the selection pool), with the user artwork. It is used anywhere, adds +1 luck at luck 0
     // or more and flips a negative luck to positive, applies again on another use in the same room, and ends when the
     // player enters another room.

@@ -132,9 +132,12 @@ namespace TrickalFanGame.Editor
             int empty = 0;
             foreach (GeneratedRoomNode node in graph.Nodes)
             {
-                if (node.TemplateId == TemporaryId)
+                // An authored 'waves: none' room (basic-collectibles) is empty by its own file, like the temporary one.
+                bool authoredEmpty = node.Template != null && node.Template.IsCombatFree &&
+                                     RoomLayoutImporter.IsImportedTemplate(node.Template);
+                if (node.TemplateId == TemporaryId || authoredEmpty)
                 {
-                    empty++;
+                    if (node.TemplateId == TemporaryId) empty++;
                     Assert(node.Role == GeneratedRoomRole.Intermediate && node.IsCombatFree && !node.IsCombatRoom &&
                            node.Encounter == null && node.ResolvedEncounterWaves.Count == 0 && !node.HasDifficulty,
                         $"Seed {seed} empty room {node.RoomId} rolled an Encounter or difficulty.");

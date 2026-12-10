@@ -82,7 +82,8 @@ namespace TrickalFanGame.Editor
                    Mathf.Approximately(runtime.SwingWidth, 3f) &&
                    runtime.SwingStartOffset > collider.bounds.extents.x &&
                    Mathf.Approximately(runtime.SwingTriggerRange, runtime.SwingAttackReach * BossPattern1Setup.SwingRecognition) &&
-                   Mathf.Approximately(runtime.CurrentApproachSpeed, 5.5f) &&
+                   Mathf.Approximately(runtime.CurrentApproachSpeed, 4.95f) &&
+                   Mathf.Abs(runtime.PhaseTwoSpeedMultiplier * 4.95f - Week15Boss3Setup.GoldenApproachSpeed) < 0.001f &&
                    Mathf.Approximately(runtime.SwingMoveSpeedMultiplier, 0.55f) &&
                    runtime.SwingDamageTier == EnemyDamageTier.Medium &&
                    runtime.DashDamageTier == EnemyDamageTier.Light &&

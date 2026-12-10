@@ -27,6 +27,17 @@ namespace TrickalFanGame.Item
         private PlayerInventory playerInventory;
         private RoomRunState runState;
 
+        private ItemDefinition fixedArtifact;
+        private bool granting;
+        public ItemDefinition FixedArtifact => fixedArtifact;
+
+        public void SetFixedArtifact(ItemDefinition artifact)
+        {
+            fixedArtifact = artifact;
+            ConfigurePowerOffer(null);
+            RefreshInteractionVisuals();
+        }
+
         public bool HasRewarded { get; private set; }
         public string RewardId => $"{FloorGenerator.BuildRoomId(floorNumber, roomNumber)}:treasure";
         public bool CanInteract => !HasRewarded && isPlayerInside &&
@@ -177,6 +188,18 @@ namespace TrickalFanGame.Item
             }
 
             runProgress?.RecordRoomEntry(floorNumber, roomNumber);
+            if (fixedArtifact != null)
+            {
+                if (granting || inventory == null || !CanInteract || runState?.HasClaimedArtifact == true) return false;
+                granting = true;
+                try
+                {
+                    if (!inventory.TryAcquire(fixedArtifact)) return false;
+                    CompleteReward(null);
+                    return true;
+                }
+                finally { granting = false; }
+            }
             if (rewardSelectionSession == null)
             {
                 HasRewarded = dropSource != null && dropSource.TryDrop(inventory);

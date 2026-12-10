@@ -46,6 +46,12 @@ namespace TrickalFanGame.Room
         [SerializeField, Range(0f, 1f)] private float enemyChance;
         [SerializeField, Min(1)] private int enemyCount = 1;
         [SerializeField] private GameObject enemyPrefab;
+        [Tooltip("0보다 크면 플레이어에게 맞을 때마다(부서지는 타격 포함) 이 적이 이만큼 나옵니다. 행운과 무관합니다.")]
+        [SerializeField, Min(0)] private int enemiesPerHit;
+        [SerializeField] private GameObject hitEnemyPrefab;
+        [Tooltip("부서질 때 드롭과 별도로 이 아티팩트가 나올 확률입니다. 행운이 적용됩니다. 아티팩트가 비어 있으면 나오지 않습니다.")]
+        [SerializeField, Range(0f, 1f)] private float featuredArtifactChance;
+        [SerializeField] private ItemDefinition featuredArtifact;
 
         public string VariantId => variantId;
         public int RequiredHits => Mathf.Max(1, requiredHits);
@@ -66,6 +72,10 @@ namespace TrickalFanGame.Room
         public float EnemyChance => enemyChance;
         public int EnemyCount => Mathf.Max(1, enemyCount);
         public GameObject EnemyPrefab => enemyPrefab;
+        public int EnemiesPerHit => hitEnemyPrefab != null ? enemiesPerHit : 0;
+        public GameObject HitEnemyPrefab => hitEnemyPrefab;
+        public float FeaturedArtifactChance => featuredArtifactChance;
+        public ItemDefinition FeaturedArtifact => featuredArtifact;
 
         public void Configure(string configuredVariantId, int configuredRequiredHits,
             ResourceDropTable configuredDropTable, Color configuredIntactColor, Color configuredCrackedColor)
@@ -110,6 +120,23 @@ namespace TrickalFanGame.Room
             enemyPrefab = configuredPrefab;
         }
 
+        // Honey-0: an obstacle that releases enemies on every hit while it still stands (the beehive's 쥬비).
+        public void ConfigureHitEnemies(int configuredCount, GameObject configuredPrefab)
+        {
+            enemiesPerHit = Mathf.Max(0, configuredCount);
+            hitEnemyPrefab = configuredPrefab;
+        }
+
+        // Honey-0: one specific artifact rolled on its own when the obstacle breaks (the beehive's 베니의 꿀단지).
+        // It spawns through the artifact pickup Prefab.
+        public void ConfigureFeaturedArtifact(float configuredChance, ItemDefinition configuredArtifact,
+            ItemPickup configuredArtifactPickupPrefab)
+        {
+            featuredArtifactChance = Mathf.Clamp01(configuredChance);
+            featuredArtifact = configuredArtifact;
+            if (configuredArtifactPickupPrefab != null) artifactPickupPrefab = configuredArtifactPickupPrefab;
+        }
+
         public bool TryValidate(out string error)
         {
             if (!StableRoomId.TryValidate(variantId, "Obstacle variant", out error)) return false;
@@ -135,6 +162,20 @@ namespace TrickalFanGame.Room
             if (enemyChance > 0f && (enemyPrefab == null || enemyPrefab.GetComponent<Combat.Health>() == null))
             {
                 error = $"Obstacle variant '{variantId}' needs an enemy Prefab with Health for its enemies.";
+                return false;
+            }
+
+            if (enemiesPerHit > 0 && (hitEnemyPrefab == null || hitEnemyPrefab.GetComponent<Combat.Health>() == null))
+            {
+                error = $"Obstacle variant '{variantId}' needs an enemy Prefab with Health for its per-hit enemies.";
+                return false;
+            }
+
+            if (featuredArtifact != null &&
+                (!featuredArtifact.IsValid || featuredArtifact.Kind != ItemKind.Artifact || artifactPickupPrefab == null))
+            {
+                error = $"Obstacle variant '{variantId}' featured item must be a valid artifact with the artifact " +
+                        "pickup Prefab.";
                 return false;
             }
 
