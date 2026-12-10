@@ -16,6 +16,7 @@ import type {
 } from "@/lib/meta-api-contract";
 import { characterPortrait } from "@/lib/site-config";
 import styles from "./user-dashboard.module.css";
+import WalkingLoader from "@/components/walking-loader";
 
 export default function UserDashboard({
   nickname,
@@ -81,7 +82,12 @@ export default function UserDashboard({
   };
 
   if (isLoading) {
-    return <StatusPage title="기록을 불러오는 중입니다…" />;
+    return (
+      <main className="status-page" aria-live="polite">
+        <span className="tag outline">교주의 모험 기록</span>
+        <WalkingLoader as="h1" message="기록을 불러오는 중입니다…" />
+      </main>
+    );
   }
 
   if (!user) {
