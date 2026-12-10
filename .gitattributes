@@ -15,3 +15,5 @@
 *.mp3 filter=lfs diff=lfs merge=lfs -text
 *.ogg filter=lfs diff=lfs merge=lfs -text
 *.fbx filter=lfs diff=lfs merge=lfs -text
+# Vercel builds web/ without Git LFS, so its images must be regular blobs.
+web/**/*.png -filter -diff -merge binary
