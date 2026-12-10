@@ -236,6 +236,7 @@ namespace TrickalFanGame.Enemy
         public int PlannedJumpCount => jumpCount;
         public int CurrentJump => currentJump;
         public bool IsJumping => jumping;
+        internal bool IsAboveGround => jumping && visualHeight > 0f;
         public int JumpPoseIndex => jumpPoseIndex;
         public int HealPoseIndex => healPoseIndex;
         public int PhaseOneMinimumJumps => Mathf.Max(1, phaseOneMinimumJumps);

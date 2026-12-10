@@ -41,6 +41,9 @@ namespace TrickalFanGame.Enemy
         private SaemaeumVaultBossPatternRuntime vault;
         private CrayonHeroBossPatternRuntime knight;
         private SpriteRenderer artwork;
+        private const int AirOrder = 6;
+        private SpriteMask bodyMask;
+        private SpriteRenderer silhouette;
         private Vector2 previousPosition;
         private Vector3[] treasurePositions;
         private Vector3[] treasureScales;
@@ -279,7 +282,68 @@ namespace TrickalFanGame.Enemy
                 artwork.transform.localScale = displayedHopScale;
             }
             TickLanding(Time.deltaTime);
+            UpdateOcclusion();
         }
+
+        private bool AboveGround => (vault != null && vault.IsAboveGround) ||
+            (knight != null && (knight.IsWhirlwindAirborne ||
+                                (knight.IsPlungeAirborne && !knight.IsPlungeHidden)));
+
+        private void HideOcclusion()
+        {
+            if (bodyMask != null) bodyMask.enabled = false;
+            if (silhouette != null) silhouette.enabled = false;
+        }
+
+        private void UpdateOcclusion()
+        {
+            if (!AboveGround || artwork == null || !artwork.enabled || artwork.sprite == null ||
+                boss == null || boss.CombatTarget == null ||
+                !boss.CombatTarget.TryGetComponent(out SpriteRenderer player) ||
+                !player.enabled || !player.gameObject.activeInHierarchy || player.forceRenderingOff ||
+                player.sprite == null || !OverlapsInPlane(artwork.bounds, player.bounds))
+            {
+                HideOcclusion();
+                return;
+            }
+
+            // Clip the player copy to the current boss frame, including transparent gaps.
+            if (bodyMask == null)
+            {
+                var maskObject = new GameObject("Airborne Boss Mask");
+                maskObject.layer = artwork.gameObject.layer;
+                maskObject.transform.SetParent(artwork.transform, false);
+                bodyMask = maskObject.AddComponent<SpriteMask>();
+                bodyMask.isCustomRangeActive = true;
+                bodyMask.backSortingOrder = AirOrder;
+                bodyMask.frontSortingOrder = AirOrder + 2;
+                bodyMask.alphaCutoff = 0.1f;
+            }
+            bodyMask.frontSortingLayerID = bodyMask.backSortingLayerID = artwork.sortingLayerID;
+            bodyMask.sprite = artwork.sprite;
+            bodyMask.transform.localScale = new Vector3(artwork.flipX ? -1 : 1, artwork.flipY ? -1 : 1, 1);
+            bodyMask.enabled = true;
+
+            if (silhouette == null)
+            {
+                var copy = new GameObject("Occluded Player");
+                copy.layer = player.gameObject.layer;
+                silhouette = copy.AddComponent<SpriteRenderer>();
+                silhouette.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+                silhouette.sortingOrder = AirOrder + 1;
+            }
+            if (silhouette.transform.parent != player.transform)
+                silhouette.transform.SetParent(player.transform, false);
+            silhouette.sortingLayerID = artwork.sortingLayerID;
+            silhouette.sprite = player.sprite;
+            silhouette.flipX = player.flipX;
+            silhouette.flipY = player.flipY;
+            silhouette.color = new Color(0f, 0f, 0f, 0.55f * player.color.a);
+            silhouette.enabled = true;
+        }
+
+        private static bool OverlapsInPlane(Bounds a, Bounds b) =>
+            a.min.x <= b.max.x && a.max.x >= b.min.x && a.min.y <= b.max.y && a.max.y >= b.min.y;
 
         private void EnsureArtwork()
         {
@@ -302,7 +366,7 @@ namespace TrickalFanGame.Enemy
             artwork.flipX = source.flipX;
             artwork.flipY = source.flipY;
             artwork.sortingLayerID = source.sortingLayerID;
-            artwork.sortingOrder = source.sortingOrder;
+            artwork.sortingOrder = AboveGround ? AirOrder : source.sortingOrder;
             artwork.maskInteraction = source.maskInteraction;
             artwork.sprite = bodySprite != null ? bodySprite : source.sprite;
             artwork.transform.localPosition = Vector3.zero;
@@ -501,6 +565,7 @@ namespace TrickalFanGame.Enemy
 
         private void Restore()
         {
+            HideOcclusion();
             if (source != null && initialized) source.forceRenderingOff = originalRenderingOff;
             if (artwork != null) artwork.enabled = false;
             if (!initialized) return;
@@ -525,6 +590,11 @@ namespace TrickalFanGame.Enemy
         private void OnDestroy()
         {
             Restore();
+            if (silhouette != null)
+            {
+                if (Application.isPlaying) Destroy(silhouette.gameObject);
+                else DestroyImmediate(silhouette.gameObject);
+            }
             if (artwork == null) return;
             if (Application.isPlaying) Destroy(artwork.gameObject);
             else DestroyImmediate(artwork.gameObject);

@@ -360,25 +360,27 @@ function ViewModal({ post, onClose, onDelete }: { post: FeedbackPostDto; onClose
         <h2 id="view-title">{post.isPrivate && <LockIcon size={18} className={styles.lock} />}{post.title}</h2>
         <div className={styles.meta}>
           <span className={`tag ${KIND_SLUGS[post.kind]}`}>{KIND_LABEL[post.kind]}</span>
-          <span>{post.nickname || "익명"}</span>
+          <span className={styles.author}>{post.nickname || "익명"}</span>
           {post.gameVersion && <><span aria-hidden="true">·</span><span>{post.gameVersion}</span></>}
           <span aria-hidden="true">·</span>
           <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
         </div>
         <div className={styles.body}>{post.body}</div>
         {error && <p className={styles.formError} role="alert">{error}</p>}
-        <div className="modal-actions">
-          {confirming ? (
-            <span className={styles.confirm}>
-              정말 지울까요?
-              <button type="button" className={styles.del} onClick={() => void remove()}>삭제</button>
-              <button type="button" className={styles.keep} onClick={() => setConfirming(false)}>아니요</button>
-            </span>
-          ) : (
+        {confirming ? (
+          <div className={styles.confirm} role="group" aria-labelledby="confirm-title">
+            <h3 id="confirm-title">정말 지울까요?</h3>
+            <div className={styles.confirmButtons}>
+              <button type="button" className={`btn-sm ${styles.danger}`} onClick={() => void remove()}>삭제</button>
+              <button type="button" className="btn-ghost btn-sm" onClick={() => setConfirming(false)}>아니요</button>
+            </div>
+          </div>
+        ) : (
+          <div className="modal-actions">
             <button type="button" className={styles.del} onClick={() => setConfirming(true)}>삭제</button>
-          )}
-          <button type="button" className="btn-ghost btn-sm" onClick={onClose}>닫기</button>
-        </div>
+            <button type="button" className="btn-ghost btn-sm" onClick={onClose}>닫기</button>
+          </div>
+        )}
       </article>
     </ModalFrame>
   );

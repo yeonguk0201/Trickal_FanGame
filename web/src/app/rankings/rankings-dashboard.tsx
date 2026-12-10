@@ -21,8 +21,8 @@ type TabKey = "highest" | "fastest" | "clears";
 // One display row for both ranking shapes.
 type Row = { key: string; rank: number; nickname: string; sub: string; value: string; runId?: string; characterId?: string };
 
-const TABS: { key: TabKey; label: string; rule: string }[] = [
-  { key: "highest", label: "최고 도달 층", rule: "층이 높은 순 · 같으면 빠른 시간 순" },
+const TABS: { key: TabKey; label: string; rule?: string }[] = [
+  { key: "highest", label: "최고 도달 층" },
   { key: "fastest", label: "클리어 타임", rule: "클리어한 모험 중 빠른 시간 순" },
   { key: "clears", label: "클리어 횟수", rule: "클리어 수가 많은 순 · 같으면 총 플레이가 적은 순" },
 ];
@@ -67,7 +67,7 @@ export default function RankingsDashboard({ initialState }: { initialState: Rank
 
   return (
     <>
-      <PageBanner ribbon="HALL OF FAME" title="랭킹" description="교주마다 가장 좋은 기록 하나로 순위를 매겨요." />
+      <PageBanner ribbon="HALL OF FAME" title="랭킹" description="가장 위대한 볼따구" />
       <main className="page">
         <div className={styles.tabs}>
           <div className="seg" role="tablist" aria-label="랭킹 종류">
@@ -95,7 +95,7 @@ export default function RankingsDashboard({ initialState }: { initialState: Rank
             aria-labelledby={`tab-${item.key}`}
             hidden={tab !== item.key}
           >
-            <p className={styles.rule}>{item.rule}</p>
+            {item.rule ? <p className={styles.rule}>{item.rule}</p> : <div className={styles.ruleGap} />}
             {state.errors[item.key] ? (
               <div className="inline-error" role="alert">
                 <p>{state.errors[item.key]}</p>
@@ -122,12 +122,13 @@ function Board({ rows }: { rows: Row[] | null }) {
   if (!rows || rows.length === 0) return <div className="panel empty">표시할 랭킹 기록이 없습니다.</div>;
   const top = rows.slice(0, 3);
   const rest = rows.slice(3);
-  // Podium order: 2nd, 1st, 3rd.
-  const podium = [top[1], top[0], top[2]].filter((row): row is Row => Boolean(row));
+  // Podium order: 2nd, 1st, 3rd. With two or more the 1st place keeps the middle column and a missing 3rd leaves
+  // its slot empty; a lone 1st place gets a single column.
+  const podium = top.length === 1 ? [top[0]] : [top[1], top[0], top[2] ?? null];
   return (
     <>
       <div className={styles.podium} style={{ gridTemplateColumns: `repeat(${podium.length}, minmax(0, 1fr))`, maxWidth: podium.length * 290 }}>
-        {podium.map((row) => <Podium key={row.key} row={row} />)}
+        {podium.map((row, index) => row ? <Podium key={row.key} row={row} /> : <div key={`empty-${index}`} aria-hidden="true" />)}
       </div>
       {rest.length > 0 && (
         <ol className={`panel ${styles.list}`}>

@@ -7,8 +7,8 @@ export const SITE = {
   // YouTube video id of the intro video, e.g. "dQw4w9WgXcQ". Null until the video is public.
   introVideoId: "Iuf-u3SZ6Kk" as string | null,
   // Build download (G1 hosting). Null until the build is uploaded.
-  downloadUrl: null as string | null,
-  downloadSize: null as string | null,
+  downloadUrl: "https://gaeballbing.itch.io/dungeon-and-ball" as string | null,
+  downloadSize: "754MB" as string | null,
   releasedAt: "2026-12",
   exeName: "TrickalFanGame.exe",
   platform: "Windows 10 / 11 (64비트)",

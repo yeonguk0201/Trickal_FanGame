@@ -3,6 +3,7 @@
 .tabs :global(.seg) { box-shadow: 0 10px 26px rgb(59 42 63 / 12%); }
 .tabs :global(.seg) button { font-size: 16px; padding: 11px 22px; }
 .rule { text-align: center; font-size: 13.5px; color: var(--muted); margin-bottom: 24px; }
+.ruleGap { height: 24px; }
 
 .podium { display: grid; gap: 18px; align-items: end; margin: 86px auto 34px; }
 .pod {
