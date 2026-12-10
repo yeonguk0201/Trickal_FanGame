@@ -300,6 +300,8 @@ namespace TrickalFanGame.Meta
         private static CharacterProgressDto Normalize(string characterId, CharacterProgressDto progress) =>
             MetaProgressionRules.Normalize(characterId, progress);
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // Development overlay only: release builds do not show the progression status text.
         private void OnGUI()
         {
             if (AppliedProgress == null && LastResultProgress == null)
@@ -311,5 +313,6 @@ namespace TrickalFanGame.Meta
             GUILayout.Label(statusMessage, GUI.skin.box);
             GUILayout.EndArea();
         }
+#endif
     }
 }

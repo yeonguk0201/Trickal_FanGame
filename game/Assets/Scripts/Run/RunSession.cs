@@ -747,6 +747,8 @@ namespace TrickalFanGame.Run
             if (runProgress != null) runProgress.FinalBossCleared -= OnFinalBossCleared;
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // Development overlay only. Release builds queue a failed save (LocalPendingRunStorage) and resend it later.
         private void OnGUI()
         {
             GUILayout.BeginArea(new Rect(10, 10, 520, canRetrySave ? 76 : 45));
@@ -757,5 +759,6 @@ namespace TrickalFanGame.Run
             }
             GUILayout.EndArea();
         }
+#endif
     }
 }
