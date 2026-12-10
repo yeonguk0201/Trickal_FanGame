@@ -122,12 +122,13 @@ function Board({ rows }: { rows: Row[] | null }) {
   if (!rows || rows.length === 0) return <div className="panel empty">표시할 랭킹 기록이 없습니다.</div>;
   const top = rows.slice(0, 3);
   const rest = rows.slice(3);
-  // Podium order: 2nd, 1st, 3rd.
-  const podium = [top[1], top[0], top[2]].filter((row): row is Row => Boolean(row));
+  // Podium order: 2nd, 1st, 3rd. With two or more the 1st place keeps the middle column and a missing 3rd leaves
+  // its slot empty; a lone 1st place gets a single column.
+  const podium = top.length === 1 ? [top[0]] : [top[1], top[0], top[2] ?? null];
   return (
     <>
       <div className={styles.podium} style={{ gridTemplateColumns: `repeat(${podium.length}, minmax(0, 1fr))`, maxWidth: podium.length * 290 }}>
-        {podium.map((row) => <Podium key={row.key} row={row} />)}
+        {podium.map((row, index) => row ? <Podium key={row.key} row={row} /> : <div key={`empty-${index}`} aria-hidden="true" />)}
       </div>
       {rest.length > 0 && (
         <ol className={`panel ${styles.list}`}>
