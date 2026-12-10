@@ -355,6 +355,17 @@ Web에 `DATABASE_URL`, Supabase database password, service role key를 넣지 �
   비압축이라 압축 없이는 2.9GB, 켜면 약 915MB다(2026-12-10).
 - 업로드 zip은 `TrickalFanGame_BurstDebugInformation_DoNotShip` 폴더를 빼고 만든다.
 
+### 11.6 사이트 아이템 아이콘(T8)
+
+- 사이트는 아이템마다 `web/public/items/<itemId>.webp`를 보여 준다. 새 아이템을 Backend 카탈로그에 넣으면 저장소 루트에서
+  `python tools/artwork/export_web_item_icons.py`를 실행한다. `game/Assets/Resources/UserArtwork/<itemId>.png`를
+  128×128 안에 비율을 지켜 맞춘(정사각형 128×128, 세로 카드 96×128) 투명 배경 WebP로 내보낸다. 기본은 빠진 것만 만들고,
+  `--all`은 전부 다시 만들고, `--check`는 빠진 목록만 보여 준다.
+- 활성 아이템(`isActive: true`)만 대상이다. 다른 아이템 그림을 쓰는 ID(지금은 `spell-*` → `single-spell-*`)는 스크립트와
+  Backend 테스트의 `ICON_SOURCES`에 함께 적는다.
+- Backend `pnpm test`의 `src/contracts/item-catalog-icons.spec.ts`가 활성 아이템마다 아이콘이 있는지 검사한다.
+- `web/` 아래 PNG는 Git LFS에서 뺐다(`.gitattributes`). Vercel은 LFS 없이 받으므로 LFS 포인터가 가면 build가 깨진다.
+
 ---
 
 ## 12. 로컬 포트와 실행 순서
