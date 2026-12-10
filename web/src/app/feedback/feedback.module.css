@@ -55,7 +55,7 @@
 .view h2 .lock { color: var(--muted); }
 .meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: -8px 0 16px; }
 .body { font-size: 15px; line-height: 1.8; white-space: pre-line; overflow-wrap: anywhere; background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 16px 18px; }
-.del { color: #b2475b; background: none; border: 0; cursor: pointer; font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; }
+.del { color: var(--danger); box-shadow: inset 0 0 0 2px #ecbcc5; }
 .view :global(.modal-actions) > .del { margin-right: auto; }
 .author { font-weight: 700; color: var(--ink); }
 .confirm { margin-top: 22px; padding: 18px; border-radius: 14px; background: #fbe7ea; border: 1.5px solid #ecbcc5; text-align: center; }
