@@ -8,6 +8,7 @@ import PageBanner from "@/components/page-banner";
 import type { UserProfileDto } from "@/lib/meta-api-contract";
 import { characterPortrait } from "@/lib/site-config";
 import styles from "./search.module.css";
+import WalkingLoader from "@/components/walking-loader";
 
 export type SearchHit = { nickname: string; profile: UserProfileDto | null };
 
@@ -65,7 +66,7 @@ export default function SearchResults({
           <section className={styles.results} aria-live="polite" aria-busy={isPending}>
             <h2 ref={resultHeading} tabIndex={-1} className="visually-hidden">검색 결과</h2>
             {isPending ? (
-              <p className="panel empty">검색 결과를 불러오는 중입니다…</p>
+              <div className="panel"><WalkingLoader message="검색 결과를 불러오는 중입니다…" /></div>
             ) : initialError ? (
               <div className="inline-error" role="alert">
                 <p>{initialError}</p>

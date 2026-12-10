@@ -8,6 +8,7 @@ import { ApiClientError, getErrorMessage, getRunDetail } from "@/lib/api-client"
 import type { RunDetailDto } from "@/lib/meta-api-contract";
 import { characterPortrait, RARITY_LABEL } from "@/lib/site-config";
 import styles from "./run-detail.module.css";
+import WalkingLoader from "@/components/walking-loader";
 
 
 export default function RunDetail({ runId, returnPage, initialRun, initialError = null, initialErrorCode = null }: {
@@ -38,7 +39,7 @@ export default function RunDetail({ runId, returnPage, initialRun, initialError 
   };
 
   if (loading) {
-    return <main className="status-page"><p role="status">모험 상세를 불러오는 중입니다…</p></main>;
+    return <main className="status-page"><WalkingLoader message="모험 상세를 불러오는 중입니다…" /></main>;
   }
   if (!run) {
     const runMissing = errorCode === "RUN_NOT_FOUND";

@@ -8,6 +8,7 @@ import { getErrorMessage, getRankings } from "@/lib/api-client";
 import type { ClearRankingDto, RunRankingDto } from "@/lib/meta-api-contract";
 import { characterPortrait } from "@/lib/site-config";
 import styles from "./rankings.module.css";
+import WalkingLoader from "@/components/walking-loader";
 
 export type RankingState = {
   highest: RunRankingDto[] | null;
@@ -52,7 +53,14 @@ export default function RankingsDashboard({ initialState }: { initialState: Rank
     setLoading(false);
   };
 
-  if (loading) return <Status title="랭킹을 불러오는 중입니다…" />;
+  if (loading) {
+    return (
+      <main className="status-page" aria-live="polite">
+        <span className="tag outline">HALL OF FAME</span>
+        <WalkingLoader as="h1" message="랭킹을 불러오는 중입니다…" />
+      </main>
+    );
+  }
   if (Object.keys(state.errors).length === 3) {
     return <Status title="랭킹을 불러오지 못했습니다" message={state.errors.highest} action={<button onClick={() => void load()}>다시 시도</button>} />;
   }
