@@ -135,3 +135,26 @@
   Web 재배포 → 운영에서 health, 전적·랭킹·통계 페이지, 피드백 쓰기·비공개 열기·삭제, 같은 IP 연속 글쓰기 4번째 차단(429)을
   확인한다. Site-1·Site-3 코드는 이때까지 운영에 올리지 않는다(2026-12-07 결정).
 - [ ] 게임에 버전 표시와 사이트 링크를 넣고 전적 사이트와 외부 채널에 올렸다. (Beta-0)
+
+## 8. 공개 전 남은 순서(2026-12-10 기준)
+
+공개는 12/11(금) 오후. PR #48(사이트 리뉴얼·피드백 게시판·Beta-0·Build-0 메뉴)은 2026-12-10 머지됐고 운영 `/api/health/ready`는
+`database: up`이다. 아래를 위에서부터 한다.
+
+1. **푸시 안 한 커밋 올리기**: `dev/release`에 `fix(run): hide run and progression status overlays in release builds` 등
+   커밋이 남아 있다. #48이 머지됐으므로 새 PR을 만든다. 머지하면 Render·Vercel이 다시 배포된다. 2번 링크 커밋과 묶어
+   한 번에 올린다.
+2. **itch.io 업로드**(사용자): `game/Builds/Release/DungeonAndBall-Beta-0.1.0-Windows.zip`(754MB, `DoNotShip` 폴더 제외)을
+   올리고 페이지는 공개 전까지 Draft로 둔다. 빌드를 다시 만들면 zip도 다시 만든다(§3, 05번 §11.5).
+3. **다운로드 링크**: itch.io 페이지 주소를 `web/src/lib/site-config.ts`의 `downloadUrl`에, `downloadSize`에 `754MB`를 넣고
+   Web `pnpm lint`·`pnpm build` 뒤 1번 PR에 포함한다.
+4. **운영 사이트 확인**(§7 최종 배포 항목): 운영 Web에서 전적·랭킹·통계 페이지, 피드백 글쓰기 → 비공개 글 비밀번호로 열기 →
+   삭제, 같은 IP 연속 글쓰기 4번째 429. 게임 홈의 "피드백 하러 가기"가 닉네임·버전을 채워 여는지도 본다.
+5. **운영 DB 청소**: 남길 것은 사용자 본인(교주) 계정 하나. 지울 것: 기존 테스트 계정, 2026-12-10 Build-0 확인용 새 닉네임과
+   그 Run, 4번 확인용 피드백 글. 지우기 전에 대상 목록을 사용자에게 보여 주고 확인받는다.
+6. **이 PC 프로필 복원**: Build-0 확인 때 이 PC의 실제 빌드 프로필(레지스트리 `HKCU\Software\KurongCompany\TrickalFanGame`)을
+   백업 후 지웠다. 백업: `game/Builds/TrickalFanGame-profile-backup.reg`(git 제외). 지금 키를 지운 뒤
+   `reg import`로 되돌리면 교주 계정이 돌아온다(덮어쓰기만 하면 테스트 프로필 값이 섞일 수 있으니 먼저 지운다).
+7. **공개**(금요일): itch.io 페이지 공개, 외부 채널 소개글에 사이트 링크(Beta-0), §7 남은 체크 갱신.
+
+다음 베타 업데이트 때: 텍스처가 대부분 비압축이라 빌드가 크다(압축 없이 2.9GB). 텍스처 압축 형식·최대 크기 정리.
