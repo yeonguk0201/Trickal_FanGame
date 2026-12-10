@@ -1,7 +1,7 @@
 # 문서 색인
 
 문서 번호는 본문에서 "26번", "28번 §10.4"처럼 부르는 이름이라 폴더를 옮겨도 바꾸지 않는다. 새 문서는 마지막 번호 다음
-번호를 쓴다(지금 마지막은 40).
+번호를 쓴다(지금 마지막은 41).
 
 | 폴더 | 넣는 문서 |
 | ---- | --------- |
@@ -23,6 +23,7 @@
 | [35 사용자 아이디어 아티팩트·스펠](plans/active/35-remaining-artifacts-spells-plan.md) | 남은 아이템 4~5종 | 전부 미구현 |
 | [38 베타 공개·사이트 리뉴얼](plans/active/38-beta-launch-and-site-renewal-plan.md) | 실제 빌드, 사이트, 공개 | Build-0, Site-2·3, Beta-0 |
 | [40 여러 칸 방](plans/active/40-multi-cell-rooms-plan.md) | ㄱ·ㄴ자 방(격자 3칸) | Ell-0~3 전부 |
+| [41 도전과제·계정 해금](plans/active/41-achievements-plan.md) | 공용 해금 구조, 클로버·꽃 해금 | Achv-0~3 전부, G1~G4 |
 
 ## 기준 문서 — `reference/`
 
