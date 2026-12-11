@@ -14,6 +14,8 @@ export type FeedbackRecord = {
   createdAt: Date;
 };
 
+export type FeedbackAdminRecord = FeedbackRecord & { isHidden: boolean };
+
 type CreateFeedbackInput = Omit<FeedbackRecord, 'id' | 'createdAt'>;
 
 @Injectable()
@@ -44,7 +46,34 @@ export class FeedbackRepository {
     });
   }
 
-  async delete(id: string): Promise<void> {
-    await this.prisma.feedbackPost.deleteMany({ where: { id } });
+  // Admin list: hidden posts included.
+  async listAll(kind: FeedbackKind | undefined, page: number, limit: number) {
+    const where = kind ? { kind } : {};
+    const [posts, total] = await this.prisma.$transaction([
+      this.prisma.feedbackPost.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.feedbackPost.count({ where }),
+    ]);
+    return { posts: posts as FeedbackAdminRecord[], total };
+  }
+
+  async setHidden(id: string, isHidden: boolean): Promise<boolean> {
+    const { count } = await this.prisma.feedbackPost.updateMany({
+      where: { id },
+      data: { isHidden },
+    });
+    return count > 0;
+  }
+
+  // True when a post was removed.
+  async delete(id: string): Promise<boolean> {
+    const { count } = await this.prisma.feedbackPost.deleteMany({
+      where: { id },
+    });
+    return count > 0;
   }
 }

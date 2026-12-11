@@ -194,6 +194,19 @@ export interface FeedbackListDto {
   totalPages: number;
 }
 
+// Admin screen (backend admin/feedback, Authorization: Bearer token). Every post, private and hidden ones included.
+export interface AdminFeedbackPostDto extends FeedbackPostDto {
+  isHidden: boolean;
+}
+
+export interface AdminFeedbackListDto {
+  posts: AdminFeedbackPostDto[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
 export interface CreateFeedbackRequest {
   kind: FeedbackKind;
   title: string;

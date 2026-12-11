@@ -157,7 +157,7 @@ model RunUpgradePurchase {
 }
 
 // Site feedback board (docs/38 §4.3). No login: the writer's password (scrypt hash) opens a private post and deletes a
-// post. Hidden posts (moderation, set directly in the DB for now) never reach the API.
+// post. Hidden posts (moderation, set from the admin API) never reach the public API.
 model FeedbackPost {
   id           String   @id @default(uuid()) @db.Uuid
   kind         String   @db.VarChar(16)
