@@ -210,7 +210,8 @@ namespace TrickalFanGame.Editor
             AssertUsers(assets, ItemEffectType.ExecuteBelowHealth, Week23Artifact2Setup.ScytheId);
             AssertUsers(assets, ItemEffectType.NegateLethalDamageOnce, Week23Artifact2Setup.DaggerId);
             AssertUsers(assets, ItemEffectType.KillFrenzy, Week23Artifact2Setup.GloveId);
-            AssertUsers(assets, ItemEffectType.ProjectileSpeedPercent, Week23Artifact2Setup.WindArrowId);
+            AssertUsers(assets, ItemEffectType.ProjectileSpeedPercent, Week23Artifact2Setup.WindArrowId,
+                Pistol0SistPistolSetup.ItemId);
         }
 
         private static void ValidateStatArtifacts()
@@ -540,13 +541,33 @@ namespace TrickalFanGame.Editor
                 Assert(enemy.IsDead && Near(enemy.CurrentHealth, 0f) && kills == 1,
                     "An enemy left at 20% health must be executed and credited to the player once.");
                 ScytheExecuteMark[] marks = Object.FindObjectsByType<ScytheExecuteMark>(FindObjectsSortMode.None);
-                if (marks.Length == 1) marks[0].RenderAt(ScytheExecuteMark.PopSeconds);
-                Assert(marks.Length == 1 && marks[0].Icon != null && marks[0].Icon.enabled &&
-                       marks[0].Side < ScytheExecuteMark.FallbackHeight &&
-                       marks[0].transform.position.y - marks[0].Side * 0.5f > marks[0].HeadY,
-                    "An execution must show the scythe over the enemy's head, smaller than the enemy.");
+                if (marks.Length == 1) marks[0].RenderAt(0f);
+                Assert(marks.Length == 1 && marks[0].Slash != null && marks[0].Slash.enabled &&
+                       marks[0].Aura != null && marks[0].Aura.enabled,
+                    "The red slash and aura must show on the very frame the enemy is executed.");
+                marks[0].RenderAt(ScytheExecuteMark.SwingSeconds);
+                Assert(marks[0].Icon != null && marks[0].Icon.enabled &&
+                       Near(marks[0].Side, ScytheExecuteMark.ScytheSide) &&
+                       Near(ScytheExecuteMark.SwingAt(ScytheExecuteMark.SwingSeconds), ScytheExecuteMark.SwingDegrees) &&
+                       ScytheExecuteMark.SwingDegrees < 180f &&
+                       marks[0].Icon.transform.position.y > marks[0].HeadY,
+                    "The scythe must keep one size over every enemy and reap once over its head, not spin round.");
+                Assert(marks[0].Aura.sortingOrder < marks[0].Icon.sortingOrder && marks[0].AuraAlpha < 0.6f,
+                    "The execution aura must glow faintly behind the scythe.");
+                Assert(marks[0].ParticleCount > 0 && marks[0].VisibleParticles > 0,
+                    "Particles must burst from the execution.");
+                marks[0].RenderAt(ScytheExecuteMark.SlashAt + ScytheExecuteMark.SlashDrawSeconds);
+                Vector3 slashMiddle = marks[0].Slash.bounds.center;
+                Assert(marks[0].Slash.enabled && Near(marks[0].SlashOpacity, 1f) &&
+                       marks[0].Slash.bounds.size.x > marks[0].Slash.bounds.size.y * 0.5f &&
+                       Vector2.Distance(slashMiddle, marks[0].BodyCenter) < marks[0].SlashLength * 0.25f &&
+                       marks[0].Slash.sortingOrder < marks[0].Icon.sortingOrder &&
+                       marks[0].Slash.sortingOrder > marks[0].Aura.sortingOrder,
+                    "Once drawn, the red slash must cut diagonally across the enemy, between the aura and the scythe.");
                 marks[0].RenderAt(ScytheExecuteMark.Lifetime);
-                Assert(!marks[0].Icon.enabled, "The scythe must be gone after its lifetime.");
+                Assert(!marks[0].Icon.enabled && !marks[0].Slash.enabled && !marks[0].Aura.enabled &&
+                       marks[0].VisibleParticles == 0,
+                    "The scythe, slash, aura and particles must be gone after the mark's lifetime.");
                 Object.DestroyImmediate(marks[0].gameObject);
 
                 Health ticked = CreateEnemy(root.transform, Origin + Vector2.up * 10f, 100f);
