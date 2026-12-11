@@ -43,7 +43,18 @@ namespace TrickalFanGame.Frontend
             Target.localScale = Vector3.one;
         }
 
-        public void OnPointerEnter(PointerEventData eventData) => hovered = true;
+        // The mouse takes over keyboard focus: when another control is focused, hovering this one moves the focus
+        // here, so only one control is grown. Screens that never select controls (the shop) are left alone.
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            hovered = true;
+            EventSystem events = EventSystem.current;
+            if (events == null || selectable == null || !selectable.IsInteractable() ||
+                selectable.navigation.mode == Navigation.Mode.None) return;
+            GameObject current = events.currentSelectedGameObject;
+            if (current != null && current != gameObject && current.activeInHierarchy)
+                events.SetSelectedGameObject(gameObject);
+        }
         public void OnPointerExit(PointerEventData eventData) { hovered = false; pressed = false; }
         public void OnSelect(BaseEventData eventData) => focused = true;
         public void OnDeselect(BaseEventData eventData) => focused = false;
