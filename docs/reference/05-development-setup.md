@@ -353,7 +353,7 @@ Web에 `DATABASE_URL`, Supabase database password, service role key를 넣지 �
   `game/Builds/Release/Windows/`에 만든다(매번 폴더를 비우고 다시 만든다).
 - Development Build는 끄므로 개발 패널(`F1`)·프로필 초기화·플레이테스트 기록이 빠진다. LZ4HC 압축을 켠다. 텍스처가 대부분
   비압축이라 압축 없이는 2.9GB, 켜면 약 915MB다(2026-12-10).
-- 업로드 zip은 `TrickalFanGame_BurstDebugInformation_DoNotShip` 폴더를 빼고 만든다.
+- 업로드 zip은 `DungeonAndBall_BurstDebugInformation_DoNotShip` 폴더를 빼고 만든다. 릴리즈 빌드는 창 제목 `던전 앤 볼`, 실행 파일 `DungeonAndBall.exe`, 에르핀 아이콘(`Assets/Art/AppIcon/app-icon.png`)으로 나온다. 제품 이름은 빌드하는 동안에만 바꾸므로 플레이어 프로필 레지스트리는 `HKCU\Software\KurongCompany\던전 앤 볼`, 에디터는 기존 키를 그대로 쓴다.
 
 ### 11.6 사이트 아이템 아이콘(T8)
 
