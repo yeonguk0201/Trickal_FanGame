@@ -24,6 +24,22 @@ namespace TrickalFanGame.Editor
         public const string ErpinPath = "Assets/Characters/erpin.asset";
         public const string ErpinSlotPortraitPath = "Assets/Resources/UserArtwork/erpin-high-grade.png";
         public const string HighGradeSkillIconPath = "Assets/Resources/UserArtwork/erpin-high-grade.png";
+        public static readonly Vector2 InfoSkillTileSize = new(84, 84);
+        public static readonly Vector2 UpgradeSkillTileSize = new(134, 134);
+        public static readonly Color SkillTipColor = new(0.33f, 0.2f, 0.4f, 0.96f);
+
+        public const string RoundedClipShader = "TrickalFanGame/UI/RoundedClip";
+        public const string RoundedClipMaterialPath = "Assets/Art/UI/Menu/UI_RoundedClip.mat";
+
+        // UI_Menu_PortraitSlot (189x192) has its purple inner area 161x160 px, 1 px above centre, with ~34 px
+        // corners. Pictures are clipped to that area scaled to the shown slot, reaching 1.5 px under the cream rim
+        // so no purple shows, with corners 20% rounder than the slot's (user feedback 2026-12-11).
+        private static readonly Vector2 SlotArtSize = new(189, 192);
+        private static readonly Vector2 SlotInnerArea = new(161, 160);
+        private const float SlotInnerLift = 1f;
+        private const float SlotInnerRadius = 34f;
+        public const float ClipOverlap = 1.5f;
+        public const float ClipRoundness = 1.2f;
 
         [MenuItem("Trickal Fan Game/Menu/Setup Menu-3 Character Select and Skill Upgrade")]
         public static void Setup()
@@ -40,8 +56,12 @@ namespace TrickalFanGame.Editor
             int group = Undo.GetCurrentGroup();
             Undo.SetCurrentGroupName("Setup Menu-3");
 
-            StyleCharacterSelection(home.CharacterSelectionView);
-            StyleSkillUpgrade(home.SkillUpgradeView);
+            Material roundedClip = RoundedClipMaterial();
+            Canvas canvas = home.CharacterSelectionView.GetComponentInParent<Canvas>(true).rootCanvas;
+            Undo.RecordObject(canvas, "Rounded clip channels");
+            canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1 | AdditionalCanvasShaderChannels.TexCoord2;
+            StyleCharacterSelection(home.CharacterSelectionView, roundedClip);
+            StyleSkillUpgrade(home.SkillUpgradeView, roundedClip);
 
             foreach (Component component in home.CharacterSelectionView.GetComponentsInChildren<Component>(true))
                 EditorUtility.SetDirty(component);
@@ -64,7 +84,10 @@ namespace TrickalFanGame.Editor
             SetIfEmpty(data, "introduction", Introduction, FirstIntroductionDraft, UnbrokenIntroduction);
             SetIfEmpty(data, "lowGradeSkillName", "마력탄 폭주");
             SetIfEmpty(data, "highGradeSkillName", "돌겨어어어!!! 억...?");
-            SetIfEmpty(data, "basicSkillName", "요정의 빛살");
+            SetIfEmpty(data, "lowGradeSkillDescription", "SP를 써서 적을 쫓는\n마력탄을 연달아 쏴요.");
+            SetIfEmpty(data, "highGradeSkillDescription", "무적 상태로 돌진해\n부딪힌 적과 주변에 큰 피해를 줘요.");
+            SetIfEmpty(data, "lowGradeSkillIcon", MenuArtSetup.Load(MenuArtSetup.SkillLowGrade));
+            SetIfEmpty(data, "highGradeSkillIcon", AssetDatabase.LoadAssetAtPath<Sprite>(HighGradeSkillIconPath));
             SetIfEmpty(data, "basicSkillDescription", "지팡이로 마력탄을 발사해\n앞의 적을 공격해요.");
             SetIfEmpty(data, "slotPortrait", AssetDatabase.LoadAssetAtPath<Sprite>(ErpinSlotPortraitPath));
             SetIfEmpty(data, "basicSkillIcon", MenuArtSetup.Load(MenuArtSetup.SkillBasic));
@@ -106,7 +129,27 @@ namespace TrickalFanGame.Editor
 
         // ---------- Character select ----------
 
-        private static void StyleCharacterSelection(FrontendCharacterSelectionView view)
+        // The material for RoundedClip pictures, created once next to the menu art.
+        private static Material RoundedClipMaterial()
+        {
+            Shader shader = Shader.Find(RoundedClipShader);
+            if (shader == null) throw new InvalidOperationException("Missing shader " + RoundedClipShader);
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(RoundedClipMaterialPath);
+            if (material == null)
+            {
+                material = new Material(shader) { name = "UI_RoundedClip" };
+                AssetDatabase.CreateAsset(material, RoundedClipMaterialPath);
+            }
+            else if (material.shader != shader)
+            {
+                material.shader = shader;
+                EditorUtility.SetDirty(material);
+            }
+            AssetDatabase.SaveAssetIfDirty(material);
+            return material;
+        }
+
+        private static void StyleCharacterSelection(FrontendCharacterSelectionView view, Material roundedClip)
         {
             var root = (RectTransform)view.transform;
             Skin(root.gameObject, MenuArtSetup.Background, Color.white);
@@ -118,9 +161,10 @@ namespace TrickalFanGame.Editor
             roster.transform.SetSiblingIndex(1);
             Image rosterRibbon = Pill(root, "RosterRibbon", MenuArtSetup.SliderTrack, new Vector2(-640, 282), new Vector2(340, 58), Accent);
             rosterRibbon.transform.SetSiblingIndex(2);
-            Picture(rosterRibbon.transform, "Crown", MenuArtSetup.IconCrown, new Vector2(-128, 4), new Vector2(54, 38));
-            Label(rosterRibbon.transform, "Heading", "플레이어 캐릭터", new Vector2(18, 1), new Vector2(220, 44), 24, RibbonText);
-            Picture(rosterRibbon.transform, "Clover", MenuArtSetup.Clover, new Vector2(190, -6), new Vector2(40, 40));
+            // User feedback 2026-12-11: a plain "캐릭터" heading without the crown and clover.
+            RemoveChild(rosterRibbon.transform, "Crown");
+            RemoveChild(rosterRibbon.transform, "Clover");
+            Label(rosterRibbon.transform, "Heading", "캐릭터", new Vector2(0, 1), new Vector2(220, 44), 24, RibbonText);
 
             RectTransform grid = view.CardContainer;
             Place(grid, new Vector2(-640, -68), new Vector2(SlotSize.x * 2 + 20, SlotSize.y * 4 + 16 * 3));
@@ -135,7 +179,7 @@ namespace TrickalFanGame.Editor
             layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             layout.constraintCount = 2;
             grid.SetSiblingIndex(3);
-            StyleSlot(view.CardTemplate);
+            StyleSlot(view.CardTemplate, roundedClip);
             GameObject comingSoon = ComingSoonTemplate(root);
 
             // Centre: pedestal, character and the previous/next arrows.
@@ -147,7 +191,7 @@ namespace TrickalFanGame.Editor
             FrontendStartButton previous = ArrowButton(root, "PreviousCharacterButton", new Vector2(-330, 30), false);
             FrontendStartButton next = ArrowButton(root, "NextCharacterButton", new Vector2(330, 30), true);
 
-            FrontendCharacterDetailsView details = DetailsPanel(root, preview);
+            FrontendCharacterDetailsView details = DetailsPanel(root, preview, roundedClip);
 
             // Bottom: status line, confirm and back.
             TMP_Text status = view.StatusText;
@@ -165,7 +209,7 @@ namespace TrickalFanGame.Editor
             view.ConfigurePresentation(details, previous, next, comingSoon, RosterSlots, statusPill.gameObject);
         }
 
-        private static void StyleSlot(FrontendCharacterCardView card)
+        private static void StyleSlot(FrontendCharacterCardView card, Material roundedClip)
         {
             var rect = (RectTransform)card.transform;
             Undo.RecordObject(rect, "Slot size");
@@ -175,11 +219,8 @@ namespace TrickalFanGame.Editor
             Skin(rect.gameObject, MenuArtSetup.RoundedFill, new Color(1f, 1f, 1f, 0f), raycast: true);
             Image frame = Skin(Node(rect, "Frame", Vector2.zero, SlotSize).gameObject, MenuArtSetup.PortraitSlot, Color.white);
 
-            // Portrait clipped to the slot's rounded inner area, filling it.
-            RectTransform mask = Node(rect, "PortraitMask", new Vector2(0, -0.5f), new Vector2(127, 116)); // the purple inner area; the cream rim stays visible
-            Image maskImage = Skin(mask.gameObject, MenuArtSetup.RoundedFill, Color.white);
-            maskImage.pixelsPerUnitMultiplier = 0.78f; // ~23px corners like the slot's inner area
-            Ensure<Mask>(mask.gameObject).showMaskGraphic = false;
+            // Portrait clipped to the slot's rounded inner area, filling it; the cream rim stays visible.
+            RectTransform mask = SlotArea(rect, "PortraitMask", SlotSize);
             Image portrait = rect.Find("CharacterIcon")?.GetComponent<Image>() ?? Require<Image>(mask, "CharacterIcon");
             if (portrait.transform.parent != mask) Undo.SetTransformParent(portrait.transform, mask, "Mask portrait");
             float cover = Mathf.Max(mask.sizeDelta.x, mask.sizeDelta.y);
@@ -187,6 +228,7 @@ namespace TrickalFanGame.Editor
             Undo.RecordObject(portrait, "Slot portrait");
             portrait.preserveAspect = true;
             portrait.raycastTarget = false;
+            Clip(portrait, mask, SlotSize, roundedClip);
             Deactivate(rect, "CharacterName");
             Deactivate(rect, "CharacterDescription");
 
@@ -252,7 +294,7 @@ namespace TrickalFanGame.Editor
             return button;
         }
 
-        private static FrontendCharacterDetailsView DetailsPanel(RectTransform root, Image preview)
+        private static FrontendCharacterDetailsView DetailsPanel(RectTransform root, Image preview, Material roundedClip)
         {
             RectTransform panel = Node(root, "CharacterDetailsPanel", new Vector2(640, -30), new Vector2(480, 728));
             Skin(panel.gameObject, MenuArtSetup.PanelDetails, Color.white);
@@ -272,20 +314,93 @@ namespace TrickalFanGame.Editor
             Image[] skillPoints = StatRow(panel, "SkillPoint", MenuArtSetup.IconWand, "SP", -86);
             Image[] attack = StatRow(panel, "Attack", MenuArtSetup.IconSword, "공격력", -132);
 
-            SectionHeader(panel, "SkillHeader", MenuArtSetup.IconStarburst, "기본 스킬", -184);
-            Image tile = Picture(panel, "BasicSkillTile", MenuArtSetup.PortraitSlot, new Vector2(-148, -268), new Vector2(92, 92));
-            Image skillIcon = Picture(tile.transform, "Icon", MenuArtSetup.SkillBasic, Vector2.zero, new Vector2(70, 70));
-            TMP_Text skillName = Label(panel, "BasicSkillName", "", new Vector2(50, -236), new Vector2(260, 32), 22, Ink,
-                TextAlignmentOptions.Left);
-            TMP_Text skillDescription = Label(panel, "BasicSkillDescription", "", new Vector2(50, -282),
-                new Vector2(260, 56), 20, InkSoft, TextAlignmentOptions.TopLeft);
-            Undo.RecordObject(skillDescription, "Wrap");
-            skillDescription.textWrappingMode = TextWrappingModes.Normal;
+            // Skills: basic, low-grade and high-grade tiles with their grade under each; hovering shows the details.
+            SectionHeader(panel, "SkillHeader", MenuArtSetup.IconStarburst, "스킬", -184);
+            RemoveChild(panel, "BasicSkillName");
+            RemoveChild(panel, "BasicSkillDescription");
+            Sprite highGrade = AssetDatabase.LoadAssetAtPath<Sprite>(HighGradeSkillIconPath);
+            if (highGrade == null) throw new InvalidOperationException("Missing " + HighGradeSkillIconPath);
+            (string Name, string Caption, Sprite Art, Vector2? IconSize)[] skills =
+            {
+                ("BasicSkillTile", "기본", MenuArtSetup.Load(MenuArtSetup.SkillBasic), new Vector2(64, 64)),
+                ("LowGradeSkillTile", "저학년", MenuArtSetup.Load(MenuArtSetup.SkillLowGrade), new Vector2(64, 64)),
+                ("HighGradeSkillTile", "고학년", highGrade, null),
+            };
+            var tiles = new ShopHoverTarget[skills.Length];
+            var icons = new Image[skills.Length];
+            for (int i = 0; i < skills.Length; i++)
+            {
+                float x = -140 + 140 * i;
+                Image tile = Picture(panel, skills[i].Name, MenuArtSetup.PortraitSlot, new Vector2(x, -243), InfoSkillTileSize);
+                tile.raycastTarget = true; // hover target for the skill tip
+                icons[i] = TileIcon((RectTransform)tile.transform, InfoSkillTileSize, skills[i].Art, skills[i].IconSize,
+                    roundedClip);
+                RemoveChild(tile.transform, "GradeBadge"); // user feedback: the caption alone names the grade
+                Label(panel, skills[i].Name + "Caption", skills[i].Caption, new Vector2(x, -300), new Vector2(120, 24), 18,
+                    InkSoft);
+                tiles[i] = Ensure<ShopHoverTarget>(tile.gameObject);
+            }
+
+            // The tip sizes itself to its text (FrontendCharacterDetailsView), growing up from just above the tiles.
+            RectTransform tip = Node(panel, "SkillTip", new Vector2(0, -196), new Vector2(420, 112));
+            tip.pivot = new Vector2(0.5f, 0f);
+            Image tipBack = Skin(tip.gameObject, MenuArtSetup.RoundedFill, SkillTipColor);
+            tipBack.pixelsPerUnitMultiplier = 1f;
+            TMP_Text tipName = Label(tip, "Name", "", new Vector2(0, 30), new Vector2(390, 30), 22, RibbonText);
+            TMP_Text tipDescription = Label(tip, "Description", "", new Vector2(0, -16), new Vector2(390, 56), 18,
+                RibbonText);
+            Undo.RecordObject(tipDescription, "Wrap");
+            tipDescription.textWrappingMode = TextWrappingModes.Normal;
+            tipDescription.lineSpacing = 0f;
+            tip.SetAsLastSibling();
+            tip.gameObject.SetActive(false);
 
             FrontendCharacterDetailsView details = Ensure<FrontendCharacterDetailsView>(panel.gameObject);
-            details.Configure(preview, null, name, epithet, intro, health, skillPoints, attack, skillIcon, skillName,
-                skillDescription);
+            details.Configure(preview, null, name, epithet, intro, health, skillPoints, attack, icons[0], null);
+            details.ConfigureSkillTips(icons[1], icons[2], tiles, tip.gameObject, tipName, tipDescription);
             return details;
+        }
+
+        // The slot art's rounded purple inner area. Older setups made it a stencil Mask, whose edge is jagged;
+        // the picture inside now clips itself with RoundedClip, so the Mask and its graphic are removed.
+        private static RectTransform SlotArea(RectTransform slot, string name, Vector2 slotSize)
+        {
+            Vector2 scale = new(slotSize.x / SlotArtSize.x, slotSize.y / SlotArtSize.y);
+            RectTransform area = Node(slot, name, new Vector2(0, SlotInnerLift * scale.y), Vector2.Scale(SlotInnerArea, scale));
+            Mask mask = area.GetComponent<Mask>();
+            if (mask != null) Undo.DestroyObjectImmediate(mask);
+            Image graphic = area.GetComponent<Image>();
+            if (graphic != null) Undo.DestroyObjectImmediate(graphic);
+            return area;
+        }
+
+        // Clips a picture centred in a slot area to the area's rounded shape with a smooth edge.
+        private static void Clip(Image picture, RectTransform area, Vector2 slotSize, Material roundedClip)
+        {
+            float scale = (slotSize.x / SlotArtSize.x + slotSize.y / SlotArtSize.y) / 2f;
+            Undo.RecordObject(picture, "Rounded clip");
+            picture.material = roundedClip;
+            Ensure<RoundedClip>(picture.gameObject).Configure(area.sizeDelta + Vector2.one * ClipOverlap * 2f,
+                SlotInnerRadius * scale * ClipRoundness);
+        }
+
+        // The skill icon inside a slot tile, clipped to its inner area. Without a size it covers the area (square art).
+        private static Image TileIcon(RectTransform tile, Vector2 tileSize, Sprite art, Vector2? size, Material roundedClip)
+        {
+            if (art == null) throw new InvalidOperationException("Missing skill icon for " + tile.name);
+            RectTransform mask = SlotArea(tile, "IconMask", tileSize);
+            Image icon = tile.Find("Icon")?.GetComponent<Image>() ?? mask.Find("Icon")?.GetComponent<Image>();
+            if (icon == null) icon = Ensure<Image>(Node(mask, "Icon", Vector2.zero, Vector2.one).gameObject);
+            if (icon.transform.parent != mask) Undo.SetTransformParent(icon.transform, mask, "Clip skill icon");
+            float cover = Mathf.Max(mask.sizeDelta.x, mask.sizeDelta.y);
+            Place(icon.rectTransform, Vector2.zero, size ?? new Vector2(cover, cover));
+            Undo.RecordObject(icon, "Skill icon");
+            icon.sprite = art;
+            icon.type = Image.Type.Simple;
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            Clip(icon, mask, tileSize, roundedClip);
+            return icon;
         }
 
         private static void SectionHeader(RectTransform panel, string name, string icon, string text, float y)
@@ -323,7 +438,7 @@ namespace TrickalFanGame.Editor
 
         // ---------- Skill upgrade ----------
 
-        private static void StyleSkillUpgrade(FrontendSkillUpgradeView view)
+        private static void StyleSkillUpgrade(FrontendSkillUpgradeView view, Material roundedClip)
         {
             var root = (RectTransform)view.transform;
             Skin(root.gameObject, MenuArtSetup.Background, Color.white);
@@ -334,19 +449,19 @@ namespace TrickalFanGame.Editor
             Skin(card.gameObject, MenuArtSetup.PanelMain, Color.white);
             card.SetSiblingIndex(1);
             Image pedestal = Picture(card, "Pedestal", MenuArtSetup.Pedestal, new Vector2(0, -228), new Vector2(480, 225));
-            Image portrait = Picture(card, "Portrait", MenuArtSetup.SilhouetteComingSoon, new Vector2(0, 16), new Vector2(430, 430));
+            // Feet sit on the pedestal as on character select (user feedback 2026-12-11: it looked afloat at y 16).
+            Image portrait = Picture(card, "Portrait", MenuArtSetup.SilhouetteComingSoon, new Vector2(0, -6), new Vector2(430, 430));
             DrawBehind(pedestal.transform, portrait.transform);
             Image ribbon = Pill(card, "NameRibbon", MenuArtSetup.SliderTrack, new Vector2(0, 280), new Vector2(300, 66), Accent);
-            Picture(card, "Crown", MenuArtSetup.IconCrown, new Vector2(-206, 288), new Vector2(76, 52));
-            Picture(card, "Clover", MenuArtSetup.Clover, new Vector2(196, 270), new Vector2(46, 44));
+            // User feedback 2026-12-11: clovers on both sides of the name instead of the crown, level with the name.
+            RemoveChild(card, "Crown");
+            Picture(card, "CloverLeft", MenuArtSetup.Clover, new Vector2(-196, 282), new Vector2(46, 44));
+            Picture(card, "Clover", MenuArtSetup.Clover, new Vector2(196, 282), new Vector2(46, 44));
             TMP_Text name = Label(card, "CharacterName", "", new Vector2(0, 282), new Vector2(260, 56), 36, RibbonText);
             RemoveChild(card, "EpithetPill"); // user feedback: the title stays on character select only
             RemoveChild(card, "Epithet");
             TMP_Text epithet = null;
             DrawBehind(ribbon.transform, name.transform);
-            Undo.RecordObject(view, "Menu-3 skill presentation");
-            view.ConfigurePresentation(name, epithet, portrait,
-                Require<TMP_Text>(root, "LowGradeSkillPanel/Summary"), Require<TMP_Text>(root, "HighGradeSkillPanel/Summary"));
 
             // Right: board, points row and the two skill cards.
             RectTransform board = Node(root, "SkillBoard", new Vector2(300, -40), new Vector2(1090, 720));
@@ -369,11 +484,18 @@ namespace TrickalFanGame.Editor
             Place(view.ExperienceText.rectTransform, new Vector2(330, -18), new Vector2(330, 28));
             StyleText(view.ExperienceText, 18, InkSoft, TextAlignmentOptions.Right);
 
-            SkillCard(root, "LowGradeSkillPanel", 70, MenuArtSetup.IconSkillJunior, MenuArtSetup.Load(MenuArtSetup.SkillLowGrade));
-            // The high-grade tile uses the same art as the in-game HUD (UserArtwork.HudIcon(3)).
+            TMP_Text lowDescription = SkillCard(root, "LowGradeSkillPanel", 70, MenuArtSetup.IconSkillJunior,
+                MenuArtSetup.Load(MenuArtSetup.SkillLowGrade), new Vector2(108, 108), roundedClip);
+            // The high-grade tile uses the same art as the in-game HUD (UserArtwork.HudIcon(3)); square art fills the
+            // tile's rounded inner area.
             Sprite highGrade = AssetDatabase.LoadAssetAtPath<Sprite>(HighGradeSkillIconPath);
             if (highGrade == null) throw new InvalidOperationException("Missing " + HighGradeSkillIconPath);
-            SkillCard(root, "HighGradeSkillPanel", -194, MenuArtSetup.IconSkillSenior, highGrade);
+            TMP_Text highDescription = SkillCard(root, "HighGradeSkillPanel", -194, MenuArtSetup.IconSkillSenior, highGrade, null,
+                roundedClip);
+            Undo.RecordObject(view, "Menu-3 skill presentation");
+            view.ConfigurePresentation(name, epithet, portrait,
+                Require<TMP_Text>(root, "LowGradeSkillPanel/Summary"), Require<TMP_Text>(root, "HighGradeSkillPanel/Summary"),
+                lowDescription, highDescription);
 
             Place(view.StatusText.rectTransform, new Vector2(300, -352), new Vector2(1000, 44));
             StyleText(view.StatusText, 20, InkSoft);
@@ -389,9 +511,32 @@ namespace TrickalFanGame.Editor
             Vector2 retrySize = new(280, 64);
             Place((RectTransform)retry.transform, new Vector2(700, -450), retrySize);
             StyleButton(retry, false, retrySize, 24);
+
+            // The cards stack vertically, so up/down moves between the two upgrade buttons; left reaches back.
+            var low = (FrontendStartButton)view.LowGradeUpgradeButton;
+            var high = (FrontendStartButton)view.HighGradeUpgradeButton;
+            SetNavigation(low, up: null, down: high, left: back, right: null);
+            SetNavigation(high, up: low, down: back, left: back, right: null);
+            SetNavigation(back, up: high, down: null, left: null, right: retry);
+            SetNavigation(retry, up: high, down: null, left: back, right: null);
         }
 
-        private static void SkillCard(RectTransform root, string name, float y, string gradeIcon, Sprite skillIcon)
+        private static void SetNavigation(Selectable selectable, Selectable up, Selectable down, Selectable left,
+            Selectable right)
+        {
+            Undo.RecordObject(selectable, "Navigation");
+            selectable.navigation = new Navigation
+            {
+                mode = Navigation.Mode.Explicit,
+                selectOnUp = up,
+                selectOnDown = down,
+                selectOnLeft = left,
+                selectOnRight = right,
+            };
+        }
+
+        private static TMP_Text SkillCard(RectTransform root, string name, float y, string gradeIcon, Sprite skillIcon,
+            Vector2? iconSize, Material roundedClip)
         {
             RectTransform card = Require<RectTransform>(root, name);
             Place(card, new Vector2(300, y), new Vector2(1000, 220));
@@ -411,25 +556,32 @@ namespace TrickalFanGame.Editor
             StyleText(summary, 20, Ink);
             DrawBehind(summaryPill.transform, summary.transform);
 
-            Image tile = Picture(card, "SkillTile", MenuArtSetup.PortraitSlot, new Vector2(-398, -22), new Vector2(134, 134));
-            Image icon = Picture(tile.transform, "Icon", MenuArtSetup.SkillLowGrade, Vector2.zero, new Vector2(108, 108));
-            icon.sprite = skillIcon;
+            Image tile = Picture(card, "SkillTile", MenuArtSetup.PortraitSlot, new Vector2(-398, -22), UpgradeSkillTileSize);
+            TileIcon((RectTransform)tile.transform, UpgradeSkillTileSize, skillIcon, iconSize, roundedClip);
 
-            Image levelPill = Pill(card, "LevelPill", MenuArtSetup.ButtonSecondary, new Vector2(-104, 26), new Vector2(360, 58));
+            Image levelPill = Pill(card, "LevelPill", MenuArtSetup.ButtonSecondary, new Vector2(-104, 44), new Vector2(360, 58));
             TMP_Text level = Require<TMP_Text>(card, "SkillLevel");
-            Place(level.rectTransform, new Vector2(-104, 26), new Vector2(300, 48));
+            Place(level.rectTransform, new Vector2(-104, 44), new Vector2(300, 48));
             StyleText(level, 30, Ink);
             DrawBehind(levelPill.transform, level.transform);
+            // What the skill does, from the character data; two lines of numbers follow (SkillDetailText).
+            TMP_Text description = Label(card, "Description", "", new Vector2(-104, -10), new Vector2(460, 44), 18, InkSoft);
+            Undo.RecordObject(description, "Wrap");
+            description.textWrappingMode = TextWrappingModes.Normal;
+            description.lineSpacing = 0f;
             TMP_Text effect = Require<TMP_Text>(card, "SkillEffect");
-            Place(effect.rectTransform, new Vector2(-104, -46), new Vector2(420, 60));
-            StyleText(effect, 20, Ink);
+            Place(effect.rectTransform, new Vector2(-104, -64), new Vector2(460, 50));
+            StyleText(effect, 18, Ink);
             Undo.RecordObject(effect, "Wrap");
             effect.textWrappingMode = TextWrappingModes.Normal;
+            effect.richText = true;
+            effect.lineSpacing = 0f;
 
             var upgrade = Require<FrontendStartButton>(card, "UpgradeButton");
             Vector2 size = new(300, 84);
             Place((RectTransform)upgrade.transform, new Vector2(318, -18), size);
             StyleButton(upgrade, true, size, 24);
+            return description;
         }
     }
 }

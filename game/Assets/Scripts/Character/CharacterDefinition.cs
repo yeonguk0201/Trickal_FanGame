@@ -21,11 +21,14 @@ namespace TrickalFanGame.Character
         [SerializeField, Range(0, MaxRating)] private int healthRating;
         [SerializeField, Range(0, MaxRating)] private int skillPointRating;
         [SerializeField, Range(0, MaxRating)] private int attackRating;
-        [SerializeField] private string basicSkillName;
         [SerializeField, TextArea] private string basicSkillDescription;
         [SerializeField] private Sprite basicSkillIcon;
         [SerializeField] private string lowGradeSkillName;
+        [SerializeField, TextArea] private string lowGradeSkillDescription;
+        [SerializeField] private Sprite lowGradeSkillIcon;
         [SerializeField] private string highGradeSkillName;
+        [SerializeField, TextArea] private string highGradeSkillDescription;
+        [SerializeField] private Sprite highGradeSkillIcon;
         [Tooltip("Optional 2D Animation rig drawn instead of Portrait on the character select and skill upgrade screens.")]
         [SerializeField] private GameObject standingRig;
 
@@ -40,11 +43,14 @@ namespace TrickalFanGame.Character
         public int HealthRating => healthRating;
         public int SkillPointRating => skillPointRating;
         public int AttackRating => attackRating;
-        public string BasicSkillName => basicSkillName;
         public string BasicSkillDescription => basicSkillDescription;
         public Sprite BasicSkillIcon => basicSkillIcon;
         public string LowGradeSkillName => lowGradeSkillName;
+        public string LowGradeSkillDescription => lowGradeSkillDescription;
+        public Sprite LowGradeSkillIcon => lowGradeSkillIcon;
         public string HighGradeSkillName => highGradeSkillName;
+        public string HighGradeSkillDescription => highGradeSkillDescription;
+        public Sprite HighGradeSkillIcon => highGradeSkillIcon;
         public bool IsValid => !string.IsNullOrWhiteSpace(characterId) && !string.IsNullOrWhiteSpace(displayName);
     }
 }

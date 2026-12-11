@@ -12,7 +12,7 @@ namespace TrickalFanGame.Player
     [RequireComponent(typeof(PlayerMovement), typeof(PlayerCombatEvents), typeof(PlayerActionState))]
     public sealed class PlayerSkill : MonoBehaviour
     {
-        private const int BaseProjectileCount = 4;
+        public const int BaseProjectileCount = 4;
         private static readonly float[] BaseProjectileSlotOffsets = { -1.5f, 0.5f, -0.5f, 1.5f };
 
         [SerializeField] private HomingSkillProjectile projectilePrefab;

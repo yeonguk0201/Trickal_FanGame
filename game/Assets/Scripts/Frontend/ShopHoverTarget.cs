@@ -4,8 +4,8 @@ using UnityEngine.EventSystems;
 
 namespace TrickalFanGame.Frontend
 {
-    // Shop UI artwork: reports the mouse entering and leaving a shop cell, an invest row, or the item picture in the
-    // purchase popup. It needs a raycast target Graphic on the same object.
+    // Reports the mouse entering and leaving a shop cell, an invest row, the item picture in the purchase popup, or a
+    // skill tile on the character select info panel. It needs a raycast target Graphic on the same object.
     [DisallowMultipleComponent]
     public sealed class ShopHoverTarget : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
