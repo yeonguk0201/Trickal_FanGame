@@ -330,6 +330,10 @@ Web에 `DATABASE_URL`, Supabase database password, service role key를 넣지 �
    - `DATABASE_URL`: 1번 pooled 연결 문자열
    - `DIRECT_URL`: 1번 직접 연결 문자열(`prisma migrate deploy`만 쓴다. 서버와 seed는 `DATABASE_URL`)
    - `CORS_ORIGIN`: Web 운영 주소(예: `https://trickal-fan-game.vercel.app`). 3번 전이면 임시로 넣고 3번 뒤 고친다.
+   - (선택) `FEEDBACK_ADMIN_TOKEN`: 피드백 관리 화면용 비밀 값. 32자 이상 무작위로 만든다
+     (`node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`). `render.yaml`에는 넣지 않고
+     Render 화면 Environment에만 추가한다. 비밀번호 관리자에 보관하고, 새어 나갔으면 값을 바꾸고 다시 배포한다.
+     없으면 관리 API는 503으로 꺼져 있고, 32자보다 짧으면 서버가 시작하지 않는다.
    빌드 명령이 `prisma migrate deploy`와 seed(캐릭터·아이템 카탈로그 upsert, 운영에서는 `test-player` 없음)를 매 배포마다
    실행한다. `NODE_ENV=production`에서 `DATABASE_URL`·`CORS_ORIGIN`이 없으면 서버가 시작하지 않는다.
    서비스 주소가 `trickal-fan-game-api.onrender.com`이 아니면 `ApiEndpoint.ProductionBaseUrl`을 실제 주소로 고친다
@@ -341,6 +345,8 @@ Web에 `DATABASE_URL`, Supabase database password, service role key를 넣지 �
 4. **확인**
    - `https://trickal-fan-game-api.onrender.com/api/health/ready` → `{"status":"ok","database":"up"}`(첫 요청은 깨어나느라 최대 1분)
    - 헤더 없는 쓰기 거부: `curl -i -X POST https://trickal-fan-game-api.onrender.com/api/runs -H "Content-Type: application/json" -d "{}"` → 401 `PROFILE_KEY_REQUIRED`
+   - 피드백 관리: 사이트 `/admin/feedback`에서 `FEEDBACK_ADMIN_TOKEN`을 입력 → 비공개·숨긴 글까지 목록과 본문이 보이고,
+     숨기기/다시 보이기·삭제가 된다. 틀린 토큰은 다시 입력 화면으로 돌아간다(API 401 `ADMIN_UNAUTHORIZED`).
    - 게임: Editor 메뉴 `Trickal Fan Game/Beta/Use Production API in Editor` 켜기 → Play → Frontend 왼쪽 위
      `DEV: RESET LOCAL PROFILE` → `NEW PLAYER`(로컬 서버 프로필과 섞이지 않게) → 새 닉네임 → Run 1판 → 결과 저장 성공
    - Web 운영 도메인에서 그 닉네임 검색 → 사용자 페이지에 Run 1판, Run 상세 열림, 브라우저 콘솔에 CORS 오류 없음

@@ -1,4 +1,6 @@
 import type {
+  AdminFeedbackListDto,
+  AdminFeedbackPostDto,
   ApiFailure,
   ApiSuccess,
   CharacterStatisticsDto,
@@ -30,6 +32,10 @@ interface RankingResponse<T> extends ApiSuccess<T[]> {
 }
 
 interface FeedbackListResponse extends ApiSuccess<FeedbackSummaryDto[]> {
+  meta: { page: number; limit: number; total: number; totalPages: number };
+}
+
+interface AdminFeedbackListResponse extends ApiSuccess<AdminFeedbackPostDto[]> {
   meta: { page: number; limit: number; total: number; totalPages: number };
 }
 
@@ -145,6 +151,54 @@ export async function deleteFeedback(
   return request<{ id: string }>(
     `/feedback/${encodeURIComponent(id)}`,
     jsonInit("DELETE", { password }),
+  );
+}
+
+// Admin calls run in the browser only; the token comes from the developer, never from the build.
+function adminInit(token: string, method = "GET", body?: unknown): RequestInit {
+  return {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    referrerPolicy: "no-referrer",
+  };
+}
+
+export async function adminListFeedback(
+  token: string,
+  kind: FeedbackKind | null,
+  page = 1,
+  limit = 20,
+): Promise<AdminFeedbackListDto> {
+  const kindQuery = kind ? `&kind=${kind}` : "";
+  const response = await requestEnvelope<AdminFeedbackListResponse>(
+    `/admin/feedback?page=${page}&limit=${limit}${kindQuery}`,
+    adminInit(token),
+  );
+  return { posts: response.data, ...response.meta };
+}
+
+export async function adminSetFeedbackHidden(
+  token: string,
+  id: string,
+  isHidden: boolean,
+): Promise<{ id: string; isHidden: boolean }> {
+  return request(
+    `/admin/feedback/${encodeURIComponent(id)}`,
+    adminInit(token, "PATCH", { isHidden }),
+  );
+}
+
+export async function adminDeleteFeedback(
+  token: string,
+  id: string,
+): Promise<{ id: string }> {
+  return request(
+    `/admin/feedback/${encodeURIComponent(id)}`,
+    adminInit(token, "DELETE"),
   );
 }
 

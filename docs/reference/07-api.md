@@ -1098,6 +1098,20 @@ Unity는 사이트 링크만 열고 이 API를 호출하지 않는다.
 `RATE_LIMITED`를 준다. 카운터는 API 인스턴스 메모리에 있어 재시작하면 초기화된다. IP는 호스팅 프록시 한 단계를 신뢰해
 (`trust proxy` 1) 얻으며 DB에 저장하지 않는다.
 
+## 17.2 Feedback Admin API
+
+개발자용 관리 화면(Web `/admin/feedback`)이 쓴다. 계정이 없으므로 API 서버 환경 변수 `FEEDBACK_ADMIN_TOKEN`(32자 이상의
+무작위 값)을 `Authorization: Bearer <토큰>` 헤더로 보낸다. 토큰은 Web 빌드나 저장소에 넣지 않는다. 변수가 없으면 503
+`ADMIN_DISABLED`, 32자보다 짧으면 API가 시작하지 않는다. 토큰은 SHA-256 후 상수 시간으로 비교하고, 틀린 토큰은 IP마다 15분
+10회까지 401 `ADMIN_UNAUTHORIZED`를 주며 넘으면 맞는 토큰도 429 `RATE_LIMITED`다. 응답은 `Cache-Control: no-store`이고
+비밀번호 해시는 넣지 않는다. 숨김·삭제는 서버 로그에 글 ID를 남긴다.
+
+| 요청 | 설명 |
+|---|---|
+| `GET /api/admin/feedback` | 숨긴 글 포함 전체 목록. `kind`, `page`, `limit`은 공개 목록과 같다. 항목은 `FeedbackPostDto` + `isHidden` |
+| `PATCH /api/admin/feedback/:id` | `{ "isHidden": boolean }`. 숨긴 글은 공개 목록·상세·열기·삭제에서 404다 |
+| `DELETE /api/admin/feedback/:id` | 삭제. `{ "id" }` 응답. 없는 글은 404 `FEEDBACK_NOT_FOUND` |
+
 ---
 
 # 18. Error Response
@@ -1143,6 +1157,8 @@ MVP에서 사용할 주요 Error Code:
 | `FEEDBACK_PRIVATE` | 비공개 글이라 비밀번호가 필요함(403) |
 | `FEEDBACK_PASSWORD_MISMATCH` | 피드백 글 비밀번호가 맞지 않음(403) |
 | `RATE_LIMITED` | 짧은 시간에 요청이 너무 많음(429) |
+| `ADMIN_UNAUTHORIZED` | 관리자 토큰이 없거나 틀림(401) |
+| `ADMIN_DISABLED` | API 서버에 `FEEDBACK_ADMIN_TOKEN`이 없어 관리 API가 꺼짐(503) |
 | `INTERNAL_SERVER_ERROR` | 서버 내부 오류 |
 
 ---
