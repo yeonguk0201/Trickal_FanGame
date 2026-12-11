@@ -144,7 +144,7 @@
 1. **푸시 안 한 커밋 올리기**(PR #49, 2026-12-10 열림·머지 대기): `dev/release`에 `fix(run): hide run and progression status overlays in release builds` 등
    커밋이 남아 있다. #48이 머지됐으므로 새 PR을 만든다. 머지하면 Render·Vercel이 다시 배포된다. 2번 링크 커밋과 묶어
    한 번에 올린다.
-2. **itch.io 업로드**(사용자, 페이지 https://gaeballbing.itch.io/dungeon-and-ball). 2026-12-10 새싹 커서를 넣어 다시 빌드하고 zip을 다시 만들었다(754MB): `game/Builds/Release/DungeonAndBall-Beta-0.1.0-Windows.zip`(754MB, `DoNotShip` 폴더 제외)을
+2. **itch.io 업로드**(사용자, 페이지 https://gaeballbing.itch.io/dungeon-and-ball). 2026-12-10 새싹 커서를 넣어 다시 빌드하고, 2026-12-11 캐릭터 선택·스킬 강화 화면 수정을 넣어 다시 빌드·압축했다(754MB): `game/Builds/Release/DungeonAndBall-Beta-0.1.0-Windows.zip`(754MB, `DoNotShip` 폴더 제외)을
    올리고 페이지는 공개 전까지 Draft로 둔다. 빌드를 다시 만들면 zip도 다시 만든다(§3, 05번 §11.5).
 3. **다운로드 링크**(2026-12-10 완료, PR #49): itch.io 페이지 주소를 `web/src/lib/site-config.ts`의 `downloadUrl`에, `downloadSize`에 `754MB`를 넣고
    Web `pnpm lint`·`pnpm build` 뒤 1번 PR에 포함한다.
