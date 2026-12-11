@@ -42,6 +42,8 @@ namespace TrickalFanGame.Frontend
         [SerializeField] private Image portraitImage;
         [SerializeField] private TMP_Text lowGradeNameText;
         [SerializeField] private TMP_Text highGradeNameText;
+        [SerializeField] private TMP_Text lowGradeDescriptionText;
+        [SerializeField] private TMP_Text highGradeDescriptionText;
 
         private IGameApiClient profileClient;
         private ISkillProgressApiClient skillClient;
@@ -97,8 +99,11 @@ namespace TrickalFanGame.Frontend
         }
 
         public void ConfigurePresentation(TMP_Text characterName, TMP_Text epithet, Image portrait,
-            TMP_Text lowGradeName = null, TMP_Text highGradeName = null)
+            TMP_Text lowGradeName = null, TMP_Text highGradeName = null, TMP_Text lowGradeDescription = null,
+            TMP_Text highGradeDescription = null)
         {
+            lowGradeDescriptionText = lowGradeDescription;
+            highGradeDescriptionText = highGradeDescription;
             lowGradeNameText = lowGradeName;
             highGradeNameText = highGradeName;
             characterNameText = characterName;
@@ -107,6 +112,8 @@ namespace TrickalFanGame.Frontend
         }
 
         public TMP_Text CharacterNameText => characterNameText;
+        public TMP_Text LowGradeDescriptionText => lowGradeDescriptionText;
+        public TMP_Text HighGradeDescriptionText => highGradeDescriptionText;
 
         public void SetApiClients(IGameApiClient configuredProfileClient, ISkillProgressApiClient configuredSkillClient)
         {
@@ -141,6 +148,8 @@ namespace TrickalFanGame.Frontend
                 lowGradeNameText.text = character.LowGradeSkillName;
             if (highGradeNameText != null && !string.IsNullOrWhiteSpace(character?.HighGradeSkillName))
                 highGradeNameText.text = character.HighGradeSkillName;
+            if (lowGradeDescriptionText != null) lowGradeDescriptionText.text = character?.LowGradeSkillDescription ?? string.Empty;
+            if (highGradeDescriptionText != null) highGradeDescriptionText.text = character?.HighGradeSkillDescription ?? string.Empty;
             progress = null;
             lookupInFlight = false;
             viewVersion++;
@@ -277,10 +286,9 @@ namespace TrickalFanGame.Frontend
             skillPointsText.text = $"남은 스킬 포인트  {progress.skillPoints}";
             lowGradeLevelText.text = $"Lv. {progress.lowGradeSkillLevel} / {maxSkillLevel}";
             highGradeLevelText.text = $"Lv. {progress.highGradeSkillLevel} / {maxSkillLevel}";
-            lowGradeEffectText.text = $"피해 {SkillProgressionRules.DamageMultiplier(progress.lowGradeSkillLevel) * 100f:0}%" +
-                (progress.lowGradeSkillLevel >= 5 ? " · 투사체 +1" : " · Lv.5에 투사체 +1");
-            highGradeEffectText.text = $"피해 {SkillProgressionRules.DamageMultiplier(progress.highGradeSkillLevel) * 200f:0}%" +
-                (progress.highGradeSkillLevel >= 5 ? " · 쿨타임 -15%" : " · Lv.5에 쿨타임 -15%");
+            // Numbers at this level; the next level's value follows in green parentheses where an upgrade changes it.
+            lowGradeEffectText.text = SkillDetailText.LowGradeDetail(progress.lowGradeSkillLevel, maxSkillLevel);
+            highGradeEffectText.text = SkillDetailText.HighGradeDetail(progress.highGradeSkillLevel, maxSkillLevel);
             SetButtonsInteractable(true);
             retryButton.gameObject.SetActive(false);
         }

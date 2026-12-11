@@ -27,10 +27,15 @@ MonoBehaviour:
   healthRating: 5
   skillPointRating: 3
   attackRating: 3
-  basicSkillName: "\uC694\uC815\uC758 \uBE5B\uC0B4"
   basicSkillDescription: "\uC9C0\uD321\uC774\uB85C \uB9C8\uB825\uD0C4\uC744 \uBC1C\uC0AC\uD574\n\uC55E\uC758
     \uC801\uC744 \uACF5\uACA9\uD574\uC694."
   basicSkillIcon: {fileID: 21300000, guid: 5371e5251602637458104eb775815f16, type: 3}
   lowGradeSkillName: "\uB9C8\uB825\uD0C4 \uD3ED\uC8FC"
+  lowGradeSkillDescription: "SP\uB97C \uC368\uC11C \uC801\uC744 \uCAD3\uB294\n\uB9C8\uB825\uD0C4\uC744
+    \uC5F0\uB2EC\uC544 \uC3F4\uC694."
+  lowGradeSkillIcon: {fileID: 21300000, guid: ee06e0593c079fb448793e0c194d3b61, type: 3}
   highGradeSkillName: "\uB3CC\uACA8\uC5B4\uC5B4\uC5B4!!! \uC5B5...?"
+  highGradeSkillDescription: "\uBB34\uC801 \uC0C1\uD0DC\uB85C \uB3CC\uC9C4\uD574\n\uBD80\uB52A\uD78C
+    \uC801\uACFC \uC8FC\uBCC0\uC5D0 \uD070 \uD53C\uD574\uB97C \uC918\uC694."
+  highGradeSkillIcon: {fileID: 21300000, guid: d522703851f34765a3dc55decabf4f46, type: 3}
   standingRig: {fileID: 3710978657401740669, guid: f11502d188198c54dad9ddcb3dde5c6b, type: 3}
