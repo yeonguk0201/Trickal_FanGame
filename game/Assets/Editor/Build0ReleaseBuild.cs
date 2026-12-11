@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -13,6 +14,13 @@ namespace TrickalFanGame.Editor
     public static class Build0ReleaseBuild
     {
         public const string OutputFolder = "Builds/Release/Windows";
+        // The window and taskbar show the product name; the exe and its _Data folder keep an ASCII name so archive
+        // tools never mangle them. The release product name also picks the player's PlayerPrefs registry key
+        // (HKCU\Software\<company>\<product>). It is applied only while building, so Editor PlayerPrefs keep their key.
+        public const string ReleaseProductName = "던전 앤 볼";
+        public const string ExeName = "DungeonAndBall.exe";
+        // The Erpin icon the site uses (web/src/app/icon.png).
+        public const string IconPath = "Assets/Art/AppIcon/app-icon.png";
 
         [MenuItem("Trickal Fan Game/Beta/Build-0 Release Windows Build")]
         public static void BuildFromMenu()
@@ -51,10 +59,36 @@ namespace TrickalFanGame.Editor
                 Directory.Delete(folder, true);
             }
 
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
+            if (icon == null)
+            {
+                throw new InvalidOperationException($"Build-0: app icon missing at {IconPath}.");
+            }
+
+            var defaultIcons = new[] { icon };
+            if (!PlayerSettings.GetIcons(NamedBuildTarget.Unknown, IconKind.Any).SequenceEqual(defaultIcons))
+            {
+                PlayerSettings.SetIcons(NamedBuildTarget.Unknown, defaultIcons, IconKind.Any);
+            }
+
+            string editorProductName = PlayerSettings.productName;
+            PlayerSettings.productName = ReleaseProductName;
+            try
+            {
+                return BuildPlayer(scenes, folder);
+            }
+            finally
+            {
+                PlayerSettings.productName = editorProductName;
+            }
+        }
+
+        private static BuildReport BuildPlayer(string[] scenes, string folder)
+        {
             var options = new BuildPlayerOptions
             {
                 scenes = scenes,
-                locationPathName = Path.Combine(folder, PlayerSettings.productName + ".exe"),
+                locationPathName = Path.Combine(folder, ExeName),
                 target = BuildTarget.StandaloneWindows64,
                 // LZ4HC shrinks the mostly uncompressed textures in the data files without changing how they look.
                 options = BuildOptions.CompressWithLz4HC,

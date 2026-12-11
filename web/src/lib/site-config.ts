@@ -10,7 +10,7 @@ export const SITE = {
   downloadUrl: "https://gaeballbing.itch.io/dungeon-and-ball" as string | null,
   downloadSize: "754MB" as string | null,
   releasedAt: "2026-12",
-  exeName: "TrickalFanGame.exe",
+  exeName: "DungeonAndBall.exe",
   platform: "Windows 10 / 11 (64비트)",
   // One-line notice on the home page. Null hides it.
   notice: null as { text: string; date: string } | null,
