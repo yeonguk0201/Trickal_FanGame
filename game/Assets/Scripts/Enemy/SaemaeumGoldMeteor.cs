@@ -6,6 +6,8 @@ using UnityEngine;
 
 namespace TrickalFanGame.Enemy
 {
+    // Tele-0 (docs/42, D13): the mark is the bomb circle's dashes as an ellipse, at the full area the impact hurts from
+    // the start, blinking faster toward the impact (it was a soft shadow that grew).
     // One 새마음금고 황금 메테오: a shadow mark grows where a lump of gold will land, the lump drops in for the last part of
     // the warning, and the impact hurts and knocks back a player standing on the mark once and breaks every boss
     // obstacle it touches. Then it is gone; it leaves nothing behind.
@@ -31,7 +33,7 @@ namespace TrickalFanGame.Enemy
         private float knockbackDuration;
         private GameObject source;
         private Transform target;
-        private SpriteRenderer mark;
+        private DashedRadiusIndicator mark;
         private SpriteRenderer lump;
         // Sound-2: the wind of the fall, started with the warning and cut by the impact.
         private int fallVoice;
@@ -44,7 +46,7 @@ namespace TrickalFanGame.Enemy
         public float ImpactAt => impactAt;
         public float Radius => radius;
         public Vector2 Landing => transform.position;
-        public SpriteRenderer Mark => mark;
+        public DashedRadiusIndicator Mark => mark;
         public SpriteRenderer Lump => lump;
         public int LastHitCount { get; private set; }
         public int LastBrokenObstacles { get; private set; }
@@ -66,15 +68,6 @@ namespace TrickalFanGame.Enemy
             meteor.source = source;
             meteor.target = target;
 
-            GameObject markObject = new("Mark");
-            markObject.transform.SetParent(host.transform, false);
-            markObject.transform.localScale = new Vector3(meteor.radius * 2f,
-                meteor.radius * 2f * EnemyLobProjectile.MarkAspect, 1f);
-            meteor.mark = markObject.AddComponent<SpriteRenderer>();
-            meteor.mark.sprite = GroundShadow.SharedSprite;
-            meteor.mark.sortingLayerID = sortingLayerId;
-            meteor.mark.sortingOrder = SaemaeumGoldPillar.MarkSortingOrder;
-
             GameObject lumpObject = new("Gold Lump");
             lumpObject.transform.SetParent(host.transform, false);
             meteor.lump = lumpObject.AddComponent<SpriteRenderer>();
@@ -84,6 +77,12 @@ namespace TrickalFanGame.Enemy
             meteor.lump.sortingLayerID = sortingLayerId;
             // A falling lump draws over every body below it.
             meteor.lump.sortingOrder = bodySortingOrder + 2;
+
+            // The lump's renderer only lends its sorting layer; the dashes keep their own order under bodies.
+            meteor.mark = DashedRadiusIndicator.Create(landing, meteor.radius, meteor.lump, shownAt,
+                meteor.impactAt - shownAt, verticalScale: EnemyLobProjectile.MarkAspect);
+            meteor.mark.name = "Mark";
+            meteor.mark.transform.SetParent(host.transform, true);
             meteor.Tick(shownAt);
             return meteor;
         }
@@ -97,15 +96,6 @@ namespace TrickalFanGame.Enemy
                 fallVoice = CombatSfx.PlayVoice(CombatSfxCue.VaultMeteorFall);
             }
             float warning = Mathf.Max(0.01f, impactAt - shownAt);
-            float progress = Mathf.Clamp01((now - shownAt) / warning);
-            if (mark != null)
-            {
-                mark.color = EnemyLobProjectile.MarkColor(progress);
-                // The shadow tightens as the lump comes down.
-                mark.transform.localScale = new Vector3(radius * 2f, radius * 2f * EnemyLobProjectile.MarkAspect, 1f) *
-                                            Mathf.Lerp(0.55f, 1f, progress);
-            }
-
             if (lump != null)
             {
                 float fallStart = impactAt - Mathf.Min(FallDuration, warning);

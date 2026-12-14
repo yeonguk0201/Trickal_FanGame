@@ -1259,7 +1259,7 @@ describe('Item catalog', () => {
           magnitude: 60,
           secondaryMagnitude: 10,
           integerAmount: 3,
-          radius: 2.75,
+          radius: 2.2,
         },
       ],
     });

@@ -25,7 +25,7 @@ MonoBehaviour:
     integerAmount: 3
     minimumDistance: 0
     maximumDistance: 0
-    radius: 2.75
+    radius: 2.2
     intervalSeconds: 0
     spreadAngleDegrees: 0
     scaleMultiplier: 0

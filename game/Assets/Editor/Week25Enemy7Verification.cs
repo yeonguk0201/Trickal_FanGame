@@ -397,11 +397,11 @@ namespace TrickalFanGame.Editor
                     Assert(halfwayGreen < 0.95f && blast.Body.color.g < halfwayGreen &&
                            blast.Body.color.g < EnemyDeathBlast.BodyEndColor.g + 0.05f &&
                            Mathf.Approximately(blast.Body.color.r, 1f) && blast.Body.enabled &&
-                           blast.Telegraph.enabled,
+                           blast.Telegraph.Visible,
                         "The stopped minion must turn red through the telegraph inside its marked circle.");
 
                     blast.Tick(blast.ExplodeAt);
-                    Assert(!blast.Body.enabled && !blast.Telegraph.enabled,
+                    Assert(!blast.Body.enabled && !blast.Telegraph.Visible,
                         "The minion's picture and the circle must give way to the explosion.");
                     Assert(blast.HasExploded && blast.DamagedPlayerCount == 1 &&
                            Mathf.Approximately(nearBefore - near.CurrentHealth, HealthUnits.UnitsPerHeart),

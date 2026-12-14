@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using TrickalFanGame.Combat;
 using TrickalFanGame.Resource;
 using UnityEngine;
 
@@ -26,9 +27,10 @@ namespace TrickalFanGame.Enemy
         public const float LingerAfterBombs = 0.3f;
         // Under actors, over the floor (as the other death telegraphs).
         private const int AreaSortingOrder = 1;
-        private const int AreaPixelsPerUnit = 24;
+        // Tele-0: fine enough for the bomb circle's line width.
+        private const int AreaPixelsPerUnit = 64;
 
-        private static readonly Color AreaColor = new(1f, 0.32f, 0.12f, 1f);
+        private static readonly Color AreaColor = DashedRadiusIndicator.WarningRed;
         private static readonly List<EnemyChampionBlast> live = new();
         private static Sprite areaSprite;
         private static float areaSpriteRadius;
@@ -136,7 +138,8 @@ namespace TrickalFanGame.Enemy
             foreach (EnemyChampionBlast blast in Live.ToArray()) blast.End();
         }
 
-        // The reached area as a rounded square with a brighter rim, made once per bomb radius.
+        // Tele-0 (docs/42, D13): the outline of the reached area (a rounded square) in the bomb circle's dashes, with
+        // no fill; made once per bomb radius.
         private static Sprite AreaSprite(float bombRadius)
         {
             if (areaSprite != null && Mathf.Approximately(areaSpriteRadius, bombRadius)) return areaSprite;
@@ -147,14 +150,25 @@ namespace TrickalFanGame.Enemy
                 name = "Champion blast area", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear,
             };
             var pixels = new Color32[size * size];
-            float rim = 2.5f / AreaPixelsPerUnit;
             float feather = 1.2f / AreaPixelsPerUnit;
+            float line = DashedRadiusIndicator.LineWidth;
+            float span = CellSize * (CellsPerSide - 1) * 0.5f;
+            float perimeter = 4f * (2f * span + bombRadius * Mathf.PI * 0.5f);
+            int dashes = Mathf.Max(DashedRadiusIndicator.MinimumDashCount,
+                Mathf.RoundToInt(perimeter / DashedRadiusIndicator.DashPeriod));
+            float period = perimeter / dashes;
             for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
             {
                 Vector2 offset = new((x + 0.5f) / AreaPixelsPerUnit - half, (y + 0.5f) / AreaPixelsPerUnit - half);
                 float edge = bombRadius - DistanceToSpots(offset);
-                float alpha = Mathf.Clamp01(edge / feather) * (edge < rim ? 1f : 0.5f);
+                float alpha = Mathf.Clamp01(edge / feather) * Mathf.Clamp01((line - edge) / feather + 1f);
+                if (alpha > 0f)
+                {
+                    float along = Mathf.Repeat(PerimeterPosition(offset, span, bombRadius) / period, 1f);
+                    if (along > DashedRadiusIndicator.DashShare) alpha = 0f;
+                }
+
                 pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
             }
 
@@ -165,6 +179,27 @@ namespace TrickalFanGame.Enemy
             areaSprite.name = "Champion blast area";
             areaSpriteRadius = bombRadius;
             return areaSprite;
+        }
+
+        // Arc length along the rounded square's edge (a square of half side `span` grown by `radius`), counted
+        // counterclockwise from the bottom of the right side, so the dashes keep one spacing around the corners.
+        private static float PerimeterPosition(Vector2 offset, float span, float radius)
+        {
+            float sector = 2f * span + radius * Mathf.PI * 0.5f;
+            for (int turn = 0; turn < 4; turn++)
+            {
+                if (offset.x > span && offset.y > -span)
+                {
+                    float local = offset.y <= span
+                        ? offset.y + span
+                        : 2f * span + radius * Mathf.Atan2(offset.y - span, offset.x - span);
+                    return turn * sector + local;
+                }
+
+                offset = new Vector2(offset.y, -offset.x);
+            }
+
+            return 0f;
         }
 
         private void Update()
@@ -191,17 +226,16 @@ namespace TrickalFanGame.Enemy
             if (now >= destroyAt) End();
         }
 
-        // Fills in over the second and blinks faster toward the end, on the bomb fuse rhythm.
+        // Blinks faster toward the end, on the bomb fuse rhythm, exactly as the bomb's own circle.
         private void ApplyTelegraph(float now)
         {
             float elapsed = Mathf.Max(0f, now - startTime);
             float progress = Mathf.Clamp01(elapsed / TelegraphDuration);
-            float blink = TrickalFanGame.Combat.BombFuseFlash.Intensity(elapsed, TelegraphDuration);
-            TelegraphOpacity = Mathf.Clamp01(Mathf.Lerp(0.16f, 0.34f, progress) + 0.3f * blink);
+            TelegraphOpacity = DashedRadiusIndicator.AlphaAt(elapsed, TelegraphDuration);
             if (Area != null)
             {
                 Color area = AreaColor;
-                area.a = TelegraphOpacity;
+                area.a *= TelegraphOpacity;
                 Area.color = area;
             }
 

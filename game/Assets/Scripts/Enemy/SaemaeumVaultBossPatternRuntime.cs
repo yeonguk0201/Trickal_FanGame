@@ -1333,7 +1333,43 @@ namespace TrickalFanGame.Enemy
             renderer.sortingOrder = source != null ? source.sortingOrder - 1 : -1;
             float shadowWidth = source != null ? Mathf.Max(1f, source.bounds.size.x * 1.4f) : 3f;
             CombatEffectArtwork.Size(renderer, shadowWidth, shadowWidth / 3f);
+            CreateLandingRangeMarks(source);
             boss?.RegisterOwnedObject(landingTelegraph);
+        }
+
+        // Tele-0 (docs/42, D13): the shadow says where the body lands; the bomb circle's dashes say what it hurts. One
+        // circle at the landing radius around the point the damage is measured from, and a small circle on each spot
+        // the landing burst's shots start from, so the safe gaps show before the landing. Both blink faster toward the
+        // contact and go with the shadow.
+        public const string LandingRangeName = "Landing Range";
+        public const string LandingBurstMarkName = "Landing Burst Mark";
+        public const float LandingBurstMarkRadius = 0.3f;
+
+        private void CreateLandingRangeMarks(Renderer sortingSource)
+        {
+            float now = lastTickTime;
+            float cycle = CurrentJumpDuration + CurrentJumpRest;
+            float landsAt = jumpSequenceStartTime + currentJump * cycle + LandingContactProgress * CurrentJumpDuration;
+            float warning = Mathf.Max(0.05f, landsAt - now);
+            DashedRadiusIndicator range = DashedRadiusIndicator.Create(jumpDestination, landingRadius, sortingSource,
+                now, warning);
+            range.name = LandingRangeName;
+            range.transform.SetParent(landingTelegraph.transform, true);
+
+            int count = LandingBurstCountThisPhase;
+            float offset = LandingBurstAngleOffset(currentJump, count);
+            for (int index = 0; index < count; index++)
+            {
+                float angle = (offset + 360f * index / count) * Mathf.Deg2Rad;
+                Vector2 start = jumpDestination + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) *
+                    LandingBurstSpawnRadius;
+                // FireLandingBurst skips the same spots.
+                if (!arenaBounds.Contains(start)) continue;
+                DashedRadiusIndicator mark = DashedRadiusIndicator.Create(start, LandingBurstMarkRadius,
+                    sortingSource, now, warning);
+                mark.name = LandingBurstMarkName;
+                mark.transform.SetParent(landingTelegraph.transform, true);
+            }
         }
 
         // From the root to the boss's ground shadow. The drawn shadow follows the root while the body flies.

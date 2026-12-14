@@ -26,8 +26,6 @@ namespace TrickalFanGame.Enemy
         // How long the blast object stays after bursting. The pink burst around the body art
         // (CrumbDeathBlastEffect) is its own object and runs its own length.
         public const float ExplosionVisualDuration = 0.4f;
-        // Under actors, over the floor.
-        private const int TelegraphSortingOrder = 1;
 
         public static readonly Color BodyEndColor = new(1f, 0.25f, 0.2f, 1f);
         private static readonly Color TelegraphStartColor = new(1f, 0.35f, 0.15f, 0.25f);
@@ -37,7 +35,8 @@ namespace TrickalFanGame.Enemy
         private readonly HashSet<Health> damagedEnemies = new();
         private GameObject source;
         private string sourceDisplayName;
-        private SpriteRenderer telegraph;
+        // Tele-0: the bomb's dashed circle at the blast radius, not a soft red disc.
+        private DashedRadiusIndicator telegraph;
         // Drawn frames the stopped body plays over the warning (산사모-광기 crouch); empty keeps its last picture.
         private Sprite[] bodyFrames = System.Array.Empty<Sprite>();
         private float startTime;
@@ -53,7 +52,7 @@ namespace TrickalFanGame.Enemy
         public float EnemyDamage { get; private set; }
         public int DamagedEnemyCount => damagedEnemies.Count;
         public int BrokenObstacleCount { get; private set; }
-        public SpriteRenderer Telegraph => telegraph;
+        public DashedRadiusIndicator Telegraph => telegraph;
         // The stopped copy of the dead enemy's picture. Null when the enemy had none.
         public SpriteRenderer Body { get; private set; }
         public int BodyFrameCount => bodyFrames.Length;
@@ -77,14 +76,10 @@ namespace TrickalFanGame.Enemy
             blast.startTime = currentTime;
             blast.ExplodeAt = currentTime + Mathf.Max(0f, telegraphDuration) * Run.RunDifficulty.Current.telegraph;
 
-            GameObject ring = new("Telegraph");
-            ring.transform.SetParent(owner.transform, false);
-            // The shared mask is a unit square, so the scale is the diameter.
-            ring.transform.localScale = Vector3.one * (blast.Radius * 2f);
-            blast.telegraph = ring.AddComponent<SpriteRenderer>();
-            blast.telegraph.sprite = GroundShadow.SharedSprite;
-            blast.telegraph.color = TelegraphStartColor;
-            blast.telegraph.sortingOrder = TelegraphSortingOrder;
+            blast.telegraph = DashedRadiusIndicator.Create(position, blast.Radius, sourceVisual, currentTime,
+                blast.ExplodeAt - currentTime);
+            blast.telegraph.name = "Telegraph";
+            blast.telegraph.transform.SetParent(owner.transform, true);
 
             if (sourceVisual != null && sourceVisual.sprite != null)
             {
@@ -111,6 +106,7 @@ namespace TrickalFanGame.Enemy
         {
             if (HasExploded) return;
             startTime = Mathf.Min(startTime, telegraphStartTime);
+            telegraph?.Retime(startTime, ExplodeAt - startTime);
             ApplyTelegraphProgress(Time.time);
         }
 
@@ -158,7 +154,6 @@ namespace TrickalFanGame.Enemy
         private void ApplyTelegraphProgress(float currentTime)
         {
             float progress = ExplodeAt > startTime ? Mathf.InverseLerp(startTime, ExplodeAt, currentTime) : 1f;
-            if (telegraph != null) telegraph.color = TelegraphColor(progress);
             if (Body != null) Body.color = BodyColor(progress);
             if (Body != null && bodyFrames.Length > 0)
             {
@@ -186,8 +181,9 @@ namespace TrickalFanGame.Enemy
             CombatSfx.Play(CombatSfxCue.BombExplosion);
 
             // Sorted from the picture before it hides, so the burst sits around the body art.
-            CrumbDeathBlastEffect.Play(center, Radius, transform.parent, Body != null ? Body : telegraph);
-            if (telegraph != null) telegraph.enabled = false;
+            CrumbDeathBlastEffect.Play(center, Radius, transform.parent,
+                Body != null ? Body : telegraph != null ? telegraph.Renderer : null);
+            if (telegraph != null) telegraph.Hide();
             if (Body != null)
             {
                 FairyKingdomSpriteEffect.Play(BodyBurstArtwork, Body.transform.position,

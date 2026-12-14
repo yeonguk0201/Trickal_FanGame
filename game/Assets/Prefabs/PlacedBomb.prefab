@@ -106,7 +106,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrickalFanGame.Resource.PlacedBomb
   fuseDuration: 0.75
-  explosionRadius: 2
+  explosionRadius: 1.6
   enemyDamage: 30
   selfDamage: 2
   enemyLayers:

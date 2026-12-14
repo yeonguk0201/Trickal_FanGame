@@ -53,7 +53,7 @@ namespace TrickalFanGame.Editor
             VerifyDynamiteBomb(item);
             VerifyRadiusWarning();
             Debug.Log("Dynamite-0 verification passed: 마리의 다이너마이트 (Rare, one stack, treasure pool) turns held, " +
-                      "dropped and placed bombs into dynamite with 60 damage in 2.75m and three 10-damage sparks.");
+                      "dropped and placed bombs into dynamite with 60 damage in 2.2m (1.375x the bomb) and three 10-damage sparks.");
         }
 
         private static ItemDefinition VerifyAsset()
@@ -65,9 +65,9 @@ namespace TrickalFanGame.Editor
             Assert(item.Effects.Count == 1, "마리의 다이너마이트 must have exactly one effect.");
             ItemEffectEntry effect = item.Effects[0];
             Assert((int)ItemEffectType.MariDynamite == 90 && effect.EffectType == ItemEffectType.MariDynamite &&
-                   Near(effect.Magnitude, 60f) && Near(effect.Radius, 2.75f) && effect.IntegerAmount == 3 &&
+                   Near(effect.Magnitude, 60f) && Near(effect.Radius, Dynamite0MariDynamiteSetup.ExplosionRadius) && Near(Dynamite0MariDynamiteSetup.ExplosionRadius, 2.2f) && effect.IntegerAmount == 3 &&
                    Near(effect.SecondaryMagnitude, 10f),
-                "마리의 다이너마이트 must use effect 90 with 60 damage, radius 2.75, three sparks of 10 damage.");
+                "마리의 다이너마이트 must use effect 90 with 60 damage, radius 2.2, three sparks of 10 damage.");
             Assert(ArtifactEffectDescription.Build(item) == Dynamite0MariDynamiteSetup.Spec.Description,
                 "마리의 다이너마이트 description drifted: " + ArtifactEffectDescription.Build(item));
             Assert(UserArtwork.Load(PlayerDynamite.ArtworkKey) != null,
@@ -139,7 +139,7 @@ namespace TrickalFanGame.Editor
                 PlacedBomb prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
                     Week20Special2Setup.PlacedBombPrefabPath).GetComponent<PlacedBomb>();
                 controller.Configure(progress, prefab);
-                Health near = CreateEnemy(root.transform, new Vector2(2.4f, 0f), 100f);
+                Health near = CreateEnemy(root.transform, new Vector2(1.9f, 0f), 100f);
                 Health far = CreateEnemy(root.transform, new Vector2(8f, 0f), 100f);
                 Physics2D.SyncTransforms();
 
@@ -181,11 +181,11 @@ namespace TrickalFanGame.Editor
                 Assert(controller.TryPlaceBomb(10f), "A player holding the dynamite must place it.");
                 PlacedBomb dynamite = controller.PendingBomb;
                 Assert(dynamite != null && dynamite.IsDynamite && Near(dynamite.EnemyDamage, 60f) &&
-                       Near(dynamite.ExplosionRadius, 2.75f) && dynamite.SparkCount == 3 &&
+                       Near(dynamite.ExplosionRadius, Dynamite0MariDynamiteSetup.ExplosionRadius) && dynamite.SparkCount == 3 &&
                        Near(dynamite.SparkDamage, 10f) && Near(dynamite.SelfDamage, prefab.SelfDamage) &&
                        Near(dynamite.ExplodeAt, 10f + prefab.FuseDuration) &&
                        progress.GetResourceCount(RunResourceType.Bomb) == 1,
-                    "A placed dynamite must deal 60 in 2.75m, keep the bomb fuse and self damage and spend one bomb.");
+                    "A placed dynamite must deal 60 in 2.2m, keep the bomb fuse and self damage and spend one bomb.");
                 FairyKingdomArtworkView placedView = dynamite.GetComponent<FairyKingdomArtworkView>();
                 if (placedView != null)
                 {
@@ -199,7 +199,7 @@ namespace TrickalFanGame.Editor
                 Assert(dynamite.Tick(10f + prefab.FuseDuration) && dynamite.HasExploded,
                     "The dynamite must explode at the end of the bomb fuse.");
                 Assert(Near(near.CurrentHealth, 40f) && Near(far.CurrentHealth, 100f),
-                    "The dynamite must deal 60 at 2.4m (outside the 2m bomb) and miss a target outside its reach.");
+                    "The dynamite must deal 60 at 1.9m (outside the 1.6m bomb) and miss a target outside its reach.");
                 Assert(Near(playerHealth.CurrentHealth, playerBefore - prefab.SelfDamage),
                     "The dynamite keeps the bomb's self damage once; its sparks never hurt the player.");
 
@@ -207,7 +207,7 @@ namespace TrickalFanGame.Editor
                 Vector2 center = dynamite.transform.position;
                 Vector2[] landings = dynamite.ThrownSparks.Select(spark => spark.Landing).ToArray();
                 Assert(landings.All(landing => Near(Vector2.Distance(center, landing),
-                           2.75f * DynamiteSpark.LandingDistanceRatio)) &&
+                           Dynamite0MariDynamiteSetup.ExplosionRadius * DynamiteSpark.LandingDistanceRatio)) &&
                        landings.Select(landing => Mathf.Round(Vector2.SignedAngle(Vector2.right, landing - center)))
                            .Distinct().Count() == 3,
                     "The sparks must land in three directions near the edge of the dynamite circle.");

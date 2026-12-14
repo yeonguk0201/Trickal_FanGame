@@ -21,8 +21,6 @@ namespace TrickalFanGame.Enemy
         public const string MarkName = "Enemy Lob Landing Mark";
         public const string PlayerLayerName = "Player";
         public const string DeathReason = "ENEMY";
-        // Under actors, over the floor, like the self-destruct circle.
-        private const int MarkSortingOrder = 1;
         // In the air the lump draws over the actors it passes.
         private const int AirSortingOffset = 10;
         private const float LumpDiameter = 0.4f;
@@ -75,7 +73,8 @@ namespace TrickalFanGame.Enemy
         public int DamagedPlayerCount => damaged.Count;
         public DamageContext DamageContext => damageContext;
         public SpriteRenderer Lump { get; private set; }
-        public SpriteRenderer Mark { get; private set; }
+        // Tele-0 (docs/42, D13): the bomb circle's dashes as an ellipse, not a soft red disc.
+        public DashedRadiusIndicator Mark { get; private set; }
         public float Height => body != null ? body.localPosition.y : 0f;
         public float StartHeight => startHeight;
         public float Rotation => body != null ? body.localEulerAngles.z : 0f;
@@ -131,16 +130,12 @@ namespace TrickalFanGame.Enemy
             lob.Lump.sortingOrder = sortingOrder + AirSortingOffset;
             lob.body = lump.transform;
 
-            // Not a child: the mark stays on the landing spot while the lump travels.
-            GameObject mark = new(MarkName);
-            mark.transform.SetParent(host.transform.parent, false);
-            mark.transform.position = to;
-            // The shared mask is a unit square, so the scale is the size.
-            mark.transform.localScale = new Vector3(lob.Radius * 2f, lob.HalfHeight * 2f, 1f);
-            lob.Mark = mark.AddComponent<SpriteRenderer>();
-            lob.Mark.sprite = GroundShadow.SharedSprite;
-            lob.Mark.color = MarkColor(0f);
-            lob.Mark.sortingOrder = MarkSortingOrder;
+            // Not a child: the mark stays on the landing spot while the lump travels. It blinks faster toward the
+            // landing, on the bomb fuse rhythm.
+            lob.Mark = DashedRadiusIndicator.Create(to, lob.Radius, sourceRenderer, now,
+                lob.launchTime + lob.flightDuration - now, verticalScale: lob.HalfHeight / lob.Radius);
+            lob.Mark.name = MarkName;
+            lob.Mark.transform.SetParent(host.transform.parent, true);
 
             lob.Tick(now);
             EnemyProjectile.PlayAttackSound(source);
@@ -165,7 +160,6 @@ namespace TrickalFanGame.Enemy
                 if (spins)
                     body.localRotation = Quaternion.Euler(0f, 0f, spinDirection * SpinSpeed * (now - launchTime));
             }
-            if (Mark != null) Mark.color = MarkColor(flight);
             if (flight < 1f) return;
             Land();
         }

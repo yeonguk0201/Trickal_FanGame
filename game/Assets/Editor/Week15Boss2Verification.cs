@@ -1023,6 +1023,8 @@ namespace TrickalFanGame.Editor
                         runtime.TryExecute(BossPatternExecution.SaemaeumJumpSequence);
                         Vector2 destination = GetPrivateField<Vector2>(runtime, "jumpDestination");
                         Vector2 shadow = runtime.LandingTelegraphPosition;
+                        VerifyLandingRange(GetPrivateField<GameObject>(runtime, "landingTelegraph"), runtime,
+                            destination, bounds);
                         float radius = body.radius * Week15Boss1Setup.BossScale;
                         Vector2 feet = destination + (feetNow - (Vector2)root.transform.position);
                         Assert(bounds.Contains(feet + Vector2.left * (feetRadius - 0.001f)) &&
@@ -1415,6 +1417,40 @@ namespace TrickalFanGame.Editor
             MethodInfo method = target.GetType().GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic);
             Assert(method != null, $"Missing verification hook {target.GetType().Name}.{methodName}.");
             method.Invoke(target, null);
+        }
+
+        // Tele-0 (docs/42): the dashed circle at the landing radius around the damage centre, and one small dashed
+        // circle on every spot a landing-burst shot will start from (the same spots FireLandingBurst uses).
+        private static void VerifyLandingRange(GameObject telegraph, SaemaeumVaultBossPatternRuntime runtime,
+            Vector2 destination, Rect bounds)
+        {
+            Assert(telegraph != null, "The jump must show its landing telegraph.");
+            DashedRadiusIndicator[] marks = telegraph.GetComponentsInChildren<DashedRadiusIndicator>();
+            DashedRadiusIndicator range = marks.SingleOrDefault(mark =>
+                mark.name == SaemaeumVaultBossPatternRuntime.LandingRangeName);
+            Assert(range != null && range.Visible &&
+                   Vector2.Distance(range.transform.position, destination) < 0.001f &&
+                   Mathf.Abs(range.Radius - runtime.LandingRadius) < 0.001f &&
+                   range.Tint == DashedRadiusIndicator.WarningRed,
+                "The landing must show one red dashed circle of the landing radius around the landing point.");
+            int count = runtime.LandingBurstCountThisPhase;
+            float offset = SaemaeumVaultBossPatternRuntime.LandingBurstAngleOffset(0, count);
+            var expected = new List<Vector2>();
+            for (int index = 0; index < count; index++)
+            {
+                float angle = (offset + 360f * index / count) * Mathf.Deg2Rad;
+                Vector2 start = destination + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) *
+                    runtime.LandingBurstSpawnRadius;
+                if (bounds.Contains(start)) expected.Add(start);
+            }
+
+            DashedRadiusIndicator[] burst = marks.Where(mark =>
+                mark.name == SaemaeumVaultBossPatternRuntime.LandingBurstMarkName).ToArray();
+            Assert(burst.Length == expected.Count && expected.All(start => burst.Any(mark =>
+                       Vector2.Distance(mark.transform.position, start) < 0.001f &&
+                       Mathf.Approximately(mark.Radius, SaemaeumVaultBossPatternRuntime.LandingBurstMarkRadius))),
+                $"Every landing-burst start inside the arena needs its small dashed mark ({burst.Length} of " +
+                $"{expected.Count}).");
         }
 
         private static void Assert(bool condition, string message)

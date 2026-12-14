@@ -391,8 +391,8 @@ namespace TrickalFanGame.Editor
                 Assert(controller.IsPrimed && Mathf.Abs(controller.ExplodeAt - (now + 1f)) < TimeTolerance &&
                        behavior.IsMovementSuppressed && !bomber.IsDead,
                     "Within 1.2 of its target the self-destruct enemy must stop and warn for one second.");
-                Assert(controller.Telegraph != null && controller.Telegraph.enabled &&
-                       Mathf.Abs(controller.Telegraph.bounds.size.x - 3f) < 0.01f,
+                Assert(controller.Telegraph != null && controller.Telegraph.Visible &&
+                       Mathf.Abs(controller.Telegraph.Renderer.bounds.size.x - 3f) < 0.01f,
                     "The warning circle must show the blast's 1.5 radius.");
 
                 // Moving away does not call the blast off.

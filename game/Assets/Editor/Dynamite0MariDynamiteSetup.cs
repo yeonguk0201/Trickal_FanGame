@@ -3,6 +3,7 @@ using System.Linq;
 using TMPro;
 using TrickalFanGame.Frontend;
 using TrickalFanGame.Item;
+using TrickalFanGame.Resource;
 using TrickalFanGame.Room;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -12,13 +13,15 @@ using UnityEngine.SceneManagement;
 namespace TrickalFanGame.Editor
 {
     // Dynamite-0: 마리의 다이너마이트 (Rare, one stack, treasure pool). While held, every bomb is the dynamite:
-    // 60 enemy damage in a 2.75m circle (the bomb deals 30 in 2m) and three sparks of 10 damage each that land near
+    // 60 enemy damage in a circle 1.375x the bomb's (2.2m since Tele-0 shrank the bomb to 1.6m; was 2.75m around
+    // the 2m bomb) and three sparks of 10 damage each that land near
     // the edge. Re-running updates the same asset, keeps its GUID and leaves the reward pool unchanged.
     public static class Dynamite0MariDynamiteSetup
     {
         public const string ItemId = "artifact-mari-dynamite";
         public const float EnemyDamage = 60f;
-        public const float ExplosionRadius = 2.75f;
+        public const float RadiusOverBomb = 1.375f;
+        public const float ExplosionRadius = PlacedBomb.DefaultExplosionRadius * RadiusOverBomb;
         public const int SparkCount = 3;
         public const float SparkDamage = 10f;
 

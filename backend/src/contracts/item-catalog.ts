@@ -1333,7 +1333,7 @@ export const ITEM_CATALOG = [
         magnitude: 60,
         secondaryMagnitude: 10,
         integerAmount: 3,
-        radius: 2.75,
+        radius: 2.2,
         stack: { limit: 1 },
       },
     ],

@@ -39,7 +39,7 @@ namespace TrickalFanGame.Editor
                        Mathf.Approximately(SaemaeumGoldMeteor.FallAngle, 35f), "The fall must last 0.6s at 35 degrees.");
                 float fallStart = 1f - SaemaeumGoldMeteor.FallDuration;
                 meteor.Tick(fallStart - 0.01f);
-                Assert(!meteor.Lump.enabled && meteor.Mark.enabled, "Show only the warning before the fall.");
+                Assert(!meteor.Lump.enabled && meteor.Mark.Visible, "Show only the warning before the fall.");
                 float previousHeight = float.PositiveInfinity;
                 float slope = Mathf.Tan(SaemaeumGoldMeteor.FallAngle * Mathf.Deg2Rad);
                 for (int i = 0; i < 4; i++)

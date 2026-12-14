@@ -392,14 +392,13 @@ namespace TrickalFanGame.Editor
                        Mathf.Abs(lob.Height - 0.2f) < 0.001f,
                     "The crowbar must fly at its 0.8 drawn size, leaving the hand 0.2 above the ground.");
                 float startRotation = lob.Rotation;
-                Assert(lob.Mark != null && lob.Mark.enabled &&
+                Assert(lob.Mark != null && lob.Mark.Visible &&
                        Vector2.Distance(lob.Mark.transform.position, landing) < 0.001f &&
-                       Mathf.Abs(lob.Mark.bounds.size.x - 1.5f) < 0.01f &&
-                       Mathf.Abs(lob.Mark.bounds.size.y - 0.75f) < 0.01f &&
-                       lob.Mark.color == EnemyLobProjectile.MarkColor(0f) &&
-                       EnemyLobProjectile.MarkColor(1f).g < EnemyDeathBlast.TelegraphColor(1f).g,
-                    "The landing mark must be a 1.5 x 0.75 ellipse on the landing spot, redder than the " +
-                    "self-destruct warning.");
+                       Mathf.Abs(lob.Mark.Renderer.bounds.size.x - 1.5f) < 0.01f &&
+                       Mathf.Abs(lob.Mark.Renderer.bounds.size.y - 0.75f) < 0.01f &&
+                       lob.Mark.Tint == DashedRadiusIndicator.WarningRed,
+                    "The landing mark must be the bomb's red dashes as a 1.5 x 0.75 ellipse on the landing spot " +
+                    "(Tele-0).");
                 // A quarter second in: 720 degrees a second is half a turn (a full turn would look unchanged).
                 lob.Tick(now + 0.65f);
                 float quarterRotation = lob.Rotation;
@@ -410,8 +409,8 @@ namespace TrickalFanGame.Editor
                 // The parabola sits on a start height that falls to the ground: 0.2 x 0.5 + 2.2 half way.
                 Assert(!lob.HasLanded && Mathf.Abs(lob.Height - 2.3f) < 0.01f &&
                        Vector2.Distance(lob.transform.position, Vector2.Lerp(at, landing, 0.5f)) < 0.001f &&
-                       lob.Mark.color == EnemyLobProjectile.MarkColor(0.5f),
-                    "Half way the lob must fly 2.3 high over the midpoint with the circle half filled.");
+                       lob.Mark.Visible,
+                    "Half way the lob must fly 2.3 high over the midpoint with its landing mark shown.");
 
                 // The player steps a little but stays inside the circle.
                 player.transform.position = landing + Vector2.right * 0.3f;

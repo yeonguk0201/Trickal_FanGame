@@ -90,9 +90,9 @@ namespace TrickalFanGame.Editor
         {
             PlacedBomb bomb = AssetDatabase.LoadAssetAtPath<GameObject>(Week20Special2Setup.PlacedBombPrefabPath)
                 ?.GetComponent<PlacedBomb>();
-            Assert(bomb != null && Mathf.Approximately(PlacedBomb.DefaultExplosionRadius, 2f) &&
-                   Mathf.Approximately(bomb.ExplosionRadius, 2f),
-                "The player bomb must explode with radius 2.");
+            Assert(bomb != null && Mathf.Approximately(PlacedBomb.DefaultExplosionRadius, 1.6f) &&
+                   Mathf.Approximately(bomb.ExplosionRadius, 1.6f),
+                "The player bomb must explode with radius 1.6 (Tele-0).");
             Assert(explosive.ExplosionPrefab == bomb,
                 "An exploding obstacle must use the player bomb Prefab so both explosions stay the same.");
         }

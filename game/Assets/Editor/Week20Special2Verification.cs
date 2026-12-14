@@ -51,7 +51,7 @@ namespace TrickalFanGame.Editor
                    prefab.GetComponents<RunResourcePickup>().Length == 0,
                 "PlacedBomb Prefab must be a single non-pickup visual without physics collisions.");
             Assert(Mathf.Approximately(bomb.FuseDuration, 0.75f) &&
-                   Mathf.Approximately(bomb.ExplosionRadius, 2f) &&
+                   Mathf.Approximately(bomb.ExplosionRadius, PlacedBomb.DefaultExplosionRadius) &&
                    Mathf.Approximately(bomb.EnemyDamage, 30f) &&
                    Mathf.Approximately(bomb.SelfDamage, 2f) &&
                    bomb.EnemyLayers.value == LayerMask.GetMask("Enemy"),

@@ -14,8 +14,6 @@ namespace TrickalFanGame.Enemy
     public sealed class SelfDestructEnemy : MonoBehaviour
     {
         public const float DefaultTriggerRange = 1.2f;
-        // Under actors, over the floor, like the death blast's own circle.
-        private const int TelegraphSortingOrder = 1;
 
         [SerializeField, Min(0.1f)] private float triggerRange = DefaultTriggerRange;
 
@@ -23,7 +21,8 @@ namespace TrickalFanGame.Enemy
         private EnemyDeathExplosion explosion;
         private EnemyBehaviorContext behavior;
         private SpriteRenderer visual;
-        private SpriteRenderer telegraph;
+        // Tele-0: the bomb's dashed circle at the blast radius, not a soft red disc.
+        private DashedRadiusIndicator telegraph;
 
         public float TriggerRange => triggerRange;
         public bool IsPrimed => explosion != null && explosion.IsPrimed;
@@ -32,7 +31,7 @@ namespace TrickalFanGame.Enemy
         // Share of the warning that has passed (0 at priming, 1 at the blast).
         public float TelegraphProgress(float currentTime) => explosion == null || !explosion.IsPrimed ? 0f
             : explosion.TelegraphDuration > 0f ? Mathf.InverseLerp(explosion.PrimedAt, ExplodeAt, currentTime) : 1f;
-        public SpriteRenderer Telegraph => telegraph;
+        public DashedRadiusIndicator Telegraph => telegraph;
         public SpriteRenderer Visual => visual;
 
         public void Configure(float configuredTriggerRange)
@@ -74,7 +73,6 @@ namespace TrickalFanGame.Enemy
             }
 
             float progress = TelegraphProgress(currentTime);
-            if (telegraph != null) telegraph.color = EnemyDeathBlast.TelegraphColor(progress);
             if (visual != null) visual.color = EnemyDeathBlast.BodyColor(progress);
             if (currentTime >= ExplodeAt) Detonate();
         }
@@ -84,15 +82,11 @@ namespace TrickalFanGame.Enemy
             if (IsPrimed || health == null || health.IsDead) return;
             explosion.Prime(currentTime);
             behavior.SetControllerMovementSuppressed(true);
-            GameObject ring = new("Self Destruct Telegraph");
-            ring.transform.SetParent(transform, false);
-            // The shared mask is a unit square, so the scale is the diameter (in this enemy's own scale).
-            float scale = Mathf.Max(0.0001f, Mathf.Abs(transform.lossyScale.x));
-            ring.transform.localScale = Vector3.one * (explosion.Radius * 2f / scale);
-            telegraph = ring.AddComponent<SpriteRenderer>();
-            telegraph.sprite = GroundShadow.SharedSprite;
-            telegraph.color = EnemyDeathBlast.TelegraphColor(0f);
-            telegraph.sortingOrder = TelegraphSortingOrder;
+            telegraph = DashedRadiusIndicator.Create(transform.position, explosion.Radius, visual, currentTime,
+                ExplodeAt - currentTime);
+            telegraph.name = "Self Destruct Telegraph";
+            // Knockback moves a warning enemy; the circle goes with it at its world size.
+            telegraph.transform.SetParent(transform, true);
         }
 
         // The finished telegraph ends the enemy. Its own death leaves the blast, which goes off at once.
@@ -102,7 +96,7 @@ namespace TrickalFanGame.Enemy
             health.TakeDamage(new DamageContext(gameObject, DamageSourceType.Environment,
                 health.CurrentHealth + health.CurrentShield + 9999f));
             // The blast draws its own circle. An invulnerable enemy keeps warning and tries again next frame.
-            if (health.IsDead && telegraph != null) telegraph.enabled = false;
+            if (health.IsDead && telegraph != null) telegraph.Hide();
         }
     }
 }

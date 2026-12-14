@@ -14,7 +14,8 @@ namespace TrickalFanGame.Resource
 
         public const float DefaultFuseDuration = 0.75f;
         // 2.5 until Obstacle-5 (2026-10-06 decision): exploding obstacles share this explosion.
-        public const float DefaultExplosionRadius = 2f;
+        // Tele-0 (docs/42, 2026-12-14 user decision): 1.6, was 2, so the dashed circle is easier to step out of.
+        public const float DefaultExplosionRadius = 1.6f;
         public const float DefaultEnemyDamage = 30f;
         public const float DefaultSelfDamage = 2f;
         public const float ExplosionVisualDuration = 0.15f;
