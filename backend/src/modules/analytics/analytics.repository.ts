@@ -16,7 +16,9 @@ export class AnalyticsRepository {
         orderBy: { id: 'asc' },
         select: { id: true, name: true },
       });
+      // Inactive legacy items (item-05/06/07/09/10) stay in the DB for old Run records but are not shown in stats.
       const items = await transaction.item.findMany({
+        where: { isActive: true },
         orderBy: { id: 'asc' },
         select: { id: true, name: true },
       });

@@ -55,6 +55,9 @@ describe('AnalyticsRepository', () => {
 
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(catalog.runs[0].itemIds).toEqual(['item-01']);
+    expect(transaction.item.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { isActive: true } }),
+    );
     expect(transaction.run.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         select: expect.objectContaining({
