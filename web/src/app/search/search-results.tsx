@@ -89,7 +89,7 @@ export default function SearchResults({
         <div className={styles.tips}>
           <Tip num={1} title="모험이 끝나면 저장">클리어하거나 쓰러지면 결과가 서버로 보내져 여기에 쌓여요.</Tip>
           <Tip num={2} title="오프라인이어도 괜찮아요">인터넷이 끊겨도 게임은 계속되고, 다시 연결되면 밀린 기록이 올라가요.</Tip>
-          <Tip num={3} title="모험 상세">각 모험의 아티팩트 획득 순서와 결과를 볼 수 있어요.</Tip>
+          <Tip num={3} title="모험 상세">각 모험의 아이템 획득 순서와 결과를 볼 수 있어요.</Tip>
         </div>
       </main>
     </>

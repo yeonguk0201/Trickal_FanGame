@@ -38,6 +38,18 @@ export function characterPortrait(characterId: string): string | null {
 }
 
 // Item icons are exported from game/Assets/Resources/UserArtwork into public/items/<itemId>.webp.
+export type ItemKind = "artifact" | "spell" | "power";
+
+export const ITEM_KIND_LABELS: Record<ItemKind, string> = { artifact: "아티팩트", spell: "스펠", power: "권능" };
+
+// Item IDs are stable keys whose prefix fixes the kind (docs/game/items.md): active- = 권능; single-spell-, jjangsem-
+// and the old spell- = 스펠; artifact- and item- = 아티팩트.
+export function itemKind(itemId: string): ItemKind {
+  if (itemId.startsWith("active-")) return "power";
+  if (/^(single-spell|jjangsem|spell)-/.test(itemId)) return "spell";
+  return "artifact";
+}
+
 export function itemIcon(itemId: string): string {
   return `/items/${itemId}.webp`;
 }

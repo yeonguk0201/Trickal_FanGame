@@ -33,7 +33,7 @@ describe("StatisticsDashboard states", () => {
     expect(screen.getByText("플레이").parentElement).toHaveTextContent("플레이0회");
     expect(screen.getByText("클리어").parentElement).toHaveTextContent("클리어0회");
     expect(screen.getByText("집계할 캐릭터 데이터가 없습니다.")).toBeInTheDocument();
-    expect(screen.getByText("집계할 아티팩트 데이터가 없습니다.")).toBeInTheDocument();
+    expect(screen.getByText("집계할 아이템 데이터가 없습니다.")).toBeInTheDocument();
     expect(screen.getByText("집계할 층 데이터가 없습니다.")).toBeInTheDocument();
   });
 
@@ -64,6 +64,37 @@ describe("StatisticsDashboard states", () => {
     expect(screen.getAllByText(longName)).toHaveLength(2);
     expect(screen.getByRole("alert")).toHaveTextContent("층 통계를 불러오지 못했습니다.");
     expect(screen.getAllByText("에르핀")).toHaveLength(2);
+  });
+
+  it("splits item statistics into artifact, spell and power tabs", () => {
+    const item = (itemId: string, itemName: string) => ({
+      itemId,
+      itemName,
+      acquiredRunCount: 1,
+      selectionRate: 50,
+      clearCountAfterAcquisition: 0,
+      clearRateAfterAcquisition: 0,
+    });
+    render(<StatisticsDashboard initialState={state({
+      items: [
+        item("artifact-test", "테스트 아티팩트"),
+        item("item-01", "급조한 목검"),
+        item("single-spell-test", "테스트 스펠"),
+        item("jjangsem-test", "테스트 짱셈스펠"),
+      ],
+    })} />);
+
+    expect(screen.getAllByText("테스트 아티팩트")).toHaveLength(2);
+    expect(screen.getAllByText("급조한 목검")).toHaveLength(2);
+    expect(screen.queryByText("테스트 스펠")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "스펠" }));
+    expect(screen.getAllByText("테스트 스펠")).toHaveLength(2);
+    expect(screen.getAllByText("테스트 짱셈스펠")).toHaveLength(2);
+    expect(screen.queryByText("테스트 아티팩트")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "권능" }));
+    expect(screen.getByText("집계할 권능 데이터가 없습니다.")).toBeInTheDocument();
   });
 
   it("recovers all sections when retry succeeds after a total failure", async () => {

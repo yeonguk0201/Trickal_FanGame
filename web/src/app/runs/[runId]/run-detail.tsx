@@ -86,11 +86,11 @@ export default function RunDetail({ runId, returnPage, initialRun, initialError 
 
         <section className={`panel ${styles.items}`}>
           <div className={styles.heading}>
-            <h2 className="section-title sm">아티팩트 획득 순서</h2>
+            <h2 className="section-title sm">아이템 획득 순서</h2>
             <strong>{orderedItems.length}개</strong>
           </div>
           {orderedItems.length === 0 ? (
-            <div className="empty">이 모험에서 획득한 아티팩트가 없습니다.</div>
+            <div className="empty">이 모험에서 획득한 아이템이 없습니다.</div>
           ) : (
             <ol className={styles.timeline}>
               {orderedItems.map((item) => (

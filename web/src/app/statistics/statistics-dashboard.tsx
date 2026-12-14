@@ -19,7 +19,7 @@ import type {
   ItemStatisticsDto,
   StatisticsOverviewDto,
 } from "@/lib/meta-api-contract";
-import { characterPortrait } from "@/lib/site-config";
+import { characterPortrait, ITEM_KIND_LABELS, itemKind, type ItemKind } from "@/lib/site-config";
 import styles from "./statistics.module.css";
 
 export type StatisticsState = {
@@ -107,7 +107,7 @@ export default function StatisticsDashboard({ initialState }: { initialState: St
         <section className={styles.note} aria-labelledby="criteria-title">
           <h2 id="criteria-title" className="tag outline">기준</h2>
           <p>
-            모든 비율은 저장된 모험 전체를 기준으로 계산하고, 분모가 0이면 0%로 표시해요. 아티팩트는 같은 모험에서 여러 번
+            모든 비율은 저장된 모험 전체를 기준으로 계산하고, 분모가 0이면 0%로 표시해요. 아이템은 같은 모험에서 여러 번
             얻어도 1회로 셉니다. 층별 사망률과 클리어율의 분모는 그 층에 도달한 모험이에요.
           </p>
         </section>
@@ -132,8 +132,8 @@ export default function StatisticsDashboard({ initialState }: { initialState: St
             ) : <EmptyState text="집계할 캐릭터 데이터가 없습니다." />}
           </StatisticsSection>
 
-          <StatisticsSection title="아티팩트" error={state.errors.items} retry={load}>
-            {state.items && state.items.length > 0 ? <ItemList items={state.items} /> : <EmptyState text="집계할 아티팩트 데이터가 없습니다." />}
+          <StatisticsSection title="아이템" error={state.errors.items} retry={load}>
+            {state.items && state.items.length > 0 ? <ItemKindTabs items={state.items} /> : <EmptyState text="집계할 아이템 데이터가 없습니다." />}
           </StatisticsSection>
         </div>
 
@@ -157,8 +157,42 @@ export default function StatisticsDashboard({ initialState }: { initialState: St
 }
 
 const ITEM_PREVIEW = 8;
+const ITEM_KINDS: ItemKind[] = ["artifact", "spell", "power"];
 
-function ItemList({ items }: { items: ItemStatisticsDto[] }) {
+function ItemKindTabs({ items }: { items: ItemStatisticsDto[] }) {
+  const [kind, setKind] = useState<ItemKind>("artifact");
+  const label = ITEM_KIND_LABELS[kind];
+  const kindItems = items.filter((item) => itemKind(item.itemId) === kind);
+  return (
+    <>
+      <div className={styles.kindTabs}>
+        <div className="seg" role="tablist" aria-label="아이템 종류">
+          {ITEM_KINDS.map((key) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              id={`item-tab-${key}`}
+              aria-selected={kind === key}
+              aria-controls="item-kind-panel"
+              className={kind === key ? "on" : undefined}
+              onClick={() => setKind(key)}
+            >
+              {ITEM_KIND_LABELS[key]}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div id="item-kind-panel" role="tabpanel" aria-labelledby={`item-tab-${kind}`}>
+        {kindItems.length > 0
+          ? <ItemList key={kind} items={kindItems} label={label} />
+          : <EmptyState text={`집계할 ${label} 데이터가 없습니다.`} />}
+      </div>
+    </>
+  );
+}
+
+function ItemList({ items, label }: { items: ItemStatisticsDto[]; label: string }) {
   const [showAll, setShowAll] = useState(false);
   const sorted = [...items].sort((a, b) => b.selectionRate - a.selectionRate);
   const visible = showAll ? sorted : sorted.slice(0, ITEM_PREVIEW);
@@ -166,7 +200,7 @@ function ItemList({ items }: { items: ItemStatisticsDto[] }) {
   return (
     <>
       <div className={styles.artHead} aria-hidden="true"><span /><span>이름</span><span>선택률</span><span /><span>획득 후 클리어</span></div>
-      <div role="img" aria-label="아티팩트 선택률">
+      <div role="img" aria-label={`${label} 선택률`}>
         {visible.map((item) => (
           // Rows key by itemId: item names are not unique (그건 내 잔상 is both an artifact and a spell).
           <div className={styles.artRow} key={item.itemId} title={`${item.itemName} · 선택률 ${percent(item.selectionRate)} · 획득 후 클리어 ${percent(item.clearRateAfterAcquisition)}`}>
@@ -184,7 +218,7 @@ function ItemList({ items }: { items: ItemStatisticsDto[] }) {
         </button>
       )}
       <TableView>
-        <table><thead><tr><th>아티팩트</th><th>선택 모험</th><th>선택률</th><th>획득 후 클리어율</th></tr></thead><tbody>{sorted.map((item) => <tr key={item.itemId}><th>{item.itemName}</th><td>{item.acquiredRunCount}회</td><td>{percent(item.selectionRate)}</td><td>{percent(item.clearRateAfterAcquisition)}</td></tr>)}</tbody></table>
+        <table><thead><tr><th>{label}</th><th>선택 모험</th><th>선택률</th><th>획득 후 클리어율</th></tr></thead><tbody>{sorted.map((item) => <tr key={item.itemId}><th>{item.itemName}</th><td>{item.acquiredRunCount}회</td><td>{percent(item.selectionRate)}</td><td>{percent(item.clearRateAfterAcquisition)}</td></tr>)}</tbody></table>
       </TableView>
     </>
   );

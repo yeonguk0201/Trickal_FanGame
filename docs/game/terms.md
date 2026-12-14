@@ -47,4 +47,5 @@
 | 오프라인 기록 | `OfflineSaveStatus` | "오프라인 기록 · 서버에 연결되면 저장돼요" | `Menu2HomeSetup.cs` |
 
 전적 사이트: 상단 탭 홈·전적·랭킹·통계·피드백, 다운로드·크레딧 링크(`web/src/components/site-header.tsx`,
-`site-footer.tsx`).
+`site-footer.tsx`). 통계 화면의 "아이템" 구역은 도감처럼 아티팩트·스펠(짱셈스펠 포함)·권능 탭으로 나뉜다
+(`web/src/app/statistics/statistics-dashboard.tsx`, 분류는 ID 접두사 `itemKind`).
