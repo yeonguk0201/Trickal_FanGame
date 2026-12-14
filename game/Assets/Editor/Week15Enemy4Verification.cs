@@ -86,7 +86,8 @@ namespace TrickalFanGame.Editor
                 LineRenderer path = enemy.GetComponent<LineRenderer>();
                 Assert(sniper.State == LongRangeSniperState.Aiming && body.linearVelocity == Vector2.zero &&
                        locked.x > 0.99f && presentation.Phase == EnemyAttackPhase.Telegraph && path.enabled,
-                    "The sniper must stop and expose a non-color-only locked aim before firing.");
+                    $"The sniper must stop and expose a non-color-only locked aim before firing. state={sniper.State} " +
+                    $"v={body.linearVelocity} locked={locked} phase={presentation.Phase} path={path.enabled}");
                 float aimLength = Vector2.Distance(path.GetPosition(0), path.GetPosition(1));
                 float shotWidth = sniper.ShotRadius * 2f;
                 Assert(Mathf.Abs(aimLength - sniper.ShotReach) < 0.01f &&
@@ -95,18 +96,29 @@ namespace TrickalFanGame.Editor
                     $"The aim line must span the shot's real reach ({sniper.ShotReach}) and width ({shotWidth}), " +
                     $"not {aimLength} × {path.startWidth}.");
 
+                // docs/42 (2026-12-14): the aim follows the player until AimLockLeadTime before the shot, then stays.
+                float locksAt = 1f + 0.5f - Mathf.Min(sniper.AimLockLeadTime, 0.5f * 0.8f);
+                Assert(Mathf.Abs(sniper.AimLocksAt - locksAt) < 0.001f, "The aim must lock AimLockLeadTime before firing.");
                 player.transform.position = Vector2.left;
-                sniper.TickBehavior(1.49f);
+                sniper.TickBehavior(locksAt - 0.01f);
                 Vector2 tracked = sniper.LockedDirection;
-                Assert(tracked.x < -0.99f && fired.Count == 0 &&
+                Assert(tracked.x < -0.99f && fired.Count == 0 && !sniper.IsAimLocked &&
                        Vector2.Dot(((Vector2)path.GetPosition(1) - (Vector2)path.GetPosition(0)).normalized,
-                           tracked) > 0.99f,
-                    "The aim line must track the player's current position without firing prematurely.");
+                           tracked) > 0.99f && Tele1Verification.SameColor(path.startColor, LongRangeSniperController.TrackingAimColor),
+                    "Before the lock the aim line must track the player's current position in the tracking colour.");
+                sniper.TickBehavior(locksAt + 0.01f);
+                player.transform.position = Vector2.up * 3f;
+                sniper.TickBehavior(1.49f);
+                Assert(sniper.IsAimLocked && sniper.LockedDirection == tracked && fired.Count == 0 &&
+                       Tele1Verification.SameColor(path.startColor, LongRangeSniperController.LockedAimColor),
+                    "After the lock the aim line must stay on its path, in the locked colour, until the shot.");
+                // Back where the rest of the cycle expects the player.
+                player.transform.position = Vector2.left;
                 sniper.TickBehavior(1.5f);
                 Assert(sniper.State == LongRangeSniperState.Firing && fired.Count == 1 &&
                        fired[0] != null && fired[0].Velocity.x < 0f && body.linearVelocity == Vector2.zero &&
                        presentation.Phase == EnemyAttackPhase.Active && !path.enabled,
-                    "Firing must lock and use the latest tracked direction only after the aim duration.");
+                    "Firing must use the locked direction only after the aim duration.");
                 sniper.TickBehavior(1.6f);
                 Assert(sniper.State == LongRangeSniperState.Recovering && body.linearVelocity == Vector2.zero &&
                        presentation.Phase == EnemyAttackPhase.Recovery,

@@ -293,7 +293,7 @@ MonoBehaviour:
   damageTier: 0
   lungeTriggerRange: 0
   lungeDistance: 0
-  aimLockLeadTime: 0.12
+  aimLockLeadTime: 0.2
   lungeHitForwardOffset: 0.3
   lungeHitRadius: 0.75
 --- !u!114 &9221612778466097809

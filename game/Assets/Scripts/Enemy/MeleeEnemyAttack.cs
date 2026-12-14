@@ -31,7 +31,8 @@ namespace TrickalFanGame.Enemy
         [Tooltip("Distance travelled along the locked direction during the active phase. 0 disables the lunge.")]
         [SerializeField, Min(0f)] private float lungeDistance;
         [Tooltip("The telegraph follows the target until this long before it ends, then the direction is fixed.")]
-        [SerializeField, Min(0f)] private float aimLockLeadTime = 0.12f;
+        // docs/42 Tele-2 (2026-12-15 user: the charged red came too late to read): 0.12 → 0.2.
+        [SerializeField, Min(0f)] private float aimLockLeadTime = 0.2f;
         [SerializeField, Min(0f)] private float lungeHitForwardOffset = 0.3f;
         [SerializeField, Min(0.01f)] private float lungeHitRadius = 0.75f;
 
@@ -150,7 +151,8 @@ namespace TrickalFanGame.Enemy
                         aimLocked = false;
                         aimDirection = Vector2.zero;
                         stateEndsAt = currentTime + TelegraphDuration;
-                        aimLocksAt = stateEndsAt - aimLockLeadTime;
+                        // Never locks before the warning has shown at all.
+                        aimLocksAt = stateEndsAt - Mathf.Min(aimLockLeadTime, TelegraphDuration * 0.8f);
                         behavior.SetControllerMovementSuppressed(true);
                         SetState(MeleeEnemyAttackState.Telegraph);
                         UpdateAim(currentTime);
@@ -297,7 +299,9 @@ namespace TrickalFanGame.Enemy
             UpdateLungePath();
             if (lungeWarning != null)
             {
-                lungeWarning.SetTiming(stateEndsAt - currentTime, TelegraphDuration, aimLocked);
+                // The gauge fills by the lock and stays charged until the hit (docs/42 Tele-0 follow-up).
+                lungeWarning.SetTiming(stateEndsAt - currentTime, TelegraphDuration, aimLocked,
+                    aimLocksAt - currentTime);
             }
         }
 

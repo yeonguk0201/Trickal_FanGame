@@ -11,7 +11,8 @@ namespace TrickalFanGame.Editor
         public const float TriggerRange = 1.9f;
         // Balance-1: 1.5 → 1.2, so the reach (lunge + forward offset + hit radius) is 2.25 instead of 2.55.
         public const float Distance = 1.2f;
-        public const float AimLockLeadTime = 0.12f;
+        // docs/42 Tele-2 (2026-12-15): 0.12 → 0.2, so the charged red shows before the swing.
+        public const float AimLockLeadTime = 0.2f;
         public const float HitForwardOffset = 0.3f;
         public const float HitRadius = 0.75f;
 

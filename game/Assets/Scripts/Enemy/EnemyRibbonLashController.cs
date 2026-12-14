@@ -6,8 +6,10 @@ using UnityEngine;
 namespace TrickalFanGame.Enemy
 {
     /// <summary>
-    /// 불효자손-순수 (2026-11-23): walks into reach and whips its ribbon at the player from any direction. The aim
-    /// locks when the wind-up starts, so stepping out of the warning band dodges it.
+    /// 불효자손-순수 (2026-11-23): walks into reach and whips its ribbon at the player from any direction.
+    /// docs/42 Tele-2 (2026-12-14 user): like the melee lunge, the aim follows the player through the wind-up and locks
+    /// AimLockLeadTime before the lash; the band's gauge fills yellow by the lock, then stays charged red until the hit.
+    /// Stepping out of the locked band dodges it. The lash timing is unchanged.
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(100)] // Position the tail after the movement animator sets the pose and facing.
@@ -27,8 +29,9 @@ namespace TrickalFanGame.Enemy
         [SerializeField, Min(0f)] private float recoveryDuration = 0.5f;
         [SerializeField, Min(0f)] private float cooldown = 0.5f;
         [SerializeField] private EnemyDamageTier damageTier = EnemyDamageTier.Light;
+        [SerializeField, Min(0f)] private float aimLockLeadTime = DefaultAimLockLeadTime;
 
-        private static readonly Color WarningColor = new(1f, 0.25f, 0.1f, 0.4f);
+        public const float DefaultAimLockLeadTime = 0.2f;
 
         private Rigidbody2D body;
         private EnemyBehaviorContext behavior;
@@ -44,6 +47,7 @@ namespace TrickalFanGame.Enemy
         private EnemyAttackPhase phase = EnemyAttackPhase.Idle;
         private float phaseEndsAt;
         private float nextAttackAt;
+        private float aimLocksAt;
         private Vector2 aim = Vector2.left;
         private bool hitApplied;
 
@@ -54,6 +58,8 @@ namespace TrickalFanGame.Enemy
         public EnemyDamageTier DamageTier => damageTier;
         public EnemyAttackPhase Phase => phase;
         public Vector2 Aim => aim;
+        public bool IsAimLocked { get; private set; }
+        public float AimLocksAt => aimLocksAt;
         public bool BlocksKnockbackPush => phase == EnemyAttackPhase.Active;
 
         public void Configure(float speed, float detection, float configuredReach, float height, float halfWidth,
@@ -157,7 +163,11 @@ namespace TrickalFanGame.Enemy
                         body.linearVelocity = Vector2.zero;
                         hitApplied = false;
                         artwork?.HoldFacing(aim);
-                        SetPhase(EnemyAttackPhase.Telegraph, now + telegraphDuration * Run.RunDifficulty.Current.telegraph);
+                        float windup = telegraphDuration * Run.RunDifficulty.Current.telegraph;
+                        SetPhase(EnemyAttackPhase.Telegraph, now + windup);
+                        // Never locks before the band has shown at all.
+                        aimLocksAt = phaseEndsAt - Mathf.Min(aimLockLeadTime, windup * 0.8f);
+                        IsAimLocked = false;
                         ShowBand(true);
                     }
                     else
@@ -168,6 +178,14 @@ namespace TrickalFanGame.Enemy
                     break;
                 case EnemyAttackPhase.Telegraph:
                     body.linearVelocity = Vector2.zero;
+                    if (now >= aimLocksAt) IsAimLocked = true;
+                    if (!IsAimLocked)
+                    {
+                        aim = AimFrom(offset);
+                        artwork?.HoldFacing(aim);
+                    }
+
+                    if (now < phaseEndsAt) ShowBand(true);
                     if (now >= phaseEndsAt)
                     {
                         ShowBand(false);
@@ -255,17 +273,21 @@ namespace TrickalFanGame.Enemy
                 band.sortingLayerID = sprite.sortingLayerID;
                 band.sortingOrder = sprite.sortingOrder - 1;
                 band.sharedMaterial = sprite.sharedMaterial;
-                band.startColor = band.endColor = WarningColor;
                 warning = MeleeWarningVisual.Bind(band, hitHalfWidth, 0.3f, -1);
             }
 
             band.enabled = show;
             if (!show) return;
             band.startWidth = band.endWidth = hitHalfWidth * 2f;
+            // The band's tint: the melee lunge's yellow while following, red once locked.
+            band.startColor = band.endColor = IsAimLocked
+                ? LongRangeSniperController.LockedAimColor
+                : LongRangeSniperController.TrackingAimColor;
             Vector2 from = (Vector2)transform.position + Vector2.up * ribbonHeight;
             band.SetPosition(0, from);
             band.SetPosition(1, from + aim * reach);
-            warning?.SetTiming(telegraphDuration * Run.RunDifficulty.Current.telegraph, telegraphDuration * Run.RunDifficulty.Current.telegraph, true);
+            warning?.SetTiming(phaseEndsAt - Time.time, telegraphDuration * Run.RunDifficulty.Current.telegraph,
+                IsAimLocked, aimLocksAt - Time.time);
         }
 
         private void Cancel()
@@ -273,6 +295,7 @@ namespace TrickalFanGame.Enemy
             if (phase != EnemyAttackPhase.Idle)
                 nextAttackAt = Mathf.Max(nextAttackAt, Time.time + cooldown);
             ShowBand(false);
+            IsAimLocked = false;
             artwork?.HoldFacing(Vector2.zero);
             phase = EnemyAttackPhase.Idle;
             if (presentation != null) presentation.SetPhase(EnemyAttackPhase.Idle);

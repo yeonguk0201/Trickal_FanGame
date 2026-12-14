@@ -14,7 +14,7 @@ Shader "TrickalFanGame/Melee Warning"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             // x length, y width, z corner radius, w near-end fade length, all in world units.
             float4 _Shape;
-            // x fill progress toward the hit, y direction-lock flash.
+            // x gauge fill (full at the lock), y direction-lock flash, z charged (locked until the hit).
             float4 _State;
             float4 _Tint;
             struct Attributes { float3 positionOS:POSITION; float2 uv:TEXCOORD0; };
@@ -39,9 +39,15 @@ Shader "TrickalFanGame/Melee Warning"
                 float thickness=0.03*(1+_State.y*2);
                 half outline=inside*saturate(0.5+(d+thickness)/aa);
                 half rim=exp(d*5)*0.22;
-                half alpha=max(inside*(lerp(0.12,0.36,filled)+rim+lead),outline*0.92);
+                // Charged: the full gauge keeps its colour (MeleeWarningVisual has already eased the tint from yellow to
+                // red over the fill) and only pulses gently until the hit, so nothing jumps at the lock.
+                half charge=_State.z;
+                half pulse=0.5+0.5*sin(_Time.y*24);
+                half body=lerp(0.12,0.36,filled)+charge*0.08*pulse;
+                half alpha=max(inside*(body+rim+lead),outline*0.92);
                 if(_Shape.w>0) alpha*=lerp(0.2,1,smoothstep(0,_Shape.w,along));
-                half3 color=lerp(_Tint.rgb,half3(1,1,1),saturate(outline*0.35+lead+_State.y*0.75));
+                half glow=outline*(0.35+0.15*charge*pulse)+lead+_State.y*0.75;
+                half3 color=lerp(_Tint.rgb,half3(1,1,1),saturate(glow));
                 return half4(color,saturate(alpha*(1+_State.y*0.9)));
             }
             ENDHLSL

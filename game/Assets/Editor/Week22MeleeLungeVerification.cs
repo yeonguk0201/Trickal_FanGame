@@ -114,7 +114,8 @@ namespace TrickalFanGame.Editor
                     "A lunge must start a stationary, not yet locked telegraph from its trigger range.");
 
                 player.transform.position = Vector2.up * 1.7f;
-                melee.TickAttack(0.2f);
+                // Locks AimLockLeadTime (0.2) before the 0.4 s telegraph ends.
+                melee.TickAttack(TelegraphDuration - Week22MeleeLungeSetup.AimLockLeadTime - 0.05f);
                 Assert(melee.State == MeleeEnemyAttackState.Telegraph && melee.LockedDirection == Vector2.zero,
                     "The telegraph must keep following the target before the lock time.");
 

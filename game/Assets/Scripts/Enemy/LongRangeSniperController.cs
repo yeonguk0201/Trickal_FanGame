@@ -28,6 +28,9 @@ namespace TrickalFanGame.Enemy
 
         [Header("Attack")]
         [SerializeField, Min(0.01f)] private float aimDuration = 0.7f;
+        // docs/42 Tele-0 follow-up (2026-12-14 user request): like the melee lunge, the aim follows the player and
+        // fixes its path this long before the shot. The fire time is unchanged.
+        [SerializeField, Min(0f)] private float aimLockLeadTime = DefaultAimLockLeadTime;
         [SerializeField, Min(0.01f)] private float firingDuration = 0.08f;
         [SerializeField, Min(0f)] private float recoveryDuration = 0.65f;
         [SerializeField, Min(0.01f)] private float projectileSpeed = 7f;
@@ -44,6 +47,12 @@ namespace TrickalFanGame.Enemy
         private EnemyAttackPresentation presentation;
         private SpriteRenderer spriteRenderer;
         private LineRenderer aimPath;
+        private MeleeWarningVisual aimWarning;
+        private float aimLocksAt;
+        public const float DefaultAimLockLeadTime = 0.25f;
+        // The melee lunge's colours: yellow while following, red once fixed.
+        public static readonly Color TrackingAimColor = new(1f, 0.85f, 0.2f, 0.22f);
+        public static readonly Color LockedAimColor = new(1f, 0.25f, 0.1f, 0.4f);
         private float stateEndsAt;
         private float nextDirectionReevaluation;
         private Vector2 lockedDirection;
@@ -55,6 +64,9 @@ namespace TrickalFanGame.Enemy
         private EnemyObstacleNavigator.TerrainFootprint terrain;
 
         public LongRangeSniperState State { get; private set; }
+        public bool IsAimLocked { get; private set; }
+        public float AimLockLeadTime => aimLockLeadTime;
+        public float AimLocksAt => aimLocksAt;
         public Vector2 LockedDirection => lockedDirection;
         public float MoveSpeed => moveSpeed;
         public float DetectionRange => detectionRange;
@@ -182,7 +194,7 @@ namespace TrickalFanGame.Enemy
                 case LongRangeSniperState.Aiming:
                     behavior.SetControllerMovementSuppressed(true);
                     body.linearVelocity = Vector2.zero;
-                    TrackTargetDuringAim();
+                    TrackTargetDuringAim(currentTime);
                     if (currentTime >= stateEndsAt && !AimReachesTarget())
                     {
                         // Obstacle-0, Balance-1: fire only when the aim line, as wide as the shot, reaches the
@@ -326,7 +338,11 @@ namespace TrickalFanGame.Enemy
             body.linearVelocity = Vector2.zero;
             lockedDirection = direction.sqrMagnitude > 0.001f ? direction.normalized : Vector2.right;
             stateEndsAt = currentTime + AimDuration;
+            // Never locks before the aim has shown at all.
+            aimLocksAt = stateEndsAt - Mathf.Min(aimLockLeadTime, AimDuration * 0.8f);
+            IsAimLocked = false;
             SetState(LongRangeSniperState.Aiming);
+            TrackTargetDuringAim(currentTime);
         }
 
         // The shot leaves from here, slid off a wall the enemy is pressed against (Hitbox-2).
@@ -352,13 +368,17 @@ namespace TrickalFanGame.Enemy
             SetState(LongRangeSniperState.Firing);
         }
 
-        private void TrackTargetDuringAim()
+        private void TrackTargetDuringAim(float currentTime)
         {
-            if (target == null) return;
-            Vector2 offset = target.position - transform.position;
-            if (offset.sqrMagnitude <= 0.001f) return;
-            lockedDirection = offset.normalized;
+            if (currentTime >= aimLocksAt) IsAimLocked = true;
+            if (!IsAimLocked && target != null)
+            {
+                Vector2 offset = target.position - transform.position;
+                if (offset.sqrMagnitude > 0.001f) lockedDirection = offset.normalized;
+            }
+
             UpdateAimPath();
+            aimWarning?.SetTiming(stateEndsAt - currentTime, AimDuration, IsAimLocked, aimLocksAt - currentTime);
         }
 
         // The shot's real reach: flight time × speed (Range-0).
@@ -380,6 +400,9 @@ namespace TrickalFanGame.Enemy
             if (wall.collider != null) reach = wall.distance;
             aimPath.startWidth = radius * 2f;
             aimPath.endWidth = radius * 2f;
+            Color color = IsAimLocked ? LockedAimColor : TrackingAimColor;
+            aimPath.startColor = color;
+            aimPath.endColor = color;
             aimPath.SetPosition(0, origin);
             aimPath.SetPosition(1, origin + lockedDirection * reach);
         }
@@ -392,6 +415,7 @@ namespace TrickalFanGame.Enemy
             }
 
             lockedDirection = Vector2.zero;
+            IsAimLocked = false;
             SetState(LongRangeSniperState.Idle);
         }
 
@@ -461,9 +485,10 @@ namespace TrickalFanGame.Enemy
             }
             aimPath.useWorldSpace = true;
             aimPath.positionCount = 2;
-            // Width is set per aim from the shot's hitbox; a full-width band is kept translucent.
-            aimPath.startColor = new Color(1f, 0.35f, 0.85f, 0.45f);
-            aimPath.endColor = new Color(1f, 0.75f, 0.25f, 0.2f);
+            // Width is set per aim from the shot's hitbox. Drawn in Play by the melee warning band (gauge, then the
+            // charged red once the path is fixed); the line's colour is the band's tint.
+            aimPath.startColor = TrackingAimColor;
+            aimPath.endColor = TrackingAimColor;
             aimPath.numCapVertices = 4;
             aimPath.sortingOrder = spriteRenderer != null ? spriteRenderer.sortingOrder - 1 : 0;
             if (spriteRenderer != null && spriteRenderer.sharedMaterial != null)
@@ -471,6 +496,7 @@ namespace TrickalFanGame.Enemy
                 aimPath.sharedMaterial = spriteRenderer.sharedMaterial;
             }
             aimPath.enabled = false;
+            if (aimWarning == null) aimWarning = MeleeWarningVisual.Bind(aimPath, ShotRadius, 0f, -1);
         }
     }
 }
