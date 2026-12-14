@@ -56,3 +56,7 @@ docs/art-prompts/**/preview-standalone.html
 
 # Codex remote attachments (uploaded images per session)
 /.codex-remote-attachments/
+
+# Player feedback originals: nicknames and private posts stay local (see docs/feedback/README.md).
+docs/feedback/*/01-feedback-log.md
+docs/feedback/*/raw/
