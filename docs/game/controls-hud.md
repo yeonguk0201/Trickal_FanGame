@@ -30,7 +30,7 @@
 
 | 화면 요소 | 보여주는 것 | 코드 |
 | --- | --- | --- |
-| 하트 | 체력(1하트 = 2칸), 파란 하트 = 보호막 | `GameHudView.cs` |
+| 하트 | 빨간 하트는 체력, 그 뒤의 파란 하트는 보호막. 1하트는 2칸이며 둘 다 반 하트까지 표시 | `GameHudView.cs` |
 | 별(SP) | 하트 아래 SP 칸. 최대 초과분은 노란 칸 | `GameHudView.cs` |
 | 스킬 슬롯 SPACE / Q | 저학년·고학년 스킬, 재사용 대기 | `GameHudView.cs` |
 | 스펠 칸 SHIFT | 들고 있는 스펠 | `GameSpellSlotHudView.cs` |

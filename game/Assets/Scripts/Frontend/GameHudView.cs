@@ -12,7 +12,6 @@ namespace TrickalFanGame.Frontend
     {
         private static readonly Color HpNormalColor = new(0.24f, 0.78f, 0.4f, 1f);
         public static readonly Color HeartHealthColor = new(0.93f, 0.27f, 0.33f, 1f);
-        public static readonly Color HeartShieldColor = new(0.45f, 0.78f, 1f, 1f);
         public static readonly Color HeartEmptyColor = new(0.2f, 0.22f, 0.27f, 0.9f);
         private const string HeartBackgroundName = "Background";
         private const string HeartFillName = "Fill";
@@ -364,6 +363,7 @@ namespace TrickalFanGame.Frontend
             HealthHeartCount = (maximumUnits + HealthUnits.UnitsPerHeart - 1) / HealthUnits.UnitsPerHeart;
             ShieldHeartCount = (shieldUnits + HealthUnits.UnitsPerHeart - 1) / HealthUnits.UnitsPerHeart;
             EnsureHeartCount(HealthHeartCount + ShieldHeartCount);
+            Sprite shieldHeart = ShieldHeartCount > 0 ? UserArtwork.Load("hud-shield-heart") : null;
 
             float width = heartRowRoot.rect.width;
             int count = Mathf.Max(1, hearts.Count);
@@ -382,12 +382,14 @@ namespace TrickalFanGame.Frontend
                 int capacityUnits = isShield
                     ? HealthUnits.UnitsPerHeart
                     : Mathf.Clamp(maximumUnits - i * HealthUnits.UnitsPerHeart, 0, HealthUnits.UnitsPerHeart);
-                bool changed = heart.Fill.color != (isShield ? HeartShieldColor : Color.white) ||
+                Sprite sprite = isShield ? shieldHeart : heart.Background.sprite;
+                bool changed = heart.Fill.sprite != sprite ||
                                !Mathf.Approximately(heart.Fill.fillAmount, fill);
                 heart.Root.sizeDelta = new Vector2(HeartSize, HeartSize);
                 heart.Background.color = isShield ? Color.clear : HeartEmptyColor;
                 heart.Background.fillAmount = capacityUnits / (float)HealthUnits.UnitsPerHeart;
-                heart.Fill.color = isShield ? HeartShieldColor : Color.white;
+                heart.Fill.sprite = sprite;
+                heart.Fill.color = Color.white;
                 heart.Fill.fillAmount = fill;
                 // Only the hearts whose fill changed pop briefly, instead of flashing the whole row.
                 if (pulseChanges && changed)

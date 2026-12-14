@@ -133,6 +133,13 @@ namespace TrickalFanGame.Editor
                 AssertHearts(view, "shield 3 units", 2, 1f, 1f, 1f, 1f, 0.5f, 0f, 1f, 0.5f);
                 Assert(!view.IsShieldHeart(5) && view.IsShieldHeart(6) && view.IsShieldHeart(7),
                     "Shield hearts must follow the health hearts.");
+                Sprite blueHeart = UserArtwork.Load("hud-shield-heart");
+                Image fullShield = view.HeartRowRoot.Find("Heart7/Fill").GetComponent<Image>();
+                Image halfShield = view.HeartRowRoot.Find("Heart8/Fill").GetComponent<Image>();
+                Assert(blueHeart != null && blueHeart != UserArtwork.HudIcon(0) &&
+                       fullShield.sprite == blueHeart && halfShield.sprite == blueHeart &&
+                       fullShield.color == Color.white && halfShield.color == Color.white,
+                    "Full and half shields must use the dedicated blue heart without tint.");
 
                 // Beta feedback F8 1: an odd maximum draws only the left half of the last heart's outline.
                 SetMaxHealth(health, 11f);
@@ -145,6 +152,8 @@ namespace TrickalFanGame.Editor
                 health.SetShield(3f);
 
                 SetMaxHealth(health, 40f);
+                Assert(view.HeartRowRoot.Find("Heart7/Fill").GetComponent<Image>().sprite == UserArtwork.HudIcon(0),
+                    "A shield slot reused for health must restore the red heart.");
                 Assert(view.HeartCount == 22 && view.HeartSize < Week27Ux1Setup.HeartMaximumSize &&
                     view.HeartSize * view.HeartCount + 4f * (view.HeartCount - 1) <=
                     view.HeartRowRoot.rect.width + 0.01f,
