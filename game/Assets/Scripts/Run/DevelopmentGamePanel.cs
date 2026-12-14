@@ -89,6 +89,22 @@ namespace TrickalFanGame.Run
             scrollPosition = GUILayout.BeginScrollView(scrollPosition);
             GUILayout.Label($"DEV PANEL (F1)   seed {(progress.HasRunSeed ? progress.RunSeed.ToString() : "-")}");
             GUILayout.Label($"Floor {progress.CurrentFloor} Room {progress.CurrentRoom}");
+            var activeRun = FindFirstObjectByType<RunSession>();
+            if (activeRun != null && activeRun.Difficulty != null)
+            {
+                GUILayout.Label("Difficulty: " + activeRun.Difficulty.id);
+                GUILayout.BeginHorizontal();
+                for (int i = 0; i < 3; i++)
+                {
+                    var option = RunDifficulty.Get(i);
+                    if (GUILayout.Button(option.id.Substring("difficulty-".Length)) && activeRun.Difficulty != option)
+                    {
+                        activeRun.SetDevelopmentDifficulty(option);
+                        MarkAssisted("Difficulty " + option.id);
+                    }
+                }
+                GUILayout.EndHorizontal();
+            }
             DrawPlaytestSection();
 
             DrawSeedSection(assembler);

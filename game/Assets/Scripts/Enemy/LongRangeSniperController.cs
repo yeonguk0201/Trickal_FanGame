@@ -60,7 +60,7 @@ namespace TrickalFanGame.Enemy
         public float DetectionRange => detectionRange;
         public float PreferredDistance => preferredDistance;
         public float RelocationDuration => relocationDuration;
-        public float AimDuration => aimDuration;
+        public float AimDuration => aimDuration * Run.RunDifficulty.Current.telegraph;
         public float RecoveryDuration => recoveryDuration;
         public float ProjectileSpeed => projectileSpeed;
         public float ProjectileScale => projectileScale;
@@ -263,7 +263,7 @@ namespace TrickalFanGame.Enemy
             Vector2 offset = target.position - transform.position;
             float distance = offset.magnitude;
             Vector2 direction = distance > 0.001f ? offset / distance : Vector2.right;
-            int radialMode = stance.UpdateRadial(distance, preferredDistance, distanceTolerance);
+            int radialMode = stance.UpdateRadial(distance, preferredDistance * Run.RunDifficulty.Current.rangedDistance, distanceTolerance);
             Vector2 radial = radialMode > 0 ? direction : radialMode < 0 ? -direction : Vector2.zero;
 
             if (currentTime >= nextDirectionReevaluation)
@@ -325,7 +325,7 @@ namespace TrickalFanGame.Enemy
         {
             body.linearVelocity = Vector2.zero;
             lockedDirection = direction.sqrMagnitude > 0.001f ? direction.normalized : Vector2.right;
-            stateEndsAt = currentTime + aimDuration;
+            stateEndsAt = currentTime + AimDuration;
             SetState(LongRangeSniperState.Aiming);
         }
 
@@ -362,7 +362,7 @@ namespace TrickalFanGame.Enemy
         }
 
         // The shot's real reach: flight time × speed (Range-0).
-        public float ShotReach => projectileSpeed * projectileLifetime;
+        public float ShotReach => projectileSpeed * projectileLifetime * Run.RunDifficulty.Current.rangedDistance;
 
         private bool HasDrawnProjectile => GetComponent<EnemyAttackArtwork>()?.ProjectileSprite != null;
 

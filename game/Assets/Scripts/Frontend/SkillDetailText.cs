@@ -57,6 +57,21 @@ namespace TrickalFanGame.Frontend
                    $"최대 {Seconds(HighGradeDashSeconds)} 돌진 · 재사용 {Pair(level, next, l => Seconds(HighGradeCooldown(l)))}{hint}";
         }
 
+        internal static string InlineStats(int level, int maxLevel, bool high)
+        {
+            int? next = level < maxLevel ? level + 1 : null;
+            if (!high)
+                return $"SP {LowGradeSpCost} 소모   ·   마력탄 {Pair(level, next, n => $"{Projectiles(n)}발")}";
+            return $"최대 {Seconds(HighGradeDashSeconds)} 돌진   ·   기절 {Seconds(HighGradeStunSeconds)}   ·   " +
+                   $"재사용 {Pair(level, next, n => Seconds(HighGradeCooldown(n)))}";
+        }
+
+        internal static string UpgradePreview(int level, int maxLevel, bool high)
+        {
+            string Damage(int n) => Percent(high ? HighGradeDamagePercent(n) : LowGradeDamagePercent(n));
+            return level >= maxLevel ? $"{Damage(level)}  MAX" : $"{Damage(level)} → {Damage(level + 1)}";
+        }
+
         private static string Pair(int level, int? next, Func<int, string> format)
         {
             string now = format(level);

@@ -394,7 +394,7 @@ namespace TrickalFanGame.Enemy
             }
 
             lockedDirection = offset.normalized;
-            stateEndsAt = currentTime + windupDuration;
+            stateEndsAt = currentTime + windupDuration * Run.RunDifficulty.Current.telegraph;
             LogCharge("WindupStarted");
             SetState(ChargingEnemyState.Windup);
             return true;

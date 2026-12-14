@@ -53,7 +53,7 @@ namespace TrickalFanGame.Enemy
 
             target.GetComponent<PlayerDeathReason>()?.SetReason("ENEMY");
             target.TakeDamage(halfHeartDamage
-                ? new DamageContext(gameObject, DamageSourceType.EnemyContact, HealthUnits.HalfHeartDamageUnits,
+                ? HealthUnits.EnemyHit(gameObject, DamageSourceType.EnemyContact, HealthUnits.HalfHeartDamageUnits,
                     allowsHalfHeart: true)
                 : HealthUnits.CreateEnemyDamageContext(gameObject, DamageSourceType.EnemyContact, damageTier));
             nextDamageTime = currentTime + cooldown;

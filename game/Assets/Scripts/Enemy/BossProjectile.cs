@@ -71,7 +71,7 @@ namespace TrickalFanGame.Enemy
             collider.isTrigger = true;
             ProjectileSizing.Apply(projectile.transform, collider, ProjectileSizing.BossScale);
             BossProjectile controller = projectile.AddComponent<BossProjectile>();
-            controller.velocity = initialVelocity;
+            controller.velocity = initialVelocity * Run.RunDifficulty.Current.projectileSpeed;
             if (authored)
             {
                 controller.artwork = renderer;

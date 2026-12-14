@@ -58,7 +58,7 @@ namespace TrickalFanGame.Enemy
         public float MoveSpeed => moveSpeed;
         public float DetectionRange => detectionRange;
         public float MoveDuration => moveDuration;
-        public float TelegraphDuration => telegraphDuration;
+        public float TelegraphDuration => telegraphDuration * Run.RunDifficulty.Current.telegraph;
         public float RecoveryDuration => recoveryDuration;
         public float ProjectileSpeed => projectileSpeed;
         public float ProjectileLifetime => projectileLifetime;
@@ -218,7 +218,7 @@ namespace TrickalFanGame.Enemy
         {
             body.linearVelocity = Vector2.zero;
             behavior.SetControllerMovementSuppressed(true);
-            stateEndsAt = currentTime + telegraphDuration;
+            stateEndsAt = currentTime + TelegraphDuration;
             SetState(FourWayShooterState.Telegraph);
         }
 

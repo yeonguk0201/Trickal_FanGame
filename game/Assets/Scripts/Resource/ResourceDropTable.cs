@@ -90,7 +90,8 @@ namespace TrickalFanGame.Resource
 
             uint state = unchecked((uint)seed);
             // Luck-0: luck raises the drop chance; which pickup comes out has no better order and keeps its weights.
-            if (NextUnit(ref state) >= TrickalFanGame.Item.Luck.Chance(dropChance, TrickalFanGame.Item.Luck.Current))
+            float chance = Mathf.Clamp01(dropChance * Run.RunDifficulty.Current.currencyChance);
+            if (NextUnit(ref state) >= TrickalFanGame.Item.Luck.Chance(chance, TrickalFanGame.Item.Luck.Current))
             {
                 return false;
             }

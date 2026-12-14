@@ -75,7 +75,7 @@ namespace TrickalFanGame.Enemy
             blast.Radius = Mathf.Max(0.01f, radius);
             blast.DamageUnits = Mathf.Max(1, damageUnits);
             blast.startTime = currentTime;
-            blast.ExplodeAt = currentTime + Mathf.Max(0f, telegraphDuration);
+            blast.ExplodeAt = currentTime + Mathf.Max(0f, telegraphDuration) * Run.RunDifficulty.Current.telegraph;
 
             GameObject ring = new("Telegraph");
             ring.transform.SetParent(owner.transform, false);
@@ -177,7 +177,7 @@ namespace TrickalFanGame.Enemy
                 Health player = hit != null ? hit.GetComponentInParent<Health>() : null;
                 if (player == null || player.IsDead || player.IsInvulnerable || !damaged.Add(player)) continue;
                 player.GetComponent<PlayerDeathReason>()?.SetReason(DeathReason);
-                player.TakeDamage(new DamageContext(source != null ? source : gameObject,
+                player.TakeDamage(HealthUnits.EnemyHit(source != null ? source : gameObject,
                     DamageSourceType.EnemyContact, DamageUnits, sourceDisplayName: sourceDisplayName));
             }
 

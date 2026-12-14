@@ -66,7 +66,7 @@ namespace TrickalFanGame.Enemy
         public float DetectionRange => detectionRange;
         public float EmergeRange => emergeRange;
         public float MinimumBurrowDuration => minimumBurrowDuration;
-        public float EmergeTelegraphDuration => emergeTelegraphDuration;
+        public float EmergeTelegraphDuration => emergeTelegraphDuration * Run.RunDifficulty.Current.telegraph;
         public float AttackDuration => attackDuration;
         public float SurfacedDuration => surfacedDuration;
         public float BurrowDuration => burrowDuration;
@@ -149,10 +149,10 @@ namespace TrickalFanGame.Enemy
                 case AmbushState.Emerging:
                     body.linearVelocity = Vector2.zero;
                     if (Mark != null)
-                        Mark.color = EnemyLobProjectile.MarkColor(emergeTelegraphDuration > 0f
-                            ? elapsed / emergeTelegraphDuration
+                        Mark.color = EnemyLobProjectile.MarkColor(EmergeTelegraphDuration > 0f
+                            ? elapsed / EmergeTelegraphDuration
                             : 1f);
-                    if (elapsed >= emergeTelegraphDuration) Burst(currentTime);
+                    if (elapsed >= EmergeTelegraphDuration) Burst(currentTime);
                     break;
                 case AmbushState.Attacking:
                     HoldStill();

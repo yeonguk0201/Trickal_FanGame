@@ -234,7 +234,7 @@ namespace TrickalFanGame.Enemy
                     ? Mathf.Clamp01((currentTime - telegraphStartedAt) / summonTelegraph)
                     : 1f;
                 if (visual != null) visual.color = GlowColor(progress);
-                if (currentTime < telegraphStartedAt + summonTelegraph) return;
+                if (currentTime < telegraphStartedAt + summonTelegraph * Run.RunDifficulty.Current.telegraph) return;
                 ReleaseSummons();
                 EndTelegraph();
                 return;

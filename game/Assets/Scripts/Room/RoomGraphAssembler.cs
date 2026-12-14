@@ -908,10 +908,15 @@ namespace TrickalFanGame.Room
                 // fewer waves than its Encounter has, so their count comes from the persisted selection.
                 if (node.ResolvedEncounterWaves.Count == 0)
                 { error = $"Room {node.RoomId} is missing its persisted Encounter candidate selection."; return false; }
-                EncounterRuntimeWave[] waves = new EncounterRuntimeWave[node.ResolvedEncounterWaves.Count];
+                var difficulty = Run.RunDifficulty.Current;
+                bool boss = node.Role == GeneratedRoomRole.Boss;
+                int count = node.ResolvedEncounterWaves.Count;
+                var waves = new EncounterRuntimeWave[boss ? count : difficulty.Waves(count)];
                 for (int waveIndex = 0; waveIndex < waves.Length; waveIndex++)
                 {
                     ResolvedEncounterSpawn[] resolved = node.ResolvedEncounterWaves[waveIndex];
+                    // Keep the persisted seed selection intact; trim only the runtime array.
+                    if (!boss) Array.Resize(ref resolved, difficulty.Enemies(resolved.Length));
 
                     GameObject[] encounterPrefabs = new GameObject[resolved.Length];
                     Transform[] encounterSpawnPoints = new Transform[resolved.Length];

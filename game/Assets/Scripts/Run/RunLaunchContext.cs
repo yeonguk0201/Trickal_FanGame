@@ -6,12 +6,14 @@ namespace TrickalFanGame.Run
     {
         public RunLaunchRequest(string userId, string nickname, string characterId, IGameApiClient apiClient)
         {
+            Difficulty = RunDifficulty.Get(RunDifficulty.Selected);
             UserId = userId;
             Nickname = nickname;
             CharacterId = characterId;
             ApiClient = apiClient;
         }
 
+        public DifficultyDefinition Difficulty { get; }
         public string UserId { get; }
         public string Nickname { get; }
         public string CharacterId { get; }

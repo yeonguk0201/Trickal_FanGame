@@ -10,6 +10,7 @@ namespace TrickalFanGame.Run
             IGameApiClient apiClient, IReadOnlyDictionary<string, ItemRarity> itemRarities = null,
             string deathDescription = null)
         {
+            Difficulty = RunDifficulty.Current;
             Request = request;
             StartingProgress = startingProgress;
             ApiClient = apiClient;
@@ -19,6 +20,7 @@ namespace TrickalFanGame.Run
                 : new Dictionary<string, ItemRarity>(itemRarities);
         }
 
+        public DifficultyDefinition Difficulty { get; }
         public CreateRunRequest Request { get; }
         public CharacterProgressDto StartingProgress { get; }
         public IGameApiClient ApiClient { get; }

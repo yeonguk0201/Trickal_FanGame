@@ -157,7 +157,7 @@ namespace TrickalFanGame.Enemy
                         body.linearVelocity = Vector2.zero;
                         hitApplied = false;
                         artwork?.HoldFacing(aim);
-                        SetPhase(EnemyAttackPhase.Telegraph, now + telegraphDuration);
+                        SetPhase(EnemyAttackPhase.Telegraph, now + telegraphDuration * Run.RunDifficulty.Current.telegraph);
                         ShowBand(true);
                     }
                     else
@@ -265,7 +265,7 @@ namespace TrickalFanGame.Enemy
             Vector2 from = (Vector2)transform.position + Vector2.up * ribbonHeight;
             band.SetPosition(0, from);
             band.SetPosition(1, from + aim * reach);
-            warning?.SetTiming(telegraphDuration, telegraphDuration, true);
+            warning?.SetTiming(telegraphDuration * Run.RunDifficulty.Current.telegraph, telegraphDuration * Run.RunDifficulty.Current.telegraph, true);
         }
 
         private void Cancel()

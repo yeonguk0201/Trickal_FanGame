@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 185e72077b8b42f6bcc3e80a3441a866, type: 3}
+  m_Name: difficulty-normal
+  m_EditorClassIdentifier:
+  id: difficulty-normal
+  portrait: {fileID: 2800000, guid: cb2ed74e696cbfd49842ab13e90bddde, type: 3}
+  displayName: 기본
+  description: "원래의 전투 밸런스로 모험해요.\n초보자에겐 약간 어려울 수 있어요"
+  playerSpeed: 1
+  startingHealth: 1
+  hitProtection: 1
+  enemySpeed: 1
+  enemyHealth: 1
+  enemyAttack: 1
+  telegraph: 1
+  projectileSpeed: 1
+  rangedDistance: 1
+  bossHealth: 1
+  bossTelegraph: 1
+  currencyChance: 1
+  specialObstacleChance: 1
+  waveLimit: 0
+  enemiesPerWaveLimit: 0
+  normalDamageUnits: 0
+  eliteBossDamageUnits: 0
+  stationaryMobileShooter: 0

@@ -36,6 +36,7 @@ namespace TrickalFanGame.Frontend
         private readonly List<GameObject> comingSoonSlots = new();
         private CharacterDefinition selectedCharacter;
         private bool confirmed;
+        private CharacterRunOptions runOptions;
 
         public IReadOnlyList<FrontendCharacterCardView> Cards => cards;
         public CharacterDefinition SelectedCharacter => selectedCharacter;
@@ -44,6 +45,7 @@ namespace TrickalFanGame.Frontend
             characters.FirstOrDefault(character => character != null && character.CharacterId == characterId);
         public string SelectedCharacterId => selectedCharacter != null ? selectedCharacter.CharacterId : null;
         public TMP_Text StatusText => statusText;
+        internal bool SupportsRunOptions => detailsView != null && statusBackground != null;
         public Button ConfirmButton => confirmButton;
         public Button BackButton => backButton;
         public RectTransform CardContainer => cardContainer;
@@ -113,6 +115,11 @@ namespace TrickalFanGame.Frontend
         {
             Purpose = purpose;
             gameObject.SetActive(true);
+            if (Application.isPlaying && SupportsRunOptions)
+            {
+                runOptions ??= new CharacterRunOptions(this);
+                runOptions.Show(purpose == FrontendCharacterSelectionPurpose.StartRun);
+            }
             BuildCards();
             selectedCharacter = null;
             confirmed = false;
@@ -135,6 +142,7 @@ namespace TrickalFanGame.Frontend
 
         public void Hide()
         {
+            runOptions?.CloseUpgrade();
             selectedCharacter = null;
             confirmed = false;
             gameObject.SetActive(false);
@@ -143,6 +151,7 @@ namespace TrickalFanGame.Frontend
         public void Select(CharacterDefinition character)
         {
             if (confirmed || character == null || cards.All(card => card.Character != character)) return;
+            runOptions?.CloseUpgrade();
             selectedCharacter = character;
             foreach (FrontendCharacterCardView card in cards) card.SetSelected(card.Character == character);
             if (detailsView != null) detailsView.Bind(character);

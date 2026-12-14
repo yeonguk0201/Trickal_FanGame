@@ -1278,7 +1278,7 @@ namespace TrickalFanGame.Enemy
             Health targetHealth = target != null ? target.GetComponentInParent<Health>() : null;
             if (targetHealth == null || targetHealth.IsDead) return;
             targetHealth.GetComponent<PlayerDeathReason>()?.SetReason("BOSS");
-            targetHealth.TakeDamage(new DamageContext(gameObject, sourceType, units));
+            targetHealth.TakeDamage(HealthUnits.EnemyHit(gameObject, sourceType, units));
         }
 
         private void SummonMinions()

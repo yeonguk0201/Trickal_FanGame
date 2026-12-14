@@ -141,7 +141,7 @@ namespace TrickalFanGame.Enemy
                     !Covers(player.FeetPosition))
                     continue;
                 target.GetComponent<PlayerDeathReason>()?.SetReason(DeathReason);
-                target.TakeDamage(new DamageContext(gameObject, DamageSourceType.EnemyContact, DamageUnits,
+                target.TakeDamage(HealthUnits.EnemyHit(gameObject, DamageSourceType.EnemyContact, DamageUnits,
                     sourceDisplayName: sourceDisplayName));
                 HitCount++;
                 nextHitTime = now + HitInterval;

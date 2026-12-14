@@ -106,7 +106,7 @@ namespace TrickalFanGame.Enemy
                     {
                         Body.linearVelocity = Vector2.zero;
                         artwork?.HoldFacing(offset);
-                        SetPhase(EnemyAttackPhase.Telegraph, now + telegraphDuration);
+                        SetPhase(EnemyAttackPhase.Telegraph, now + telegraphDuration * Run.RunDifficulty.Current.telegraph);
                     }
 
                     break;
@@ -149,7 +149,7 @@ namespace TrickalFanGame.Enemy
             }
 
             float distance = offset.magnitude;
-            int radial = sight ? stance.UpdateRadial(distance, preferredDistance, distanceTolerance) : 0;
+            int radial = sight ? stance.UpdateRadial(distance, preferredDistance * Run.RunDifficulty.Current.rangedDistance, distanceTolerance) : 0;
             Vector2 direction = distance > 0.001f ? offset / distance : Vector2.zero;
             if (radial > 0)
             {

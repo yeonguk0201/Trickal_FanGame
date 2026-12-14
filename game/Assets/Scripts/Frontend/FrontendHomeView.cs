@@ -163,6 +163,7 @@ namespace TrickalFanGame.Frontend
         private void OnEnable()
         {
             ApplyHomeArtwork();
+            if (Application.isPlaying) ApplyInlineSkillMenu();
             if (gameStartButton != null) gameStartButton.onClick.AddListener(RequestCharacterSelection);
             if (skillUpgradeButton != null) skillUpgradeButton.onClick.AddListener(RequestSkillUpgrade);
             if (settingsButton != null) settingsButton.onClick.AddListener(RequestSettings);
@@ -182,6 +183,37 @@ namespace TrickalFanGame.Frontend
                 characterSelectionView.OnUpgradeCharacterConfirmed += ShowSkillUpgrade;
             }
             if (skillUpgradeView != null) skillUpgradeView.OnBackRequested += ReturnToSkillCharacterSelection;
+        }
+
+        // Keep the serialized legacy references for older setups. Only hide the separate entry
+        // when Menu-3 can actually present skills in character selection.
+        public void ApplyInlineSkillMenu()
+        {
+            if (skillUpgradeButton == null || gameStartButton == null || quitButton == null ||
+                characterSelectionView == null || !characterSelectionView.SupportsRunOptions) return;
+            skillUpgradeButton.gameObject.SetActive(false);
+            var menu = Array.FindAll(new[] { gameStartButton, codexButton, helpButton, settingsButton, quitButton },
+                button => button != null);
+            var start = (RectTransform)gameStartButton.transform;
+            var end = (RectTransform)quitButton.transform;
+            Button previous = null;
+            for (int index = 0; index < menu.Length; index++)
+            {
+                var button = menu[index];
+                var rect = (RectTransform)button.transform;
+                rect.anchoredPosition = Vector2.Lerp(start.anchoredPosition, end.anchoredPosition,
+                    (float)index / (menu.Length - 1));
+                if (previous != null)
+                {
+                    var down = previous.navigation;
+                    down.selectOnDown = button;
+                    previous.navigation = down;
+                    var up = button.navigation;
+                    up.selectOnUp = previous;
+                    button.navigation = up;
+                }
+                previous = button;
+            }
         }
 
         private void ApplyHomeArtwork()

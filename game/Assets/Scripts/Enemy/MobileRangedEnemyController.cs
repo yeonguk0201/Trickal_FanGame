@@ -51,6 +51,8 @@ namespace TrickalFanGame.Enemy
         public const float OrbitProbeDistance = 0.6f;
 
         public float MoveSpeed => moveSpeed;
+        private float MovementSpeed => Run.RunDifficulty.Current.stationaryMobileShooter ? 0f
+            : moveSpeed * EnemyStatusEffects.MoveSpeedMultiplierOf(this);
         public float DetectionRange => detectionRange;
         public float PreferredDistance => preferredDistance;
         public float ShotInterval => shotInterval;
@@ -259,7 +261,7 @@ namespace TrickalFanGame.Enemy
             if (seekSight)
             {
                 body.linearVelocity = navigator.GetMoveDirection(transform.position, target.position, terrain,
-                    currentTime) * (moveSpeed * EnemyStatusEffects.MoveSpeedMultiplierOf(this));
+                    currentTime) * MovementSpeed;
                 return false;
             }
 
@@ -284,14 +286,14 @@ namespace TrickalFanGame.Enemy
             }
 
             body.linearVelocity = movement.sqrMagnitude > 0.001f
-                ? movement.normalized * (moveSpeed * EnemyStatusEffects.MoveSpeedMultiplierOf(this))
+                ? movement.normalized * MovementSpeed
                 : Vector2.zero;
             return true;
         }
 
         private Vector2 RadialMovement(Vector2 direction, float distance)
         {
-            int radialMode = stance.UpdateRadial(distance, preferredDistance, distanceTolerance);
+            int radialMode = stance.UpdateRadial(distance, preferredDistance * Run.RunDifficulty.Current.rangedDistance, distanceTolerance);
             if (radialMode > 0) return direction;
             if (radialMode < 0 &&
                 EnemyObstacleNavigator.TryFindRetreatDirection(transform.position, -direction, terrain,
@@ -325,7 +327,7 @@ namespace TrickalFanGame.Enemy
             }
 
             body.linearVelocity = burstStep.sqrMagnitude > 0.001f
-                ? burstStep.normalized * (moveSpeed * EnemyStatusEffects.MoveSpeedMultiplierOf(this))
+                ? burstStep.normalized * MovementSpeed
                 : Vector2.zero;
         }
 
@@ -452,7 +454,7 @@ namespace TrickalFanGame.Enemy
             Rigidbody2D targetBody = target.GetComponent<Rigidbody2D>();
             Vector2 targetVelocity = targetBody != null ? targetBody.linearVelocity : Vector2.zero;
             Vector2 direction = CalculatePredictiveDirection(origin, target.position, targetVelocity,
-                projectileSpeed, maximumPredictionTime);
+                projectileSpeed * Run.RunDifficulty.Current.projectileSpeed, maximumPredictionTime);
             Vector2 predictedPoint = origin + direction * Vector2.Distance(origin, target.position);
             if (!IsShotClear(origin, predictedPoint))
                 direction = ((Vector2)target.position - origin).normalized;

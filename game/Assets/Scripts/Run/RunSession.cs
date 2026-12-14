@@ -148,8 +148,24 @@ namespace TrickalFanGame.Run
             return true;
         }
 
+        public DifficultyDefinition Difficulty { get; private set; }
+
+        internal void SetDifficulty(DifficultyDefinition definition)
+        {
+            Difficulty = definition;
+            RunDifficulty.Attach(this);
+        }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public void SetDevelopmentDifficulty(DifficultyDefinition option)
+        {
+            if (option != null && !hasEnded) SetDifficulty(option);
+        }
+#endif
+
         private void Awake()
         {
+            if (Difficulty == null) SetDifficulty(RunDifficulty.Get(RunDifficulty.Normal));
             if (playerHealth == null)
             {
                 playerHealth = FindFirstObjectByType<PlayerMovement>()?.GetComponent<Health>();
@@ -186,6 +202,9 @@ namespace TrickalFanGame.Run
 
         private void Start()
         {
+            var hud = FindFirstObjectByType<TrickalFanGame.Frontend.GameHudView>(FindObjectsInactive.Include);
+            if (hud != null && hud.HighGradeCooldownText != null)
+                TrickalFanGame.Frontend.DifficultyBadge.Show(hud.transform, hud.HighGradeCooldownText.font, this);
             if (waitForCharacterSelection)
             {
                 statusMessage = "Select a character to begin.";
@@ -347,6 +366,7 @@ namespace TrickalFanGame.Run
 
         private void OnDestroy()
         {
+            RunDifficulty.Detach(this);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             FinishDevelopmentPlaytest("INTERRUPTED");
 #endif

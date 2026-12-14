@@ -129,9 +129,10 @@ namespace TrickalFanGame.Enemy
             owner = source;
             damageContext = HealthUnits.CreateEnemyDamageContext(source, DamageSourceType.EnemyProjectile, damageTier);
             body.linearVelocity = direction.sqrMagnitude > 0.001f
-                ? direction.normalized * Mathf.Max(0f, speed)
+                ? direction.normalized * Mathf.Max(0f, speed) * Run.RunDifficulty.Current.projectileSpeed
                 : Vector2.zero;
-            expiresAt = Time.time + Mathf.Max(0.01f, lifetime);
+            expiresAt = Time.time + Mathf.Max(0.01f, lifetime) * Run.RunDifficulty.Current.rangedDistance
+                / Run.RunDifficulty.Current.projectileSpeed;
             IsLaunched = true;
         }
 

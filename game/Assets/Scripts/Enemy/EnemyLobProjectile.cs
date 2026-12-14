@@ -92,7 +92,7 @@ namespace TrickalFanGame.Enemy
             lob.start = from;
             lob.Destination = to;
             lob.launchTime = now;
-            lob.flightDuration = Mathf.Max(0.05f, duration);
+            lob.flightDuration = Mathf.Max(0.05f, duration) / Run.RunDifficulty.Current.projectileSpeed;
             lob.arcHeight = Mathf.Max(0f, height);
             // Variant-0: an elite's lump and landing circle are 1.5x.
             float variantScale = EnemyVariant.ProjectileScaleOf(source);

@@ -23,7 +23,9 @@ namespace TrickalFanGame.Room
 
         public static float GetHealthMultiplier(GameObject enemy, int floorNumber)
         {
-            return IsBoss(enemy) ? GetBossHealthMultiplier(floorNumber) : NormalEnemyHealthMultiplier;
+            var difficulty = Run.RunDifficulty.Current;
+            return IsBoss(enemy) ? GetBossHealthMultiplier(floorNumber) * difficulty.bossHealth
+                : NormalEnemyHealthMultiplier * difficulty.enemyHealth;
         }
 
         public static bool IsBoss(GameObject enemy)

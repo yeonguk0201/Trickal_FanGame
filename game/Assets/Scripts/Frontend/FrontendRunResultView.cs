@@ -224,6 +224,7 @@ namespace TrickalFanGame.Frontend
             experienceBar.gameObject.SetActive(false);
             experienceText.gameObject.SetActive(false);
             BuildPresentation();
+            DifficultyBadge.Show(resultPanel.transform, speechText.font, null, payload.Difficulty);
             bool cleared = payload.Request.isCleared;
             var character = titleView.HomeView.CharacterSelectionView?.FindCharacter(payload.Request.characterId);
             Sprite portrait = character != null ? character.Portrait : null;

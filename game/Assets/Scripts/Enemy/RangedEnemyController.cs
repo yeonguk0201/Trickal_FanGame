@@ -125,7 +125,7 @@ namespace TrickalFanGame.Enemy
 
             Vector2 direction = offset / distance;
             // Obstacle-0: with the line of fire blocked the enemy holds fire and walks around toward the target.
-            if (distance > maximumAttackDistance ||
+            if (distance > maximumAttackDistance * Run.RunDifficulty.Current.rangedDistance ||
                 !EnemyObstacleNavigator.HasLineOfFire(EnemyProjectile.LaunchOrigin(gameObject, transform.position, false),
                     target.position))
             {
@@ -134,7 +134,7 @@ namespace TrickalFanGame.Enemy
                 return;
             }
 
-            if (distance < minimumAttackDistance &&
+            if (distance < minimumAttackDistance * Run.RunDifficulty.Current.rangedDistance &&
                 EnemyObstacleNavigator.TryFindRetreatDirection(transform.position, -direction, terrain,
                     out Vector2 retreat))
             {

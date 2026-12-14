@@ -26,7 +26,7 @@ namespace TrickalFanGame.Player
         public float TestMoveSpeedMultiplier { get; private set; } = 1f;
         public void SetTestMoveSpeedMultiplier(float multiplier) =>
             TestMoveSpeedMultiplier = Mathf.Max(0f, multiplier);
-        public float CurrentMoveSpeed => stats.MoveSpeed * TestMoveSpeedMultiplier;
+        public float CurrentMoveSpeed => stats.MoveSpeed * TestMoveSpeedMultiplier * Run.RunDifficulty.Current.playerSpeed;
         public Vector2 MovementIntent => health != null && !health.IsDead ? movement : Vector2.zero;
 
         // Hitbox-0: the terrain collider. A fixture built without one falls back to the root.

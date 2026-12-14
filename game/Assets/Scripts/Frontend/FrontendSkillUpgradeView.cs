@@ -52,6 +52,17 @@ namespace TrickalFanGame.Frontend
         private bool lookupInFlight;
         private int viewVersion;
         private int localWrites;
+        private Image inlineExperience;
+        private TMP_Text inlinePoints, lowStats, highStats;
+        private bool Compact => inlineExperience != null;
+
+        internal void ConfigureInline(Image experienceFill, TMP_Text amount, TMP_Text low, TMP_Text high)
+        {
+            inlineExperience = experienceFill;
+            inlinePoints = amount;
+            lowStats = low;
+            highStats = high;
+        }
 
         public CharacterDefinition Character => character;
         public CharacterProgressDto Progress => progress;
@@ -150,11 +161,19 @@ namespace TrickalFanGame.Frontend
                 highGradeNameText.text = character.HighGradeSkillName;
             if (lowGradeDescriptionText != null) lowGradeDescriptionText.text = character?.LowGradeSkillDescription ?? string.Empty;
             if (highGradeDescriptionText != null) highGradeDescriptionText.text = character?.HighGradeSkillDescription ?? string.Empty;
+            if (Compact)
+            {
+                // The resource cost has its own row, and the panel is wider than the hover tooltip.
+                string low = lowGradeDescriptionText.text.Replace('\n', ' ');
+                lowGradeDescriptionText.text = low.StartsWith("SP를 써서 ", StringComparison.Ordinal)
+                    ? low.Substring("SP를 써서 ".Length) : low;
+                highGradeDescriptionText.text = highGradeDescriptionText.text.Replace('\n', ' ');
+            }
             progress = null;
             lookupInFlight = false;
             viewVersion++;
             gameObject.SetActive(true);
-            if (titleText != null) titleText.text = $"{character?.DisplayName ?? "캐릭터"} 강화";
+            if (titleText != null) titleText.text = Compact ? $"{character?.DisplayName}의 스킬" : $"{character?.DisplayName ?? "캐릭터"} 강화";
             LoadProgress();
         }
 
@@ -268,8 +287,8 @@ namespace TrickalFanGame.Frontend
         private void ApplyProgress(CharacterProgressDto updated, string message)
         {
             progress = updated;
-            statusText.text = message;
-            retryButton.gameObject.SetActive(false);
+            statusText.text = Compact && (message == SelectMessage || message == UpgradedMessage) ? "" : message;
+            retryButton?.gameObject.SetActive(false);
             RenderProgress();
             Focus(FirstAvailableAction());
         }
@@ -279,18 +298,38 @@ namespace TrickalFanGame.Frontend
             if (progress == null) return;
             int maxCharacterLevel = progress.maxLevel > 0 ? progress.maxLevel : 19;
             int maxSkillLevel = ResolveMaxSkillLevel();
-            characterLevelText.text = $"캐릭터 레벨  Lv. {progress.level} / {maxCharacterLevel}";
-            experienceText.text = progress.level >= maxCharacterLevel
-                ? "경험치  MAX"
-                : $"경험치  {progress.experience} / {progress.experienceToNextLevel}";
-            skillPointsText.text = $"남은 스킬 포인트  {progress.skillPoints}";
+            if (Compact)
+            {
+                bool max = progress.level >= maxCharacterLevel;
+                characterLevelText.text = $"Lv. {progress.level}";
+                experienceText.text = max ? "MAX" : $"{progress.experience} / {progress.experienceToNextLevel}";
+                float fraction = max ? 1 : Mathf.Clamp01((float)progress.experience / Mathf.Max(1, progress.experienceToNextLevel));
+                var bar = inlineExperience.rectTransform;
+                bar.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, ((RectTransform)bar.parent).rect.width * fraction);
+                skillPointsText.text = "스킬 포인트";
+                inlinePoints.text = progress.skillPoints.ToString();
+                lowStats.text = SkillDetailText.InlineStats(progress.lowGradeSkillLevel, maxSkillLevel, false);
+                highStats.text = SkillDetailText.InlineStats(progress.highGradeSkillLevel, maxSkillLevel, true);
+            }
+            else
+            {
+                characterLevelText.text = $"캐릭터 레벨  Lv. {progress.level} / {maxCharacterLevel}";
+                experienceText.text = progress.level >= maxCharacterLevel
+                    ? "경험치  MAX"
+                    : $"경험치  {progress.experience} / {progress.experienceToNextLevel}";
+                skillPointsText.text = $"남은 스킬 포인트  {progress.skillPoints}";
+            }
             lowGradeLevelText.text = $"Lv. {progress.lowGradeSkillLevel} / {maxSkillLevel}";
             highGradeLevelText.text = $"Lv. {progress.highGradeSkillLevel} / {maxSkillLevel}";
             // Numbers at this level; the next level's value follows in green parentheses where an upgrade changes it.
-            lowGradeEffectText.text = SkillDetailText.LowGradeDetail(progress.lowGradeSkillLevel, maxSkillLevel);
-            highGradeEffectText.text = SkillDetailText.HighGradeDetail(progress.highGradeSkillLevel, maxSkillLevel);
+            lowGradeEffectText.text = Compact
+                ? SkillDetailText.UpgradePreview(progress.lowGradeSkillLevel, maxSkillLevel, false)
+                : SkillDetailText.LowGradeDetail(progress.lowGradeSkillLevel, maxSkillLevel);
+            highGradeEffectText.text = Compact
+                ? SkillDetailText.UpgradePreview(progress.highGradeSkillLevel, maxSkillLevel, true)
+                : SkillDetailText.HighGradeDetail(progress.highGradeSkillLevel, maxSkillLevel);
             SetButtonsInteractable(true);
-            retryButton.gameObject.SetActive(false);
+            retryButton?.gameObject.SetActive(false);
         }
 
         private void SetButtonsInteractable(bool allow)

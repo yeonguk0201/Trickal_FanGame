@@ -66,7 +66,7 @@ namespace TrickalFanGame.Room
             }
 
             uint state = unchecked((uint)FloorGenerator.DeriveSeed(roomContentSeed, slots.Length, VariantSeedSalt));
-            if (NextUnit(ref state) >= table.SpecialRoomChance)
+            if (NextUnit(ref state) >= table.SpecialRoomChance * Run.RunDifficulty.Current.specialObstacleChance)
             {
                 error = null;
                 return true;

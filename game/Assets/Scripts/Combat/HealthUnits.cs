@@ -41,7 +41,21 @@ namespace TrickalFanGame.Combat
             int floorNumber = EnemyFloorLevel.Resolve(source);
             // Variant-0: an elite hits one tier higher.
             tier = TrickalFanGame.Enemy.EnemyVariant.ResolveDamageTier(source, tier);
-            return new DamageContext(source, sourceType, GetEnemyDamageUnits(tier, floorNumber), multiplier);
+            return EnemyHit(source, sourceType, GetEnemyDamageUnits(tier, floorNumber), multiplier);
+        }
+
+        // Fixed attacks (contact, death blasts and scripted boss hits) use the same override as tiered attacks.
+        public static DamageContext EnemyHit(GameObject source, DamageSourceType sourceType, float authoredUnits,
+            float multiplier = 1f, bool allowsHalfHeart = false, string sourceDisplayName = null)
+        {
+            var difficulty = Run.RunDifficulty.Current;
+            bool strong = difficulty.eliteBossDamageUnits != difficulty.normalDamageUnits &&
+                source != null && (Enemy.EnemyVariant.IsEliteEnemy(source) ||
+                source.TryGetComponent<Enemy.BossController>(out _));
+            int units = strong ? difficulty.eliteBossDamageUnits : difficulty.normalDamageUnits;
+            return new DamageContext(source, sourceType, units > 0 ? units : authoredUnits,
+                multiplier * difficulty.enemyAttack, allowsHalfHeart: units > 0 ? units == HalfHeartDamageUnits : allowsHalfHeart,
+                sourceDisplayName: sourceDisplayName);
         }
 
         public static int ToDamageUnits(float damage, bool allowsHalfHeart = false)

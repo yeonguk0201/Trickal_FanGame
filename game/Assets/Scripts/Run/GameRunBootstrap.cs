@@ -45,6 +45,7 @@ namespace TrickalFanGame.Run
             }
             if (!RunLaunchContext.TryConsume(out request)) return;
 
+            runSession.SetDifficulty(request.Difficulty);
             playerProgressClient.Configure(request.Nickname, null, null);
             if (request.ApiClient != null)
             {

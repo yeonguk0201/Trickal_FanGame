@@ -62,7 +62,7 @@ namespace TrickalFanGame.Enemy
         public MeleeEnemyAttackState State { get; private set; }
         public float AttackRange => attackRange;
         public EnemyDamageTier DamageTier => damageTier;
-        public float TelegraphDuration => telegraphDuration;
+        public float TelegraphDuration => telegraphDuration * Run.RunDifficulty.Current.telegraph;
         public float ActiveDuration => activeDuration;
         public float RecoveryDuration => recoveryDuration;
         public bool IsLunge => lungeTriggerRange > 0f && lungeDistance > 0f;
@@ -149,7 +149,7 @@ namespace TrickalFanGame.Enemy
                         hitApplied = false;
                         aimLocked = false;
                         aimDirection = Vector2.zero;
-                        stateEndsAt = currentTime + telegraphDuration;
+                        stateEndsAt = currentTime + TelegraphDuration;
                         aimLocksAt = stateEndsAt - aimLockLeadTime;
                         behavior.SetControllerMovementSuppressed(true);
                         SetState(MeleeEnemyAttackState.Telegraph);
@@ -297,7 +297,7 @@ namespace TrickalFanGame.Enemy
             UpdateLungePath();
             if (lungeWarning != null)
             {
-                lungeWarning.SetTiming(stateEndsAt - currentTime, telegraphDuration, aimLocked);
+                lungeWarning.SetTiming(stateEndsAt - currentTime, TelegraphDuration, aimLocked);
             }
         }
 

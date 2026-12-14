@@ -63,7 +63,7 @@ namespace TrickalFanGame.Enemy
         public BossPatternExecution Execution => execution;
         public float TelegraphDuration => Mathf.Max(0.01f, telegraphDuration);
         public float GetTelegraphDuration(float tempoMultiplier) =>
-            Mathf.Max(0.01f, TelegraphDuration * tempoMultiplier + Mathf.Max(0f, additionalTelegraphDuration));
+            Mathf.Max(0.01f, TelegraphDuration * tempoMultiplier + Mathf.Max(0f, additionalTelegraphDuration)) * Run.RunDifficulty.Current.bossTelegraph;
         public float ActiveDuration => Mathf.Max(0.01f, activeDuration);
         public float RecoveryDuration => Mathf.Max(0.01f, recoveryDuration);
         public float ReuseCooldown => Mathf.Max(0f, reuseCooldown);

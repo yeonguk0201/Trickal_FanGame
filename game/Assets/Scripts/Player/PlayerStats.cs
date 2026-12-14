@@ -110,7 +110,7 @@ namespace TrickalFanGame.Player
         // Spell-6 (에슈르의 마도서): basic attack homing in the room the spell was used in.
         private ProjectileHomingSettings singleUseRoomHoming;
 
-        public float MaxHealth => baseMaxHealth + maxHealthBonus;
+        public float MaxHealth => baseMaxHealth * Run.RunDifficulty.Current.startingHealth + maxHealthBonus;
         public float AttackDamage =>
             (baseAttackDamage + flatAttackDamageBonus) *
             Mathf.Max(0f, 1f + attackDamagePercentBonus + powerAttackDamagePercentBonus + tarotAttackDamagePercent +
