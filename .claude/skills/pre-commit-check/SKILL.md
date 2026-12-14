@@ -97,8 +97,22 @@ cd web && pnpm lint && pnpm build
 
 #### 5.2 새 ID 추가
 
-- 새 Item ID → `docs/reference/03-game-design.md` 반영 권장
+- 새 Item ID → `docs/game/`의 해당 목록(`artifacts.md`·`spells.md`·`powers.md`) 반영 필요(5.3), 규칙이 바뀌면 `docs/reference/03-game-design.md`도 확인
 - 새 API 엔드포인트 → `docs/reference/07-api.md` 반영 권장
+
+#### 5.3 게임 문서 (`docs/game/`)
+
+`docs/game/`(색인 `docs/game/README.md`)은 지금 게임 내용의 대표 문서다. 플레이어가 보는 게임 내용이 바뀌면 같은 커밋에서
+해당 문서도 고쳐야 한다.
+
+- 게임 내용: 아이템·적·보스·캐릭터 추가나 변경, 재화 쓰임새, 방 종류, 장애물·함정, 조작 키, 화면 이름·문구, 보상·확률 규칙.
+- 신호가 되는 경로: `game/Assets/Items/`, `ArtifactEffectDescription.cs`, `GameControls.cs`, `Help0Setup.cs`·`help-catalog.asset`,
+  `ShopView.cs`, 적·보스 프리팹과 패턴 코드, `FloorGenerator.cs`, `RoomTrap.cs`·`DestructibleObstacle.cs`, Backend `item-catalog.ts`,
+  `web/src/lib/site-config.ts`.
+- 이런 변경이 있는데 `docs/game/`이 바뀌지 않았음 → WARN. 고쳐야 할 문서와 절을 적는다(예: `docs/game/artifacts.md` 전설 표).
+- 리팩터링·검증기·연출만 바꿔 게임 내용이 그대로면 → 해당 없음으로 보고.
+- `docs/game/`을 고쳤으면 문서끼리 링크, 화면 이름, 등급 이름(일반·고급·희귀·전설), "모험" 표기가 맞는지 확인한다.
+  사용자가 정한 것은 `README.md`의 결정 기록에 날짜와 함께 남겼는지 확인한다.
 
 ## 리포트 형식
 

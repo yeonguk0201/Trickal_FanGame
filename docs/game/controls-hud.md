@@ -1,0 +1,44 @@
+# 조작 키와 HUD
+
+플레이 키, 창 안 입력, HUD 요소.
+
+## 조작 키
+
+플레이 입력은 모두 키보드다(`Keyboard.current` 직접 읽기). 게임패드는 보스 등장 연출 넘기기(A·Start)만 받는다.
+키 목록의 기준은 `game/Assets/Scripts/Frontend/GameControls.cs`의 `Bindings`이고, 일시정지 화면 키 줄과 홈 도움말 조작 탭이
+여기서 만들어진다. 전적 사이트 조작표는 `web/src/lib/site-config.ts`의 `CONTROLS`이고, 동작 이름은 게임과 같게 쓴다(2026-12-14 통일).
+키나 이름이 바뀌면 둘 다 고친다.
+
+| 화면 표기 | 키 |
+| --- | --- |
+| 이동 | W A S D |
+| 기본 공격 | 방향키 |
+| 저학년 스킬 | Space |
+| 고학년 스킬 | Q |
+| 스펠 | Shift |
+| 교주의 권능 (일시정지 키 줄은 짧게 "권능") | R |
+| 폭탄 | F |
+| 상호작용(상점·교단·보상·포털·사다리) | E |
+| 일시정지 | Esc |
+
+창 안 입력: 대화 넘기기 E·Space·Enter·클릭, 상점 ←→/A·D 이동·Enter/Space/E 확정·Esc 닫기, 보상 선택 Esc 취소.
+개발 전용: F1 개발 패널(`DevelopmentGamePanel`). 플레이어 문구에 넣지 않는다.
+
+## HUD
+
+자세한 배치: [16 UI 규격](../reference/16-ui-spec.md)(일부 옛 내용, [색인의 오래된 문장](README.md#믿으면-안-되는-오래된-문장)).
+
+| 화면 요소 | 보여주는 것 | 코드 |
+| --- | --- | --- |
+| 하트 | 체력(1하트 = 2칸), 파란 하트 = 보호막 | `GameHudView.cs` |
+| 별(SP) | 하트 아래 SP 칸. 최대 초과분은 노란 칸 | `GameHudView.cs` |
+| 스킬 슬롯 SPACE / Q | 저학년·고학년 스킬, 재사용 대기 | `GameHudView.cs` |
+| 스펠 칸 SHIFT | 들고 있는 스펠 | `GameSpellSlotHudView.cs` |
+| 교주의 권능 칸 R | 권능 아이콘과 충전 칸 | `GamePowerHudView.cs` |
+| 재화 줄 | 골드·열쇠·폭탄·엘리프 순 | `GameResourceHudView.cs` |
+| 지도(오른쪽 위) | 방 연결과 상태, 글자 S·T·B·H·$·G·C·? | `GameMinimapView.cs`, `MinimapRoomMarkerView.cs` |
+| 층 머리글 | 요정의 숲 · n층, 새 층 진입 배너 | `GameFloorNameView.cs` |
+| 보스 체력 바 | 보스 이름, 페이즈, 체력 | `GameBossHudView.cs` |
+| 아티팩트 목록 | 가진 아티팩트 전부, 마우스를 올리면 설명 | `GameArtifactHudView.cs` |
+| 상태 효과 아이콘 | 시간제·방 효과 | `GameStatusEffectsView.cs` |
+| 상세 스탯 | 설정에서 켰을 때만 | `GameDetailedStatsHudView.cs` |

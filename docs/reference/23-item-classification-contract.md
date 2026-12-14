@@ -162,7 +162,7 @@ Slot-0, Spell-0~4, Chest-2, Flight-0, Jjangsem-0·1이 구현할 때 따르는 �
   획득하면 Run이 끝날 때까지 구덩이·낮은 장애물 위를 비행한다. Backend 카탈로그에도 같은 ID·등급·효과를 기록했다.
   Jjangsem-0(2026-10-05)에서 `ReduceAndRecoverDamageTaken = 36`(`magnitude` = 피해마다 줄이는 HP 단위, `integerAmount` =
   HP 피해에 더해 회복하는 HP 단위, `intervalSeconds` = 회복 지연, `durationSeconds` = 지속)을 추가했다. HP 단위 1 = 하트 반 칸.
-  `jjangsem-bigwood-fruit`(Rare, 최대 1스택)만 쓰며 Backend 카탈로그에도 같은 ID·등급·효과를 기록했다.
+  `jjangsem-bigwood-fruit`(Epic·전설, 최대 1스택)만 쓰며 Backend 카탈로그에도 같은 ID·등급·효과를 기록했다.
   Spell-5(2026-10-05)에서 `GainShield = 37`(`magnitude` = 방어막 HP 단위), `SpawnHealthPickups = 38`(`integerAmount` =
   하트 픽업 수), `GainRandomGold = 39`(`integerAmount` = 최소, `magnitude` = 최대, 양 끝 포함),
   `CurrentRoomCriticalBonus = 40`(`magnitude` = 사용한 방의 치명타 피해 배율 증가분, `secondaryMagnitude` = 치명타 확률
