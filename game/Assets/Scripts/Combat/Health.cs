@@ -107,9 +107,9 @@ namespace TrickalFanGame.Combat
             {
                 result = new DamageResult(HealthUnits.ToDamageUnits(result.FinalDamage, context.AllowsHalfHeart),
                     result.IsCritical);
-                // Diff-1: an easier difficulty takes half hearts off every hit the player takes.
+                // Diff-1/2: butter takes half hearts off every hit the player takes, kanna adds them.
                 if (TryGetComponent<TrickalFanGame.Player.PlayerStats>(out _))
-                    result = new DamageResult(Run.RunDifficulty.Current.ReduceIncomingDamage(
+                    result = new DamageResult(Run.RunDifficulty.Current.AdjustIncomingDamage(
                         Mathf.RoundToInt(result.FinalDamage)), result.IsCritical);
             }
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TrickalFanGame.Combat;
 using TrickalFanGame.Frontend;
+using TrickalFanGame.Room;
 using TrickalFanGame.Run;
 using UnityEditor;
 using UnityEngine;
@@ -59,6 +60,7 @@ namespace TrickalFanGame.Editor
                 butter.bossCooldown > 1 && butter.bossHealth < 1 && butter.chestChance > 1 &&
                 butter.currencyChance > 1 && butter.specialObstacleChance > 1 && butter.highRarityWeight > 1,
                 "Butter must be slower and more rewarding than normal.");
+            VerifyKanna(normal, butter, RunDifficulty.Get(2));
             if (!Application.isPlaying)
             {
                 foreach (EnemyDamageTier tier in Enum.GetValues(typeof(EnemyDamageTier)))
@@ -80,6 +82,67 @@ namespace TrickalFanGame.Editor
             }
             finally { UnityEngine.Object.DestroyImmediate(copy); }
             Debug.Log("Diff-0 verification passed.");
+        }
+
+        // Diff-2 (2026-12-14 사용자): kanna is denser and hurts more, never faster or richer.
+        private static void VerifyKanna(DifficultyDefinition normal, DifficultyDefinition butter,
+            DifficultyDefinition kanna)
+        {
+            Require(Mathf.Approximately(kanna.enemyHealth, 1.1f) && Mathf.Approximately(kanna.bossHealth, 1.1f) &&
+                kanna.enemySpeed == 1 && kanna.projectileSpeed == 1 && kanna.telegraph == 1 &&
+                kanna.rangedDistance == 1 && kanna.playerSpeed == 1 && kanna.bossSpeed == 1 &&
+                kanna.bossTelegraph == 1 && kanna.bossCooldown == 1 && kanna.enemyAttack == 1 &&
+                kanna.currencyChance == 1 && kanna.chestChance == 1 && kanna.specialObstacleChance == 1 &&
+                kanna.highRarityWeight == 1 && kanna.waveLimit == 0 && kanna.incomingDamageReductionUnits == 0,
+                "Kanna must only raise health, damage and room density.");
+            Require(kanna.AdjustIncomingDamage(1) == 2 && kanna.AdjustIncomingDamage(2) == 3 &&
+                kanna.AdjustIncomingDamage(0) == 0 && normal.AdjustIncomingDamage(2) == 2 &&
+                normal.incomingDamageIncreaseUnits == 0 && butter.AdjustIncomingDamage(2) == 1 &&
+                butter.incomingDamageIncreaseUnits == 0, "Kanna must add half a heart to every hit.");
+            Require(kanna.AddsBonusWave(2, 14) && !kanna.AddsBonusWave(2, 15) && kanna.AddsBonusWave(3, 0) &&
+                !kanna.AddsBonusWave(1, 0) && !kanna.AddsBonusWave(4, 0) && !normal.AddsBonusWave(3, 0) &&
+                !butter.AddsBonusWave(3, 0), "Kanna must add a 15% wave to rooms of 2~3 waves, up to 4.");
+            int[] elite = { 5, 10, 30 }, champion = { 5, 15, 20 };
+            for (int floor = 1; floor <= 3; floor++)
+                Require(EnemyVariantRules.ElitePercent(floor, kanna) == elite[floor - 1] &&
+                    EnemyVariantRules.ChampionPercent(floor, kanna) == champion[floor - 1] &&
+                    EnemyVariantRules.ElitePercent(floor, normal) == EnemyVariantRules.ElitePercent(floor) &&
+                    EnemyVariantRules.ChampionPercent(floor, butter) == EnemyVariantRules.ChampionPercent(floor),
+                    "Kanna elite/champion chance on floor " + floor + " is wrong.");
+            Require(!normal.ChangesVariants && !butter.ChangesVariants && kanna.ChangesVariants &&
+                kanna.elitesPerWave == 3, "Only kanna may change elite and champion rolls.");
+
+            var waves = new ResolvedEncounterSpawn[3][];
+            for (int w = 0; w < waves.Length; w++)
+            {
+                waves[w] = new ResolvedEncounterSpawn[6];
+                for (int i = 0; i < 6; i++) waves[w][i] = new ResolvedEncounterSpawn(EncounterEnemyRole.Chaser, i);
+            }
+            int multiEliteWaves = 0, kannaElites = 0, normalElites = 0;
+            for (int seed = 1; seed <= 400; seed++)
+            {
+                var plain = EnemyVariantRules.AssignVariants(waves, 3, seed, 1);
+                foreach (var other in new[] { normal, butter })
+                {
+                    var same = EnemyVariantRules.AssignVariants(waves, 3, seed, 1, other);
+                    for (int w = 0; w < waves.Length; w++)
+                        for (int i = 0; i < 6; i++)
+                            Require(same[w][i].Variant == plain[w][i].Variant,
+                                other.id + " changed the variant rolls of seed " + seed + ".");
+                }
+                normalElites += EnemyVariantRules.CountElites(plain);
+                var rolled = EnemyVariantRules.AssignVariants(waves, 3, seed, 1, kanna);
+                foreach (var wave in rolled)
+                {
+                    int count = 0;
+                    foreach (var spawn in wave) if (spawn.Variant == TrickalFanGame.Enemy.EnemyVariantKind.Elite) count++;
+                    Require(count <= 3, "Kanna put more than three elites in one wave.");
+                    if (count > 1) multiEliteWaves++;
+                    kannaElites += count;
+                }
+            }
+            Require(multiEliteWaves > 0 && kannaElites > normalElites,
+                "Kanna must roll elites per wave and sometimes more than one.");
         }
 
         public static void VerifyAndCaptureBatch()

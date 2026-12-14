@@ -20,17 +20,38 @@ MonoBehaviour:
   startingHealth: 1
   hitProtection: 1
   enemySpeed: 1
-  enemyHealth: 1
+  enemyHealth: 1.1
   enemyAttack: 1
   telegraph: 1
   projectileSpeed: 1
   rangedDistance: 1
-  bossHealth: 1
+  bossHealth: 1.1
   bossTelegraph: 1
+  bossSpeed: 1
+  bossCooldown: 1
   currencyChance: 1
   specialObstacleChance: 1
+  chestChance: 1
+  highRarityWeight: 1
   waveLimit: 0
   enemiesPerWaveLimit: 0
+  extraWavePercent: 0
+  trimOneFrom: 0
+  trimTwoFrom: 0
   normalDamageUnits: 0
   eliteBossDamageUnits: 0
+  incomingDamageReductionUnits: 0
+  incomingDamageIncreaseUnits: 1
   stationaryMobileShooter: 0
+  bonusWavePercent: 15
+  bonusWaveFrom: 2
+  bonusWaveCap: 4
+  eliteBonusPercent: 
+  - 5
+  - 10
+  - 10
+  championBonusPercent: 
+  - 5
+  - 5
+  - 5
+  elitesPerWave: 3

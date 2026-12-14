@@ -32,7 +32,21 @@ namespace TrickalFanGame.Run
         [Min(0)] public int normalDamageUnits, eliteBossDamageUnits;
         [Tooltip("Every hit the player takes loses this many half hearts, never below half a heart.")]
         [Min(0)] public int incomingDamageReductionUnits;
+        [Tooltip("Every hit the player takes gains this many half hearts. Applied after the reduction above.")]
+        [Min(0)] public int incomingDamageIncreaseUnits;
         public bool stationaryMobileShooter;
+        [Header("Diff-2: denser rooms")]
+        [Tooltip("Chance (percent) that a combat room with at least bonusWaveFrom waves gains one more wave.")]
+        [Range(0, 100)] public int bonusWavePercent;
+        [Min(1)] public int bonusWaveFrom = 2;
+        [Tooltip("A bonus wave never takes a room past this many waves.")]
+        [Min(1)] public int bonusWaveCap = 4;
+        [Tooltip("Percentage points added to the floor's elite and champion chance, by floor (1, 2, 3...). " +
+                 "Floors past the list use its last value.")]
+        public int[] eliteBonusPercent = System.Array.Empty<int>(), championBonusPercent = System.Array.Empty<int>();
+        [Tooltip("0 keeps one elite roll per room. Otherwise each wave rolls an elite at the floor chance and, " +
+                 "after every success, rolls again, up to this many elites in the wave.")]
+        [Min(0)] public int elitesPerWave;
 
         public int Waves(int count) => waveLimit > 0 ? Mathf.Min(waveLimit, count) : count;
 
@@ -54,6 +68,32 @@ namespace TrickalFanGame.Run
 
         public int ReduceIncomingDamage(int units) => incomingDamageReductionUnits > 0 && units > 0
             ? Mathf.Max(1, units - incomingDamageReductionUnits) : units;
+
+        // Diff-2: kanna adds half hearts to every hit after the reduction, so a hit never grows from nothing.
+        public int AdjustIncomingDamage(int units)
+        {
+            int reduced = ReduceIncomingDamage(units);
+            return reduced > 0 ? reduced + incomingDamageIncreaseUnits : reduced;
+        }
+
+        public bool AddsBonusWave(int count, int roll) =>
+            bonusWavePercent > 0 && count >= bonusWaveFrom && count < bonusWaveCap && roll < bonusWavePercent;
+
+        public int EliteBonus(int floorNumber) => FloorValue(eliteBonusPercent, floorNumber);
+        public int ChampionBonus(int floorNumber) => FloorValue(championBonusPercent, floorNumber);
+
+        private static int FloorValue(int[] values, int floorNumber) => values == null || values.Length == 0
+            ? 0 : values[Mathf.Clamp(floorNumber, 1, values.Length) - 1];
+
+        // Normal and butter leave room generation exactly as before for the same seed.
+        public bool ChangesVariants => elitesPerWave > 0 || HasAny(eliteBonusPercent) || HasAny(championBonusPercent);
+
+        private static bool HasAny(int[] values)
+        {
+            if (values == null) return false;
+            foreach (int value in values) if (value != 0) return true;
+            return false;
+        }
 
         // Normal (1) leaves the weights untouched so seeded draws replay exactly as before.
         public int RarityWeight(int weight, TrickalFanGame.Item.ItemRarity rarity)

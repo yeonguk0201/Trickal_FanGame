@@ -662,8 +662,10 @@ namespace TrickalFanGame.Room
                             node.DirectionalConnections, seed, out ResolvedEncounterSpawn[][] planned,
                             out RoomLayoutVariant[][] plannedVariants, out error))
                     { error = $"Room {node.RoomId} could not place its Layout waves. {error}"; return false; }
+                    planned = WithBonusWave(candidate, node, planned, contentVersion, seed);
                     node.AssignEncounter(candidate, EnemyVariantRules.ApplyLayoutVariants(
-                        EnemyVariantRules.AssignVariants(planned, node.FloorNumber, node.ContentSeed, contentVersion),
+                        EnemyVariantRules.AssignVariants(planned, node.FloorNumber, node.ContentSeed, contentVersion,
+                            Run.RunDifficulty.Current),
                         plannedVariants, node.ContentSeed, contentVersion));
                     error = null;
                     return true;
@@ -708,13 +710,43 @@ namespace TrickalFanGame.Room
             // Variant-0: the stored score stays the waves' own score (selection and floor range); the elite's
             // extra threat is read separately with RoomDifficultyTable.TryScoreVariants. Variant-1 champions too.
             // Layout-Wave-2: a Layout entry's fixed variant replaces the roll on its enemies.
+            // Diff-2: the bonus wave comes after scoring, so the stored score stays that of the authored waves.
             node.AssignEncounter(selected.Definition, EnemyVariantRules.ApplyLayoutVariants(
-                    EnemyVariantRules.AssignVariants(selected.Waves, node.FloorNumber, node.ContentSeed,
-                        contentVersion),
+                    EnemyVariantRules.AssignVariants(
+                        WithBonusWave(selected.Definition, node, selected.Waves, contentVersion, seed),
+                        node.FloorNumber, node.ContentSeed, contentVersion, Run.RunDifficulty.Current),
                     selected.LayoutVariants, node.ContentSeed, contentVersion),
                 new GeneratedRoomDifficulty(distance, selected.Score, selected.Tier, target, availableTierMask));
             error = null;
             return true;
+        }
+
+        private const uint BonusWaveSalt = 0x57A1E0B2u;
+
+        // Diff-2 (2026-12-14 사용자, kanna): a room fighting at least bonusWaveFrom waves may gain one more, rolled from
+        // the room seed. The extra wave is one of the Encounter's own waves resolved again with a fresh selection
+        // seed, so its enemies are a new pick from that wave's candidates. Rooms with Layout waves keep their
+        // authored waves. A wave that cannot be resolved in this room is simply not added.
+        private static ResolvedEncounterSpawn[][] WithBonusWave(EncounterDefinition definition, GeneratedRoomNode node,
+            ResolvedEncounterSpawn[][] waves, int contentVersion, int selectionSeed)
+        {
+            Run.DifficultyDefinition difficulty = Run.RunDifficulty.Current;
+            if (definition == null || waves == null || difficulty == null || difficulty.bonusWavePercent <= 0 ||
+                node.Template.HasLayoutWaves || definition.Waves.Count == 0)
+                return waves;
+            int root = FloorGenerator.DeriveSeed(node.ContentSeed, contentVersion, BonusWaveSalt);
+            int roll = (int)(unchecked((uint)FloorGenerator.DeriveSeed(root, 0, BonusWaveSalt)) % 100u);
+            if (!difficulty.AddsBonusWave(waves.Length, roll)) return waves;
+            int source = (int)(unchecked((uint)FloorGenerator.DeriveSeed(root, 1, BonusWaveSalt)) %
+                               (uint)definition.Waves.Count);
+            if (!definition.TryResolveWave(node.Template, node.FloorNumber, node.DirectionalConnections, source,
+                    FloorGenerator.DeriveSeed(selectionSeed, 2, BonusWaveSalt), out ResolvedEncounterSpawn[] extra,
+                    out _) || extra.Length == 0)
+                return waves;
+            ResolvedEncounterSpawn[][] result = new ResolvedEncounterSpawn[waves.Length + 1][];
+            Array.Copy(waves, result, waves.Length);
+            result[waves.Length] = extra;
+            return result;
         }
 
         private static bool OnlyJyubi(EncounterDefinition definition) =>
@@ -732,7 +764,8 @@ namespace TrickalFanGame.Room
                     out ResolvedEncounterSpawn[][] waves, out RoomLayoutVariant[][] layoutVariants, out error))
             { error = $"Room {node.RoomId} could not place its Layout waves. {error}"; return false; }
             ResolvedEncounterSpawn[][] assigned = EnemyVariantRules.ApplyLayoutVariants(
-                EnemyVariantRules.AssignVariants(waves, node.FloorNumber, node.ContentSeed, contentVersion),
+                EnemyVariantRules.AssignVariants(waves, node.FloorNumber, node.ContentSeed, contentVersion,
+                    Run.RunDifficulty.Current),
                 layoutVariants, node.ContentSeed, contentVersion);
             if (table == null)
             {
