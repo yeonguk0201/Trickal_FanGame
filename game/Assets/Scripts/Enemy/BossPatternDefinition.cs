@@ -65,7 +65,8 @@ namespace TrickalFanGame.Enemy
         public float GetTelegraphDuration(float tempoMultiplier) =>
             Mathf.Max(0.01f, TelegraphDuration * tempoMultiplier + Mathf.Max(0f, additionalTelegraphDuration)) * Run.RunDifficulty.Current.bossTelegraph;
         public float ActiveDuration => Mathf.Max(0.01f, activeDuration);
-        public float RecoveryDuration => Mathf.Max(0.01f, recoveryDuration);
-        public float ReuseCooldown => Mathf.Max(0f, reuseCooldown);
+        // Diff-1: an easier difficulty waits longer between patterns.
+        public float RecoveryDuration => Mathf.Max(0.01f, recoveryDuration) * Run.RunDifficulty.Current.bossCooldown;
+        public float ReuseCooldown => Mathf.Max(0f, reuseCooldown) * Run.RunDifficulty.Current.bossCooldown;
     }
 }

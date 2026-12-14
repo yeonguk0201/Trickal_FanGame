@@ -29,6 +29,8 @@ namespace TrickalFanGame.Room
         private readonly Dictionary<Health, int> championSlots = new();
         private EncounterRuntimeWave[] encounterWaves = Array.Empty<EncounterRuntimeWave>();
         private Health playerHealth;
+        // Diff-1: where the player walked in, so a crowded wave drops the enemies nearest that door.
+        private Vector3 entryPosition;
         private RoomRunState runState;
         private RoomClearRewardSpawner clearRewardSpawner;
         private EliteKillReward eliteKillReward;
@@ -279,6 +281,7 @@ namespace TrickalFanGame.Room
 
             HasStarted = true;
             playerHealth = enteringPlayerHealth;
+            entryPosition = enteringPlayerHealth.transform.position;
             playerHealth.Died += OnPlayerDied;
             runProgress?.RecordRoomEntry(floorNumber, roomNumber);
             runState?.MarkVisited();
@@ -460,10 +463,12 @@ namespace TrickalFanGame.Room
             WaveStarted?.Invoke(CurrentWaveNumber);
             int aliveBefore = AliveEnemyCount;
             bool bossWave = false;
+            HashSet<int> trimmed = TrimmedSpawns(wave);
             for (int index = 0; index < wave.EnemyPrefabs.Count; index++)
             {
                 if (wave.EnemyPrefabs[index] != null && wave.EnemyPrefabs[index].GetComponent<BossController>() != null)
                     bossWave = true;
+                if (trimmed.Contains(index)) continue;
                 SpawnEnemy(wave.EnemyPrefabs[index], wave.SpawnPoints[index], wave.VariantAt(index),
                     EnemyVariantRules.SlotOf(waveIndex, index));
             }
@@ -473,6 +478,27 @@ namespace TrickalFanGame.Room
         }
 
         private bool enteringWave;
+
+        // Diff-1: an easier difficulty leaves out one or two plain enemies of a crowded wave, the ones nearest the
+        // door the player came in by. A boss wave, elites and champions always come.
+        private HashSet<int> TrimmedSpawns(EncounterRuntimeWave wave)
+        {
+            var trimmed = new HashSet<int>();
+            var plain = new List<int>();
+            for (int index = 0; index < wave.EnemyPrefabs.Count; index++)
+            {
+                GameObject prefab = wave.EnemyPrefabs[index];
+                if (prefab == null || wave.SpawnPoints[index] == null) continue;
+                if (prefab.GetComponent<BossController>() != null) return trimmed;
+                if (wave.VariantAt(index) == EnemyVariantKind.None) plain.Add(index);
+            }
+
+            int count = Mathf.Min(Run.RunDifficulty.Current.Trim(wave.EnemyPrefabs.Count), plain.Count);
+            plain.Sort((a, b) => (wave.SpawnPoints[a].position - entryPosition).sqrMagnitude
+                .CompareTo((wave.SpawnPoints[b].position - entryPosition).sqrMagnitude));
+            for (int index = 0; index < count; index++) trimmed.Add(plain[index]);
+            return trimmed;
+        }
 
         private void SpawnEnemy(GameObject configuredPrefab, Transform spawnPoint,
             EnemyVariantKind variant = EnemyVariantKind.None, int slot = -1)

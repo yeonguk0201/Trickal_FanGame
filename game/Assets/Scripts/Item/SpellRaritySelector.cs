@@ -9,7 +9,9 @@ namespace TrickalFanGame.Item
     public static class SpellRaritySelector
     {
         public static int WeightOf(ItemDefinition spell) =>
-            spell != null ? ArtifactRewardSelector.GetWeight(spell.Rarity) : 0;
+            spell != null
+                ? Run.RunDifficulty.Current.RarityWeight(ArtifactRewardSelector.GetWeight(spell.Rarity), spell.Rarity)
+                : 0;
 
         // unit in [0, 1), so a caller keeps its own draw count and order.
         public static int PickIndex(IReadOnlyList<ItemDefinition> spells, double unit)

@@ -15,22 +15,30 @@ MonoBehaviour:
   id: difficulty-butter
   portrait: {fileID: 2800000, guid: abed1e7b972a389409025573b66c84cc, type: 3}
   displayName: 버터
-  description: "버터도 할 수 있는 쉬운 난이도에요.\n적이 느리고 웨이브는 1개뿐이에요."
+  description: "버터도 할 수 있는 쉬운 난이도에요.\n적이 느리고 웨이브는 대부분 1개예요."
   playerSpeed: 1
   startingHealth: 1
   hitProtection: 1
-  enemySpeed: 1
+  enemySpeed: 0.8
   enemyHealth: 1
   enemyAttack: 1
-  telegraph: 1
+  telegraph: 1.3
   projectileSpeed: 1
   rangedDistance: 1
-  bossHealth: 1
-  bossTelegraph: 1
-  currencyChance: 1
-  specialObstacleChance: 1
-  waveLimit: 0
+  bossHealth: 0.9
+  bossTelegraph: 1.3
+  bossSpeed: 0.85
+  bossCooldown: 1.3
+  currencyChance: 1.5
+  specialObstacleChance: 2
+  chestChance: 1.5
+  highRarityWeight: 1.2
+  waveLimit: 1
   enemiesPerWaveLimit: 0
+  extraWavePercent: 15
+  trimOneFrom: 4
+  trimTwoFrom: 6
   normalDamageUnits: 0
   eliteBossDamageUnits: 0
+  incomingDamageReductionUnits: 1
   stationaryMobileShooter: 0

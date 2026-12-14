@@ -127,7 +127,7 @@ namespace TrickalFanGame.Combat
             float slowed = (effects != null ? effects.MoveSpeedMultiplier : 1f) * EnvironmentSlow.MultiplierOf(enemy);
             bool boss = effects != null ? effects.isBoss
                 : enemy != null && enemy.GetComponent<TrickalFanGame.Enemy.BossController>() != null;
-            return (boss ? 1f : Run.RunDifficulty.Current.enemySpeed) * LimitSlow(slowed, boss) * TrickalFanGame.Enemy.EnemyVariant.MoveSpeedMultiplierOf(enemy);
+            return (boss ? Run.RunDifficulty.Current.bossSpeed : Run.RunDifficulty.Current.enemySpeed) * LimitSlow(slowed, boss) * TrickalFanGame.Enemy.EnemyVariant.MoveSpeedMultiplierOf(enemy);
         }
 
         public static float LimitSlow(float multiplier, bool boss) =>

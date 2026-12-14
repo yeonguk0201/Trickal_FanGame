@@ -432,7 +432,8 @@ namespace TrickalFanGame.Room
             uint state = unchecked((uint)seed);
             // Luck-0: luck raises the chest chance. The chest kind keeps its weights: each kind needs its own way to
             // open (key, bomb), so none is simply better.
-            if (NextUnit(ref state) >= Luck.Chance(chestChance, Luck.Current)) return false;
+            float chance = Mathf.Clamp01(chestChance * Run.RunDifficulty.Current.chestChance);
+            if (NextUnit(ref state) >= Luck.Chance(chance, Luck.Current)) return false;
             int pick = PickIndex(ref state, TotalKindWeight());
             foreach (ChestKindRule rule in kinds)
             {

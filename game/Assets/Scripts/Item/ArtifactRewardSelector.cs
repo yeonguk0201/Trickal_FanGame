@@ -247,7 +247,8 @@ namespace TrickalFanGame.Item
             for (int index = 0; index < candidates.Count; index++)
             {
                 int heldStacks = inventory != null ? inventory.GetStackCount(candidates[index].ItemId) : 0;
-                weights[index] = GetStackWeight(candidates[index], heldStacks);
+                weights[index] = Run.RunDifficulty.Current.RarityWeight(
+                    GetStackWeight(candidates[index], heldStacks), candidates[index].Rarity);
                 totalWeight += weights[index];
             }
 

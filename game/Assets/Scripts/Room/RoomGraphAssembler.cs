@@ -893,6 +893,8 @@ namespace TrickalFanGame.Room
             return true;
         }
 
+        private const uint ExtraWaveSeedSalt = 0x57A1E0B1u;
+
         private bool ApplyEncounter(RoomPrefab instance, GeneratedRoomNode node,
             RoomRunState state, out string error)
         {
@@ -911,7 +913,10 @@ namespace TrickalFanGame.Room
                 var difficulty = Run.RunDifficulty.Current;
                 bool boss = node.Role == GeneratedRoomRole.Boss;
                 int count = node.ResolvedEncounterWaves.Count;
-                var waves = new EncounterRuntimeWave[boss ? count : difficulty.Waves(count)];
+                // Diff-1: the extra-wave roll comes from the room's seed, so a replayed seed keeps its waves.
+                int waveRoll = (int)(unchecked((uint)FloorGenerator.DeriveSeed(node.ContentSeed, count,
+                    ExtraWaveSeedSalt)) % 100u);
+                var waves = new EncounterRuntimeWave[boss ? count : difficulty.Waves(count, waveRoll)];
                 for (int waveIndex = 0; waveIndex < waves.Length; waveIndex++)
                 {
                     ResolvedEncounterSpawn[] resolved = node.ResolvedEncounterWaves[waveIndex];

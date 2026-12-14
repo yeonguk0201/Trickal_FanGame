@@ -37,7 +37,28 @@ namespace TrickalFanGame.Editor
             var normal = RunDifficulty.Get(RunDifficulty.Normal);
             Require(normal.waveLimit == 0 && normal.enemiesPerWaveLimit == 0 && !normal.stationaryMobileShooter &&
                 normal.normalDamageUnits == 0 && normal.eliteBossDamageUnits == 0, "Normal must preserve authored rules.");
-            Require(normal.Waves(3) == 3 && normal.Enemies(7) == 7, "Normal changed encounter size.");
+            Require(normal.Waves(3) == 3 && normal.Waves(3, 0) == 3 && normal.Enemies(7) == 7 && normal.Trim(9) == 0 &&
+                normal.extraWavePercent == 0 && normal.incomingDamageReductionUnits == 0 &&
+                normal.ReduceIncomingDamage(2) == 2 &&
+                normal.RarityWeight(60000, TrickalFanGame.Item.ItemRarity.Epic) == 60000,
+                "Normal changed encounter size, incoming damage or rarity weights.");
+            // Diff-1 (2026-12-14 사용자): butter rules.
+            var butter = RunDifficulty.Get(0);
+            Require(butter.Waves(3, 14) == 2 && butter.Waves(3, 15) == 1 && butter.Waves(1, 0) == 1,
+                "Butter must mostly keep one wave and sometimes two.");
+            Require(butter.Trim(3) == 0 && butter.Trim(4) == 1 && butter.Trim(5) == 1 && butter.Trim(6) == 2 &&
+                butter.Trim(1) == 0, "Butter must trim one or two enemies from crowded waves.");
+            Require(butter.ReduceIncomingDamage(1) == 1 && butter.ReduceIncomingDamage(2) == 1 &&
+                butter.ReduceIncomingDamage(4) == 3 && butter.ReduceIncomingDamage(0) == 0,
+                "Butter must take half a heart off every hit, down to half a heart.");
+            Require(butter.RarityWeight(12, TrickalFanGame.Item.ItemRarity.Rare) * 600 >
+                    butter.RarityWeight(60, TrickalFanGame.Item.ItemRarity.Common) * 120 &&
+                butter.RarityWeight(60, TrickalFanGame.Item.ItemRarity.Common) == 600,
+                "Butter must raise only the higher rarities.");
+            Require(butter.enemySpeed < 1 && butter.telegraph > 1 && butter.bossSpeed < 1 && butter.bossTelegraph > 1 &&
+                butter.bossCooldown > 1 && butter.bossHealth < 1 && butter.chestChance > 1 &&
+                butter.currencyChance > 1 && butter.specialObstacleChance > 1 && butter.highRarityWeight > 1,
+                "Butter must be slower and more rewarding than normal.");
             if (!Application.isPlaying)
             {
                 foreach (EnemyDamageTier tier in Enum.GetValues(typeof(EnemyDamageTier)))

@@ -13,15 +13,55 @@ namespace TrickalFanGame.Run
         [Min(.01f)] public float enemySpeed = 1, enemyHealth = 1, enemyAttack = 1;
         [Min(.01f)] public float telegraph = 1, projectileSpeed = 1, rangedDistance = 1;
         [Min(.01f)] public float bossHealth = 1, bossTelegraph = 1;
+        [Tooltip("Boss movement, and the wait after a pattern and before it can repeat.")]
+        [Min(.01f)] public float bossSpeed = 1, bossCooldown = 1;
         [Min(0)] public float currencyChance = 1, specialObstacleChance = 1;
+        [Tooltip("Combat room clear chest chance.")]
+        [Min(0)] public float chestChance = 1;
+        [Tooltip("Weight of Rare and Epic artifacts and spells against the lower rarities.")]
+        [Min(.01f)] public float highRarityWeight = 1;
         [Tooltip("0 keeps the authored waves and spawn slots. Boss encounters are preserved.")]
         [Min(0)] public int waveLimit, enemiesPerWaveLimit;
+        [Tooltip("Chance (percent) that a room over the wave limit keeps one more wave.")]
+        [Range(0, 100)] public int extraWavePercent;
+        [Tooltip("0 disables. A wave with at least this many enemies loses one, nearest the entry door first.")]
+        [Min(0)] public int trimOneFrom;
+        [Tooltip("0 disables. A wave with at least this many enemies loses two, nearest the entry door first.")]
+        [Min(0)] public int trimTwoFrom;
         [Tooltip("0 uses floor/tier damage. One unit is half a heart.")]
         [Min(0)] public int normalDamageUnits, eliteBossDamageUnits;
+        [Tooltip("Every hit the player takes loses this many half hearts, never below half a heart.")]
+        [Min(0)] public int incomingDamageReductionUnits;
         public bool stationaryMobileShooter;
 
         public int Waves(int count) => waveLimit > 0 ? Mathf.Min(waveLimit, count) : count;
+
+        // roll in [0, 100): the room's own seeded roll, so a replayed seed keeps the same waves.
+        public int Waves(int count, int roll)
+        {
+            int limited = Waves(count);
+            return limited < count && roll < extraWavePercent ? limited + 1 : limited;
+        }
+
         public int Enemies(int count) => enemiesPerWaveLimit > 0 ? Mathf.Min(enemiesPerWaveLimit, count) : count;
+
+        // How many enemies a crowded wave drops. A wave always keeps at least one.
+        public int Trim(int count)
+        {
+            int trim = trimTwoFrom > 0 && count >= trimTwoFrom ? 2 : trimOneFrom > 0 && count >= trimOneFrom ? 1 : 0;
+            return Mathf.Clamp(trim, 0, Mathf.Max(0, count - 1));
+        }
+
+        public int ReduceIncomingDamage(int units) => incomingDamageReductionUnits > 0 && units > 0
+            ? Mathf.Max(1, units - incomingDamageReductionUnits) : units;
+
+        // Normal (1) leaves the weights untouched so seeded draws replay exactly as before.
+        public int RarityWeight(int weight, TrickalFanGame.Item.ItemRarity rarity)
+        {
+            if (Mathf.Approximately(highRarityWeight, 1f) || weight <= 0) return weight;
+            float factor = rarity >= TrickalFanGame.Item.ItemRarity.Rare ? highRarityWeight : 1f;
+            return Mathf.Max(1, Mathf.RoundToInt(weight * 10f * factor));
+        }
     }
 
     public static class RunDifficulty

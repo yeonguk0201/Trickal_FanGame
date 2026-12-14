@@ -107,6 +107,10 @@ namespace TrickalFanGame.Combat
             {
                 result = new DamageResult(HealthUnits.ToDamageUnits(result.FinalDamage, context.AllowsHalfHeart),
                     result.IsCritical);
+                // Diff-1: an easier difficulty takes half hearts off every hit the player takes.
+                if (TryGetComponent<TrickalFanGame.Player.PlayerStats>(out _))
+                    result = new DamageResult(Run.RunDifficulty.Current.ReduceIncomingDamage(
+                        Mathf.RoundToInt(result.FinalDamage)), result.IsCritical);
             }
 
             if (enemyDamageReduction > 0f && IsEnemyDamage(context.SourceType) && result.FinalDamage > 0f)
