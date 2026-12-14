@@ -106,6 +106,7 @@
 - 방 난이도는 위협도 합(`RoomDifficultyTable`)으로 제한한다. 방 크기별 방당·웨이브당 적 수와 층별 위협도 상한이 있다(예: basic은 방당 2~8마리, 웨이브당 최대 5, 상한 1층 24·2층 27·3층 29).
 - 자리 배치: 추격형·쥬비·4방향형·자폭형·잠복형 등은 가까운 자리를, 원거리·돌진형·곡사형 등은 먼 자리를 우선한다. 곡사형은 뒤쪽 사격 자리(`RearFiring`), 잠복형은 근접 압박 자리(`MeleePressure`)에만 놓인다(`RoomTemplateDefinition`).
 - 보스방의 보스와 소환수는 보스 문서를 본다.
+- 웨이브 예고(Wave-0, 모든 난이도): 첫 웨이브는 방에 들어서면 바로 나오고 0.8초 동안 행동하지 않는다. 두 번째 웨이브부터는 적이 나올 자리에 노란 실선 원(안을 같은 노랑 30%로 채움)을 3·2·1 카운트다운 3초 동안 보인 뒤 나온다. 처음 1초는 깜빡이지 않고, 마지막 2초에 옅게 깜빡이기 시작해 점점 빨라진다(`RoomController.WaveSpawnPreviewSeconds` = `WaveCountdownSeconds`). 보스는 표시하지 않는다. 웨이브가 2개 이상인 방은 웨이브마다 화면 위쪽에 `WAVE 2/3`을 띄운다(`GameWaveBannerView`). 플레이어가 쓰러지거나 방을 빠져나가면 예고 중인 웨이브는 취소된다.
 - 난이도(`DifficultyDefinition`, `game/Assets/Resources/Difficulty/difficulty-*.asset`)가 웨이브와 적 수를 줄일 수 있다. 버터는 일반 전투방을 1웨이브로 줄이고 방 시드로 15% 확률로 1웨이브를 더 남긴다(`waveLimit`·`extraWavePercent`). 적이 4명 이상인 웨이브는 1명, 6명 이상인 웨이브는 2명을 빼되, 플레이어가 들어온 위치에서 가까운 일반 적부터 뺀다. 엘리트·챔피언·보스는 빼지 않는다(`RoomController.TrimmedSpawns`). 버터에서는 플레이어가 받는 모든 피해가 반 칸 줄고 최소 반 칸이다(`incomingDamageReductionUnits`).
 - 칸나는 적 체력 1.1배이고, 플레이어가 받는 모든 피해(함정·장판·자기 폭탄 포함)가 반 칸 늘어난다(`incomingDamageIncreaseUnits`). 2웨이브 이상인 일반 전투방은 방 시드로 15% 확률로 1웨이브가 더 붙는다(최대 4웨이브, `bonusWavePercent`). 추가 웨이브의 적은 그 Encounter의 웨이브 하나를 새 시드로 다시 뽑은 것이고, 방 Layout에 웨이브가 적힌 방은 붙지 않는다(`EncounterSelector.WithBonusWave`). 엘리트는 방당 한 번이 아니라 웨이브마다 굴리고, 성공할 때마다 한 번 더 굴려 웨이브당 최대 3마리다(`elitesPerWave`). 확률은 1/2/3층 5/10/30%, 챔피언은 5/15/20%다(`eliteBonusPercent`·`championBonusPercent`). 엘리트 처치 보상은 여러 마리여도 방당 1번이다. 이동속도·예고·사거리·보상은 기본과 같다.
 

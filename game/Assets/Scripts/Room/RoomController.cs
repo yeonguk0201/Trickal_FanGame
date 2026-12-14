@@ -70,6 +70,32 @@ namespace TrickalFanGame.Room
         public event Action<int> WaveStarted;
         public event Action<int> WaveCompleted;
 
+        // Wave-0 (docs/42): in a room of two or more waves, each wave's number shows as it begins (wave number,
+        // wave count). Static, so the HUD needs no reference to the room the player is in.
+        public static event Action<RoomController, int, int> WaveAnnounced;
+        public const float WaveDropSeconds = 0.4f;
+        public const int WaveCountdownSeconds = 3;
+        public const float WaveTransitionSeconds = WaveDropSeconds + WaveCountdownSeconds;
+        // 2026-12-15 user: the marks show with the 3·2·1 countdown, not only in its last second.
+        public const float WaveSpawnPreviewSeconds = WaveCountdownSeconds;
+        public const string SpawnMarkerName = "Wave spawn preview";
+        public const float SpawnMarkerMinimumRadius = 0.45f;
+        // Amber, not the red of an explosion: an enemy appears here, the mark itself never hurts.
+        public static readonly Color SpawnMarkerColor = new(1f, 0.78f, 0.18f, 0.95f);
+        // 2026-12-15 user: a solid yellow ring with the inside filled in the same yellow, not dashes.
+        public const float SpawnMarkerFillAlpha = 0.3f;
+        private readonly List<DashedRadiusIndicator> incomingMarkers = new();
+        private int incomingWaveIndex = -1;
+        private double incomingWaveAt;
+        private bool markersStarted;
+
+        public float IncomingWaveRemaining => IsWaveIncoming
+            ? Mathf.Max(0f, (float)(incomingWaveAt - Time.timeAsDouble)) : 0f;
+
+        public bool IsWaveIncoming => incomingWaveIndex >= 0;
+        public int IncomingWaveNumber => incomingWaveIndex + 1;
+        public IReadOnlyList<DashedRadiusIndicator> IncomingSpawnMarkers => incomingMarkers;
+
         public void BindRunState(RoomRunState configuredState, bool startsCleared)
         {
             runState = configuredState;
@@ -334,6 +360,7 @@ namespace TrickalFanGame.Room
             enemyDeathHandlers.Clear();
             summonedEnemies.Clear();
             championSlots.Clear();
+            CancelIncomingWave();
             UnsubscribeFromPlayer();
             runState?.ResetEncounterProgress();
             HasStarted = false;
@@ -457,7 +484,122 @@ namespace TrickalFanGame.Room
         private void StartWave(int waveIndex)
         {
             if (waveIndex < 0 || waveIndex >= encounterWaves.Length || AliveEnemyCount > 0) return;
+            // The wave met on walking in has the entry hold instead of a preview; its number shows at once.
+            AnnounceWave(waveIndex + 1);
+            SpawnWave(waveIndex);
+        }
 
+        // Wave-0: every later wave first marks where its enemies will appear for WaveSpawnPreviewSeconds and shows
+        // its number, then spawns. Edit-mode verification has no advancing clock, so there the wave spawns at once.
+        private void BeginNextWave(int waveIndex)
+        {
+            if (waveIndex < 0 || waveIndex >= encounterWaves.Length) return;
+            if (!Application.isPlaying && !PreviewWavesOutsidePlay)
+            {
+                StartWave(waveIndex);
+                return;
+            }
+
+            CancelIncomingWave();
+            incomingWaveIndex = waveIndex;
+            incomingWaveAt = Time.timeAsDouble + WaveTransitionSeconds;
+            markersStarted = false;
+            AnnounceWave(waveIndex + 1);
+        }
+
+        private void ShowSpawnMarkers(int waveIndex, float remaining)
+        {
+            EncounterRuntimeWave wave = encounterWaves[waveIndex];
+            HashSet<int> trimmed = TrimmedSpawns(wave);
+            Renderer sortingSource = playerHealth != null ? playerHealth.GetComponentInChildren<SpriteRenderer>() : null;
+            for (int index = 0; index < wave.EnemyPrefabs.Count; index++)
+            {
+                GameObject prefab = wave.EnemyPrefabs[index];
+                Transform point = wave.SpawnPoints[index];
+                if (prefab == null || point == null || trimmed.Contains(index)) continue;
+                // A boss enters with its own introduction at the room's center.
+                if (prefab.GetComponent<BossController>() != null) continue;
+                DashedRadiusIndicator marker = DashedRadiusIndicator.CreateSolid(point.position,
+                    SpawnMarkerRadius(prefab), sortingSource, Time.time, remaining, SpawnMarkerColor,
+                    SpawnMarkerFillAlpha);
+                marker.name = SpawnMarkerName;
+                marker.transform.SetParent(transform, true);
+                incomingMarkers.Add(marker);
+            }
+        }
+
+        private void Update()
+        {
+            if (IsWaveIncoming) TickIncomingWave(IncomingWaveRemaining);
+        }
+
+        private void TickIncomingWave(float remaining)
+        {
+            if (!IsWaveIncoming) return;
+            if (remaining <= 0f) SpawnIncomingWave();
+            else if (!markersStarted && remaining <= WaveSpawnPreviewSeconds)
+            {
+                markersStarted = true;
+                ShowSpawnMarkers(incomingWaveIndex, remaining);
+            }
+        }
+
+        private void SpawnIncomingWave()
+        {
+            int waveIndex = incomingWaveIndex;
+            CancelIncomingWave();
+            if (State != RoomState.Combat || IsProgressionStopped) return;
+            // An extra enemy (셰이디의 랜덤박스) may be alive by now; the wave still comes.
+            SpawnWave(waveIndex);
+        }
+
+        private void CancelIncomingWave()
+        {
+            incomingWaveIndex = -1;
+            foreach (DashedRadiusIndicator marker in incomingMarkers)
+                if (marker != null) marker.Remove();
+            incomingMarkers.Clear();
+        }
+
+        private void AnnounceWave(int waveNumber)
+        {
+            if (encounterWaves.Length >= 2) WaveAnnounced?.Invoke(this, waveNumber, encounterWaves.Length);
+        }
+
+        // About the enemy's body, so a big enemy gets a bigger mark.
+        private static float SpawnMarkerRadius(GameObject prefab)
+        {
+            float radius = SpawnMarkerMinimumRadius;
+            if (prefab.TryGetComponent(out CircleCollider2D circle))
+            {
+                Vector3 scale = prefab.transform.localScale;
+                radius = Mathf.Max(radius, circle.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y)) * 1.3f);
+            }
+
+            return radius;
+        }
+
+#if UNITY_EDITOR
+        // Wave0Verification only: runs the spawn preview in Edit Mode, where it otherwise spawns at once.
+        public void TickIncomingWaveForVerification(float remaining) => TickIncomingWave(remaining);
+        public static bool PreviewWavesOutsidePlayForVerification;
+        private static bool PreviewWavesOutsidePlay => PreviewWavesOutsidePlayForVerification;
+#else
+        private const bool PreviewWavesOutsidePlay = false;
+#endif
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // Development panel only: the wave waiting behind its spawn preview comes now.
+        public bool SpawnIncomingWaveForDevelopment()
+        {
+            if (incomingWaveIndex < 0) return false;
+            SpawnIncomingWave();
+            return true;
+        }
+#endif
+
+        private void SpawnWave(int waveIndex)
+        {
             EncounterRuntimeWave wave = encounterWaves[waveIndex];
             CurrentWaveNumber = waveIndex + 1;
             WaveStarted?.Invoke(CurrentWaveNumber);
@@ -573,14 +715,14 @@ namespace TrickalFanGame.Room
             }
 
             int completedWave = CurrentWaveNumber;
-            if (completedWave < 1) return;
+            if (completedWave < 1 || IsWaveIncoming) return;
             bool newlyCompleted = runState == null || runState.TryMarkWaveCompleted(completedWave);
             if (!newlyCompleted) return;
 
             WaveCompleted?.Invoke(completedWave);
             if (completedWave < encounterWaves.Length)
             {
-                StartWave(completedWave);
+                BeginNextWave(completedWave);
                 return;
             }
 
@@ -601,6 +743,7 @@ namespace TrickalFanGame.Room
         private void OnPlayerDied()
         {
             IsProgressionStopped = true;
+            CancelIncomingWave();
             runProgress?.StopProgression();
             SetDoorsLocked(true);
             UnsubscribeFromPlayer();

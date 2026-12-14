@@ -1177,8 +1177,9 @@ namespace TrickalFanGame.Run
         {
             if (controller == null || controller.WaveCount == 0) return;
             string source = node?.Template != null && node.Template.HasLayoutWaves ? "  (Layout waves)" : string.Empty;
+            string incoming = controller.IsWaveIncoming ? $"  (wave {controller.IncomingWaveNumber} incoming)" : "";
             GUILayout.Label($"Wave {controller.CurrentWaveNumber}/{controller.WaveCount}  alive " +
-                            $"{controller.AliveEnemyCount}{source}");
+                            $"{controller.AliveEnemyCount}{source}{incoming}");
             var waves = node?.ResolvedEncounterWaves;
             int next = controller.CurrentWaveNumber;
             GUILayout.Label(waves != null && next < waves.Count
@@ -1192,7 +1193,9 @@ namespace TrickalFanGame.Run
                 {
                     int killedNow = controller.KillAliveEnemiesForDevelopment();
                     killed += killedNow;
-                    if (killedNow == 0) break;
+                    // Wave-0: the next wave waits behind its spawn preview; bring it now.
+                    bool spawnedNow = controller.SpawnIncomingWaveForDevelopment();
+                    if (killedNow == 0 && !spawnedNow) break;
                 }
 
                 status = $"Killed {killed} enemies; now wave {controller.CurrentWaveNumber}/{controller.WaveCount}.";

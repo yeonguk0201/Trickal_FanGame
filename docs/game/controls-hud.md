@@ -38,6 +38,7 @@
 | 재화 줄 | 골드·열쇠·폭탄·엘리프 순 | `GameResourceHudView.cs` |
 | 지도(오른쪽 위) | 방 연결과 상태, 글자 S·T·B·H·$·G·C·? | `GameMinimapView.cs`, `MinimapRoomMarkerView.cs` |
 | 층 머리글 | 요정의 숲 · n층, 새 층 진입 배너 | `GameFloorNameView.cs` |
+| 웨이브 표시 | 웨이브가 2개 이상인 방에서 `WAVE 2/3`처럼 번호와 전체 수를 표시한다. 첫 웨이브는 즉시 시작하고 배너는 1.8초간 보인다. 다음 웨이브부터는 배너가 0.4초간 떨어진 뒤 ‘다음 웨이브까지’ 옆에 3·2·1과 남은 시간 고리가 보인다. 카운트다운이 시작될 때부터 노란 실선 원(안을 반투명 노랑으로 채움)으로 나타날 자리를 알리고 카운트다운이 끝나면 적이 나온다. 일시정지 중에는 카운트다운도 멈춘다. | `GameWaveBannerView.cs`, `RoomController.cs`, `Art/UI/Wave` |
 | 보스 체력 바 | 보스 이름, 페이즈, 체력 | `GameBossHudView.cs` |
 | 아티팩트 목록 | 가진 아티팩트 전부, 마우스를 올리면 설명 | `GameArtifactHudView.cs` |
 | 상태 효과 아이콘 | 시간제·방 효과 | `GameStatusEffectsView.cs` |
