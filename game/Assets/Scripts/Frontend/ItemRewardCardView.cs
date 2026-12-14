@@ -216,7 +216,7 @@ namespace TrickalFanGame.Frontend
         }
 
         public static string BuildPowerChargeLabel(ItemDefinition definition) =>
-            $"방 {definition.ActiveChargeRooms}개 클리어로 충전";
+            $"게이지 {definition.ActiveChargeRooms}칸이 차면 사용";
 
         public static string RewardRarityLabel(ItemRarity rarity) => rarity switch
         {

@@ -868,7 +868,7 @@ export const ITEM_CATALOG = [
     id: 'active-poppin-star',
     name: '팝핀 스타',
     description:
-      '교주의 권능. 방 2개를 클리어하면 충전됩니다. 방의 모든 적에게 공격력 100% 피해(보스가 아닌 적은 2배)를 주고, 맞힌 적 1명당 6초간 피해가 8% 증가합니다(최대 40%).',
+      '교주의 권능. 게이지 2칸이 차면 쓸 수 있습니다. 방의 모든 적에게 공격력 100% 피해(보스가 아닌 적은 2배)를 주고, 맞힌 적 1명당 6초간 피해가 8% 증가합니다(최대 40%).',
     rarity: 'RARE',
     isActive: true,
     maxStacks: 1,
@@ -887,7 +887,7 @@ export const ITEM_CATALOG = [
     id: 'active-security-blanket',
     name: '애착 담요',
     description:
-      '교주의 권능. 방 3개를 클리어하면 충전됩니다. 12초간 받는 피해가 반 칸 줄어들고(최소 반 칸), 3초마다 HP를 반 칸 회복합니다.',
+      '교주의 권능. 게이지 3칸이 차면 쓸 수 있습니다. 12초간 받는 피해가 반 칸 줄어들고(최소 반 칸), 3초마다 HP를 반 칸 회복합니다.',
     rarity: 'RARE',
     isActive: true,
     maxStacks: 1,
@@ -905,7 +905,7 @@ export const ITEM_CATALOG = [
     id: 'active-divine-punishment',
     name: '찐짜천벌',
     description:
-      '교주의 권능. 방 3개를 클리어하면 충전됩니다. 체력이 가장 높은 적 1명(보스 우선)에게 공격력 500% 번개를 떨어뜨리고 감전 4스택을 겁니다. 주변 적은 공격력 90% 피해와 감전 2스택을 받습니다.',
+      '교주의 권능. 게이지 3칸이 차면 쓸 수 있습니다. 체력이 가장 높은 적 1명(보스 우선)에게 공격력 500% 번개를 떨어뜨리고 감전 4스택을 겁니다. 주변 적은 공격력 90% 피해와 감전 2스택을 받습니다.',
     rarity: 'RARE',
     isActive: true,
     maxStacks: 1,
@@ -925,7 +925,7 @@ export const ITEM_CATALOG = [
     id: 'active-solar-plexus-strike',
     name: '명치 꽂기',
     description:
-      '교주의 권능. 방 4개를 클리어하면 충전됩니다. 방의 모든 적을 3초간 기절시키고(보스 포함), 6초간 받는 피해를 50% 늘립니다.',
+      '교주의 권능. 게이지 4칸이 차면 쓸 수 있습니다. 방의 모든 적을 3초간 기절시키고(보스 포함), 6초간 받는 피해를 50% 늘립니다.',
     rarity: 'RARE',
     isActive: true,
     maxStacks: 1,
@@ -942,7 +942,7 @@ export const ITEM_CATALOG = [
     id: 'active-freeloader-shield',
     name: '날먹보호막',
     description:
-      '교주의 권능. 방 4개를 클리어하면 충전됩니다. 방어막 1칸을 얻고, 방어막이 남아 있는 동안 이동속도가 8% 증가합니다(HP·방어막 합 15칸 상한).',
+      '교주의 권능. 게이지 4칸이 차면 쓸 수 있습니다. 방어막 1칸을 얻고, 방어막이 남아 있는 동안 이동속도가 8% 증가합니다(HP·방어막 합 15칸 상한).',
     rarity: 'RARE',
     isActive: true,
     maxStacks: 1,
@@ -954,7 +954,7 @@ export const ITEM_CATALOG = [
     id: 'active-sudden-acceleration',
     name: '급발진',
     description:
-      '교주의 권능. 방 5개를 클리어하면 충전됩니다. 15초간 공격속도 60%·이동속도 20%가 증가하고 고학년 스킬 쿨타임이 40% 짧아지며, 사용 즉시 SP 1칸을 회복합니다.',
+      '교주의 권능. 게이지 5칸이 차면 쓸 수 있습니다. 15초간 공격속도 60%·이동속도 20%가 증가하고 고학년 스킬 쿨타임이 40% 짧아지며, 사용 즉시 SP 1칸을 회복합니다.',
     rarity: 'RARE',
     isActive: true,
     maxStacks: 1,

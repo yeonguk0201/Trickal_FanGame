@@ -62,7 +62,7 @@ export default function DownloadPage() {
             <h3 className={styles.subTitle}>모험은 이렇게 진행돼요</h3>
             <div className={styles.flow}>
               <div><b>1. 방 정리</b>방에 들어가면 문이 잠겨요. 적을 모두 물리치면 열려요.</div>
-              <div><b>2. 보상</b>보물방·상점·예배당에서 아이템과 골드를 모아요.</div>
+              <div><b>2. 보상</b>보물방·상점·세계수 교단에서 아이템과 골드를 모아요.</div>
               <div><b>3. 층 보스</b>층 끝 보스를 쓰러뜨리면 다음 층으로 내려가요.</div>
               <div><b>4. 결과</b>클리어하거나 쓰러지면 경험치를 받아 캐릭터가 성장해요.</div>
             </div>

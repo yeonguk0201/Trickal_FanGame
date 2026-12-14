@@ -20,11 +20,11 @@ export const SITE = {
 // PlayerUltimate Q, PlayerSpellSlot Shift, PlayerPowerSlot R, PlayerBombController F, E shop/chapel/portal interact, Esc pause).
 export const CONTROLS: { keys: string[]; label: string }[] = [
   { keys: ["W", "A", "S", "D"], label: "이동" },
-  { keys: ["←", "↑", "↓", "→"], label: "공격 방향" },
-  { keys: ["Space"], label: "캐릭터 스킬" },
-  { keys: ["Q"], label: "궁극기" },
-  { keys: ["Shift"], label: "스펠 사용" },
-  { keys: ["R"], label: "권능 사용" },
+  { keys: ["←", "↑", "↓", "→"], label: "기본 공격" },
+  { keys: ["Space"], label: "저학년 스킬" },
+  { keys: ["Q"], label: "고학년 스킬" },
+  { keys: ["Shift"], label: "스펠" },
+  { keys: ["R"], label: "교주의 권능" },
   { keys: ["F"], label: "폭탄" },
   { keys: ["E"], label: "상호작용" },
 ];
