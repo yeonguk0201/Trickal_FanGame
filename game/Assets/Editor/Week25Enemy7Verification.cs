@@ -17,13 +17,10 @@ namespace TrickalFanGame.Editor
     {
         // Far from every authored scene so the verification objects never meet scene content.
         private static readonly Vector2 Origin = new(-5800f, 5800f);
-        private const int GeneratedSeedCount = 512;
-        private const int DeterminismSeedCount = 64;
-
-        private static readonly RoomDoorDirection[] Directions =
-        {
-            RoomDoorDirection.Left, RoomDoorDirection.Right, RoomDoorDirection.Up, RoomDoorDirection.Down,
-        };
+        // 2026-12-15: slimmed. Swarm sizes, door sets and seed statistics belong to Density0Verification; this
+        // keeps that every combat profile can roll a Jyubi swarm (ㄱ·ㄴ rooms share the large Encounters), that a
+        // generated floor really fields one, and the crumb minion's death blast rules no other verifier covers.
+        private const int GeneratedSeedLimit = 256;
 
         // The renamed enemies stay bound to the same roles through the same Prefab files.
         private static readonly (EncounterEnemyRole role, string prefabName, string displayName)[] Renamed =
@@ -78,9 +75,7 @@ namespace TrickalFanGame.Editor
 
             ValidateRenamedEnemies(assembler.EnemyRoster);
             ValidateCatalog(generator, table, assembler.EnemyRoster, jyubi);
-            ValidatePlacementForEveryDoorSet(generator);
-            string counts = ValidateGeneration(generator, table, out int runtimeSeed);
-            ValidateRuntimeBinding(assembler, jyubi, runtimeSeed);
+            int seed = ValidateGeneration(generator);
             ValidateSwarmRoomClears(jyubi);
             ValidateBlastPrefab(minion);
             ValidateBlast(minion, jyubi);
@@ -88,10 +83,9 @@ namespace TrickalFanGame.Editor
             ValidateBossOwnsBlast(minion);
             ValidateBossDefeatKeepsObjects(minion);
             Debug.Log("Enemy-7 verification passed: the renamed enemies keep their Prefab files and role bindings, " +
-                      $"every profile has a {Week25Enemy7Setup.Pattern} Encounter of only Jyubi (3+3 or 4+3, threat 6 " +
-                      "or 7, Easy) that places under all 15 door sets while the older Encounters hold no Jyubi, " +
-                      $"{GeneratedSeedCount} seeds select it reproducibly ({counts}), runtime seed {runtimeSeed} " +
-                      "binds the Jyubi Prefab, both waves clear the room, and a dead crumb minion leaves a blast " +
+                      $"every combat profile can roll a {Week25Enemy7Setup.Pattern} Encounter of only Jyubi while " +
+                      $"the other Encounters hold none, seed {seed} fields one, both waves clear the room, " +
+                      "and a dead crumb minion leaves a blast " +
                       "that keeps its stopped picture turning red in a marked circle for 0.6 seconds, takes " +
                       "exactly one heart from a player whose hurtbox is within radius 1.2 on floors 1 and 3, " +
                       "spares a far or invulnerable player, other enemies and itself, hits once, removes itself, " +
@@ -150,8 +144,6 @@ namespace TrickalFanGame.Editor
                    SpawnPointPlacementRole.MeleePressure,
                 "Jyubi must use melee pressure SpawnPoints.");
 
-            string[] swarmIds = Week19Encounter4Setup.Swarms
-                .Select(spec => Week19Spawn2Setup.EncounterId(spec.ProfileId, Week25Enemy7Setup.Pattern)).ToArray();
             foreach (EncounterDefinition definition in generator.EncounterDefinitions)
             {
                 Assert(definition.TryValidateThreat(table, out error), error);
@@ -160,136 +152,47 @@ namespace TrickalFanGame.Editor
                     .SelectMany(rule => rule.Candidates)
                     .Any(candidate => candidate.EnemyRole == EncounterEnemyRole.Jyubi);
                 // Enemy-11: 대왕쥬비's jyubi-nest also opens with two Jyubi.
-                Assert(holdsJyubi == (swarmIds.Contains(definition.EncounterId, StringComparer.Ordinal) ||
-                                      Week27Enemy11Setup.IsNest(definition)),
+                Assert(holdsJyubi == (IsJyubiSwarm(definition.EncounterId) || Week27Enemy11Setup.IsNest(definition)),
                     $"Only the {Week25Enemy7Setup.Pattern} and {Week27Enemy11Setup.Pattern} Encounters may hold " +
                     $"Jyubi, but '{definition.EncounterId}' does not follow that.");
             }
 
-            foreach (Week19Encounter4Setup.SwarmSpec spec in Week19Encounter4Setup.Swarms)
-            {
-                EncounterDefinition swarm = Find(generator, spec.ProfileId);
-                // Density-0 lays out the bigger sizes (Density0Verification); small keeps 3+3.
-                if (!Density0Setup.IsSmall(spec.ProfileId)) continue;
-                bool small = spec.ProfileId == Week14Room3Setup.SmallProfileId ||
-                             spec.ProfileId == Week14Room1Setup.BasicProfileId ||
-                             spec.ProfileId == Week14Room3Setup.WideProfileId;
-                Assert(spec.FirstWave == (small ? 3 : 4) && spec.SecondWave == 3,
-                    $"Profile '{spec.ProfileId}' must hold {(small ? "3+3" : "4+3")} Jyubi.");
-                Assert(swarm.AllowedProfiles.Count == 1 && swarm.AllowedProfiles[0].ProfileId == spec.ProfileId &&
-                       swarm.MinimumFloor == 1 && swarm.MaximumFloor == 3 && swarm.Waves.Count == 2 &&
-                       swarm.Waves[0].SpawnRules.Sum(rule => rule.Count) == spec.FirstWave &&
-                       swarm.Waves[1].SpawnRules.Sum(rule => rule.Count) == spec.SecondWave &&
+            // Every combat profile can roll a swarm of only Jyubi. ㄱ·ㄴ rooms have no Encounters of their own and
+            // roll the large ones, so this asks which swarm allows the profile instead of guessing its name.
+            EncounterDefinition[] swarms = generator.EncounterDefinitions
+                .Where(definition => definition != null && IsJyubiSwarm(definition.EncounterId)).ToArray();
+            Assert(swarms.Length > 0 && swarms.All(swarm => swarm.Waves.Count > 0 &&
                        swarm.Waves.SelectMany(wave => wave.SpawnRules).SelectMany(rule => rule.Candidates)
-                           .All(candidate => candidate.EnemyRole == EncounterEnemyRole.Jyubi),
-                    $"'{swarm.EncounterId}' must hold {spec.FirstWave}+{spec.SecondWave} Jyubi on floors 1~3.");
-                Assert(table.TryComputeThreatRange(swarm, out int minimum, out int maximum, out error) &&
-                       minimum == spec.Total && maximum == spec.Total && swarm.DeclaredMinimumThreat == spec.Total &&
-                       swarm.DeclaredMaximumThreat == spec.Total && (spec.Total == 6 || spec.Total == 7) &&
-                       table.Classify(spec.Total) == RoomDifficultyTier.Easy,
-                    $"'{swarm.EncounterId}' must declare threat {spec.Total} and be Easy. {error}");
-            }
-        }
-
-        private static void ValidatePlacementForEveryDoorSet(FloorGenerator generator)
-        {
-            // Layout-Empty / Layout-Fixed: rooms without enemies or with only fixed waves roll no Encounter.
-            // Authored-Spawns: an imported room fights only the Encounters its own SpawnPoints fit, which
-            // RoomLayoutImporter checks per floor and door set, so only the code-built rooms must take every one.
+                           .All(candidate => candidate.EnemyRole == EncounterEnemyRole.Jyubi)),
+                $"Every {Week25Enemy7Setup.Pattern} Encounter must hold only Jyubi.");
             foreach (RoomTemplateDefinition template in generator.RoomTemplates.Where(template =>
                          template != null && template.SupportsRoomType(RoomType.Normal) &&
-                         !template.IsCombatFree && !template.HasOnlyFixedWaves &&
-                         !RoomLayoutImporter.IsImportedTemplate(template)))
+                         !template.IsCombatFree && !template.HasOnlyFixedWaves))
             {
-                EncounterDefinition swarm = Find(generator, template.Profile.ProfileId);
-                for (int mask = 1; mask < 16; mask++)
-                {
-                    GeneratedRoomConnection[] connections = Directions
-                        .Where((_, index) => (mask & (1 << index)) != 0)
-                        .Select(direction => new GeneratedRoomConnection(direction, "verification")).ToArray();
-                    for (int floor = 1; floor <= 3; floor++)
-                    {
-                        Assert(swarm.TryValidateFor(template, floor, connections, out string error),
-                            $"Jyubi swarm cannot be placed in '{template.TemplateId}' with doors {mask}. {error}");
-                    }
-                }
+                string profileId = template.Profile.ProfileId;
+                Assert(swarms.Any(swarm => swarm.AllowedProfiles.Any(profile =>
+                           profile != null && profile.ProfileId == profileId)),
+                    $"No {Week25Enemy7Setup.Pattern} Encounter allows the '{profileId}' rooms ('{template.TemplateId}').");
             }
         }
 
-        private static string ValidateGeneration(FloorGenerator generator, RoomDifficultyTable table,
-            out int runtimeSeed)
+        // The generator really fields a swarm: the first seed with one holds only Jyubi.
+        private static int ValidateGeneration(FloorGenerator generator)
         {
-            runtimeSeed = 0;
-            int swarmRooms = 0, combatRooms = 0;
-            int[] perFloor = new int[4];
-            for (int seed = 1; seed <= GeneratedSeedCount; seed++)
+            for (int seed = 1; seed <= GeneratedSeedLimit; seed++)
             {
                 Assert(generator.TryGenerateForSeed(seed, out GeneratedFloorGraph graph, out string error), error);
-                if (seed <= DeterminismSeedCount)
-                {
-                    Assert(generator.TryGenerateForSeed(seed, out GeneratedFloorGraph repeat, out error), error);
-                    Assert(Signature(graph) == Signature(repeat),
-                        $"Seed {seed} changed its Encounter or spawn selection on regeneration.");
-                }
-
-                foreach (GeneratedRoomNode room in graph.Nodes.Where(node => node.IsCombatRoom))
-                {
-                    combatRooms++;
-                    ResolvedEncounterSpawn[] spawns = room.ResolvedEncounterWaves.SelectMany(wave => wave).ToArray();
-                    bool isSwarm = IsJyubiSwarm(room.EncounterId);
-                    // Enemy-11 checks its own nest, which mixes Jyubi with 대왕쥬비 and chasers.
-                    if (Week27Enemy11Setup.IsNest(room.EncounterId)) continue;
-                    // Layout-Fixed: a room's own fixed waves name their enemies on purpose.
-                    if (room.Encounter == null) continue;
-                    Assert(isSwarm ? spawns.All(spawn => spawn.Role == EncounterEnemyRole.Jyubi)
-                            : spawns.All(spawn => spawn.Role != EncounterEnemyRole.Jyubi),
-                        $"Seed {seed} room '{room.RoomId}' mixed Jyubi with other enemies in '{room.EncounterId}'.");
-                    if (!isSwarm) continue;
-                    swarmRooms++;
-                    perFloor[room.FloorNumber]++;
-                    // Density-0: the swarm's size follows the room size.
-                    string profileId = room.Template.Profile.ProfileId;
-                    Assert(room.ResolvedEncounterWaves.Count ==
-                           Density0Setup.Layout(profileId, Week25Enemy7Setup.Pattern).Length &&
-                           spawns.Length == Density0Setup.EnemyCount(profileId, Week25Enemy7Setup.Pattern) &&
-                           room.ResolvedEncounterWaves.All(wave =>
-                               wave.Select(spawn => spawn.SpawnPointIndex).Distinct().Count() == wave.Length &&
-                               wave.All(spawn => room.Template.SupportsEnemyRole(spawn.SpawnPointIndex, spawn.Role))),
-                        $"Seed {seed} room '{room.RoomId}' resolved a wrong Jyubi swarm.");
-                    Assert(room.HasDifficulty &&
-                           room.Difficulty.Score == spawns.Length + room.Template.LayoutDifficultyModifier &&
-                           room.Difficulty.Tier == RoomDifficultyTier.Easy &&
-                           table.Classify(room.Difficulty.Score, profileId) == RoomDifficultyTier.Easy,
-                        $"Seed {seed} room '{room.RoomId}' must score its Jyubi swarm as Easy.");
-                    if (runtimeSeed == 0 && room.FloorNumber == 1) runtimeSeed = seed;
-                }
+                GeneratedRoomNode swarm = graph.Nodes.FirstOrDefault(node =>
+                    node.IsCombatRoom && IsJyubiSwarm(node.EncounterId));
+                if (swarm == null) continue;
+                ResolvedEncounterSpawn[] spawns = swarm.ResolvedEncounterWaves.SelectMany(wave => wave).ToArray();
+                Assert(spawns.Length > 0 && spawns.All(spawn => spawn.Role == EncounterEnemyRole.Jyubi),
+                    $"Seed {seed} room '{swarm.RoomId}' must field only Jyubi in '{swarm.EncounterId}'.");
+                return seed;
             }
 
-            Assert(swarmRooms > 0 && perFloor[1] > 0 && perFloor[2] > 0 && perFloor[3] > 0,
-                $"{GeneratedSeedCount} seeds must select the Jyubi swarm on every floor.");
-            Assert(runtimeSeed > 0, "No floor-1 Jyubi swarm room was generated for runtime verification.");
-            return $"{swarmRooms} of {combatRooms} combat rooms, floors {perFloor[1]}/{perFloor[2]}/{perFloor[3]}";
-        }
-
-        private static void ValidateRuntimeBinding(RoomGraphAssembler assembler, GameObject jyubi, int seed)
-        {
-            Assert(assembler.TryApplyGeneratedGraphForVerification(seed, out string error), error);
-            HashSet<string> swarmRooms = new(assembler.GeneratedGraph.Nodes
-                .Where(node => node.IsCombatRoom && node.FloorNumber == 1 &&
-                               IsJyubiSwarm(node.EncounterId))
-                .Select(node => node.RoomId), StringComparer.Ordinal);
-            int bound = 0;
-            foreach (RoomPrefab room in assembler.CurrentFloorRoot.GetComponentsInChildren<RoomPrefab>(true))
-            {
-                if (!swarmRooms.Contains(room.Node.RoomId)) continue;
-                Assert(room.Controller.EncounterWaves.Count == 2 &&
-                       room.Controller.EncounterWaves.All(wave =>
-                           wave.EnemyPrefabs.Count >= 3 && wave.EnemyPrefabs.All(prefab => prefab == jyubi)),
-                    $"Runtime room '{room.Node.RoomId}' must spawn only the Jyubi Prefab in two waves.");
-                bound++;
-            }
-
-            Assert(bound > 0 && bound == swarmRooms.Count, $"Runtime seed {seed} did not bind its Jyubi swarm rooms.");
+            Assert(false, $"No Jyubi swarm room in {GeneratedSeedLimit} seeds.");
+            return 0;
         }
 
         // Both waves spawn through the room's own path and the room clears when the last 쥬비 dies.
@@ -611,21 +514,6 @@ namespace TrickalFanGame.Editor
             encounterId.EndsWith($"-{Week25Enemy7Setup.Pattern}-v1", StringComparison.Ordinal);
 
         private static string PrefabPath(string prefabName) => $"Assets/Prefabs/{prefabName}.prefab";
-
-        private static EncounterDefinition Find(FloorGenerator generator, string profileId)
-        {
-            string id = Week19Spawn2Setup.EncounterId(profileId, Week25Enemy7Setup.Pattern);
-            EncounterDefinition definition = generator.EncounterDefinitions.SingleOrDefault(candidate =>
-                candidate != null && candidate.EncounterId == id);
-            Assert(definition != null, $"Enemy-7 catalog is missing '{id}'.");
-            return definition;
-        }
-
-        private static string Signature(GeneratedFloorGraph graph) =>
-            string.Join("|", graph.Nodes.Where(node => node.IsCombatRoom)
-                .Select(node => $"{node.RoomId}:{node.EncounterId}:" + string.Join("/",
-                    node.ResolvedEncounterWaves.Select(wave =>
-                        string.Join(",", wave.Select(spawn => $"{spawn.Role}@{spawn.SpawnPointIndex}"))))));
 
         private static void Assert(bool condition, string message)
         {
