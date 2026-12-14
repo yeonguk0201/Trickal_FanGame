@@ -216,7 +216,7 @@ namespace TrickalFanGame.Editor
                 "The current seed must sit on the seed plate.");
             Assert(view.RunProgress == Single<RunProgress>(scene), "The seed must read the scene's RunProgress.");
 
-            // Stats: an icon and a right-aligned number per row, no names.
+            // Stats: an icon, the stat name and a right-aligned number per row.
             Assert(view.StatValueTexts.Count == GamePauseArtifactView.StatRowCount &&
                    view.StatValueTexts.All(text => text != null && text.alignment == TextAlignmentOptions.Right),
                 "The pause stats need eight right-aligned value rows.");
@@ -230,6 +230,22 @@ namespace TrickalFanGame.Editor
                            ? view.CriticalChanceIcon == icon
                            : icon.sprite == InGamePresentationSetup.PauseStatSprite(i)),
                     "Pause stat icon is wrong in row " + i);
+                TMP_Text name = stats.Find(InGamePresentationSetup.PauseStatNamePrefix +
+                                           InGamePresentationSetup.PauseStatKeys[i])?.GetComponent<TMP_Text>();
+                Assert(name != null && name.text == InGamePresentationSetup.PauseStatNames[i] &&
+                       Mathf.Approximately(name.fontSize, InGamePresentationSetup.PauseStatNameFontSize) &&
+                       name.color == MenuUiBuilder.InkSoft,
+                    "Pause stat row " + i + " must name its stat in the artifact description style.");
+                name.ForceMeshUpdate(true, true);
+                Assert(name.textBounds.size.x <= name.rectTransform.rect.width,
+                    $"The stat name {name.text} is wider than its box.");
+                var nameRect = name.rectTransform;
+                var valueRect = view.StatValueTexts[i].rectTransform;
+                Assert(icon.rectTransform.anchoredPosition.x + icon.rectTransform.sizeDelta.x / 2f <=
+                       nameRect.anchoredPosition.x - nameRect.sizeDelta.x / 2f &&
+                       nameRect.anchoredPosition.x + nameRect.sizeDelta.x / 2f <=
+                       valueRect.anchoredPosition.x - valueRect.sizeDelta.x / 2f + 0.5f,
+                    "Pause stat row " + i + ": icon, name and value must not overlap.");
             }
             Assert(!stats.Find("Values").gameObject.activeSelf, "The old text list must not show beside the rows.");
             Assert(view.PlayerStats != null, "The pause stats must read the player's stats.");
@@ -471,7 +487,8 @@ namespace TrickalFanGame.Editor
                     view.Overlay.alpha = 1f;
                     view.SeedValueText.text = "381726";
                     string[] sample = { "12", "1.25", "5.2", "15%", "150%", "1", "0", "+1" };
-                    for (int i = 0; i < sample.Length; i++) view.StatValueTexts[i].text = sample[i];
+                    for (int i = 0; i < Mathf.Min(sample.Length, view.StatValueTexts.Count); i++)
+                        view.StatValueTexts[i].text = sample[i];
                     view.CriticalChanceIcon.sprite = CriticalBurstSprites.Get(0);
                     ItemDefinition[] items = AssetDatabase.FindAssets("t:ItemDefinition", new[] { "Assets/Items" })
                         .Select(AssetDatabase.GUIDToAssetPath).Select(AssetDatabase.LoadAssetAtPath<ItemDefinition>)

@@ -224,6 +224,9 @@ namespace TrickalFanGame.Editor
                 Assert(sp.TryAdd() && sp.TryAddHalf() && view.SlotCount == 3 && view.ActiveSlotCount == 1 &&
                        view.IsShowingHalfSlot && view.OverchargeSlotCount == 0,
                     "The HUD must show a half slot after the full one.");
+                Assert(Mathf.Approximately(view.GetSlotFill(1), 0.5f) && Mathf.Approximately(view.GetSlotFill(0), 1f) &&
+                       Mathf.Approximately(view.GetSlotFill(2), 1f),
+                    "Half SP must show only the left half of its slot.");
                 Assert(sp.TryFillWithOvercharge(1) && view.SlotCount == 4 && view.ActiveSlotCount == 4 &&
                        !view.IsShowingHalfSlot && view.OverchargeSlotCount == 1,
                     "The HUD must add an overcharge slot.");

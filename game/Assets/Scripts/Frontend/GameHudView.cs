@@ -25,7 +25,6 @@ namespace TrickalFanGame.Frontend
         private static readonly Color HpHealColor = new(0.35f, 1f, 0.62f, 0.8f);
         private static readonly Color SpActiveColor = new(0.3f, 0.78f, 1f, 1f);
         private static readonly Color SpInactiveColor = new(0.18f, 0.28f, 0.38f, 0.55f);
-        private static readonly Color SpHalfColor = new(0.24f, 0.53f, 0.69f, 0.8f);
         private static readonly Color SpOverchargeColor = new(1f, 0.82f, 0.32f, 1f);
         private static readonly Color SkillReadyColor = new(0.3f, 0.88f, 0.72f, 1f);
         // UX-1: the skill artwork always shows; an unusable skill is covered by this dark see-through overlay, and
@@ -140,6 +139,12 @@ namespace TrickalFanGame.Frontend
         }
 
         public float GetHeartFill(int index) => hearts[index].Fill.fillAmount;
+
+        // Beta feedback F8 1: how much of the heart outline shows, 0.5 for the last heart of an odd maximum.
+        public float GetHeartCapacity(int index) => hearts[index].Background.fillAmount;
+
+        // How much of an SP slot shows: 0.5 for the half slot, otherwise 1.
+        public float GetSlotFill(int index) => spSlots[index].fillAmount;
 
         public bool IsShieldHeart(int index) => index >= HealthHeartCount && index < hearts.Count;
 
@@ -322,7 +327,8 @@ namespace TrickalFanGame.Frontend
             RefreshSkillStateAt(Time.time);
         }
 
-        // Overcharge adds slots past the maximum; a half slot dims the next empty slot instead of filling it.
+        // Overcharge adds slots past the maximum. Half SP lights only the left half of the next slot, with its right half
+        // hidden (beta feedback: the old translucent slot read like an empty one).
         private void RefreshSP(int current, int maximum, bool showFeedback, bool halfChanged = false)
         {
             EnsureSlotCount(Mathf.Max(1, Mathf.Max(maximum, current)));
@@ -331,9 +337,11 @@ namespace TrickalFanGame.Frontend
             IsShowingHalfSlot = playerSP != null && playerSP.HasHalfSP && current < maximum;
             for (int i = 0; i < spSlots.Count; i++)
             {
+                bool half = i == ActiveSlotCount && IsShowingHalfSlot;
                 spSlots[i].color = i < ActiveSlotCount
                     ? i >= maximum ? SpOverchargeColor : Color.white
-                    : i == ActiveSlotCount && IsShowingHalfSlot ? SpHalfColor : SpInactiveColor;
+                    : half ? Color.white : SpInactiveColor;
+                spSlots[i].fillAmount = half ? 0.5f : 1f;
             }
             if (spValueText != null)
                 spValueText.text = $"SP {current}{(IsShowingHalfSlot ? ".5" : string.Empty)} / {maximum}";
@@ -344,7 +352,9 @@ namespace TrickalFanGame.Frontend
             }
         }
 
-        // Values are half-heart units: every heart holds two units and fills its left half first.
+        // Values are half-heart units: every heart holds two units and fills its left half first. When the maximum is odd
+        // the last heart holds one unit and only its left half is drawn, so an extra half heart never looks like a
+        // damaged full heart (beta feedback F8 1).
         private void RefreshHearts(float current, float maximum, float shield, bool pulseChanges)
         {
             if (heartRowRoot == null || heartTemplate == null) return;
@@ -369,10 +379,14 @@ namespace TrickalFanGame.Frontend
                     : currentUnits - i * HealthUnits.UnitsPerHeart;
                 HeartIcon heart = hearts[i];
                 float fill = Mathf.Clamp(units, 0, HealthUnits.UnitsPerHeart) / (float)HealthUnits.UnitsPerHeart;
+                int capacityUnits = isShield
+                    ? HealthUnits.UnitsPerHeart
+                    : Mathf.Clamp(maximumUnits - i * HealthUnits.UnitsPerHeart, 0, HealthUnits.UnitsPerHeart);
                 bool changed = heart.Fill.color != (isShield ? HeartShieldColor : Color.white) ||
                                !Mathf.Approximately(heart.Fill.fillAmount, fill);
                 heart.Root.sizeDelta = new Vector2(HeartSize, HeartSize);
                 heart.Background.color = isShield ? Color.clear : HeartEmptyColor;
+                heart.Background.fillAmount = capacityUnits / (float)HealthUnits.UnitsPerHeart;
                 heart.Fill.color = isShield ? HeartShieldColor : Color.white;
                 heart.Fill.fillAmount = fill;
                 // Only the hearts whose fill changed pop briefly, instead of flashing the whole row.
@@ -406,6 +420,7 @@ namespace TrickalFanGame.Frontend
                     Debug.LogError("[GameHudView] Heart template requires Background and Fill images.", this);
                     return;
                 }
+                FillFromLeft(background);
 
                 hearts.Add(new HeartIcon(root, background, fill));
             }
@@ -417,6 +432,15 @@ namespace TrickalFanGame.Frontend
                 hearts.RemoveAt(last);
                 DestroyObject(removed);
             }
+        }
+
+        // A half heart outline and a half SP slot cut the same sprite at its middle.
+        private static void FillFromLeft(Image image)
+        {
+            image.type = Image.Type.Filled;
+            image.fillMethod = Image.FillMethod.Horizontal;
+            image.fillOrigin = (int)Image.OriginHorizontal.Left;
+            image.fillAmount = 1f;
         }
 
         private static void DestroyObject(GameObject target)
@@ -434,6 +458,7 @@ namespace TrickalFanGame.Frontend
                 slot.name = $"SPSlot{spSlots.Count + 1}";
                 slot.gameObject.SetActive(true);
                 slot.raycastTarget = false;
+                FillFromLeft(slot);
                 spSlots.Add(slot);
             }
             while (spSlots.Count > count)

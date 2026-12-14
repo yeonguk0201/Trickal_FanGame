@@ -131,9 +131,21 @@ namespace TrickalFanGame.Editor
             { "Attack", "AttackSpeed", "MoveSpeed", "CriticalChance", "CriticalDamage", "Projectile", "Pierce", "Luck" };
         public const string PauseStatIconPrefix = "Stat Icon ";
         public const string PauseStatValuePrefix = "Stat Value ";
+        // Beta feedback: the icons alone did not say which stat a row is, so each row names it in the artifact
+        // description style (19 px, InkSoft) between the icon and the value.
+        public const string PauseStatNamePrefix = "Stat Name ";
+        public static readonly string[] PauseStatNames =
+            { "공격력", "공격속도", "이동속도", "치명타율", "치명타 피해", "투사체", "관통", "행운" };
+        public const float PauseStatIconX = -108f;
+        public const float PauseStatNameX = -28f;
+        public static readonly Vector2 PauseStatNameSize = new(110, 40);
+        public const float PauseStatNameFontSize = 19f;
+        public const float PauseStatValueX = 82f;
+        public static readonly Vector2 PauseStatValueSize = new(110, 44);
         public const int CriticalChanceRow = 3;
 
         public const string FixedText = "일시정지현재 시드상세 스탯찾은 아티팩트게임 재개설정홈으로 나가기처음부터 다시하기" +
+                                        "공격력속도이동치명타율피해투사체관통행운" +
                                         GamePauseArtifactView.SeedPlaceholder + "×-+.%0123456789";
 
         [MenuItem("Trickal Fan Game/Menu/Setup In-game Presentation")]
@@ -390,11 +402,13 @@ namespace TrickalFanGame.Editor
             for (int i = 0; i < PauseStatKeys.Length; i++)
             {
                 float y = StatRowTop - i * StatRowStep;
-                Image icon = StatIcon(Node(stats, PauseStatIconPrefix + PauseStatKeys[i], new Vector2(-60, y),
+                Image icon = StatIcon(Node(stats, PauseStatIconPrefix + PauseStatKeys[i], new Vector2(PauseStatIconX, y),
                     new Vector2(42, 42)).gameObject, PauseStatSprite(i));
                 if (i == CriticalChanceRow) critical = icon;
-                values[i] = Label(stats, PauseStatValuePrefix + PauseStatKeys[i], null, new Vector2(40, y),
-                    new Vector2(130, 44), 28, Ink, TextAlignmentOptions.Right);
+                Label(stats, PauseStatNamePrefix + PauseStatKeys[i], PauseStatNames[i], new Vector2(PauseStatNameX, y),
+                    PauseStatNameSize, PauseStatNameFontSize, InkSoft, TextAlignmentOptions.Left);
+                values[i] = Label(stats, PauseStatValuePrefix + PauseStatKeys[i], null, new Vector2(PauseStatValueX, y),
+                    PauseStatValueSize, 28, Ink, TextAlignmentOptions.Right);
                 if (string.IsNullOrEmpty(values[i].text)) values[i].text = "-";
             }
             return (values, critical);

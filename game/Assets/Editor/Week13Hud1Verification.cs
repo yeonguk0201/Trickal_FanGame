@@ -134,6 +134,16 @@ namespace TrickalFanGame.Editor
                 Assert(!view.IsShieldHeart(5) && view.IsShieldHeart(6) && view.IsShieldHeart(7),
                     "Shield hearts must follow the health hearts.");
 
+                // Beta feedback F8 1: an odd maximum draws only the left half of the last heart's outline.
+                SetMaxHealth(health, 11f);
+                health.SetShield(0f);
+                Assert(view.HeartCount == 6 && Mathf.Approximately(view.GetHeartCapacity(5), 0.5f) &&
+                       Enumerable.Range(0, 5).All(i => Mathf.Approximately(view.GetHeartCapacity(i), 1f)),
+                    "An extra half heart must show only half a heart, not a full outline.");
+                SetMaxHealth(health, 12f);
+                Assert(Mathf.Approximately(view.GetHeartCapacity(5), 1f), "A full sixth heart must show its whole outline.");
+                health.SetShield(3f);
+
                 SetMaxHealth(health, 40f);
                 Assert(view.HeartCount == 22 && view.HeartSize < Week27Ux1Setup.HeartMaximumSize &&
                     view.HeartSize * view.HeartCount + 4f * (view.HeartCount - 1) <=
