@@ -266,7 +266,7 @@ namespace TrickalFanGame.Editor
         }
 
         // A rounded glass pane: tinted fill with a faint light edge.
-        private static Image Glass(RectTransform rect, float radius, bool raycast)
+        internal static Image Glass(RectTransform rect, float radius, bool raycast)
         {
             Image image = Skin(rect.gameObject, MenuArtSetup.RoundedFill, PanelColor, raycast);
             image.pixelsPerUnitMultiplier = SpriteCorner / radius;
@@ -277,7 +277,7 @@ namespace TrickalFanGame.Editor
             return image;
         }
 
-        private static (ScrollRect, RectTransform) Scroll(RectTransform root, string name, Vector2 position,
+        internal static (ScrollRect, RectTransform) Scroll(RectTransform root, string name, Vector2 position,
             Vector2 size, float spacing, RectOffset padding)
         {
             RectTransform viewport = Node(root, name, position, size);

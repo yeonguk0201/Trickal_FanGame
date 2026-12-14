@@ -2522,6 +2522,43 @@ python tools/sfx-synth/render_sfx.py output/sfx --burst=5
   선택되지 않는지 본다. `DEV: CODEX CLEAR` 후에는 실루엣과 `???`만 보여야 한다. 게임에서 아이템을 하나 얻고
   메뉴로 돌아오면 그 아이템만 밝혀져 있어야 한다.
 
+## 도움말 화면 Help-0 (2026-12-14)
+
+계획은 `docs/plans/active/42-beta-feedback-patch-plan.md` Help-0.
+
+- 들어가는 길: 홈 메뉴 `도감` 아래 `도움말`. 왼쪽 탭을 누르면 오른쪽에 스크린샷과 설명이 나온다. 마우스를 올리기만
+  해서는 바뀌지 않는다.
+- 탭 목록과 문구: `Assets/Help/help-catalog.asset`(`HelpCatalog`). 탭 추가·문구 수정은 이 에셋에서 한다. Setup은
+  빠진 기본 탭만 더하고 에셋에 있는 문구는 덮어쓰지 않는다. 설명에 `{controls}`를 넣으면 `GameControls`의 키 표가
+  그 자리에 들어간다.
+- 그림: `Assets/Art/UI/Help/<이름>.png`. 이름은 `Help0Setup.ScreenshotFiles`가 정하고 없으면 탭 ID다. 지금은
+  `hud-status`(권능·체력, 사용자 캡처), `skill-slots`(스킬·스펠, 사용자 캡처), `resources`·`obstacles`(원화를 한 줄로
+  붙인 그림), 그리고 Play 캡처인 `attack`(기본 공격), `bomb`(놓은 폭탄과 폭발 두 장), `artifact`(바닥 설명과 일시정지
+  목록 두 장), `rooms`(첫 방과 지도)다. 넣고 Setup을 다시 실행하면 통짜 Sprite로 가져와 연결한다. 그림이 없는 탭은
+  `스크린샷 준비 중`, `조작` 탭은 그림 없이 설명만 보인다.
+- Play 캡처 방법(MCP): Game Scene Play → 캐릭터 선택 → `EditorApplication.isPaused = true` 뒤 `EditorApplication.Step()`으로
+  프레임을 넘긴다(에디터가 뒤에 있으면 Play 프레임이 멈춰 있어서). 화면은 `Camera.main`을 RenderTexture에 그리고, HUD까지
+  담을 때는 Overlay 캔버스를 잠시 `ScreenSpaceCamera`로 바꿔 함께 그린 뒤 되돌린다. 0.15초 폭발처럼 짧은 장면도 이렇게 찍는다.
+- 주석(콜아웃): 탭마다 그림 위 주황 상자와 선, 이름표. `HelpTopic`의 `pictureArea`(틀 안 그림 자리)와
+  `callouts`(그림 기준 표시 영역·틀 기준 이름표 위치, 모두 왼쪽 위 기준 비율)로 정한다. 그림을 바꾸면 좌표도 맞춘다.
+  Setup은 주석이 없는 탭에만 기본 주석을 넣는다.
+- 일시정지 화면: 창 아래 한 줄 키 표(`Pause Panel/Controls Strip`). 키 목록은 `GameControls` 하나에서 나온다.
+  키를 바꾸면 `GameControls`를 고치고 Setup을 다시 실행한다.
+- 재구성: `Trickal Fan Game/Help/Setup Help-0 Help Screen`. `FrontendScene`의 `HelpPanel`·홈 버튼, Game Scene의 키 표,
+  카탈로그 에셋을 중복 없이 갱신하고 보일 글자를 Frontend TMP 글꼴에 담는다. Codex-0 Setup 다음에 실행한다.
+- 단독 검사: `Trickal Fan Game/Help/Verify Help-0 Help Screen`. 그림 비율, 이름표가 틀 안에 있고 서로 겹치지 않는지,
+  표시 영역이 그림 안인지도 본다. 캡처: `Trickal Fan Game/Help/Capture Help-0 Help Screen`
+  (`output/menu-review/help-*.png`, `ingame-pause-*.png`).
+- 배치(Setup 포함): `TrickalFanGame.Editor.Help0Verification.SetupAndVerifyBatch`. Setup을 두 번 실행해 중복 오브젝트·
+  탭과 Scene GUID를 확인하고 검사한 뒤 캡처한다. 렌더링하므로 `-nographics`를 쓰지 않는다.
+- 배치(커밋 전 회귀): `TrickalFanGame.Editor.Help0Verification.VerifyWithRegressionsBatch`. Menu-2 홈, Codex-0,
+  Frontend Flow, Credits-0, 일시정지 화면을 함께 돌린다. 홈 버튼이 여섯 개가 되고 일시정지 창 아래에 키 표가 생기기
+  때문이다.
+- 성공 로그는 `Help-0 verification passed`다.
+- Play 확인: Frontend Scene Play → 홈 `도움말` → 탭을 차례로 눌러 제목·설명이 바뀌는지, 탭 위에 마우스만 올렸을 때는
+  바뀌지 않는지, 화살표로 홈에 돌아오면 `도움말` 버튼에 초점이 있는지 본다. 게임 중 Esc로 일시정지 창 아래 키 표가
+  오른쪽 아래 스킬 슬롯과 겹치지 않는지 본다.
+
 ## 저혈당 요정 활발 걷기·공격 모션
 
 Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 모션을 재구성한다. `Verify Lively Fairy Motion`은 단독 검증이다. Game Scene Play → F1 → `— Room —` → `Spawn lively fairy (4-way shots)`로 걷기·웅크린 예고·빵을 들어 올리는 발사·회복을 확인한다. 구성과 미술 검수 기준은 [작업 기록](../art-prompts/lively-fairy-motion.md)을 따른다.

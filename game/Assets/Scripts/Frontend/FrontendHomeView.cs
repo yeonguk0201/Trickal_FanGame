@@ -11,7 +11,8 @@ namespace TrickalFanGame.Frontend
         CharacterSelection,
         SkillUpgrade,
         Settings,
-        Codex
+        Codex,
+        Help
     }
 
     public sealed class FrontendHomeView : MonoBehaviour
@@ -20,6 +21,7 @@ namespace TrickalFanGame.Frontend
         public const string SkillUpgradeTitle = "스킬 강화";
         public const string SettingsTitle = "설정";
         public const string CodexTitle = "도감";
+        public const string HelpTitle = "도움말";
         public const string PreparationMessage = "다음 작업에서 기능이 연결됩니다.";
         public const string QuitMessage = "게임을 종료합니다.";
         public const string HomeArtworkKey = "home-background"; // home, settings, credits
@@ -55,6 +57,10 @@ namespace TrickalFanGame.Frontend
         [SerializeField] private Button codexButton;
         [SerializeField] private FrontendCodexView codexView;
 
+        [Header("Help")]
+        [SerializeField] private Button helpButton;
+        [SerializeField] private FrontendHelpView helpView;
+
         [Header("Feedback")]
         [SerializeField] private Button feedbackButton;
 
@@ -76,6 +82,8 @@ namespace TrickalFanGame.Frontend
         public Button CreditsButton => creditsButton;
         public Button CodexButton => codexButton;
         public FrontendCodexView CodexView => codexView;
+        public Button HelpButton => helpButton;
+        public FrontendHelpView HelpView => helpView;
         public Button FeedbackButton => feedbackButton;
         public string CurrentNickname { get; private set; }
         public FrontendDestination? CurrentDestination { get; private set; }
@@ -134,6 +142,13 @@ namespace TrickalFanGame.Frontend
             codexView = view;
         }
 
+        // Help-0: the 도움말 button and screen (Help-0 setup).
+        public void ConfigureHelp(Button button, FrontendHelpView view)
+        {
+            helpButton = button;
+            helpView = view;
+        }
+
         public void ConfigureCredits(Button button)
         {
             creditsButton = button;
@@ -154,6 +169,8 @@ namespace TrickalFanGame.Frontend
             if (quitButton != null) quitButton.onClick.AddListener(RequestQuit);
             if (creditsButton != null) creditsButton.onClick.AddListener(RequestCredits);
             if (codexButton != null) codexButton.onClick.AddListener(RequestCodex);
+            if (helpButton != null) helpButton.onClick.AddListener(RequestHelp);
+            if (helpView != null) helpView.OnBackRequested += ReturnHome;
             if (feedbackButton != null) feedbackButton.onClick.AddListener(RequestFeedback);
             if (codexView != null) codexView.OnBackRequested += ReturnHome;
             if (backButton != null) backButton.onClick.AddListener(ReturnHome);
@@ -205,6 +222,8 @@ namespace TrickalFanGame.Frontend
             if (quitButton != null) quitButton.onClick.RemoveListener(RequestQuit);
             if (creditsButton != null) creditsButton.onClick.RemoveListener(RequestCredits);
             if (codexButton != null) codexButton.onClick.RemoveListener(RequestCodex);
+            if (helpButton != null) helpButton.onClick.RemoveListener(RequestHelp);
+            if (helpView != null) helpView.OnBackRequested -= ReturnHome;
             if (feedbackButton != null) feedbackButton.onClick.RemoveListener(RequestFeedback);
             if (codexView != null) codexView.OnBackRequested -= ReturnHome;
             if (backButton != null) backButton.onClick.RemoveListener(ReturnHome);
@@ -229,6 +248,7 @@ namespace TrickalFanGame.Frontend
             if (characterSelectionPanel != null) characterSelectionPanel.SetActive(false);
             if (skillUpgradePanel != null) skillUpgradePanel.SetActive(false);
             if (codexView != null) codexView.Hide();
+            if (helpView != null) helpView.Hide();
             if (welcomeText != null) welcomeText.text = $"{nickname} 님, 환영합니다";
             Focus(gameStartButton);
         }
@@ -239,6 +259,7 @@ namespace TrickalFanGame.Frontend
             if (characterSelectionView != null) characterSelectionView.Hide();
             if (skillUpgradeView != null) skillUpgradeView.Hide();
             if (codexView != null) codexView.Hide();
+            if (helpView != null) helpView.Hide();
             gameObject.SetActive(false);
         }
 
@@ -290,8 +311,9 @@ namespace TrickalFanGame.Frontend
             if (characterSelectionView != null) characterSelectionView.Hide();
             if (skillUpgradeView != null) skillUpgradeView.Hide();
             if (codexView != null) codexView.Hide();
-            Focus(codexReturnFocus ? codexButton : gameStartButton);
-            codexReturnFocus = false;
+            if (helpView != null) helpView.Hide();
+            Focus(returnFocus != null ? returnFocus : gameStartButton);
+            returnFocus = null;
         }
 
         // Codex-0: the 도감 replaces the home menu; its back button returns here with the 도감 button focused.
@@ -302,12 +324,27 @@ namespace TrickalFanGame.Frontend
             if (homePanel != null) homePanel.SetActive(false);
             if (destinationPanel != null) destinationPanel.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
-            codexReturnFocus = true;
+            returnFocus = codexButton;
             codexView.Show();
             OnDestinationRequested?.Invoke(FrontendDestination.Codex);
         }
 
-        private bool codexReturnFocus;
+        // Help-0: the 도움말 replaces the home menu the same way; back returns with the 도움말 button focused.
+        public void RequestHelp()
+        {
+            if (helpView == null) return;
+            CurrentDestination = FrontendDestination.Help;
+            if (homePanel != null) homePanel.SetActive(false);
+            if (destinationPanel != null) destinationPanel.SetActive(false);
+            if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (codexView != null) codexView.Hide();
+            returnFocus = helpButton;
+            helpView.Show();
+            OnDestinationRequested?.Invoke(FrontendDestination.Help);
+        }
+
+        // The home button to focus when a full-screen page (도감, 도움말) returns home.
+        private Selectable returnFocus;
 
         private void ReturnHomeFromSettings()
         {
@@ -365,6 +402,7 @@ namespace TrickalFanGame.Frontend
                 FrontendDestination.SkillUpgrade => SkillUpgradeTitle,
                 FrontendDestination.Settings => SettingsTitle,
                 FrontendDestination.Codex => CodexTitle,
+                FrontendDestination.Help => HelpTitle,
                 _ => throw new ArgumentOutOfRangeException(nameof(destination), destination, null)
             };
         }

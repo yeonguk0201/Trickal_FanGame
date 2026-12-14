@@ -120,12 +120,14 @@ namespace TrickalFanGame.Editor
                 "The home button must read 도감.");
 
             Button[] menu = Menu2HomeSetup.HomeMenuButtons(home);
-            Assert(menu.Length == 5 && menu[2] == home.CodexButton, "도감 must be the third home button, after 스킬 강화.");
+            // Help-0 may add 도움말 right after 도감; the button below 도감 is whichever comes next.
+            Assert(menu.Length >= 5 && menu[2] == home.CodexButton, "도감 must be the third home button, after 스킬 강화.");
+            Button below = menu[3];
             Assert(home.SkillUpgradeButton.navigation.selectOnDown == home.CodexButton &&
                    home.CodexButton.navigation.selectOnUp == home.SkillUpgradeButton &&
-                   home.CodexButton.navigation.selectOnDown == home.SettingsButton &&
-                   home.SettingsButton.navigation.selectOnUp == home.CodexButton,
-                "Keyboard navigation must pass through 도감 between 스킬 강화 and 설정.");
+                   home.CodexButton.navigation.selectOnDown == below &&
+                   below.navigation.selectOnUp == home.CodexButton,
+                "Keyboard navigation must pass through 도감 between 스킬 강화 and the next button.");
 
             string[] wanted = expected.Select(item => item.ItemId).OrderBy(id => id, StringComparer.Ordinal).ToArray();
             string[] actual = view.Items.Where(item => item != null).Select(item => item.ItemId)

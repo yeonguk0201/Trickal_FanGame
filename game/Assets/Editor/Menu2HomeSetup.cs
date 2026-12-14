@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using TrickalFanGame.Frontend;
 using UnityEditor;
@@ -31,11 +32,13 @@ namespace TrickalFanGame.Editor
         public static readonly Vector2 StatusPosition = new(0, -440);
 
         // Home layout inside the home safe area: a smaller emblem, the welcome line, the menu buttons (Codex-0 adds
-        // 도감 after 스킬 강화, making five), then credits one step below the last button.
+        // 도감 after 스킬 강화, making five; Help-0 adds 도움말 after 도감, making six on a tighter step), then credits
+        // one step below the last button.
         public static readonly Vector2 HomeLogoPosition = new(0, 260);
         public static readonly Vector2 HomeLogoSize = new(520, 287);
         public static readonly Vector2 WelcomePosition = new(0, 80);
         public static readonly float[] HomeButtonY = { -10, -95, -180, -265, -350 };
+        public static readonly float[] HomeButtonYSix = { -10, -86, -162, -238, -314, -390 };
         public const float HomeCreditsGap = 90f;
         // The label sits on the mint pill, below the clover crest (measured on UI_Menu_Title_StartButton).
         private static readonly Vector2 StartLabelOffset = new(0, -24);
@@ -114,7 +117,7 @@ namespace TrickalFanGame.Editor
             Button[] buttons = HomeMenuButtons(home);
             for (int i = 0; i < buttons.Length; i++)
             {
-                Place((RectTransform)buttons[i].transform, new Vector2(0, HomeButtonY[i]), MenuButtonSize);
+                Place((RectTransform)buttons[i].transform, new Vector2(0, ButtonY(buttons.Length, i)), MenuButtonSize);
                 Style(buttons[i], i == 0, MenuButtonSize);
             }
             // Credits-0 adds this button later; the first Frontend Flow run has none yet.
@@ -127,13 +130,26 @@ namespace TrickalFanGame.Editor
                 EditorUtility.SetDirty(component);
         }
 
-        // The home menu top to bottom. Codex-0 setup adds 도감 after 스킬 강화; without it the menu keeps four buttons.
-        public static Button[] HomeMenuButtons(FrontendHomeView home) => home.CodexButton != null
-            ? new[] { home.GameStartButton, home.SkillUpgradeButton, home.CodexButton, home.SettingsButton, home.QuitButton }
-            : new[] { home.GameStartButton, home.SkillUpgradeButton, home.SettingsButton, home.QuitButton };
+        // The home menu top to bottom. Codex-0 setup adds 도감 after 스킬 강화 and Help-0 setup adds 도움말 after it;
+        // without them the menu keeps four buttons.
+        public static Button[] HomeMenuButtons(FrontendHomeView home)
+        {
+            var buttons = new List<Button> { home.GameStartButton, home.SkillUpgradeButton };
+            if (home.CodexButton != null) buttons.Add(home.CodexButton);
+            if (home.HelpButton != null) buttons.Add(home.HelpButton);
+            buttons.Add(home.SettingsButton);
+            buttons.Add(home.QuitButton);
+            return buttons.ToArray();
+        }
 
-        public static Vector2 HomeCreditsPosition(FrontendHomeView home) =>
-            new(0, HomeButtonY[HomeMenuButtons(home).Length - 1] - HomeCreditsGap);
+        public static float ButtonY(int count, int index) =>
+            count > HomeButtonY.Length ? HomeButtonYSix[index] : HomeButtonY[index];
+
+        public static Vector2 HomeCreditsPosition(FrontendHomeView home)
+        {
+            int count = HomeMenuButtons(home).Length;
+            return new Vector2(0, ButtonY(count, count - 1) - HomeCreditsGap);
+        }
 
         // The start button art has a clover crest, so it is not 9-sliced: it keeps its aspect ratio and the game font
         // label sits on the pill. Hover and focus grow it like the other menu buttons.
