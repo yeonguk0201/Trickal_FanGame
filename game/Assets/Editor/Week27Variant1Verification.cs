@@ -505,8 +505,9 @@ namespace TrickalFanGame.Editor
                                                               EnemyChampionVolley.ProjectileSpeed) < 0.001f &&
                                                     (int)shot.DamageContext.BaseDamage ==
                                                     HealthUnits.GetEnemyDamageUnits(EnemyDamageTier.Light, floor) &&
-                                                    shot.GetComponent<SpriteRenderer>().color ==
-                                                    EnemyChampionVolley.ShotColor),
+                                                    // Tele-1: the purple is in the orb sprite now.
+                                                    shot.GetComponent<SpriteRenderer>().sprite ==
+                                                    EnemyChampionVolley.ShotSprite),
                         $"The {role} volley must fire {directions} purple light-tier shots into the room.");
                     Assert(volley.Shots.Select(shot => shot.Velocity.normalized).Distinct().Count() == directions,
                         "Each volley shot must fly its own way.");
