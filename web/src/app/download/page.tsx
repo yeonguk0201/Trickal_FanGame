@@ -57,7 +57,7 @@ export default function DownloadPage() {
 
           <section className={`panel ${styles.full}`} id="guide">
             <h2 className="section-title sm">플레이 가이드</h2>
-            <ControlKeys className={styles.keys} rowClassName={styles.keyRow} capsClassName={styles.keycaps} extra={[{ keys: ["Esc"], label: "일시정지" }]} />
+            <ControlKeys className={styles.keys} rowClassName={styles.keyRow} capsClassName={styles.keycaps} />
 
             <h3 className={styles.subTitle}>모험은 이렇게 진행돼요</h3>
             <div className={styles.flow}>

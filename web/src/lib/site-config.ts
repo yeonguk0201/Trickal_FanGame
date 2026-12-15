@@ -18,6 +18,7 @@ export const SITE = {
 
 // In-game keys (2026-12-07 code: PlayerMovement WASD, PlayerAttack arrows, PlayerSkill Space,
 // PlayerUltimate Q, PlayerSpellSlot Shift, PlayerPowerSlot R, PlayerBombController F, E shop/chapel/portal interact, Esc pause).
+// Same keys and order as Unity GameControls.Bindings (pause key strip and home help 조작 tab, Help-0 2026-12-15).
 export const CONTROLS: { keys: string[]; label: string }[] = [
   { keys: ["W", "A", "S", "D"], label: "이동" },
   { keys: ["←", "↑", "↓", "→"], label: "기본 공격" },
@@ -27,6 +28,7 @@ export const CONTROLS: { keys: string[]; label: string }[] = [
   { keys: ["R"], label: "교주의 권능" },
   { keys: ["F"], label: "폭탄" },
   { keys: ["E"], label: "상호작용" },
+  { keys: ["Esc"], label: "일시정지" },
 ];
 
 const CHARACTER_PORTRAITS: Record<string, string> = {

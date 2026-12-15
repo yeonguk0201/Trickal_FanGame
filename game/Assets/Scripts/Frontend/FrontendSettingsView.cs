@@ -23,6 +23,8 @@ namespace TrickalFanGame.Frontend
 
         [Header("HUD Controls")]
         [SerializeField] private Toggle detailedStatsHudToggle;
+        // Help-0: shows the first-room control guide (and the bomb notice) again on the next Run.
+        [SerializeField] private Toggle controlGuideToggle;
 
         [Header("Navigation")]
         [SerializeField] private Button backButton;
@@ -36,6 +38,7 @@ namespace TrickalFanGame.Frontend
         public TMP_Dropdown ResolutionDropdown => resolutionDropdown;
         public Toggle FullscreenToggle => fullscreenToggle;
         public Toggle DetailedStatsHudToggle => detailedStatsHudToggle;
+        public Toggle ControlGuideToggle => controlGuideToggle;
         public Button BackButton => backButton;
 
         public event Action OnBackRequested;
@@ -59,6 +62,11 @@ namespace TrickalFanGame.Frontend
             fullscreenToggle = fullscreen;
             backButton = back;
             detailedStatsHudToggle = detailedStatsHud;
+        }
+
+        public void ConfigureControlGuide(Toggle toggle)
+        {
+            controlGuideToggle = toggle;
         }
 
         private void OnEnable()
@@ -103,6 +111,8 @@ namespace TrickalFanGame.Frontend
                 fullscreenToggle.isOn = LocalSettings.Fullscreen;
             if (detailedStatsHudToggle != null)
                 detailedStatsHudToggle.isOn = LocalSettings.DetailedStatsHud;
+            if (controlGuideToggle != null)
+                controlGuideToggle.isOn = LocalSettings.ControlGuidePending;
         }
 
         private void BindEvents()
@@ -113,6 +123,7 @@ namespace TrickalFanGame.Frontend
             if (resolutionDropdown != null) resolutionDropdown.onValueChanged.AddListener(OnResolutionChanged);
             if (fullscreenToggle != null) fullscreenToggle.onValueChanged.AddListener(OnFullscreenChanged);
             if (detailedStatsHudToggle != null) detailedStatsHudToggle.onValueChanged.AddListener(OnDetailedStatsHudChanged);
+            if (controlGuideToggle != null) controlGuideToggle.onValueChanged.AddListener(OnControlGuideChanged);
             if (backButton != null) backButton.onClick.AddListener(RequestBack);
         }
 
@@ -124,6 +135,7 @@ namespace TrickalFanGame.Frontend
             if (resolutionDropdown != null) resolutionDropdown.onValueChanged.RemoveListener(OnResolutionChanged);
             if (fullscreenToggle != null) fullscreenToggle.onValueChanged.RemoveListener(OnFullscreenChanged);
             if (detailedStatsHudToggle != null) detailedStatsHudToggle.onValueChanged.RemoveListener(OnDetailedStatsHudChanged);
+            if (controlGuideToggle != null) controlGuideToggle.onValueChanged.RemoveListener(OnControlGuideChanged);
             if (backButton != null) backButton.onClick.RemoveListener(RequestBack);
         }
 
@@ -162,6 +174,11 @@ namespace TrickalFanGame.Frontend
         private static void OnDetailedStatsHudChanged(bool visible)
         {
             LocalSettings.DetailedStatsHud = visible;
+        }
+
+        private static void OnControlGuideChanged(bool show)
+        {
+            LocalSettings.ControlGuidePending = show;
         }
 
         private void RequestBack()

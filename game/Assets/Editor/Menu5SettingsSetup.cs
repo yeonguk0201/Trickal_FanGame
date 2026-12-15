@@ -41,6 +41,8 @@ namespace TrickalFanGame.Editor
             Scene scene = EditorSceneManager.OpenScene(Week13FrontendSetup.ScenePath, OpenSceneMode.Single);
             FrontendSettingsView view = FindSingle<FrontendSettingsView>(scene);
             FrontendHomeView home = FindSingle<FrontendHomeView>(scene);
+            // Help-0: the 첫 방 조작 안내 toggle row under 상세 스탯 표시.
+            Help0HintsSetup.EnsureSettingsRow(view);
             Undo.IncrementCurrentGroup();
             int group = Undo.GetCurrentGroup();
             Undo.SetCurrentGroupName("Setup Menu-5 Settings");
@@ -98,6 +100,9 @@ namespace TrickalFanGame.Editor
 
             RowLabel(panel, "DetailedStatsHudLabel", "DetailedStatsHudIcon", MenuArtSetup.IconList, -226);
             StyleToggle(view.DetailedStatsHudToggle, new Vector2(ToggleX, -226));
+            RowLabel(panel, Help0HintsSetup.ControlGuideLabelName, Help0HintsSetup.ControlGuideIconName,
+                MenuArtSetup.IconWand, Help0HintsSetup.SettingsRowY);
+            StyleToggle(view.ControlGuideToggle, new Vector2(ToggleX, Help0HintsSetup.SettingsRowY));
 
             // Same back button as character select; the panel is centred on the frame, so it lands in the same spot.
             StyleBackButton((FrontendStartButton)view.BackButton);

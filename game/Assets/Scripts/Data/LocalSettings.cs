@@ -12,12 +12,17 @@ namespace TrickalFanGame.Data
         private const string KeyResolutionWidth = "Settings_ResolutionWidth";
         private const string KeyResolutionHeight = "Settings_ResolutionHeight";
         private const string KeyDetailedStatsHud = "Settings_DetailedStatsHud";
+        private const string KeyControlGuidePending = "Settings_ControlGuidePending";
+        private const string KeyBombNoticePending = "Settings_BombNoticePending";
 
         public const float DefaultVolume = 1f;
         public const int DefaultWidth = 1920;
         public const int DefaultHeight = 1080;
         public const bool DefaultFullscreen = true;
         public const bool DefaultDetailedStatsHud = false;
+        // Help-0: the first Run's first room shows the short control guide, and the first bomb pickup shows the bomb
+        // key. Both are one-shot; the settings toggle turns them on again for the next Run.
+        public const bool DefaultControlGuidePending = true;
 
         public static readonly (int width, int height)[] SupportedResolutions =
         {
@@ -33,6 +38,8 @@ namespace TrickalFanGame.Data
         private static int resolutionWidth = DefaultWidth;
         private static int resolutionHeight = DefaultHeight;
         private static bool detailedStatsHud = DefaultDetailedStatsHud;
+        private static bool controlGuidePending = DefaultControlGuidePending;
+        private static bool bombNoticePending = DefaultControlGuidePending;
 
         public static event Action AudioVolumeChanged;
         public static event Action DetailedStatsHudChanged;
@@ -110,6 +117,34 @@ namespace TrickalFanGame.Data
             }
         }
 
+        // Help-0: whether the next Run's first room shows the control guide. Turning it on in the settings also shows
+        // the bomb notice again on the next bomb pickup.
+        public static bool ControlGuidePending
+        {
+            get => controlGuidePending;
+            set
+            {
+                if (value) BombNoticePending = true;
+                if (controlGuidePending == value) return;
+                controlGuidePending = value;
+                PlayerPrefs.SetInt(KeyControlGuidePending, controlGuidePending ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        // Help-0: whether the next bomb pickup shows the "F로 폭탄 놓기" notice.
+        public static bool BombNoticePending
+        {
+            get => bombNoticePending;
+            set
+            {
+                if (bombNoticePending == value) return;
+                bombNoticePending = value;
+                PlayerPrefs.SetInt(KeyBombNoticePending, bombNoticePending ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
         public static void SetResolution(int width, int height)
         {
             if (!IsValidResolution(width, height))
@@ -132,6 +167,8 @@ namespace TrickalFanGame.Data
             resolutionWidth = PlayerPrefs.GetInt(KeyResolutionWidth, DefaultWidth);
             resolutionHeight = PlayerPrefs.GetInt(KeyResolutionHeight, DefaultHeight);
             detailedStatsHud = PlayerPrefs.GetInt(KeyDetailedStatsHud, DefaultDetailedStatsHud ? 1 : 0) == 1;
+            controlGuidePending = PlayerPrefs.GetInt(KeyControlGuidePending, DefaultControlGuidePending ? 1 : 0) == 1;
+            bombNoticePending = PlayerPrefs.GetInt(KeyBombNoticePending, DefaultControlGuidePending ? 1 : 0) == 1;
 
             if (!IsValidResolution(resolutionWidth, resolutionHeight))
             {

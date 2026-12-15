@@ -7,6 +7,7 @@
 플레이 입력은 모두 키보드다(`Keyboard.current` 직접 읽기). 게임패드는 보스 등장 연출 넘기기(A·Start)만 받는다.
 키 목록의 기준은 `game/Assets/Scripts/Frontend/GameControls.cs`의 `Bindings`이고, 일시정지 화면 키 줄과 홈 도움말 조작 탭이
 여기서 만들어진다. 전적 사이트 조작표는 `web/src/lib/site-config.ts`의 `CONTROLS`이고, 동작 이름은 게임과 같게 쓴다(2026-12-14 통일).
+2026-12-15 대조로 사이트 홈 조작표에도 Esc 일시정지를 넣어 9개 키·순서가 `Bindings`와 같다(다운로드 페이지도 같은 목록).
 키나 이름이 바뀌면 둘 다 고친다.
 
 | 화면 표기 | 키 |
@@ -36,6 +37,8 @@
 | 스펠 칸 SHIFT | 들고 있는 스펠 | `GameSpellSlotHudView.cs` |
 | 교주의 권능 칸 R | 권능 아이콘과 충전 칸 | `GamePowerHudView.cs` |
 | 재화 줄 | 골드·열쇠·폭탄·엘리프 순 | `GameResourceHudView.cs` |
+| 첫 방 조작 안내 | 첫 모험의 첫 방에서 화면 아래 가운데에 "WASD 이동 / 방향키 공격" 두 줄. 그 방을 나가면 사라지고 한 번만 나온다. 설정의 `첫 방 조작 안내`를 켜면 다음 모험 첫 방에 다시 나온다 | `GameFirstRunHintsView.cs`, `LocalSettings.ControlGuidePending` |
+| 첫 폭탄 알림 | 폭탄을 처음 주웠을 때 "F로 폭탄 놓기"가 3초 보인다. 한 번만 나오고, 설정의 `첫 방 조작 안내`를 켜면 다시 나온다 | `GameFirstRunHintsView.cs`, `LocalSettings.BombNoticePending` |
 | 지도(오른쪽 위) | 방 연결과 상태, 글자 S·T·B·H·$·G·C·? | `GameMinimapView.cs`, `MinimapRoomMarkerView.cs` |
 | 층 머리글 | 요정의 숲 · n층, 새 층 진입 배너 | `GameFloorNameView.cs` |
 | 웨이브 표시 | 웨이브가 2개 이상인 방에서 `WAVE 2/3`처럼 번호와 전체 수를 표시한다. 첫 웨이브는 즉시 시작하고 배너는 1.8초간 보인다. 다음 웨이브부터는 배너가 0.4초간 떨어진 뒤 ‘다음 웨이브까지’ 옆에 3·2·1과 남은 시간 고리가 보인다. 카운트다운이 시작될 때부터 노란 실선 원(안을 반투명 노랑으로 채움)으로 나타날 자리를 알리고 카운트다운이 끝나면 적이 나온다. 일시정지 중에는 카운트다운도 멈춘다. | `GameWaveBannerView.cs`, `RoomController.cs`, `Art/UI/Wave` |
@@ -43,3 +46,7 @@
 | 아티팩트 목록 | 가진 아티팩트 전부, 마우스를 올리면 설명 | `GameArtifactHudView.cs` |
 | 상태 효과 아이콘 | 시간제·방 효과 | `GameStatusEffectsView.cs` |
 | 상세 스탯 | 설정에서 켰을 때만 | `GameDetailedStatsHudView.cs` |
+
+HUD 키 글자: 스킬 칸 SPACE·Q, 스펠 칸 SHIFT, 권능 칸 R(권능을 가졌을 때만). 모두 위 키 표와 같다. 폭탄 개수 옆에는 키 글자를 두지 않는다(2026-12-15 사용자 결정).
+
+설정(홈 설정, 일시정지 설정 같은 패널): 소리 3줄, 해상도·전체 화면, HUD 묶음의 `상세 스탯 표시`와 `첫 방 조작 안내`.
