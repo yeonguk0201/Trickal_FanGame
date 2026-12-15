@@ -17,8 +17,8 @@ namespace TrickalFanGame.Editor
             ValidateKettlebellStacks();
             ValidateClearWeatherHitCounting();
             ValidateFreshRunState();
-            Debug.Log("Week 16 Artifact-1 verification passed: kettlebell stacks skill damage and movement " +
-                      "penalties twice, clear-weather counts only applied basic melee/projectile hits, triggers " +
+            Debug.Log("Week 16 Artifact-1 verification passed: kettlebell stacks without a limit, adding skill damage and multiplying movement " +
+                      "penalties, clear-weather counts only applied basic melee/projectile hits, triggers " +
                       "one non-critical 150% lightning hit every ten hits without recursive counting, credits " +
                       "lightning kills to the player, and a fresh Run starts without artifact runtime state.");
         }
@@ -40,16 +40,22 @@ namespace TrickalFanGame.Editor
             ItemDefinition kettlebell = Load("artifact-30kg-kettlebell");
             try
             {
-                Assert(inventory.TryAcquire(kettlebell) && inventory.TryAcquire(kettlebell) &&
-                       !inventory.TryAcquire(kettlebell),
-                    "Kettlebell must accept two stacks and reject a third.");
+                // Stack-0 lifted the artifact stack limit: skill damage adds per stack, move speed penalties
+                // multiply (x0.9 per stack), and every stack is recorded.
+                Assert(inventory.TryAcquire(kettlebell) && inventory.TryAcquire(kettlebell),
+                    "Kettlebell must accept two stacks.");
                 Assert(Approximately(stats.SkillDamageMultiplier, 1.5f) &&
-                       Approximately(stats.MoveSpeed, 4f) && Approximately(stats.AttackDamage, 10f) &&
+                       Approximately(stats.MoveSpeed, 5f * 0.81f) && Approximately(stats.AttackDamage, 10f) &&
                        Approximately(stats.AttackSpeed, 1f),
-                    "Two kettlebell stacks must grant +50% lower/upper skill damage and -20% movement only.");
-                Assert(inventory.AcquiredItems.Count == 2 &&
-                       inventory.GetStackCount("artifact-30kg-kettlebell") == 2,
-                    "Rejected stacks must not create acquisition records.");
+                    "Two kettlebell stacks must grant +50% lower/upper skill damage and x0.81 movement only.");
+                Assert(inventory.TryAcquire(kettlebell),
+                    "Kettlebell has no stack limit since Stack-0 and must accept a third stack.");
+                Assert(Approximately(stats.SkillDamageMultiplier, 1.75f) &&
+                       Approximately(stats.MoveSpeed, 5f * 0.729f),
+                    "Three kettlebell stacks must grant +75% skill damage and x0.729 movement.");
+                Assert(inventory.AcquiredItems.Count == 3 &&
+                       inventory.GetStackCount("artifact-30kg-kettlebell") == 3,
+                    "Each kettlebell stack must create one acquisition record.");
             }
             finally
             {
@@ -86,8 +92,11 @@ namespace TrickalFanGame.Editor
 
             try
             {
-                Assert(inventory.TryAcquire(clearWeather) && !inventory.TryAcquire(clearWeather),
-                    "Clear-weather must be acquired once through the common inventory path.");
+                // Stack-0: a second clear-weather stack is accepted and grows the lightning (stack rules); this
+                // check covers a single stack, so it acquires one.
+                Assert(inventory.TryAcquire(clearWeather) &&
+                       inventory.GetStackCount("artifact-clear-weather-card") == 1,
+                    "Clear-weather must be acquired through the common inventory path.");
                 PlayerBasicAttackLightning lightning = player.GetComponent<PlayerBasicAttackLightning>();
                 Assert(lightning != null && lightning.IsConfigured && lightning.HitProgress == 0,
                     "Clear-weather acquisition must configure its runtime once.");
