@@ -11,7 +11,7 @@ namespace TrickalFanGame.Room
     // room's authored obstacles and traps. Paths follow the player's feet, so one-cell gaps stay open, and a point
     // with room for a full chest's contents is preferred over a nearer one without. A point the player walks to
     // without breaking anything comes first; failing that, one reached by breaking hit-breakable obstacles.
-    // A solid chest drops its contents outside its body: FindContentPositions picks free points on two rings around it.
+    // A solid chest drops its contents outside its body: FindContentPositions picks free points on expanding rings around it.
     public static class ChestPlacement
     {
         public const float ChestWorldSize = 0.8f;
@@ -212,36 +212,87 @@ namespace TrickalFanGame.Room
             return false;
         }
 
-        // Room-local drop points around a chest: free of walls, obstacles, other chest bodies and each other, inner
-        // ring first. Returns false when fewer than count points are free; the missing ones repeat the first point
-        // (or the top of the inner ring), where physics separates the pickups.
+        // Keep the two-ring capacity probe for chest sites. Actual drops can search farther.
         public static bool TryFindContentPositions(Rect movementBounds, IReadOnlyList<RoomObstacleFootprint> footprints,
-            Vector2 chestLocal, IReadOnlyList<Vector2> otherChestsLocal, int count, out List<Vector2> positions)
+            Vector2 chestLocal, IReadOnlyList<Vector2> otherChestsLocal, int count, out List<Vector2> positions) =>
+            TryPlaceDrops(movementBounds, footprints, chestLocal, otherChestsLocal, count, out positions,
+                null, true, true);
+
+        public static List<RoomObstacleFootprint> DropBlockers(GameObject room)
         {
-            positions = new List<Vector2>();
+            if (!RoomObstacleLayout.TryCollectFootprints(room, out var blockers, out string error, skipBroken: true))
+                throw new InvalidOperationException(error);
+            blockers.AddRange(RoomObstacleLayout.CollectFloorTraps(room));
+            return blockers;
+        }
+
+        // The first direction points away from the player. Search each ring in increasing angular distance.
+        // False means distinct spots ran out. Only reuse a point that passed every safety check.
+        public static bool TryPlaceDrops(Rect bounds, IReadOnlyList<RoomObstacleFootprint> blockers,
+            Vector2 origin, IReadOnlyList<Vector2> chests, int count, out List<Vector2> positions,
+            Vector2? player, bool solidChest, bool probe = false)
+        {
+            List<Vector2> found = new();
+            positions = found;
             if (count <= 0) return true;
-            Rect inner = RoomObstacleLayout.Expand(movementBounds, -MaximumPickupRadius);
+            Rect inner = RoomObstacleLayout.Expand(bounds, -MaximumPickupRadius);
             float chestReach = ChestHalfSize * Mathf.Sqrt(2f) + MaximumPickupRadius;
-            foreach (float radius in new[] { InnerContentRadius, OuterContentRadius })
-            foreach (int step in RingOrder)
+            Vector2 away = origin - (player ?? origin);
+            bool directed = away.sqrMagnitude > 0.0001f;
+            float start = directed ? Mathf.Atan2(away.y, away.x) : Mathf.PI * 0.5f;
+            float first = solidChest ? InnerContentRadius : DestructibleObstacle.DropRingRadius;
+            if (!solidChest && count == 1 && !directed) Consider(origin);
+            int rings = probe ? 2 : 4;
+            for (int ring = 0; ring < rings && found.Count < count; ring++)
             {
-                if (positions.Count == count) return true;
-                float angle = Mathf.PI * 0.5f + step * Mathf.PI * 2f / RingSteps;
-                Vector2 candidate = chestLocal + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
-                if (!inner.Contains(candidate) || !IsClear(candidate, footprints, MaximumPickupRadius)) continue;
-                bool blocked = false;
-                if (otherChestsLocal != null)
-                    foreach (Vector2 other in otherChestsLocal)
-                        blocked |= (candidate - other).sqrMagnitude < chestReach * chestReach;
-                foreach (Vector2 chosen in positions)
-                    blocked |= (candidate - chosen).sqrMagnitude < 4f * MaximumPickupRadius * MaximumPickupRadius;
-                if (!blocked) positions.Add(candidate);
+                float radius = first + ring * MaximumPickupRadius * 2f;
+                for (int i = 0; i < RingSteps && found.Count < count; i++)
+                {
+                    int step = directed ? (i % 2 == 0 ? -i / 2 : (i + 1) / 2) : RingOrder[i];
+                    float angle = start + step * Mathf.PI * 2f / RingSteps;
+                    Consider(origin + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius);
+                }
             }
 
-            bool enough = positions.Count == count;
-            Vector2 fallback = positions.Count > 0 ? positions[0] : chestLocal + Vector2.up * InnerContentRadius;
-            while (positions.Count < count) positions.Add(fallback);
+            // A dense trap layout can block every ray. Find the nearest safe grid point before giving up.
+            if (!probe && found.Count == 0)
+            {
+                float nearest = float.PositiveInfinity;
+                for (float y = inner.yMin; y < inner.yMax; y += MaximumPickupRadius)
+                for (float x = inner.xMin; x < inner.xMax; x += MaximumPickupRadius)
+                {
+                    Vector2 point = new(x, y);
+                    float distance = (point - origin).sqrMagnitude;
+                    if (distance >= nearest || !Safe(point)) continue;
+                    nearest = distance;
+                    found.Clear();
+                    found.Add(point);
+                }
+            }
+
+            bool enough = found.Count == count;
+            while (found.Count > 0 && found.Count < count) found.Add(found[0]);
             return enough;
+
+            bool Safe(Vector2 point)
+            {
+                if (!inner.Contains(point) || !IsClear(point, blockers, MaximumPickupRadius)) return false;
+                if (player.HasValue && (point - player.Value).sqrMagnitude < AvoidClearance * AvoidClearance)
+                    return false;
+                if (solidChest && (point - origin).sqrMagnitude < chestReach * chestReach) return false;
+                if (chests != null)
+                    foreach (Vector2 chest in chests)
+                        if ((point - chest).sqrMagnitude < chestReach * chestReach) return false;
+                return true;
+            }
+
+            void Consider(Vector2 point)
+            {
+                if (!Safe(point)) return;
+                foreach (Vector2 chosen in found)
+                    if ((point - chosen).sqrMagnitude < 4f * MaximumPickupRadius * MaximumPickupRadius) return;
+                found.Add(point);
+            }
         }
 
         public static bool IsClear(Vector2 point, IReadOnlyList<RoomObstacleFootprint> footprints, float clearance)

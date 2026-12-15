@@ -26,6 +26,16 @@ namespace TrickalFanGame.Frontend
         // Help-0: shows the first-room control guide (and the bomb notice) again on the next Run.
         [SerializeField] private Toggle controlGuideToggle;
 
+        [SerializeField] private Slider statsTransparencySlider;
+        [SerializeField] private TMP_Text statsTransparencyValue;
+        public Slider StatsTransparencySlider => statsTransparencySlider;
+        public TMP_Text StatsTransparencyValue => statsTransparencyValue;
+
+        [SerializeField] private Slider mapTransparencySlider;
+        [SerializeField] private TMP_Text mapTransparencyValue;
+        public Slider MapTransparencySlider => mapTransparencySlider;
+        public TMP_Text MapTransparencyValue => mapTransparencyValue;
+
         [Header("Navigation")]
         [SerializeField] private Button backButton;
 
@@ -64,6 +74,18 @@ namespace TrickalFanGame.Frontend
             detailedStatsHudToggle = detailedStatsHud;
         }
 
+        public void ConfigureStatsTransparency(Slider slider, TMP_Text label)
+        {
+            statsTransparencySlider = slider;
+            statsTransparencyValue = label;
+        }
+
+        public void ConfigureMapTransparency(Slider slider, TMP_Text label)
+        {
+            mapTransparencySlider = slider;
+            mapTransparencyValue = label;
+        }
+
         public void ConfigureControlGuide(Toggle toggle)
         {
             controlGuideToggle = toggle;
@@ -83,6 +105,16 @@ namespace TrickalFanGame.Frontend
 
         private void LoadCurrentSettings()
         {
+            if (statsTransparencySlider != null)
+            {
+                statsTransparencySlider.SetValueWithoutNotify(LocalSettings.StatsTransparency);
+                statsTransparencyValue.text = $"{LocalSettings.StatsTransparency}%";
+            }
+            if (mapTransparencySlider != null)
+            {
+                mapTransparencySlider.SetValueWithoutNotify(LocalSettings.MapTransparency);
+                mapTransparencyValue.text = $"{LocalSettings.MapTransparency}%";
+            }
             if (masterVolumeSlider != null)
             {
                 masterVolumeSlider.value = LocalSettings.MasterVolume;
@@ -117,6 +149,8 @@ namespace TrickalFanGame.Frontend
 
         private void BindEvents()
         {
+            if (mapTransparencySlider != null) mapTransparencySlider.onValueChanged.AddListener(OnMapTransparencyChanged);
+            if (statsTransparencySlider != null) statsTransparencySlider.onValueChanged.AddListener(OnStatsTransparencyChanged);
             if (masterVolumeSlider != null) masterVolumeSlider.onValueChanged.AddListener(OnMasterVolumeChanged);
             if (bgmVolumeSlider != null) bgmVolumeSlider.onValueChanged.AddListener(OnBgmVolumeChanged);
             if (sfxVolumeSlider != null) sfxVolumeSlider.onValueChanged.AddListener(OnSfxVolumeChanged);
@@ -129,6 +163,8 @@ namespace TrickalFanGame.Frontend
 
         private void UnbindEvents()
         {
+            if (mapTransparencySlider != null) mapTransparencySlider.onValueChanged.RemoveListener(OnMapTransparencyChanged);
+            if (statsTransparencySlider != null) statsTransparencySlider.onValueChanged.RemoveListener(OnStatsTransparencyChanged);
             if (masterVolumeSlider != null) masterVolumeSlider.onValueChanged.RemoveListener(OnMasterVolumeChanged);
             if (bgmVolumeSlider != null) bgmVolumeSlider.onValueChanged.RemoveListener(OnBgmVolumeChanged);
             if (sfxVolumeSlider != null) sfxVolumeSlider.onValueChanged.RemoveListener(OnSfxVolumeChanged);
@@ -137,6 +173,18 @@ namespace TrickalFanGame.Frontend
             if (detailedStatsHudToggle != null) detailedStatsHudToggle.onValueChanged.RemoveListener(OnDetailedStatsHudChanged);
             if (controlGuideToggle != null) controlGuideToggle.onValueChanged.RemoveListener(OnControlGuideChanged);
             if (backButton != null) backButton.onClick.RemoveListener(RequestBack);
+        }
+
+        private void OnStatsTransparencyChanged(float value)
+        {
+            LocalSettings.StatsTransparency = Mathf.RoundToInt(value);
+            statsTransparencyValue.text = $"{LocalSettings.StatsTransparency}%";
+        }
+
+        private void OnMapTransparencyChanged(float value)
+        {
+            LocalSettings.MapTransparency = Mathf.RoundToInt(value);
+            mapTransparencyValue.text = $"{LocalSettings.MapTransparency}%";
         }
 
         private void OnMasterVolumeChanged(float value)

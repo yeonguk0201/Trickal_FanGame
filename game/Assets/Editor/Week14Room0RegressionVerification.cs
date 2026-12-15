@@ -41,9 +41,21 @@ namespace TrickalFanGame.Editor
             Camera roomCamera = assembler != null && assembler.Graph != null && assembler.Graph.RoomCamera != null
                 ? assembler.Graph.RoomCamera.RoomCamera
                 : null;
-            Assert(roomCamera != null && roomCamera.orthographic &&
-                   Mathf.Approximately(roomCamera.orthographicSize, RoomLayout.CameraOrthographicSize),
-                "The Basic room camera must keep its fixed orthographic framing.");
+            Assert(roomCamera != null && roomCamera.orthographic, "An orthographic room camera is required.");
+            // The saved scene may be showing any room. Exercise Basic framing on a copy at the design aspect.
+            RoomProfile basic = AssetDatabase.LoadAssetAtPath<RoomProfile>(Week14Room1Setup.BasicProfilePath);
+            RoomCameraController camera = UnityEngine.Object.Instantiate(assembler.Graph.RoomCamera);
+            try
+            {
+                Assert(basic != null && camera.RoomCamera != null && camera.RoomCamera != roomCamera,
+                    "Basic framing requires a profile and an independent camera.");
+                camera.RoomCamera.aspect = RoomCameraFraming.DesignAspectRatio;
+                Assert(camera.ShowRoom(prefab.Node.CameraAnchor, basic, null, out error), error);
+                Assert(camera.TrackingMode == RoomCameraTrackingMode.Fixed &&
+                       Mathf.Approximately(camera.RoomCamera.orthographicSize, 4.75f),
+                    "A 16×9 Basic room must fit with a 0.25 margin and no scrolling.");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(camera.gameObject); }
             // Floor-1 intentionally changes the active topology. Keep this historical hash check on legacy settings.
             FloorGenerationSettings[] activeSettings = generator.FloorSettings.ToArray();
             GeneratedFloorGraph generated;

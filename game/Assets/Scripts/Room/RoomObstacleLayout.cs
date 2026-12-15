@@ -54,7 +54,7 @@ namespace TrickalFanGame.Room
         private const float Tolerance = 0.0001f;
 
         public static bool TryCollectFootprints(GameObject roomPrefab, out List<RoomObstacleFootprint> footprints,
-            out string error)
+            out string error, bool skipBroken = false)
         {
             footprints = new List<RoomObstacleFootprint>();
             if (roomPrefab == null)
@@ -66,6 +66,7 @@ namespace TrickalFanGame.Room
             Transform root = roomPrefab.transform;
             foreach (DestructibleObstacle obstacle in roomPrefab.GetComponentsInChildren<DestructibleObstacle>(true))
             {
+                if (skipBroken && obstacle.IsBroken) continue;
                 if (!TryReadBox(root, obstacle.gameObject, obstacle.ObstacleId, out Rect bounds, out error))
                     return false;
                 footprints.Add(new RoomObstacleFootprint(obstacle.ObstacleId, bounds, true));

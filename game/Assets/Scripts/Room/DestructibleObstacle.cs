@@ -621,11 +621,37 @@ namespace TrickalFanGame.Room
             bool hasRareItem = TryRollRareItem(out ItemDefinition rareItem);
             bool hasFeatured = TryRollFeaturedArtifact(out ItemDefinition featured);
             int total = drops.Count + (hasRareItem ? 1 : 0) + (hasFeatured ? 1 : 0);
-            // A secret pit is part of the room, so it stays on the obstacle's cell center.
-            for (int index = 0; index < drops.Count; index++)
-                SpawnDrop(drops[index], IsSecretPit(drops[index]) ? Vector2.zero : DropOffset(index, total), index);
-            if (hasRareItem) SpawnRareItem(rareItem, DropOffset(drops.Count, total));
-            if (hasFeatured) SpawnRareItem(featured, DropOffset(total - 1, total));
+            bool pit = drops.Count > 0 && IsSecretPit(drops[0]);
+            if (pit) SpawnDrop(drops[0]);
+            int count = total - (pit ? 1 : 0);
+            if (count == 0) return;
+            List<Vector2> offsets = PickupOffsets(count);
+            int next = 0;
+            for (int index = pit ? 1 : 0; index < drops.Count; index++)
+                SpawnDrop(drops[index], offsets[next++], index);
+            if (hasRareItem) SpawnRareItem(rareItem, offsets[next++]);
+            if (hasFeatured) SpawnRareItem(featured, offsets[next]);
+        }
+
+        private List<Vector2> PickupOffsets(int count)
+        {
+            Transform room = sourceNode != null ? sourceNode.transform : transform;
+            Vector2 origin = room.InverseTransformPoint(transform.position);
+            Rect bounds = sourceNode != null && sourceNode.Profile != null
+                ? sourceNode.Profile.MovementBounds : new Rect(-RoomLayout.RoomSize / 2, RoomLayout.RoomSize);
+            Transform player = burnSource != null ? burnSource.transform : rareItemInventory != null
+                ? rareItemInventory.transform : FindFirstObjectByType<PlayerMovement>()?.transform;
+            Vector2? avoid = player != null ? room.InverseTransformPoint(player.position) : null;
+            List<Vector2> chests = new();
+            foreach (TreasureChest chest in room.GetComponentsInChildren<TreasureChest>())
+                chests.Add(room.InverseTransformPoint(chest.transform.position));
+            ChestPlacement.TryPlaceDrops(bounds, ChestPlacement.DropBlockers(room.gameObject), origin, chests,
+                count, out var points, avoid, false);
+            if (points.Count == 0)
+                throw new System.InvalidOperationException($"No safe floor for obstacle {obstacleId}.");
+            for (int i = 0; i < points.Count; i++)
+                points[i] = room.TransformPoint(points[i]) - transform.position;
+            return points;
         }
 
         public static Vector2 DropOffset(int index, int total)

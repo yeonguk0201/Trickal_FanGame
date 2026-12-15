@@ -38,6 +38,7 @@ namespace TrickalFanGame.Editor
         [MenuItem("Trickal Fan Game/Week 23/Verify Obstacle-5 Resource Obstacles")]
         public static void Verify()
         {
+            Week22Chest0Verification.VerifySafeDrops(solidChest: false);
             Week18Obstacle2Setup.OpenGameScene();
             FloorGenerator generator = GameObject.Find(Week8RandomRoomSetup.GeneratorObjectName)
                 ?.GetComponent<FloorGenerator>();
@@ -308,6 +309,10 @@ namespace TrickalFanGame.Editor
                 RoomRunState state = new("floor-01-room-02");
                 DestructibleObstacle box = CreateObstacle(root.transform, ricotta);
                 box.Bind(state, fullSeed, root.transform, progress);
+                var player = new GameObject("Touching player").AddComponent<TrickalFanGame.Player.PlayerStats>();
+                player.transform.SetParent(root.transform);
+                player.transform.position = Origin + Vector2.left * 0.85f;
+                box.BindBurnSource(player);
                 string[] expected = box.RollDrops().Select(entry => entry.DropId).ToArray();
                 BreakWithHits(box);
                 Assert(state.IsObstacleDestroyed(ObstacleId) && box.LastDrops.Count == expected.Length &&
@@ -315,10 +320,13 @@ namespace TrickalFanGame.Editor
                        box.LastDrops.Select((drop, index) => drop.name.Contains($"Drop {expected[index]} ")).All(ok => ok),
                     "Breaking Ricotta's food box must record it and leave exactly its rolled pickups.");
                 Vector2[] positions = box.LastDrops.Select(drop => (Vector2)drop.transform.position).ToArray();
-                Assert(positions.Distinct().Count() == positions.Length && positions.All(position =>
-                        Vector2.Distance(position, box.transform.position) <=
-                        DestructibleObstacle.DropRingRadius + 0.001f),
-                    "Multiple pickups must spread to distinct points inside the broken obstacle's cell.");
+                Assert(positions[0].x > Origin.x && positions.All(position =>
+                           Vector2.Distance(position, player.transform.position) >= ChestPlacement.AvoidClearance &&
+                           Vector2.Distance(position, Origin) <= DestructibleObstacle.DropRingRadius +
+                               2f * ChestPlacement.MaximumPickupRadius + 0.001f) &&
+                       positions.All(p => positions.Count(q =>
+                           Vector2.Distance(q, p) < 2f * ChestPlacement.MaximumPickupRadius - 0.001f) == 1),
+                    "The food box must spread pickups near the break, opposite and clear of the touching player.");
                 foreach (GameObject drop in box.LastDrops)
                     Assert(drop.GetComponent<RunResourcePickup>() != null || drop.GetComponent<HealthPickup>() != null ||
                            drop.GetComponent<TrickalFanGame.Player.SPPickup>() != null,

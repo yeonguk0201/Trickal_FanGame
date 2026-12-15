@@ -19,6 +19,7 @@ namespace TrickalFanGame.Editor
             Scene scene = EditorSceneManager.OpenScene(Week13FrontendSetup.GameScenePath, OpenSceneMode.Single);
             ValidateScene(scene);
             VerifyGeneratedSpatialState(scene);
+            VerifyReadability(FindAll<GameMinimapView>(scene).Single());
             Debug.Log("Week 13 HUD-4A verification passed: current room and directional connections match the generated floor graph.");
         }
 
@@ -67,6 +68,47 @@ namespace TrickalFanGame.Editor
             Week13Hud3CVerification.ValidateScene(scene);
         }
 
+        private static void VerifyReadability(GameMinimapView view)
+        {
+            Assert(Data.LocalSettings.DefaultMapTransparency == 4, "Default map transparency must be 4%.");
+            foreach (var (role, symbol, ink, fill) in new[]
+            {
+                (GeneratedRoomRole.Shop, "$", "FBFF00", "364B68"),
+                (GeneratedRoomRole.Boss, "B", "FF3333", "181B20"),
+                (GeneratedRoomRole.Treasure, "T", "2E62FF", "FFFFFF")
+            })
+            {
+                var marker = Object.Instantiate(view.MarkerTemplate);
+                try
+                {
+                    var node = new GeneratedRoomNode("test", 1, 1, role, null);
+                    foreach (bool current in new[] { false, true, false })
+                    {
+                        marker.Bind(node, null, current);
+                        Assert(marker.SymbolText.text == symbol && ColorUtility.ToHtmlStringRGB(marker.SymbolText.color) == ink &&
+                               ColorUtility.ToHtmlStringRGB(marker.RoomFill.color) ==
+                               (current && symbol == "$" ? "3DABF2" : fill) &&
+                               (marker.RoomFill.GetComponent<Outline>()?.enabled == true) == current,
+                            $"Incorrect map style for {symbol}, current={current}.");
+                    }
+                }
+                finally { Object.DestroyImmediate(marker.gameObject); }
+            }
+
+            foreach (bool current in new[] { false, true })
+            {
+                var marker = Object.Instantiate(view.MarkerTemplate);
+                try
+                {
+                    marker.Bind(new GeneratedRoomNode("ell", 1, 1, RoomShapes.Origin, GeneratedRoomRole.Intermediate,
+                        0, null, RoomShapeKind.EllGiyeok), null, current);
+                    int borders = marker.GetComponentsInChildren<Image>(true).Count(image => image.name == "Ell Border");
+                    Assert(borders == (current ? 2 : 0), "Only the current L-shaped room may outline its two arms.");
+                }
+                finally { Object.DestroyImmediate(marker.gameObject); }
+            }
+        }
+
         private static void VerifyGeneratedSpatialState(Scene scene)
         {
             FloorGenerator generator = FindAll<FloorGenerator>(scene).Single();
@@ -102,6 +144,23 @@ namespace TrickalFanGame.Editor
         private static void AssertSpatialMatch(GameMinimapView view, GeneratedFloor floor,
             GeneratedRoomNode current)
         {
+            foreach (MinimapRoomMarkerView marker in view.VisibleMarkers)
+            {
+                bool outlined = marker.RoomFill.GetComponent<Outline>()?.enabled == true ||
+                    marker.transform.Find("Ell Border") != null;
+                Assert(outlined == marker.IsCurrent, "Only the current room may have a border.");
+            }
+            if (view.VisibleMarkers.Count(marker => marker.HasVisited) == 1)
+            {
+                var expected = view.VisibleMarkers.Where(marker => !marker.HasVisited)
+                    .Select(marker => ColorUtility.ToHtmlStringRGB(marker.RoomFill.color)).OrderBy(color => color);
+                var actual = view.VisibleConnections.Select(line => ColorUtility.ToHtmlStringRGB(line.color))
+                    .OrderBy(color => color);
+                Assert(actual.SequenceEqual(expected), "Unexplored passages must match their room fills.");
+            }
+            else
+                Assert(view.VisibleConnections.Count(line => ColorUtility.ToHtmlStringRGB(line.color) == "D1E3FF") == 1,
+                    "Only the passage between the two entered rooms should be bright.");
             Assert(view.CurrentRoomId == current.RoomId,
                 "HUD-4A current room does not match RunProgress.");
             // Special-3 hidden passages stay off the map until opened.
@@ -111,13 +170,14 @@ namespace TrickalFanGame.Editor
                 view.VisibleConnectionCount >= knownConnections.Length,
                 "HUD-4A must retain the explored graph and include every direct connection of the current room.");
             MinimapRoomMarkerView currentMarker = view.VisibleMarkers.Single(marker => marker.IsCurrent);
-            // 2026-12-09: the current room is its blue fill alone (no white frame, no "P"), like an ㄱ자 room.
+            // Boss and treasure symbols retain their custom backgrounds on entry.
             Color currentFill = currentMarker.ShapeFills.Count > 0
                 ? currentMarker.ShapeFills[0].color
                 : currentMarker.RoomFill.color;
-            Assert(currentMarker.RoomId == current.RoomId && currentFill == MinimapRoomMarkerView.CurrentFillColor &&
+            Assert(currentMarker.RoomId == current.RoomId && currentFill ==
+                MinimapRoomMarkerView.FillColor(currentMarker.SymbolText.text, true, currentMarker.IsCleared, true) &&
                 !currentMarker.CurrentOutline.gameObject.activeSelf && currentMarker.SymbolText.text != "P",
-                $"HUD-4A must mark the current room with its blue fill only. " +
+                $"HUD-4A must use the current room palette. " +
                 $"Room={currentMarker.RoomId}, Position={currentMarker.GetComponent<RectTransform>().anchoredPosition}, " +
                 $"Outline={currentMarker.CurrentOutline.gameObject.activeSelf}, Symbol='{currentMarker.SymbolText.text}'.");
 

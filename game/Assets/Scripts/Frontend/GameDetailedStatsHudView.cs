@@ -12,6 +12,9 @@ namespace TrickalFanGame.Frontend
         [SerializeField] private PlayerStats playerStats;
         [SerializeField] private CanvasGroup content;
         [SerializeField] private TMP_Text valuesText;
+        [SerializeField] private RunLoadingScreenGraphic backplate;
+        public RunLoadingScreenGraphic Backplate => backplate;
+        public void ConfigureBackplate(RunLoadingScreenGraphic plate) => backplate = plate;
         // The critical chance icon is the critical-number burst, which is drawn at runtime, so it is assigned here.
         [SerializeField] private Image criticalChanceIcon;
 
@@ -43,9 +46,21 @@ namespace TrickalFanGame.Frontend
             image.color = Color.white;
         }
 
+        public void ApplyValueOutline()
+        {
+            if (valuesText == null) return;
+            valuesText.color = Color.white;
+            // TMP instantiates the material for this label only. Never edit the shared font material.
+            valuesText.outlineColor = new Color32(20, 32, 51, 255);
+            valuesText.fontMaterial.EnableKeyword("OUTLINE_ON");
+            valuesText.outlineWidth = 0.32f;
+            valuesText.UpdateMeshPadding();
+        }
+
         private void OnEnable()
         {
             ApplyCriticalChanceIcon(criticalChanceIcon);
+            ApplyValueOutline();
             LocalSettings.DetailedStatsHudChanged += RefreshNow;
             RefreshNow();
         }
@@ -62,6 +77,12 @@ namespace TrickalFanGame.Frontend
 
         public void RefreshNow()
         {
+            if (backplate != null)
+            {
+                Color color = backplate.color;
+                color.a = 1f - LocalSettings.StatsTransparency / 100f;
+                backplate.color = color;
+            }
             bool visible = LocalSettings.DetailedStatsHud;
             if (content != null)
             {

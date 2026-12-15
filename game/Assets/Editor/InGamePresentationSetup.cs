@@ -231,11 +231,30 @@ namespace TrickalFanGame.Editor
 
         // ---------- Detailed stats HUD ----------
 
+        public static void ApplyStatsContrast(GameDetailedStatsHudView view)
+        {
+            var panel = (RectTransform)view.transform;
+            Undo.RecordObject(panel, "Align detailed stats with resources");
+            panel.anchoredPosition = Week27Ux1Setup.DetailedStatsPosition;
+            Image previous = panel.GetComponent<Image>();
+            Undo.RecordObjects(new Object[] { previous, view.ValuesText }, "Increase stats contrast");
+            previous.color = Color.clear;
+            view.ValuesText.color = Color.white;
+            RectTransform plate = Node(panel, "Stats Backplate", new Vector2(-64, 0), new Vector2(136, 206));
+            plate.SetAsFirstSibling();
+            var graphic = Ensure<RunLoadingScreenGraphic>(plate.gameObject);
+            Undo.RecordObjects(new Object[] { view, graphic }, "Configure stats backplate");
+            view.ConfigureBackplate(graphic);
+            graphic.color = new Color(6f / 255, 10f / 255, 16f / 255, 1f - Data.LocalSettings.DefaultStatsTransparency / 100f);
+            graphic.raycastTarget = false;
+        }
+
         private static void ApplyDetailedStatsHud(RectTransform frame)
         {
             RectTransform panel = frame.Find(Week13Setting1CSetup.HudPanelName) as RectTransform;
             GameDetailedStatsHudView view = panel != null ? panel.GetComponent<GameDetailedStatsHudView>() : null;
             if (view == null) throw new InvalidOperationException("The detailed stats HUD (Setting-1C) is missing.");
+            ApplyStatsContrast(view);
             // Each icon sits on the middle of its value line, measured from the text itself.
             TMP_Text values = view.ValuesText;
             Undo.RecordObject(values, "Space stat lines");

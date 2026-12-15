@@ -161,7 +161,7 @@ namespace TrickalFanGame.Editor
             Assert(assembler.ChestContentTable == table, "The Game Scene must roll chests from the configured table.");
 
             // Every other pool (boss drops, item drop sources, shop catalogs, reward rooms) is serialized in a scene,
-            // Prefab or asset, so the only file that may reference the wings is the chest content table.
+            // Prefab or asset. The home codex displays the wings but cannot grant them.
             string guid = AssetDatabase.AssetPathToGUID(Week22Flight0Setup.FakeWingsPath);
             string[] referencing = Directory.EnumerateFiles("Assets", "*.*", SearchOption.AllDirectories)
                 .Where(path => path.EndsWith(".unity", StringComparison.Ordinal) ||
@@ -169,9 +169,19 @@ namespace TrickalFanGame.Editor
                                path.EndsWith(".asset", StringComparison.Ordinal))
                 .Select(path => path.Replace('\\', '/'))
                 .Where(path => path != Week22Flight0Setup.FakeWingsPath &&
-                               File.ReadAllText(path).Contains(guid, StringComparison.Ordinal))
+                               File.ReadAllText(path, System.Text.Encoding.UTF8).Contains(guid, StringComparison.Ordinal))
                 .ToArray();
-            Assert(referencing.SequenceEqual(new[] { Week22Chest1Setup.ChestContentTablePath }),
+            if (referencing.Contains(Week13FrontendSetup.ScenePath))
+            {
+                string home = File.ReadAllText(Week13FrontendSetup.ScenePath, System.Text.Encoding.UTF8);
+                Scene frontend = EditorSceneManager.OpenScene(Week13FrontendSetup.ScenePath, OpenSceneMode.Single);
+                var codex = frontend.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren<FrontendCodexView>(true)).Single();
+                Assert(home.IndexOf(guid, StringComparison.Ordinal) == home.LastIndexOf(guid, StringComparison.Ordinal)
+                       && codex.Items.Contains(LoadWings()), "Only the codex may reference the wings on the home screen.");
+            }
+            Assert(referencing.Where(path => path != Week13FrontendSetup.ScenePath)
+                    .SequenceEqual(new[] { Week22Chest1Setup.ChestContentTablePath }),
                 "Only the golden exclusive pool may reference the fake wings, but found: " +
                 string.Join(", ", referencing));
         }

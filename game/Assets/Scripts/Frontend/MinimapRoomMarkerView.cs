@@ -56,20 +56,43 @@ namespace TrickalFanGame.Frontend
             IsCleared = state?.IsCleared == true;
             IsSpecialRoomRevealed = node != null && node.Role != GeneratedRoomRole.Intermediate;
             ApplySilhouette(node?.Template?.Profile);
+            if (roomFill != null)
+            {
+                roomFill.sprite = RunResultStageView.Rounded;
+                roomFill.type = Image.Type.Sliced;
+                roomFill.pixelsPerUnitMultiplier = 2.67f;
+            }
             ApplyShape(node);
             bool showClearedBadge = HasVisited && IsCleared;
 
-            Color fillColor = isCurrent ? CurrentFillColor
-                : showClearedBadge ? new Color(0.2f, 0.42f, 0.34f, 1f)
-                : HasVisited ? new Color(0.31f, 0.38f, 0.47f, 1f)
-                : new Color(0.1f, 0.14f, 0.2f, 0.82f);
-            if (roomFill != null) roomFill.color = fillColor;
+            string symbol = Symbol(node, isCurrent, HasVisited, chapel);
+            Color fillColor = FillColor(symbol, isCurrent, showClearedBadge, HasVisited);
+            Color border = new Color32(209, 227, 255, 255);
+            if (roomFill != null)
+            {
+                roomFill.color = fillColor;
+                Outline edge = roomFill.GetComponent<Outline>();
+                if (isCurrent && roomFill.enabled)
+                {
+                    if (edge == null) edge = roomFill.gameObject.AddComponent<Outline>();
+                    edge.enabled = true;
+                    edge.effectDistance = new Vector2(2, -2);
+                    edge.effectColor = border;
+                }
+                else if (edge != null) edge.enabled = false;
+            }
             foreach (Image arm in shapeFills) arm.color = fillColor;
-            // 2026-12-09: the current room is shown by its blue fill alone (no white frame, no "P").
+            foreach (Image edge in shapeEdges) edge.color = border;
             if (currentOutline != null) currentOutline.gameObject.SetActive(false);
-            if (symbolText != null) symbolText.text = Symbol(node, isCurrent, HasVisited, chapel);
+            if (symbolText != null)
+            {
+                symbolText.text = symbol;
+                symbolText.color = SymbolColor(symbol);
+                symbolText.fontSize = 21;
+            }
             if (clearedBadgeText != null)
             {
+                clearedBadgeText.color = symbol == "T" ? new Color32(18, 97, 76, 255) : new Color32(172, 255, 228, 255);
                 clearedBadgeText.text = showClearedBadge ? "V" : string.Empty;
                 clearedBadgeText.gameObject.SetActive(showClearedBadge);
             }
@@ -79,6 +102,26 @@ namespace TrickalFanGame.Frontend
         }
 
         public static readonly Color CurrentFillColor = new(0.24f, 0.67f, 0.95f, 1f);
+
+        public static Color32 SymbolColor(string symbol) => symbol switch
+        {
+            "$" => new Color32(251, 255, 0, 255),
+            "B" => new Color32(255, 51, 51, 255),
+            "T" => new Color32(46, 98, 255, 255),
+            _ => new Color32(255, 255, 255, 255)
+        };
+
+        public static Color FillColor(string symbol, bool current, bool cleared, bool visited) => symbol switch
+        {
+            "B" => new Color32(24, 27, 32, 255),
+            "T" => Color.white,
+            _ when current => CurrentFillColor,
+            _ when cleared => new Color32(51, 107, 87, 255),
+            _ when visited => new Color32(79, 97, 120, 255),
+            _ => new Color32(54, 75, 104, 255)
+        };
+
+        private readonly List<Image> shapeEdges = new();
 
         private void ApplySilhouette(RoomProfile profile)
         {
@@ -94,6 +137,8 @@ namespace TrickalFanGame.Frontend
         {
             foreach (Image arm in shapeFills) DestroyBar(arm);
             shapeFills.Clear();
+            foreach (Image edge in shapeEdges) DestroyBar(edge);
+            shapeEdges.Clear();
             bool multiCell = node != null && node.IsMultiCell;
             if (roomFill != null) roomFill.enabled = !multiCell;
             if (!multiCell) return;
@@ -106,6 +151,11 @@ namespace TrickalFanGame.Frontend
             float cellSize = MinimapRoomShape.BasicMarkerSize;
             foreach (RoomGridPosition arm in new[] { new RoomGridPosition(empty.X, hub.Y), new RoomGridPosition(hub.X, empty.Y) })
                 if (roomFill != null) shapeFills.Add(Bar("Ell Fill", roomFill, bend, Local(arm), cellSize, 0));
+            if (!IsCurrent) return;
+            // Both borders go behind both arms to avoid drawing a seam across the bend.
+            foreach (Image arm in shapeFills)
+                shapeEdges.Add(Bar("Ell Border", roomFill, arm.rectTransform.anchoredPosition * 2 - bend,
+                    bend, cellSize + 4, 0));
 
             // The symbol and badge sit on the bend cell, not on the block's (blocked) middle.
             if (symbolText != null) symbolText.rectTransform.anchoredPosition += bend;
@@ -132,6 +182,7 @@ namespace TrickalFanGame.Frontend
             Image image = bar.GetComponent<Image>();
             image.sprite = style.sprite;
             image.type = style.type;
+            image.pixelsPerUnitMultiplier = style.pixelsPerUnitMultiplier;
             image.color = style.color;
             image.raycastTarget = false;
             return image;

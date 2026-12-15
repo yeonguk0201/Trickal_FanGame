@@ -8,7 +8,7 @@ namespace TrickalFanGame.Frontend
     // its cell outline here without changing GameMinimapView.
     public readonly struct MinimapRoomShape
     {
-        public const float BasicMarkerSize = 30f;
+        public const float BasicMarkerSize = 34f;
 
         public MinimapRoomShape(Vector2 normalizedSize)
         {
@@ -17,7 +17,8 @@ namespace TrickalFanGame.Frontend
 
         // 1 x 1 is a Basic 16 x 9 room; Wide is wider than 1, Tall is taller.
         public Vector2 NormalizedSize { get; }
-        public Vector2 MarkerSize => NormalizedSize * BasicMarkerSize;
+        // Leave a visible passage even between two adjacent wide rooms at 48 px spacing.
+        public Vector2 MarkerSize => Vector2.Min(NormalizedSize * BasicMarkerSize, Vector2.one * 40f);
 
         public static MinimapRoomShape From(RoomProfile profile)
         {

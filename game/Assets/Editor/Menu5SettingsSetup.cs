@@ -104,8 +104,52 @@ namespace TrickalFanGame.Editor
                 MenuArtSetup.IconWand, Help0HintsSetup.SettingsRowY);
             StyleToggle(view.ControlGuideToggle, new Vector2(ToggleX, Help0HintsSetup.SettingsRowY));
 
+            EnsureTransparencySliders(view);
+
             // Same back button as character select; the panel is centred on the frame, so it lands in the same spot.
             StyleBackButton((FrontendStartButton)view.BackButton);
+        }
+
+        // Keep both transparency controls on the existing panel. The stats control shares the toggle row.
+        public static void EnsureTransparencySliders(FrontendSettingsView view)
+        {
+            var panel = (RectTransform)view.transform;
+            Undo.RecordObject(view, "Connect HUD transparency controls");
+            const float mapY = -332;
+            RectTransform tile = Node(panel, "MapTransparencyIcon", new Vector2(LabelX + 20, mapY), new Vector2(44, 40));
+            Skin(tile.gameObject, MenuArtSetup.ButtonSecondary, Color.white, fitHeight: 40);
+            Picture(tile, "Glyph", MenuArtSetup.IconMonitor, Vector2.zero, new Vector2(26, 26));
+            AddRow("MapTransparency", "미니맵 투명도", mapY, -240, ControlX, ControlWidth,
+                Data.LocalSettings.DefaultMapTransparency, view.ConfigureMapTransparency);
+            AddRow("StatsTransparency", "스탯창 투명도", -226, -6, 178, 204,
+                Data.LocalSettings.DefaultStatsTransparency, view.ConfigureStatsTransparency);
+            EditorUtility.SetDirty(view);
+
+            void AddRow(string prefix, string title, float y, float labelX, float center, float width,
+                int percent, Action<Slider, TMP_Text> connect)
+            {
+                string name = prefix + "Slider";
+                Slider slider = panel.Find(name)?.GetComponent<Slider>();
+                if (slider == null)
+                {
+                    slider = UnityEngine.Object.Instantiate(view.SfxVolumeSlider, panel, false);
+                    slider.name = name;
+                    Undo.RegisterCreatedObjectUndo(slider.gameObject, "Add " + name);
+                }
+                Undo.RecordObject(slider, "Set transparency range");
+                slider.minValue = 0;
+                slider.maxValue = 100;
+                slider.wholeNumbers = true;
+                slider.SetValueWithoutNotify(percent);
+                Place((RectTransform)slider.transform, new Vector2(center, y), new Vector2(width, 30));
+                Label(panel, prefix + "Label", title, new Vector2(labelX, y),
+                    new Vector2(width == ControlWidth ? 180 : 128, 40), 21, Ink, TextAlignmentOptions.Left);
+                Skin(Node(panel, prefix + "ValuePill", new Vector2(ValueX, y), new Vector2(108, 44)).gameObject,
+                    MenuArtSetup.ButtonSecondary, Color.white, fitHeight: 44);
+                TMP_Text value = Label(panel, prefix + "Value", $"{percent}%", new Vector2(ValueX, y),
+                    new Vector2(100, 40), 22, Ink);
+                connect(slider, value);
+            }
         }
 
         private static void StyleSliderRow(FrontendSettingsView view, RectTransform panel, string prefix, Slider slider,

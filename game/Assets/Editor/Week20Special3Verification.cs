@@ -113,7 +113,12 @@ namespace TrickalFanGame.Editor
                     GeneratedRoomNode[] beforeShop =
                         floor.Nodes.Where(node => node.Role != GeneratedRoomRole.Shop).ToArray();
                     Dictionary<RoomGridPosition, GeneratedRoomNode> byPosition =
-                        beforeShop.ToDictionary(node => node.GridPosition);
+                        beforeShop.SelectMany(node => node.Cells.Select(cell => (cell, node)))
+                            .ToDictionary(pair => pair.cell, pair => pair.node);
+                    var reserved = beforeShop.Where(node => node.IsMultiCell)
+                        .Select(node => RoomShapes.Add(node.GridPosition, RoomShapes.EmptyCell(node.Shape))).ToHashSet();
+                    Assert(!reserved.Contains(secret.GridPosition),
+                        $"Seed {seed} floor {floor.FloorNumber} secret room occupies a multi-cell room's missing cell.");
                     Assert(secret.RoomNumber == beforeShop.Length && secret.RoomType == RoomType.Reward &&
                            !secret.RequiresKey && secret.Encounter == null &&
                            secret.Template != null && secret.Template.SupportsRoomType(RoomType.Reward),
@@ -124,7 +129,7 @@ namespace TrickalFanGame.Editor
                            secret.DirectionalConnections.All(connection => connection.IsSecret),
                         $"Seed {seed} floor {floor.FloorNumber} secret room must link every touching room " +
                         "through hidden passages and never touch the start or boss room.");
-                    Assert(expectedNeighbors == BestCandidateNeighborCount(beforeShop, byPosition),
+                    Assert(expectedNeighbors == BestCandidateNeighborCount(beforeShop, byPosition, reserved),
                         $"Seed {seed} floor {floor.FloorNumber} secret room must use a cell touching the most rooms.");
                     foreach (GeneratedRoomNode node in floor.Nodes)
                     foreach (GeneratedRoomConnection connection in node.DirectionalConnections)
@@ -156,27 +161,30 @@ namespace TrickalFanGame.Editor
         private static int NeighborCount(IReadOnlyDictionary<RoomGridPosition, GeneratedRoomNode> byPosition,
             RoomGridPosition cell, out bool forbidden)
         {
-            int count = 0;
+            // Two sides of the same L-shaped room still share one hidden passage.
+            HashSet<GeneratedRoomNode> neighbors = new();
             forbidden = false;
             foreach (RoomDoorDirection direction in Directions)
             {
                 if (!byPosition.TryGetValue(cell.Offset(direction), out GeneratedRoomNode neighbor) ||
                     neighbor.Role == GeneratedRoomRole.Secret) continue;
-                count++;
+                neighbors.Add(neighbor);
                 forbidden |= neighbor.Role is GeneratedRoomRole.Start or GeneratedRoomRole.Boss;
             }
 
-            return count;
+            return neighbors.Count;
         }
 
         private static int BestCandidateNeighborCount(IEnumerable<GeneratedRoomNode> nodes,
-            IReadOnlyDictionary<RoomGridPosition, GeneratedRoomNode> byPosition)
+            IReadOnlyDictionary<RoomGridPosition, GeneratedRoomNode> byPosition, HashSet<RoomGridPosition> reserved)
         {
             int best = 0;
             foreach (GeneratedRoomNode node in nodes.Where(node => node.Role != GeneratedRoomRole.Secret))
+            foreach (RoomGridPosition covered in node.Cells)
             foreach (RoomDoorDirection direction in Directions)
             {
-                RoomGridPosition cell = node.GridPosition.Offset(direction);
+                RoomGridPosition cell = covered.Offset(direction);
+                if (reserved.Contains(cell)) continue;
                 if (byPosition.TryGetValue(cell, out GeneratedRoomNode occupant) &&
                     occupant.Role != GeneratedRoomRole.Secret) continue;
                 int count = NeighborCount(byPosition, cell, out bool forbidden);

@@ -174,6 +174,11 @@ namespace TrickalFanGame.Editor
         private static void VerifyStatsHud(RectTransform frame)
         {
             GameDetailedStatsHudView view = frame.GetComponentsInChildren<GameDetailedStatsHudView>(true).Single();
+            Assert(view.ValuesText.color == Color.white, "Detailed HUD values must be opaque.");
+            view.ApplyValueOutline();
+            Assert(view.ValuesText.fontMaterial.IsKeywordEnabled("OUTLINE_ON") &&
+                   view.ValuesText.outlineWidth >= 0.3f && view.ValuesText.outlineColor.r < 60,
+                "Detailed HUD values require a dark outline.");
             string[] keys = InGamePresentationSetup.HudStatKeys;
             Image[] icons = keys.Select(key =>
                 view.transform.Find(InGamePresentationSetup.HudStatIconPrefix + key)?.GetComponent<Image>()).ToArray();

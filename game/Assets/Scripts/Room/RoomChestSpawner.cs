@@ -245,14 +245,14 @@ namespace TrickalFanGame.Room
             int total = contents.Consumables.Count + (contents.HasBattery ? 1 : 0) + (power != null ? 1 : 0) +
                         (spellItem != null ? 1 : 0) + (special != null ? 1 : 0);
             Transform room = site.Room.transform;
-            RoomObstacleLayout.TryCollectFootprints(site.Room.gameObject, out List<RoomObstacleFootprint> footprints,
-                out _);
             List<Vector2> otherChests = new();
             foreach (TreasureChest other in site.Parent.GetComponentsInChildren<TreasureChest>(false))
                 if (other != chest) otherChests.Add(room.InverseTransformPoint(other.transform.position));
-            ChestPlacement.TryFindContentPositions(site.Template.Profile.MovementBounds, footprints,
+            ChestPlacement.TryPlaceDrops(site.Template.Profile.MovementBounds, ChestPlacement.DropBlockers(room.gameObject),
                 room.InverseTransformPoint(chest.transform.position), otherChests, total,
-                out List<Vector2> positions);
+                out List<Vector2> positions, site.AvoidLocal, true);
+            if (positions.Count < total)
+                throw new InvalidOperationException($"No safe floor for chest {chest.ChestId}.");
             for (int index = 0; index < total; index++)
             {
                 Vector3 position = room.TransformPoint(positions[index]);

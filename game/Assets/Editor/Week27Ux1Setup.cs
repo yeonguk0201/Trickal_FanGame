@@ -52,7 +52,7 @@ namespace TrickalFanGame.Editor
         public static readonly Vector2 ResourceSize = new(140, 200);
         public const float ResourceIconSize = 44f;
         public const float ResourceFontSize = 34f;
-        public static readonly Vector2 DetailedStatsPosition = new(-780, 40);
+        public static readonly Vector2 DetailedStatsPosition = new(-812, 40);
 
         // Skill HUD (bottom right): two equal rounded tiles, centre to centre, with the spell slot as a third tile of
         // the same size left of them. No dark panel behind the tiles.

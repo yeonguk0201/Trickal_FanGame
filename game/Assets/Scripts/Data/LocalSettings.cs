@@ -11,6 +11,44 @@ namespace TrickalFanGame.Data
         private const string KeyFullscreen = "Settings_Fullscreen";
         private const string KeyResolutionWidth = "Settings_ResolutionWidth";
         private const string KeyResolutionHeight = "Settings_ResolutionHeight";
+        private const string KeyStatsTransparency = "Settings_StatsBackgroundTransparency";
+        public const int DefaultStatsTransparency = 43;
+        private static int statsTransparency = DefaultStatsTransparency;
+
+        public static int StatsTransparency
+        {
+            get => statsTransparency;
+            set
+            {
+                int percent = Mathf.Clamp(value, 0, 100);
+                if (statsTransparency == percent) return;
+                statsTransparency = percent;
+                PlayerPrefs.SetInt(KeyStatsTransparency, percent);
+                PlayerPrefs.Save();
+                DetailedStatsHudChanged?.Invoke();
+            }
+        }
+
+        private const string KeyMapTransparency = "Settings_MinimapBackgroundTransparency";
+        public const int DefaultMapTransparency = 4;
+        private static int mapTransparency = DefaultMapTransparency;
+        public static event Action MapTransparencyChanged;
+
+        // Percentage of the floor visible through the map background. Markers remain opaque.
+        public static int MapTransparency
+        {
+            get => mapTransparency;
+            set
+            {
+                int percent = Mathf.Clamp(value, 0, 100);
+                if (mapTransparency == percent) return;
+                mapTransparency = percent;
+                PlayerPrefs.SetInt(KeyMapTransparency, percent);
+                PlayerPrefs.Save();
+                MapTransparencyChanged?.Invoke();
+            }
+        }
+
         private const string KeyDetailedStatsHud = "Settings_DetailedStatsHud";
         private const string KeyControlGuidePending = "Settings_ControlGuidePending";
         private const string KeyBombNoticePending = "Settings_BombNoticePending";
@@ -166,6 +204,8 @@ namespace TrickalFanGame.Data
             fullscreen = PlayerPrefs.GetInt(KeyFullscreen, DefaultFullscreen ? 1 : 0) == 1;
             resolutionWidth = PlayerPrefs.GetInt(KeyResolutionWidth, DefaultWidth);
             resolutionHeight = PlayerPrefs.GetInt(KeyResolutionHeight, DefaultHeight);
+            statsTransparency = Mathf.Clamp(PlayerPrefs.GetInt(KeyStatsTransparency, DefaultStatsTransparency), 0, 100);
+            mapTransparency = Mathf.Clamp(PlayerPrefs.GetInt(KeyMapTransparency, DefaultMapTransparency), 0, 100);
             detailedStatsHud = PlayerPrefs.GetInt(KeyDetailedStatsHud, DefaultDetailedStatsHud ? 1 : 0) == 1;
             controlGuidePending = PlayerPrefs.GetInt(KeyControlGuidePending, DefaultControlGuidePending ? 1 : 0) == 1;
             bombNoticePending = PlayerPrefs.GetInt(KeyBombNoticePending, DefaultControlGuidePending ? 1 : 0) == 1;
@@ -178,6 +218,7 @@ namespace TrickalFanGame.Data
 
             ApplyDisplay();
             AudioVolumeChanged?.Invoke();
+            MapTransparencyChanged?.Invoke();
             DetailedStatsHudChanged?.Invoke();
         }
 
@@ -216,6 +257,8 @@ namespace TrickalFanGame.Data
             SfxVolume = DefaultVolume;
             Fullscreen = DefaultFullscreen;
             SetResolution(DefaultWidth, DefaultHeight);
+            StatsTransparency = DefaultStatsTransparency;
+            MapTransparency = DefaultMapTransparency;
             DetailedStatsHud = DefaultDetailedStatsHud;
         }
     }

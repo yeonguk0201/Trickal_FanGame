@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TrickalFanGame.Data;
 using TrickalFanGame.Room;
 using UnityEngine;
 using UnityEngine.UI;
@@ -33,6 +34,7 @@ namespace TrickalFanGame.Frontend
         public float RoomSpacing => roomSpacing;
         public IReadOnlyList<MinimapRoomMarkerView> VisibleMarkers => visibleMarkers;
         public int VisibleConnectionCount => visibleConnections.Count;
+        public IReadOnlyList<Image> VisibleConnections => visibleConnections;
         public string CurrentRoomId { get; private set; }
         public bool IsFloorRevealed { get; private set; }
         public float EffectiveSpacing { get; private set; }
@@ -75,6 +77,19 @@ namespace TrickalFanGame.Frontend
         private void OnEnable()
         {
             Subscribe();
+            if (TryGetComponent(out Image panel))
+            {
+                panel.sprite = RunResultStageView.Rounded;
+                panel.type = Image.Type.Sliced;
+            }
+            LocalSettings.MapTransparencyChanged += RefreshBackground;
+            RefreshBackground();
+        }
+
+        public void RefreshBackground()
+        {
+            if (TryGetComponent(out Image panel))
+                panel.color = new Color(0.035f, 0.055f, 0.09f, 1f - LocalSettings.MapTransparency / 100f);
         }
 
         private void Update()
@@ -99,6 +114,7 @@ namespace TrickalFanGame.Frontend
 
         private void OnDisable()
         {
+            LocalSettings.MapTransparencyChanged -= RefreshBackground;
             Unsubscribe();
         }
 
@@ -161,20 +177,21 @@ namespace TrickalFanGame.Frontend
                 int maximumY = visibleNodes.Max(node => node.GridPosition.Y);
                 float spanX = maximumX - minimumX;
                 float spanY = maximumY - minimumY;
-                float fitX = spanX > 0f ? Mathf.Max(1f, mapRoot.rect.width - 34f) / (spanX * roomSpacing + 30f) : 1f;
-                float fitY = spanY > 0f ? Mathf.Max(1f, mapRoot.rect.height - 34f) / (spanY * roomSpacing + 30f) : 1f;
+                float fitX = spanX > 0f ? Mathf.Max(1f, mapRoot.rect.width - 34f) / (spanX * roomSpacing + MinimapRoomShape.BasicMarkerSize) : 1f;
+                float fitY = spanY > 0f ? Mathf.Max(1f, mapRoot.rect.height - 34f) / (spanY * roomSpacing + MinimapRoomShape.BasicMarkerSize) : 1f;
                 visualScale = Mathf.Min(1f, fitX, fitY);
                 gridCenter = new((minimumX + maximumX) * 0.5f, (minimumY + maximumY) * 0.5f);
             }
             EffectiveSpacing = roomSpacing * visualScale;
-            Dictionary<string, Vector2> positions = new(StringComparer.Ordinal);
+            Dictionary<string, MinimapRoomMarkerView> markers = new(StringComparer.Ordinal);
             foreach (GeneratedRoomNode node in visibleNodes)
             {
                 // Ell-0: a multi-cell room sits at the middle of its 2x2 block; its marker draws its cells.
                 float blockOffset = node.IsMultiCell ? 0.5f : 0f;
                 Vector2 position = new((node.GridPosition.X + blockOffset - gridCenter.x) * EffectiveSpacing,
                     (node.GridPosition.Y + blockOffset - gridCenter.y) * EffectiveSpacing);
-                positions.Add(node.RoomId, position);
+                markers.Add(node.RoomId, AddMarker(node, runProgress.GetRoomState(node.RoomId), position,
+                    node.RoomId == current.RoomId, visualScale));
             }
 
             HashSet<string> drawnConnections = new(StringComparer.Ordinal);
@@ -194,20 +211,20 @@ namespace TrickalFanGame.Frontend
                     RoomGridPosition backCell = destination.TryGetConnectionTo(node.RoomId, out GeneratedRoomConnection back)
                         ? back.DoorCell
                         : RoomShapes.Origin;
-                    if (drawnConnections.Add(key))
-                        AddConnection(CellPoint(node, connection.DoorCell, gridCenter),
-                            CellPoint(destination, backCell, gridCenter), visualScale);
+                    if (!drawnConnections.Add(key)) continue;
+                    // A passage can be enumerated from either end. Only explored pairs use the bright line.
+                    MinimapRoomMarkerView from = markers[node.RoomId];
+                    MinimapRoomMarkerView to = markers[destination.RoomId];
+                    Color color = !to.HasVisited ? to.RoomFill.color : !from.HasVisited ? from.RoomFill.color
+                        : new Color32(209, 227, 255, 255);
+                    AddConnection(CellPoint(node, connection.DoorCell, gridCenter),
+                        CellPoint(destination, backCell, gridCenter), visualScale, color);
                 }
-            }
-            foreach (GeneratedRoomNode node in visibleNodes)
-            {
-                AddMarker(node, runProgress.GetRoomState(node.RoomId), positions[node.RoomId],
-                    node.RoomId == current.RoomId, visualScale);
             }
 
             if (!CentersOnCurrentRoom) return;
             // Room positions stay fixed in content space, so moving between rooms glides instead of jumping.
-            ContentTargetPosition = -positions[current.RoomId];
+            ContentTargetPosition = -((RectTransform)markers[current.RoomId].transform).anchoredPosition;
             // A new floor or a new Run starts on its room instead of sliding across the map.
             if (centeredFloor != floor.FloorNumber || centeredGraph != runProgress.GeneratedGraph)
             {
@@ -287,7 +304,7 @@ namespace TrickalFanGame.Frontend
             }
         }
 
-        private void AddMarker(GeneratedRoomNode node, RoomRunState state, Vector2 position, bool isCurrent,
+        private MinimapRoomMarkerView AddMarker(GeneratedRoomNode node, RoomRunState state, Vector2 position, bool isCurrent,
             float visualScale)
         {
             MinimapRoomMarkerView marker = Instantiate(markerTemplate, InstanceParent);
@@ -298,19 +315,21 @@ namespace TrickalFanGame.Frontend
             marker.CellSpacing = roomSpacing;
             marker.Bind(node, state, isCurrent, ChapelRooms.Status(node, runProgress));
             visibleMarkers.Add(marker);
+            return marker;
         }
 
-        private void AddConnection(Vector2 source, Vector2 destination, float visualScale)
+        private void AddConnection(Vector2 source, Vector2 destination, float visualScale, Color color)
         {
             Image connection = Instantiate(connectionTemplate, InstanceParent);
             connection.gameObject.SetActive(true);
+            connection.color = color;
             RectTransform rect = connection.rectTransform;
             Vector2 delta = destination - source;
             rect.anchoredPosition = (source + destination) * 0.5f;
-            float lineLength = Mathf.Max(2f, delta.magnitude - 30f * visualScale);
+            float lineLength = Mathf.Max(2f, delta.magnitude - 20f * visualScale);
             rect.sizeDelta = Mathf.Abs(delta.x) > Mathf.Abs(delta.y)
-                ? new Vector2(lineLength, Mathf.Max(2f, 4f * visualScale))
-                : new Vector2(Mathf.Max(2f, 4f * visualScale), lineLength);
+                ? new Vector2(lineLength, Mathf.Max(2f, 7f * visualScale))
+                : new Vector2(Mathf.Max(2f, 7f * visualScale), lineLength);
             rect.localScale = Vector3.one;
             rect.SetAsFirstSibling();
             visibleConnections.Add(connection);

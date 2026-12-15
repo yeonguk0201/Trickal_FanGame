@@ -37,7 +37,7 @@ namespace TrickalFanGame.Editor
             foreach (string ribbon in new[] { "VolumeSectionRibbon", "DisplaySectionRibbon", "HudSectionRibbon" })
                 Assert(UsesSprite(panel.Find(ribbon)?.GetComponent<Image>(), MenuArtSetup.SectionRibbon), "Missing " + ribbon);
 
-            foreach (Slider slider in new[] { view.MasterVolumeSlider, view.BgmVolumeSlider, view.SfxVolumeSlider })
+            foreach (Slider slider in new[] { view.MasterVolumeSlider, view.BgmVolumeSlider, view.SfxVolumeSlider, view.MapTransparencySlider, view.StatsTransparencySlider })
             {
                 Assert(UsesSprite(slider.fillRect.GetComponent<Image>(), MenuArtSetup.SliderFill) &&
                        UsesSprite(slider.handleRect.GetComponent<Image>(), MenuArtSetup.Clover),

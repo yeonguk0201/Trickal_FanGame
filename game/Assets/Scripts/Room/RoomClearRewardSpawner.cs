@@ -233,6 +233,14 @@ namespace TrickalFanGame.Room
                         chestSite.PreferredLocal, occupied, chestSite.AvoidLocal, PityDropSpacing,
                         out Vector2 local, out _))
                     return chestSite.Room.transform.TransformPoint(local);
+
+                Transform room = chestSite.Room.transform;
+                ChestPlacement.TryPlaceDrops(chestSite.Template.Profile.MovementBounds,
+                    ChestPlacement.DropBlockers(room.gameObject), chestSite.PreferredLocal, occupied, 1,
+                    out var points, chestSite.AvoidLocal, false);
+                if (points.Count == 0)
+                    throw new System.InvalidOperationException($"No safe floor for pity drop in {runState.RoomId}.");
+                return room.TransformPoint(points[0]);
             }
 
             Vector3 origin = rewardPoint != null ? rewardPoint.position : transform.position;

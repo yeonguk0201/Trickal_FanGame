@@ -50,6 +50,7 @@ namespace TrickalFanGame.Editor
         [MenuItem("Trickal Fan Game/Week 22/Verify Chest-0 Chests")]
         public static void Verify()
         {
+            VerifySafeDrops(solidChest: true);
             ValidateContract();
             ValidateRoomState();
             // Opening the scene unloads unused assets, so the Prefab is loaded after it.
@@ -66,6 +67,30 @@ namespace TrickalFanGame.Editor
                       "repeated contacts and overlapping explosions open each chest once, revisits keep the open " +
                       "state, leaving the floor discards unopened chests, and chests are placed reachable and clear " +
                       "of obstacles, door passages and each other.");
+        }
+
+        internal static void VerifySafeDrops(bool solidChest)
+        {
+            float radius = solidChest ? ChestPlacement.InnerContentRadius : DestructibleObstacle.DropRingRadius;
+            Vector2 player = Vector2.left * 0.85f;
+            Rect bounds = new(-4, -4, 8, 8);
+            List<RoomObstacleFootprint> blockers = new();
+            ChestPlacement.TryPlaceDrops(bounds, blockers, Vector2.zero, null, 1, out var first, player, solidChest);
+            Assert(first.Count == 1 && first[0].x > radius - 0.001f, "Drop must start opposite the player.");
+
+            blockers.Add(new RoomObstacleFootprint("trap", new Rect(0.5f, -0.5f, 1, 1), false));
+            Assert(ChestPlacement.TryPlaceDrops(bounds, blockers, Vector2.zero, null, 7, out var spread, player, solidChest)
+                   && spread.All(p => Vector2.Distance(player, p) >= ChestPlacement.AvoidClearance &&
+                       ChestPlacement.IsClear(p, blockers, ChestPlacement.MaximumPickupRadius)),
+                "Drops must expand past blocked rings without touching the player or a trap.");
+
+            Rect pocket = new(radius - 0.26f, -0.26f, 0.52f, 0.52f);
+            blockers.Clear();
+            Assert(!ChestPlacement.TryPlaceDrops(pocket, blockers, Vector2.zero, null, 3, out var stacked, player, solidChest)
+                   && stacked.Count == 3 && stacked.All(p => p == first[0]), "Reuse the only safe position.");
+            blockers.Add(new RoomObstacleFootprint("trap", pocket, false));
+            Assert(!ChestPlacement.TryPlaceDrops(pocket, blockers, Vector2.zero, null, 1, out var none, player, solidChest)
+                   && none.Count == 0, "Never fall back onto a trap.");
         }
 
         private static void ValidateContract()

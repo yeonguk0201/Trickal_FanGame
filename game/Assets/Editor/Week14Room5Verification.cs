@@ -136,8 +136,8 @@ namespace TrickalFanGame.Editor
             minimap.RefreshNow();
             MinimapRoomMarkerView marker = minimap.VisibleMarkers.Single(candidate => candidate.IsCurrent);
             Vector2 expectedSize = new(
-                30f * expectedRoom.Profile.InteriorSize.x / RoomLayout.Width,
-                30f * expectedRoom.Profile.InteriorSize.y / RoomLayout.Height);
+                Mathf.Min(40f, MinimapRoomShape.BasicMarkerSize * expectedRoom.Profile.InteriorSize.x / RoomLayout.Width),
+                Mathf.Min(40f, MinimapRoomShape.BasicMarkerSize * expectedRoom.Profile.InteriorSize.y / RoomLayout.Height));
             Assert(marker.RoomId == expectedRoom.RoomId && Approximately(marker.SilhouetteSize, expectedSize),
                 "Minimap current room or selected profile silhouette did not update.");
         }
