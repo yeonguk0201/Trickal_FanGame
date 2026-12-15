@@ -5,7 +5,13 @@ import Link from "next/link";
 import { useState } from "react";
 import PageBanner from "@/components/page-banner";
 import { getErrorMessage, getRankings } from "@/lib/api-client";
-import type { ClearRankingDto, RunRankingDto } from "@/lib/meta-api-contract";
+import {
+  DEFAULT_RUN_DIFFICULTY,
+  RUN_DIFFICULTIES,
+  type ClearRankingDto,
+  type RunDifficultyId,
+  type RunRankingDto,
+} from "@/lib/meta-api-contract";
 import { characterPortrait } from "@/lib/site-config";
 import styles from "./rankings.module.css";
 import WalkingLoader from "@/components/walking-loader";
@@ -34,13 +40,16 @@ export default function RankingsDashboard({ initialState }: { initialState: Rank
   const [state, setState] = useState<RankingState>(initialState);
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<TabKey>("highest");
+  // Diff-3 (D9): each difficulty has its own ranking; the page opens on 기본.
+  const [difficulty, setDifficulty] = useState<RunDifficultyId>(DEFAULT_RUN_DIFFICULTY);
 
-  const load = async () => {
+  const load = async (target: RunDifficultyId = difficulty) => {
     setLoading(true);
+    setDifficulty(target);
     const [highest, fastest, clears] = await Promise.allSettled([
-      getRankings("highest-floor"),
-      getRankings("fastest-clear"),
-      getRankings("most-clears"),
+      getRankings("highest-floor", target),
+      getRankings("fastest-clear", target),
+      getRankings("most-clears", target),
     ]);
     const next: RankingState = { ...emptyState, errors: {} };
     if (highest.status === "fulfilled") next.highest = highest.value.data;
@@ -77,6 +86,21 @@ export default function RankingsDashboard({ initialState }: { initialState: Rank
     <>
       <PageBanner ribbon="HALL OF FAME" title="랭킹" description="가장 위대한 볼따구" />
       <main className="page">
+        <div className={styles.difficulties}>
+          <div className="seg" role="group" aria-label="난이도">
+            {RUN_DIFFICULTIES.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={difficulty === item.id}
+                className={difficulty === item.id ? "on" : undefined}
+                onClick={() => { if (difficulty !== item.id) void load(item.id); }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className={styles.tabs}>
           <div className="seg" role="tablist" aria-label="랭킹 종류">
             {TABS.map((item) => (

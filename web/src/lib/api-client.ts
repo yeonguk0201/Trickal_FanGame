@@ -15,6 +15,7 @@ import type {
   RankingMetaDto,
   RankingType,
   RunDetailDto,
+  RunDifficultyId,
   RunHistoryDto,
   RunRankingDto,
   RunSummaryDto,
@@ -97,18 +98,27 @@ export async function getFloorStatistics(): Promise<FloorStatisticsDto[]> {
   return request<FloorStatisticsDto[]>("/statistics/floors");
 }
 
+// Diff-3 (D9): rankings are split by difficulty; the Backend defaults to difficulty-normal.
 export async function getRankings(
   type: "most-clears",
+  difficulty?: RunDifficultyId,
   limit?: number,
 ): Promise<{ data: ClearRankingDto[]; meta: RankingMetaDto }>;
 export async function getRankings(
   type: Exclude<RankingType, "most-clears">,
+  difficulty?: RunDifficultyId,
   limit?: number,
 ): Promise<{ data: RunRankingDto[]; meta: RankingMetaDto }>;
-export async function getRankings(type: RankingType, limit = 10) {
+export async function getRankings(
+  type: RankingType,
+  difficulty: RunDifficultyId = "difficulty-normal",
+  limit = 10,
+) {
   const response = await requestEnvelope<
     RankingResponse<RunRankingDto | ClearRankingDto>
-  >(`/rankings?type=${encodeURIComponent(type)}&page=1&limit=${limit}`);
+  >(
+    `/rankings?type=${encodeURIComponent(type)}&difficulty=${encodeURIComponent(difficulty)}&page=1&limit=${limit}`,
+  );
   return { data: response.data, meta: response.meta };
 }
 

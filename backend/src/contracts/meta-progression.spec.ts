@@ -77,6 +77,7 @@ describe('Phase H-1 meta progression contract', () => {
       'items',
       'elif',
       'luck',
+      'difficulty',
     ]);
     expect(RUN_ELIF_FINGERPRINT_FIELDS).toEqual([
       'gained',
@@ -277,6 +278,57 @@ describe('Phase H-1 meta progression contract', () => {
       expect(createRunRequestFingerprint({ ...input, elif, luck: 1 })).not.toBe(
         createRunRequestFingerprint({ ...input, elif }),
       );
+    });
+  });
+
+  describe('Diff-3 fingerprint compatibility', () => {
+    const input = {
+      userId: '00000000-0000-4000-8000-000000000001',
+      characterId: 'erpin',
+      gameVersion: '0.1.0',
+      startedAt: '2026-09-02T10:00:00.000Z',
+      endedAt: '2026-09-02T10:10:00.000Z',
+      playTime: 600,
+      reachedFloor: 2,
+      isCleared: false,
+      killCount: 30,
+      deathReason: 'BOSS',
+      items: [],
+    };
+
+    it.each([
+      ['missing', undefined],
+      ['null', null],
+      ['empty', ''],
+      ['normal', 'difficulty-normal'],
+    ])(
+      'keeps the pre-difficulty hash when difficulty is %s',
+      (_label, difficulty) => {
+        expect(createRunRequestFingerprint({ ...input, difficulty })).toBe(
+          PRE_ELIF_FINGERPRINT,
+        );
+      },
+    );
+
+    it('changes the hash for butter and kanna, with or without luck', () => {
+      const butter = createRunRequestFingerprint({
+        ...input,
+        difficulty: 'difficulty-butter',
+      });
+      const kanna = createRunRequestFingerprint({
+        ...input,
+        difficulty: 'difficulty-kanna',
+      });
+
+      expect(butter).not.toBe(PRE_ELIF_FINGERPRINT);
+      expect(kanna).not.toBe(butter);
+      expect(
+        createRunRequestFingerprint({
+          ...input,
+          luck: 2,
+          difficulty: 'difficulty-kanna',
+        }),
+      ).not.toBe(createRunRequestFingerprint({ ...input, luck: 2 }));
     });
   });
 });

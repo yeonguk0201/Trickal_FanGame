@@ -8,6 +8,7 @@ export type AnalyticsRun = {
   reachedFloor: number;
   isCleared: boolean;
   endedAt: Date;
+  difficulty: string;
   itemIds: string[];
 };
 

@@ -4,6 +4,7 @@ import {
   IsArray,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsISO8601,
   IsOptional,
@@ -23,6 +24,10 @@ import {
   RUN_LUCK_MAX,
   RUN_LUCK_MIN,
 } from '../../../contracts/meta-progression';
+import {
+  RUN_DIFFICULTY_IDS,
+  type RunDifficultyId,
+} from '../../../contracts/run-difficulty';
 
 export enum DeathReason {
   ENEMY = 'ENEMY',
@@ -146,4 +151,11 @@ export class CreateRunDto {
   @Min(RUN_LUCK_MIN)
   @Max(RUN_LUCK_MAX)
   luck?: number | null;
+
+  // Diff-3: the difficulty the Run was played on. Optional for older clients
+  // and pending requests; missing or empty means difficulty-normal.
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => (value === '' ? null : value))
+  @IsIn(RUN_DIFFICULTY_IDS)
+  difficulty?: RunDifficultyId | null;
 }

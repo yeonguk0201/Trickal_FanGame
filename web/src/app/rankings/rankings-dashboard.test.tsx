@@ -66,6 +66,19 @@ describe("RankingsDashboard states", () => {
     expect(screen.getByRole("link", { name: runRanking.nickname })).toBeInTheDocument();
     expect(apiMocks.getRankings).toHaveBeenCalledTimes(3);
   });
+
+  it("opens on 기본 and reloads every ranking for another difficulty (Diff-3)", async () => {
+    apiMocks.getRankings.mockResolvedValue({ data: [], meta: rankingMeta("highest-floor") });
+    render(<RankingsDashboard initialState={state()} />);
+
+    expect(screen.getByRole("button", { name: "기본" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "칸나" }));
+
+    expect(await screen.findByRole("heading", { name: "랭킹" })).toBeInTheDocument();
+    expect(apiMocks.getRankings).toHaveBeenCalledTimes(3);
+    expect(apiMocks.getRankings).toHaveBeenCalledWith("most-clears", "difficulty-kanna");
+    expect(screen.getByRole("button", { name: "칸나" })).toHaveAttribute("aria-pressed", "true");
+  });
 });
 
 function state(overrides: Partial<RankingState> = {}): RankingState {
@@ -73,5 +86,5 @@ function state(overrides: Partial<RankingState> = {}): RankingState {
 }
 
 function rankingMeta(type: "highest-floor" | "fastest-clear" | "most-clears") {
-  return { type, page: 1, limit: 10, total: 0, totalPages: 1 };
+  return { type, difficulty: "difficulty-normal" as const, page: 1, limit: 10, total: 0, totalPages: 1 };
 }

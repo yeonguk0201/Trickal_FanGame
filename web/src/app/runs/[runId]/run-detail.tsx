@@ -5,7 +5,7 @@ import Link from "next/link";
 import ItemIcon from "@/components/item-icon";
 import { useState } from "react";
 import { ApiClientError, getErrorMessage, getRunDetail } from "@/lib/api-client";
-import type { RunDetailDto } from "@/lib/meta-api-contract";
+import { difficultyLabel, type RunDetailDto } from "@/lib/meta-api-contract";
 import { characterPortrait, RARITY_LABEL } from "@/lib/site-config";
 import styles from "./run-detail.module.css";
 import WalkingLoader from "@/components/walking-loader";
@@ -65,7 +65,8 @@ export default function RunDetail({ runId, returnPage, initialRun, initialError 
         <div className={styles.hero}>
           {portrait && <div className={styles.portrait}><Image src={portrait} alt="" width={132} height={132} /></div>}
           <div>
-            <span className={`tag ${run.isCleared ? "clear" : "fail"}`}>{run.isCleared ? "클리어" : "실패"}</span>
+            <span className={`tag ${run.isCleared ? "clear" : "fail"}`}>{run.isCleared ? "클리어" : "실패"}</span>{" "}
+            <span className="tag outline">난이도 {difficultyLabel(run.difficulty)}</span>
             <h1>{run.character.name}의 {run.reachedFloor}층 도전</h1>
             <p>{formatDate(run.endedAt)} · 게임 버전 {run.gameVersion}</p>
           </div>

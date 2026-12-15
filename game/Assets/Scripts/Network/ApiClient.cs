@@ -414,6 +414,13 @@ namespace TrickalFanGame.Network
 
         private static string SerializeRunRequest(CreateRunRequest request)
         {
+            // Diff-3: requests queued before the difficulty field read back with none; they are sent as normal.
+            // A copy keeps the stored pending request unchanged.
+            if (string.IsNullOrEmpty(request.difficulty))
+            {
+                request = JsonUtility.FromJson<CreateRunRequest>(JsonUtility.ToJson(request));
+                request.difficulty = RunDifficultyIds.Normal;
+            }
             if (!request.isCleared || !string.IsNullOrEmpty(request.deathReason))
             {
                 return JsonUtility.ToJson(request);
@@ -433,7 +440,8 @@ namespace TrickalFanGame.Network
                 killCount = request.killCount,
                 items = request.items,
                 elif = request.elif,
-                luck = request.luck
+                luck = request.luck,
+                difficulty = request.difficulty
             };
 
             return JsonUtility.ToJson(clearRequest);
@@ -455,6 +463,7 @@ namespace TrickalFanGame.Network
             public RunItemDto[] items;
             public RunElifDto elif;
             public int luck;
+            public string difficulty;
         }
     }
 }

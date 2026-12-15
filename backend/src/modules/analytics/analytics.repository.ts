@@ -31,6 +31,7 @@ export class AnalyticsRepository {
           reachedFloor: true,
           isCleared: true,
           endedAt: true,
+          difficulty: true,
           user: { select: { nickname: true } },
           character: { select: { name: true } },
           runItems: { select: { itemId: true } },
@@ -51,6 +52,7 @@ export class AnalyticsRepository {
           reachedFloor: run.reachedFloor,
           isCleared: run.isCleared,
           endedAt: run.endedAt,
+          difficulty: run.difficulty,
           itemIds: [...new Set(run.runItems.map((runItem) => runItem.itemId))],
         })),
       };

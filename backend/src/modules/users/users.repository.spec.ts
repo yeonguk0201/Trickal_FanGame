@@ -232,6 +232,28 @@ describe('UsersRepository run history pagination', () => {
     );
     expect(count).toHaveBeenCalledWith({ where: { userId: 'user-id' } });
   });
+
+  it('filters by difficulty only when one is given (Diff-3)', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const count = jest.fn().mockResolvedValue(0);
+    const repository = new UsersRepository({
+      run: { findMany, count },
+      $transaction: jest
+        .fn()
+        .mockImplementation((queries: Promise<unknown>[]) =>
+          Promise.all(queries),
+        ),
+    } as never);
+
+    await repository.findRunsByUserId('user-id', {
+      page: 1,
+      limit: 20,
+      difficulty: 'difficulty-kanna',
+    });
+    expect(count).toHaveBeenCalledWith({
+      where: { userId: 'user-id', difficulty: 'difficulty-kanna' },
+    });
+  });
 });
 
 describe('UsersRepository H-4 skill upgrade transaction', () => {

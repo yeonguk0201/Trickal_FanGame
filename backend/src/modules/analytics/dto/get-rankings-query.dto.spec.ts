@@ -14,8 +14,16 @@ describe('GetRankingsQueryDto', () => {
     expect(dto).toEqual({ type: 'fastest-clear', page: 2, limit: 50 });
   });
 
+  it('accepts a known difficulty filter (Diff-3)', async () => {
+    const dto = plainToInstance(GetRankingsQueryDto, {
+      difficulty: 'difficulty-kanna',
+    });
+    await expect(validate(dto)).resolves.toHaveLength(0);
+  });
+
   it.each([
     { type: 'unknown' },
+    { difficulty: 'normal' },
     { page: '0' },
     { limit: '101' },
     { limit: '1.5' },

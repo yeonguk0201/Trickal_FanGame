@@ -49,3 +49,6 @@
 전적 사이트: 상단 탭 홈·전적·랭킹·통계·피드백, 다운로드·크레딧 링크(`web/src/components/site-header.tsx`,
 `site-footer.tsx`). 통계 화면의 "아이템" 구역은 도감처럼 아티팩트·스펠(짱셈스펠 포함)·권능 탭으로 나뉜다
 (`web/src/app/statistics/statistics-dashboard.tsx`, 분류는 ID 접두사 `itemKind`).
+랭킹 화면 위쪽의 난이도 버튼 버터·기본·칸나로 난이도별 랭킹을 본다. 처음엔 기본이 골라져 있다(42번 D9, Diff-3,
+`web/src/app/rankings/rankings-dashboard.tsx`). 전적 목록은 캐릭터 이름 옆에, 모험 상세는 결과 태그 옆에 "난이도 칸나"처럼
+난이도를 보인다. 난이도 도입 전 모험은 기본이다. 통계 화면은 난이도를 나누지 않는다.

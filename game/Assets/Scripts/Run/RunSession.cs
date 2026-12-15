@@ -417,7 +417,8 @@ namespace TrickalFanGame.Run
                 deathReason = deathReason,
                 items = BuildRunItems(endedAt),
                 elif = BuildRunElif(),
-                luck = RunEndLuck()
+                luck = RunEndLuck(),
+                difficulty = RunDifficultyId()
             };
 
             if (!shouldSaveResult)
@@ -663,6 +664,11 @@ namespace TrickalFanGame.Run
         }
 
         private RunElifDto BuildRunElif() => BuildRunElif(runProgress);
+
+        // Diff-3: the difficulty recorded with the Run. A development-panel switch (F1) during the Run records the
+        // difficulty active when it ended.
+        private string RunDifficultyId() =>
+            Difficulty != null && !string.IsNullOrEmpty(Difficulty.id) ? Difficulty.id : RunDifficultyIds.Normal;
 
         // Luck-3: the luck the Run ended with, read from the Run's player (the same total the game rolls with).
         private int RunEndLuck() =>

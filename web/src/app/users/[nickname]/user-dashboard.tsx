@@ -9,10 +9,11 @@ import {
   getUserProfile,
   getUserRuns,
 } from "@/lib/api-client";
-import type {
-  CharacterProgressDto,
-  RunHistoryDto,
-  UserProfileDto,
+import {
+  difficultyLabel,
+  type CharacterProgressDto,
+  type RunHistoryDto,
+  type UserProfileDto,
 } from "@/lib/meta-api-contract";
 import { characterPortrait } from "@/lib/site-config";
 import styles from "./user-dashboard.module.css";
@@ -210,6 +211,7 @@ export default function UserDashboard({
                       <span className={styles.character}>
                         {runPortrait && <Image src={runPortrait} alt="" width={30} height={30} />}
                         {run.character.name}
+                        <small className={styles.difficulty}>{difficultyLabel(run.difficulty)}</small>
                       </span>
                       <span className={styles.floor}>{run.reachedFloor}층</span>
                       <span>{formatPlayTime(run.playTime)}</span>

@@ -5,7 +5,11 @@ import { RUN_ITEMS_MAX } from '../../../contracts/meta-progression';
 import { CreateRunDto } from './create-run.dto';
 
 describe('CreateRunDto', () => {
-  const runWith = (itemCount: number, luck?: number) =>
+  const runWith = (
+    itemCount: number,
+    luck?: number,
+    extra: Record<string, unknown> = {},
+  ) =>
     plainToInstance(CreateRunDto, {
       clientRunId: '10000000-0000-4000-8000-000000000001',
       characterId: 'erpin',
@@ -23,6 +27,7 @@ describe('CreateRunDto', () => {
         acquiredAt: '2026-08-17T10:01:00.000Z',
       })),
       ...(luck === undefined ? {} : { luck }),
+      ...extra,
     });
   const errorsOf = (dto: CreateRunDto) =>
     validateSync(dto, { whitelist: true, forbidNonWhitelisted: true }).map(
@@ -39,5 +44,21 @@ describe('CreateRunDto', () => {
   it('accepts an optional integer luck (Luck-3)', () => {
     expect(errorsOf(runWith(0, -3))).toEqual([]);
     expect(errorsOf(runWith(0, 1.5))).toEqual(['luck']);
+  });
+
+  it('accepts an optional known difficulty ID (Diff-3)', () => {
+    for (const difficulty of [
+      'difficulty-butter',
+      'difficulty-normal',
+      'difficulty-kanna',
+      '',
+      null,
+    ]) {
+      expect(errorsOf(runWith(0, undefined, { difficulty }))).toEqual([]);
+    }
+    expect(errorsOf(runWith(0, undefined, { difficulty: 'easy' }))).toEqual([
+      'difficulty',
+    ]);
+    expect(runWith(0, undefined, { difficulty: '' }).difficulty).toBeNull();
   });
 });

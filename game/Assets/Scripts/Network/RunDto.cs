@@ -2,6 +2,15 @@ using System;
 
 namespace TrickalFanGame.Network
 {
+    // Diff-3: difficulty IDs on the Run record, the same stable keys as DifficultyDefinition.id and the Backend
+    // RUN_DIFFICULTY_IDS (backend/src/contracts/run-difficulty.ts).
+    public static class RunDifficultyIds
+    {
+        public const string Butter = "difficulty-butter";
+        public const string Normal = "difficulty-normal";
+        public const string Kanna = "difficulty-kanna";
+    }
+
     [Serializable]
     public class CreateRunRequest
     {
@@ -24,6 +33,9 @@ namespace TrickalFanGame.Network
         // Luck-3: the player's luck when the Run ended (artifacts + temporary luck). 0 is the same request as a
         // client without luck, so pending requests saved before Luck-3 keep their fingerprint.
         public int luck;
+        // Diff-3: the DifficultyDefinition.id the Run was played on (difficulty-butter|normal|kanna). A pending
+        // request saved before Diff-3 has none; it is sent as difficulty-normal, which keeps its fingerprint.
+        public string difficulty;
     }
 
     [Serializable]

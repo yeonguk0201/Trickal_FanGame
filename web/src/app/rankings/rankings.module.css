@@ -1,4 +1,6 @@
 /* 랭킹. 디자인 원본: docs/ui-mockups/site-v1/rankings.html */
+.difficulties { display: flex; justify-content: center; margin-bottom: 12px; }
+.difficulties :global(.seg) button { font-size: 14px; padding: 8px 18px; }
 .tabs { display: flex; justify-content: center; margin-bottom: 8px; }
 .tabs :global(.seg) { box-shadow: 0 10px 26px rgb(59 42 63 / 12%); }
 .tabs :global(.seg) button { font-size: 16px; padding: 11px 22px; }

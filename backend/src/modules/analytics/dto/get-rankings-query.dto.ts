@@ -1,5 +1,9 @@
 import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsEnum, IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import {
+  RUN_DIFFICULTY_IDS,
+  type RunDifficultyId,
+} from '../../../contracts/run-difficulty';
 
 export enum RankingType {
   HIGHEST_FLOOR = 'highest-floor',
@@ -11,6 +15,11 @@ export class GetRankingsQueryDto {
   @IsOptional()
   @IsEnum(RankingType)
   type?: RankingType;
+
+  // Diff-3 (D9): rankings are split by difficulty; missing means normal.
+  @IsOptional()
+  @IsIn(RUN_DIFFICULTY_IDS)
+  difficulty?: RunDifficultyId;
 
   @IsOptional()
   @Type(() => Number)

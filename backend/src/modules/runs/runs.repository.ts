@@ -11,6 +11,7 @@ import {
   createRunRequestFingerprint,
   EXPERIENCE_TO_NEXT_LEVEL,
 } from '../../contracts/meta-progression';
+import { normalizeRunDifficulty } from '../../contracts/run-difficulty';
 import { PrismaService } from '../../database/prisma.service';
 import {
   applyRunExperience,
@@ -63,6 +64,7 @@ export class RunsRepository {
         elifGained: true,
         elifSpent: true,
         luck: true,
+        difficulty: true,
         user: {
           select: { id: true, nickname: true },
         },
@@ -260,6 +262,7 @@ export class RunsRepository {
             elifSpent: settlement.effectiveSpent,
             elifShortfall: settlement.shortfall,
             luck: dto.luck ?? 0,
+            difficulty: normalizeRunDifficulty(dto.difficulty),
             elifSnapshot: {
               ...elifSnapshot,
               shopUpgrades: elifSnapshot.shopUpgrades.map((upgrade) => ({

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { AnalyticsRepository } from './analytics.repository';
 import { buildRanking } from './analytics.domain';
 import { GetRankingsQueryDto, RankingType } from './dto/get-rankings-query.dto';
+import { DEFAULT_RUN_DIFFICULTY } from '../../contracts/run-difficulty';
 
 @Injectable()
 export class RankingsService {
@@ -9,10 +10,13 @@ export class RankingsService {
 
   async getRankings(query: GetRankingsQueryDto) {
     const type = query.type ?? RankingType.HIGHEST_FLOOR;
+    const difficulty = query.difficulty ?? DEFAULT_RUN_DIFFICULTY;
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const ranking = buildRanking(
-      (await this.repository.loadCatalog()).runs,
+      (await this.repository.loadCatalog()).runs.filter(
+        (run) => run.difficulty === difficulty,
+      ),
       type,
     );
     const total = ranking.length;
@@ -22,6 +26,6 @@ export class RankingsService {
       rank: offset + index + 1,
       ...entry,
     }));
-    return { data, meta: { type, page, limit, total, totalPages } };
+    return { data, meta: { type, difficulty, page, limit, total, totalPages } };
   }
 }

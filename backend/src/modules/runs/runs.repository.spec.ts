@@ -151,6 +151,7 @@ describe('RunsRepository H-3 transaction and idempotency', () => {
           elifShortfall: 0,
           elifSnapshot: emptyElifMeta,
           luck: 0,
+          difficulty: 'difficulty-normal',
         }),
       }),
     );
@@ -163,6 +164,17 @@ describe('RunsRepository H-3 transaction and idempotency', () => {
       expect.objectContaining({
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         data: expect.objectContaining({ luck: -3 }),
+      }),
+    );
+  });
+
+  it('stores the difficulty the Run was played on (Diff-3)', async () => {
+    await repository.create({ ...validDto, difficulty: 'difficulty-kanna' });
+
+    expect(transaction.run.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        data: expect.objectContaining({ difficulty: 'difficulty-kanna' }),
       }),
     );
   });

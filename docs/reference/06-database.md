@@ -352,6 +352,7 @@ Database의 핵심 테이블이다.
 | elif_shortfall | INTEGER | 잔액이 0 미만이 되어 차감하지 못한 양. 기본 0 |
 | elif_snapshot | JSONB | 최초 반영 직후 API에 반환한 엘리프 `meta` |
 | luck | INTEGER | Run이 끝날 때 플레이어의 행운(아티팩트·일시 행운 합). 기본 0. 마이그레이션 `20261203000000_add_run_luck` |
+| difficulty | VARCHAR(32) | Run을 플레이한 난이도 ID(`difficulty-butter`·`difficulty-normal`·`difficulty-kanna`, 화면 이름 버터·기본·칸나). 기본 `difficulty-normal`이며 기존 Run도 이 값이다. 인덱스 `runs_difficulty_idx`. 마이그레이션 `20261215000000_add_run_difficulty`([42번](../plans/active/42-beta-feedback-patch-plan.md) Diff-3) |
 | created_at | TIMESTAMP | 기록 생성 시간 |
 
 `client_run_id`에는 Unique 제약을 둔다. Unity가 네트워크 실패 후 같은 Run을 재전송하면 Backend는
@@ -361,7 +362,8 @@ Database의 핵심 테이블이다.
 지문은 `client_run_id` 자체를 제외한 Run 필드 전체와 `order`로 정렬한 RunItem의 `item_id`,
 `floor`, `item_order`, `acquired_at`을 정규화한 뒤 계산한다. 배열 전송 순서만 다른 같은 내용은
 동일 요청이지만, 획득 순서나 시각을 포함한 실제 내용이 다르면 충돌이다. 엘리프 값이 없거나 모두 0인 요청은
-엘리프 도입 전과 같은 지문을 만든다([07번](./07-api.md) §8.5).
+엘리프 도입 전과 같은 지문을 만든다([07번](./07-api.md) §8.5). 난이도가 없거나 `difficulty-normal`인 요청도 난이도 도입 전과
+같은 지문을 만든다.
 
 ### 9.1 영구 엘리프
 
@@ -671,6 +673,7 @@ Web에서 자주 조회하는 데이터에는 Index를 적용한다.
 - `runs.user_id`: 유저의 전적 조회 (`WHERE user_id = ?`)
 - `runs.character_id`: 캐릭터별 통계 (`WHERE character_id = ?`)
 - `runs.is_cleared`: 클리어 기록 조회 (`WHERE is_cleared = true`)
+- `runs.difficulty`: 난이도별 랭킹·전적 필터 (`WHERE difficulty = ?`, Diff-3)
 - `run_items.item_id`: 아이템 선택률 계산 (`GROUP BY item_id`)
 - `runs(reached_floor DESC, play_time ASC, ended_at ASC, id ASC)`: 최고 도달 층 랭킹의
   주 정렬과 안정적인 보조 정렬
@@ -692,6 +695,8 @@ Transaction에서 가져오며, RunItem은 `item_id`만 조회해 같은 Run 내
 예:
 - 최고 도달 층 랭킹: `ORDER BY reached_floor DESC`
 - 클리어 타임 랭킹: `WHERE is_cleared = true ORDER BY play_time ASC`
+
+랭킹은 난이도별로 나눈다(42번 D9). 모든 랭킹 Query는 `difficulty`(기본 `difficulty-normal`)로 먼저 거른다.
 
 실제 Index는 데이터가 쌓인 이후 Query 성능을 확인하면서 최적화한다.
 처음부터 모든 컬럼에 Index를 생성하지 않는다.

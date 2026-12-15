@@ -267,7 +267,8 @@ X-Client-Profile-Id: <clientProfileId>
       { "upgradeId": "shop-upgrade-discount", "level": 1, "floor": 2, "order": 1 }
     ]
   },
-  "luck": 1
+  "luck": 1,
+  "difficulty": "difficulty-normal"
 }
 ```
 
@@ -291,6 +292,7 @@ X-Client-Profile-Id: <clientProfileId>
 | `items` | array | O | 획득 아이템 목록. 최대 500건(`RUN_ITEMS_MAX`, 2026-12-03에 100에서 올림). 넘으면 `VALIDATION_ERROR` |
 | `elif` | object | X | 영구 엘리프 획득·사용·상점 업그레이드 구매(§8.3.1). 없으면 모두 0 |
 | `luck` | integer | X | Run이 끝날 때 플레이어의 행운(아티팩트·일시 행운 합, [34번](../plans/active/34-luck-plan.md) Luck-3). 정수, −1000~1000. 없으면 0 |
+| `difficulty` | string/null | X | Run을 플레이한 난이도 ID: `difficulty-butter`(버터), `difficulty-normal`(기본), `difficulty-kanna`(칸나). [42번](../plans/active/42-beta-feedback-patch-plan.md) Diff-3. 없거나 빈 문자열·`null`이면 `difficulty-normal`. 다른 값은 `VALIDATION_ERROR` |
 
 ---
 
@@ -445,6 +447,8 @@ Unity는 생성된 Run ID와 Backend가 계산한 캐릭터 진행 결과를 표
 있으면 `gained`, `spent`, `order`로 정렬한 `upgradePurchases`도 지문에 넣는다. `elif`가 없거나 모두 0이면
 엘리프 도입 전과 같은 지문이 나오므로, 그 전에 저장되거나 대기 중인 요청의 재전송은 `409`가 되지 않는다.
 `luck`도 같은 규칙이다. 0이 아니면 지문에 넣고, 없거나 0이면 행운 도입 전과 같은 지문이 나온다.
+`difficulty`도 같다. 버터·칸나는 지문에 넣고, 없거나 `difficulty-normal`이면 난이도 도입 전과 같은 지문이 나온다.
+Unity 오프라인 대기열에 난이도 없이 쌓인 옛 요청은 `difficulty-normal`로 보내져 같은 지문으로 재전송된다.
 재전송에는 이후의 Run이나 스킬 강화로 바뀐 현재 진행이 아니라 최초 지급 직후 저장한 `experienceGained`와
 `progress`, `meta` 스냅샷을 반환하며 엘리프를 다시 반영하지 않는다.
 
@@ -814,6 +818,9 @@ GET /api/users/test-player/runs?page=1&limit=20
 - 전체 Run이 없을 때도 1페이지는 유효하며 빈 배열과 `totalPages: 1`을 반환한다.
 - 마지막 페이지보다 큰 `page`는 `RUN_PAGE_OUT_OF_RANGE`를 반환한다.
 - 숫자가 아니거나 허용 범위를 벗어난 값은 `VALIDATION_ERROR`를 반환한다.
+- `difficulty`(선택, Diff-3): `difficulty-butter`·`difficulty-normal`·`difficulty-kanna` 중 하나를 주면 그 난이도 Run만
+  센다. 없으면 모든 난이도를 보여 준다. 다른 값은 `VALIDATION_ERROR`.
+- 각 항목은 `difficulty`를 포함한다. 난이도 도입 전 Run은 `difficulty-normal`이다.
 
 향후 다음과 같은 Filter를 추가할 수 있다.
 
@@ -843,7 +850,8 @@ MVP에서는 필요한 기능만 구현한다.
       "playTime": 623,
       "isCleared": true,
       "killCount": 142,
-      "endedAt": "2026-08-14T20:10:23Z"
+      "endedAt": "2026-08-14T20:10:23Z",
+      "difficulty": "difficulty-normal"
     },
     {
       "runId": "run-002",
@@ -855,7 +863,8 @@ MVP에서는 필요한 기능만 구현한다.
       "playTime": 451,
       "isCleared": false,
       "killCount": 87,
-      "endedAt": "2026-08-14T19:40:00Z"
+      "endedAt": "2026-08-14T19:40:00Z",
+      "difficulty": "difficulty-butter"
     }
   ],
   "meta": {
@@ -927,6 +936,7 @@ GET /api/runs/run-uuid
       "spent": 4
     },
     "luck": 1,
+    "difficulty": "difficulty-normal",
     "items": [
       {
         "itemId": "item-01",
@@ -967,17 +977,21 @@ GET /api/runs/run-uuid
 
 `luck`은 Run이 끝날 때 플레이어의 행운이다. 행운 기록 도입(Luck-3) 전 Run은 0이다.
 
+`difficulty`는 Run을 플레이한 난이도 ID다. 난이도 기록 도입(Diff-3) 전 Run은 `difficulty-normal`이다.
+
 ---
 
 # 12. Ranking API
 
-전체 기간의 저장 Run을 대상으로 유저당 대표 기록 하나를 반환한다.
+전체 기간의 저장 Run을 대상으로 난이도별로 유저당 대표 기록 하나를 반환한다.
 
 ```http
-GET /api/rankings?type=highest-floor&page=1&limit=20
+GET /api/rankings?type=highest-floor&difficulty=difficulty-normal&page=1&limit=20
 ```
 
 - `type`: `highest-floor`(기본값), `fastest-clear`, `most-clears`
+- `difficulty`: `difficulty-normal`(기본값), `difficulty-butter`, `difficulty-kanna`. 랭킹은 난이도별로 나눈다
+  ([42번](../plans/active/42-beta-feedback-patch-plan.md) D9). 그 난이도의 Run만 대표 기록·클리어 횟수에 센다.
 - `page`: 1 이상, 기본값 1
 - `limit`: 1~100, 기본값 20
 - 범위를 벗어난 유효 페이지는 성공 응답과 빈 `data`를 반환한다.
@@ -991,8 +1005,10 @@ GET /api/rankings?type=highest-floor&page=1&limit=20
 
 Run 기반 랭킹 항목은 `rank`, `nickname`, `runId`, `character`, `reachedFloor`,
 `playTime`, `endedAt`을 반환한다. `most-clears` 항목은 `rank`, `nickname`,
-`clears`, `totalRuns`를 반환한다. 내부 유저 UUID는 공개하지 않는다. 응답의 `meta`는 `type`, `page`, `limit`, `total`,
-`totalPages`를 포함한다.
+`clears`, `totalRuns`를 반환한다. 내부 유저 UUID는 공개하지 않는다. 응답의 `meta`는 `type`, `difficulty`, `page`, `limit`,
+`total`, `totalPages`를 포함한다.
+
+통계 API(§13~§17)와 유저 통계(§9.5)는 난이도를 나누지 않고 모든 Run을 센다. 도감·엘리프·도전과제도 난이도와 상관없다(D7).
 
 ---
 

@@ -129,7 +129,7 @@ export class UsersService {
     const limit = query.limit ?? 20;
     const { runs, total } = await this.usersRepository.findRunsByUserId(
       user.id,
-      { page, limit },
+      { page, limit, difficulty: query.difficulty },
     );
     const totalPages = Math.max(1, Math.ceil(total / limit));
 
@@ -150,6 +150,7 @@ export class UsersService {
         isCleared: run.isCleared,
         killCount: run.killCount,
         endedAt: run.endedAt,
+        difficulty: run.difficulty,
       })),
       meta: { page, limit, total, totalPages },
     };

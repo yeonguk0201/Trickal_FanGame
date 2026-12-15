@@ -5,6 +5,10 @@ import {
   type ElifResultMeta,
   type RunElifInput,
 } from './permanent-elif';
+import {
+  DEFAULT_RUN_DIFFICULTY,
+  normalizeRunDifficulty,
+} from './run-difficulty';
 
 export const CHARACTER_MAX_LEVEL = 19;
 export const SKILL_MAX_LEVEL = 10;
@@ -58,6 +62,7 @@ export const RUN_FINGERPRINT_FIELDS = [
   'items',
   'elif',
   'luck',
+  'difficulty',
 ] as const;
 
 // Luck-3: the Run's luck is an integer with no game cap (Luck plan L1). The
@@ -104,6 +109,7 @@ export interface RunFingerprintInput {
   items: RunFingerprintItem[];
   elif?: Partial<RunElifInput> | null;
   luck?: number | null;
+  difficulty?: string | null;
 }
 
 export interface CharacterProgressSnapshot {
@@ -173,8 +179,15 @@ export function createRunRequestFingerprint(
   // rule as Elif, so pending pre-Luck-3 requests retransmit unchanged.
   const luck = input.luck ?? 0;
   const canonicalWithLuck = luck === 0 ? canonical : { ...canonical, luck };
+  // Diff-3: normal (or missing) keeps the pre-difficulty hash, so pending
+  // requests saved before Diff-3 retransmit unchanged.
+  const difficulty = normalizeRunDifficulty(input.difficulty);
+  const canonicalWithDifficulty =
+    difficulty === DEFAULT_RUN_DIFFICULTY
+      ? canonicalWithLuck
+      : { ...canonicalWithLuck, difficulty };
 
   return createHash('sha256')
-    .update(JSON.stringify(canonicalWithLuck), 'utf8')
+    .update(JSON.stringify(canonicalWithDifficulty), 'utf8')
     .digest('hex');
 }

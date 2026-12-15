@@ -80,6 +80,7 @@ const registrationSelect = {
 type FindUserRunsOptions = {
   page: number;
   limit: number;
+  difficulty?: string;
 };
 
 @Injectable()
@@ -346,8 +347,8 @@ export class UsersRepository {
   }
 
   async findRunsByUserId(userId: string, options: FindUserRunsOptions) {
-    const { page, limit } = options;
-    const where = { userId };
+    const { page, limit, difficulty } = options;
+    const where = difficulty ? { userId, difficulty } : { userId };
     const [runs, total] = await this.prisma.$transaction([
       this.prisma.run.findMany({
         where,
@@ -361,6 +362,7 @@ export class UsersRepository {
           isCleared: true,
           killCount: true,
           endedAt: true,
+          difficulty: true,
           character: {
             select: { id: true, name: true },
           },

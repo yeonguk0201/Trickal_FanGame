@@ -52,6 +52,7 @@
 .runList li:first-child .run { border-top-color: transparent; }
 .run:hover { background: #fbf3e2; }
 .character { display: flex; align-items: center; gap: 8px; }
+.difficulty { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .character img { width: 30px; height: 30px; border-radius: 50%; background: #f2d79c; object-fit: cover; object-position: top; }
 .floor { font: 17px var(--pop); color: var(--plum); }
 .run time { color: var(--muted); font-size: 13px; }

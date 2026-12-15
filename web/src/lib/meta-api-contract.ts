@@ -52,6 +52,22 @@ export interface UserSearchResultDto {
   nickname: string;
 }
 
+// Diff-3: the difficulty a Run was played on (backend src/contracts/run-difficulty.ts). Runs saved before it are
+// difficulty-normal. On screen: 버터·기본·칸나.
+export const RUN_DIFFICULTIES = [
+  { id: "difficulty-butter", label: "버터" },
+  { id: "difficulty-normal", label: "기본" },
+  { id: "difficulty-kanna", label: "칸나" },
+] as const;
+
+export type RunDifficultyId = (typeof RUN_DIFFICULTIES)[number]["id"];
+
+export const DEFAULT_RUN_DIFFICULTY: RunDifficultyId = "difficulty-normal";
+
+export function difficultyLabel(id: string | null | undefined): string {
+  return RUN_DIFFICULTIES.find((difficulty) => difficulty.id === id)?.label ?? "기본";
+}
+
 export interface RunSummaryDto {
   runId: string;
   character: CharacterSummaryDto;
@@ -60,6 +76,7 @@ export interface RunSummaryDto {
   isCleared: boolean;
   killCount: number;
   endedAt: string;
+  difficulty: RunDifficultyId;
 }
 
 export interface RunHistoryDto {
@@ -93,6 +110,7 @@ export interface RunDetailDto {
   deathReason: string | null;
   // Luck-3: the player's luck when the Run ended. 0 for Runs saved before it.
   luck: number;
+  difficulty: RunDifficultyId;
   items: RunItemDto[];
 }
 
@@ -156,6 +174,7 @@ export interface ClearRankingDto {
 
 export interface RankingMetaDto {
   type: RankingType;
+  difficulty: RunDifficultyId;
   page: number;
   limit: number;
   total: number;

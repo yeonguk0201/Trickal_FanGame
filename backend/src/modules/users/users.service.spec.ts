@@ -76,6 +76,7 @@ describe('UsersService', () => {
             isCleared: true,
             killCount: 100,
             endedAt: new Date('2026-08-18T00:00:00.000Z'),
+            difficulty: 'difficulty-normal',
           },
         ],
         total: 1,
@@ -293,6 +294,7 @@ describe('UsersService', () => {
           isCleared: true,
           killCount: 100,
           endedAt: new Date('2026-08-18T00:00:00.000Z'),
+          difficulty: 'difficulty-normal',
         },
       ],
       meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
@@ -300,6 +302,17 @@ describe('UsersService', () => {
     expect(repository.findRunsByUserId).toHaveBeenCalledWith('user-id', {
       page: 1,
       limit: 20,
+    });
+  });
+
+  it('passes the difficulty filter to the repository (Diff-3)', async () => {
+    await service.getRunHistory('test-player', {
+      difficulty: 'difficulty-butter',
+    });
+    expect(repository.findRunsByUserId).toHaveBeenCalledWith('user-id', {
+      page: 1,
+      limit: 20,
+      difficulty: 'difficulty-butter',
     });
   });
 

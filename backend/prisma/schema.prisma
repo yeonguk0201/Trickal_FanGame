@@ -93,6 +93,7 @@ model Run {
   elifShortfall      Int      @default(0) @map("elif_shortfall")
   elifSnapshot       Json?    @map("elif_snapshot") @db.JsonB
   luck               Int      @default(0)
+  difficulty         String   @default("difficulty-normal") @db.VarChar(32)
   createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   user             User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
@@ -103,6 +104,7 @@ model Run {
   @@index([userId], map: "runs_user_id_idx")
   @@index([characterId], map: "runs_character_id_idx")
   @@index([isCleared], map: "runs_is_cleared_idx")
+  @@index([difficulty], map: "runs_difficulty_idx")
   @@map("runs")
 }
 
