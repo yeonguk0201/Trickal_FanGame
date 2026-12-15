@@ -463,10 +463,28 @@ namespace TrickalFanGame.Editor
         private static void ValidateArtworkRefusal(ShopView view, ShopOffer item)
         {
             ShopOfferCellView cell = view.Cells[item.SlotIndex];
-            Assert(!view.OpenConfirm(true) && !view.IsConfirming && view.ConfirmPopup.alpha == 0f &&
-                   !cell.Button.interactable && cell.PriceText.color == ShopOfferCellView.ArtworkBlockedColor &&
-                   cell.CurrencyIcon.enabled && !view.FeedbackText.gameObject.activeSelf,
-                "An offer the player cannot pay must show a red price and must not open the purchase popup.");
+            // QoL-0: an offer the player cannot pay still opens the popup to read it; only 구매 is refused.
+            Assert(cell.Button.interactable && cell.CanOpenPurchase &&
+                   cell.PriceText.color == ShopOfferCellView.ArtworkBlockedColor && cell.CurrencyIcon.enabled,
+                "An offer the player cannot pay must show a red price and stay clickable to read it (QoL-0).");
+            Assert(view.OpenConfirm(true) && view.IsConfirming && view.ConfirmPopup.alpha == 1f &&
+                   view.IsTooltipShown && view.DetailNameText.text == item.DisplayName &&
+                   view.DetailEffectText.text == ArtifactEffectDescription.Build(item.Item) &&
+                   !view.BuyButton.interactable && !view.CanBuyFocused() &&
+                   !view.ConfirmChoosesBuy && view.CancelFocusMark.activeSelf && !view.BuyFocusMark.activeSelf,
+                "Without gold the purchase popup must still open with the description, a disabled 구매 and 취소 " +
+                "chosen (QoL-0).");
+            int gold = view.Session.Shop.Progress.GetResourceCount(RunResourceType.Gold);
+            view.SetConfirmChoice(true);
+            view.Submit(true);
+            Assert(!view.IsConfirming && !view.Session.Shop.Stock.IsPurchased(item.SlotIndex) &&
+                   view.Session.Shop.Progress.GetResourceCount(RunResourceType.Gold) == gold &&
+                   view.FeedbackText.text == ShopView.NotEnoughGoldMessage,
+                "Pressing 구매 without gold must refuse with the 골드 부족 message and buy nothing (QoL-0).");
+            Assert(view.OpenConfirm(false) && !view.ConfirmChoosesBuy, "Reopening to read must choose 취소 again.");
+            view.Submit(true);
+            Assert(!view.IsConfirming && !view.Session.Shop.Stock.IsPurchased(item.SlotIndex),
+                "Enter on 취소 must close the reading popup without buying.");
             int empty = Array.FindIndex(view.Cells, candidate => candidate.Offer == null);
             Assert(empty >= 0 && view.Cells[empty].Frame.color.a < 1f && !view.Cells[empty].Button.interactable,
                 "An empty cell keeps a faded frame and opens nothing.");

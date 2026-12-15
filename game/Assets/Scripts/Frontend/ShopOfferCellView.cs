@@ -71,8 +71,9 @@ namespace TrickalFanGame.Frontend
         public TMP_Text SaleArrowText => saleArrowText;
         public bool ShowsSale { get; private set; }
         public bool UsesArtwork => currencyIcon != null;
-        // Shop UI artwork: only an offer the player can take now opens the purchase popup.
-        public bool CanOpenPurchase => Status is ShopOfferStatus.Available or ShopOfferStatus.Free;
+        // Shop UI artwork: every offer still on the shelf opens the purchase popup, also one the player cannot pay
+        // for, so its description can be read (QoL-0). The popup's 구매 stays disabled until it can be bought.
+        public bool CanOpenPurchase => ShopView.CanReadOffer(Status);
         public event Action<ShopOfferCellView> Clicked;
         public event Action<ShopOfferCellView> Hovered;
 

@@ -288,6 +288,14 @@ namespace TrickalFanGame.Frontend
                 ? $"<color=#8C7A70><s>{listedPrice}</s></color> {SaleArrow} {label}"
                 : label;
 
+        // QoL-0 (docs/42): every offer still on the shelf opens the purchase popup so its description can be read,
+        // even without the gold or elif to pay; only the purchase itself is refused.
+        public static bool CanReadOffer(ShopOfferStatus status) =>
+            status is not (ShopOfferStatus.Empty or ShopOfferStatus.SoldOut);
+
+        public static bool CanTakeOffer(ShopOfferStatus status) =>
+            status is ShopOfferStatus.Available or ShopOfferStatus.Free;
+
         public static bool ShowsCurrencyIcon(ShopOfferStatus status, int price) =>
             price > 0 && status is not (ShopOfferStatus.Empty or ShopOfferStatus.SoldOut or
                 ShopOfferStatus.ItemUnavailable or ShopOfferStatus.Free);
@@ -646,15 +654,25 @@ namespace TrickalFanGame.Frontend
             if (IsInvesting)
                 return InvestFocusedIndex < ShopUpgrades.Catalog.Length && shop.GetUpgradeStatus(
                     ShopUpgrades.Catalog[InvestFocusedIndex].UpgradeId) == ShopUpgradeStatus.Available;
-            return FocusedOffer != null &&
-                   shop.GetStatus(FocusedIndex, session.Inventory) is ShopOfferStatus.Available or ShopOfferStatus.Free;
+            return FocusedOffer != null && CanReadOffer(shop.GetStatus(FocusedIndex, session.Inventory));
+        }
+
+        // Whether the popup's 구매 can go through now. A popup opened only to read the offer starts on 취소.
+        public bool CanBuyFocused()
+        {
+            ShopRoom shop = session != null ? session.Shop : null;
+            if (shop == null || shop.Stock == null) return false;
+            if (IsInvesting)
+                return InvestFocusedIndex < ShopUpgrades.Catalog.Length && shop.GetUpgradeStatus(
+                    ShopUpgrades.Catalog[InvestFocusedIndex].UpgradeId) == ShopUpgradeStatus.Available;
+            return FocusedOffer != null && CanTakeOffer(shop.GetStatus(FocusedIndex, session.Inventory));
         }
 
         private void SetConfirming(bool confirming, bool byKeyboard)
         {
             IsConfirming = confirming && confirmPopup != null;
             confirmByKeyboard = IsConfirming && byKeyboard;
-            ConfirmChoosesBuy = true;
+            ConfirmChoosesBuy = !IsConfirming || CanBuyFocused();
             ApplyConfirmChoice();
             if (confirmPopup != null)
             {
