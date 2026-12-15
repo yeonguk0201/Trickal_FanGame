@@ -315,7 +315,8 @@ namespace TrickalFanGame.Editor
                             trap.StateAt(time + trap.TimingDelay * 0.5f) == PeriodicSpikeState.Lowered) &&
                            trap.StateAt(start) ==
                            (trap.SecondPhase ? PeriodicSpikeState.Raised : PeriodicSpikeState.Lowered) &&
-                           trap.StateAt(start + RoomTrap.PeriodicLoweredSeconds) ==
+                           // 0.05 s past the swap: 1.95 s is not exact in float.
+                           trap.StateAt(start + RoomTrap.PeriodicLoweredSeconds + 0.05f) ==
                            (trap.SecondPhase ? PeriodicSpikeState.Lowered : PeriodicSpikeState.Raised),
                         $"Periodic spikes {trap.TrapId} must start {(trap.SecondPhase ? "raised" : "lowered")} and " +
                         "swap after half a cycle.");

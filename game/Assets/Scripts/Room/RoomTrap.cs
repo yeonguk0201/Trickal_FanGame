@@ -52,12 +52,12 @@ namespace TrickalFanGame.Room
         public const float HitInterval = 1f;
         // Fixed, regardless of the floor's enemy health scaling.
         public const float EnemyDamage = 5f;
-        // Spike-Timing (user decision, 2026-11-26): a 3 second cycle, 1.5 down and 1.5 up, with a warning in the last
-        // 0.4 seconds down. A room Layout may delay each cell by whole 0.25 second steps (0~11, one cycle).
-        public const float PeriodicLoweredSeconds = 1.5f;
-        public const float PeriodicRaisedSeconds = 1.5f;
+        // Spike-Timing (user decision 2026-12-15, was 1.5 down with a 0.4 warning and 1.5 up): a 3.25 second cycle,
+        // 1.2 s safe, 0.75 s warning, 1.3 s up. A room Layout may delay each cell by whole 0.25 second steps (0~11).
+        public const float PeriodicLoweredSeconds = 1.95f; // 1.2 safe + 0.75 warning (2026-12-15)
+        public const float PeriodicRaisedSeconds = 1.3f;
         public const float PeriodicCycleSeconds = PeriodicLoweredSeconds + PeriodicRaisedSeconds;
-        public const float PeriodicWarningSeconds = 0.4f;
+        public const float PeriodicWarningSeconds = 0.75f;
         public const float PeriodicTimingStepSeconds = 0.25f;
         public const int PeriodicMaximumTimingStep = 11;
         // Until the warning artwork arrives, the lowered drawing is tinted.

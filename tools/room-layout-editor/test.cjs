@@ -143,9 +143,9 @@ const assert = require('node:assert/strict');
  await cell(3,4).click({button:'right'});assert.equal(await page.evaluate(()=>spikeStep(room(),2,3)),0);
  await cell(2,2).click();assert.equal(await page.evaluate(()=>Object.keys(room().spikes).length),1,'Only 주기 가시 cells take a delay.');
  await page.check('#gameView');assert(await page.locator('#spikeControls.on').count()===1);
- await page.locator('#spikeTime').fill('1.2');
+ await page.locator('#spikeTime').fill('1.5');
  assert(await page.evaluate(()=>{const warn=(ART.spikes?.warning||ART.symbols.a).src;return [...document.querySelectorAll('#gameLayer img')].some(img=>img.src===warn)}));
- assert.equal(await page.evaluate(()=>[spikeState(false,0,1.2),spikeState(true,0,0),spikeState(false,4,2.0),spikeState(false,4,2.6),spikeState(false,0,3.1)].join()),'warn,up,low,up,low');
+ assert.equal(await page.evaluate(()=>[spikeState(false,0,1.3),spikeState(true,0,0),spikeState(false,4,1.6),spikeState(false,4,3.0),spikeState(false,0,3.3),spikeState(false,0,1.1),spikeState(false,0,2.0)].join()),'warn,up,low,up,low,low,up');
  await page.uncheck('#gameView');await page.click('[data-tool="paint"]');
  for(const broken of ['.....5.......','...z0...00...']){await page.click('#import');await page.fill('#textValue',timed.replace('basic-spike-check','basic-spike-bad').replace('...00...00...',broken));await page.click('#applyText');assert(await page.locator('#textDialog').isVisible(),broken);await page.locator('#textDialog [data-close]').click()}
  // Obstacles, pits and traps avoid only the door passage X; chests and SpawnPoints also its side O (docs/31 §4.5).

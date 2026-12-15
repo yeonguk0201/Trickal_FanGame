@@ -244,33 +244,36 @@ namespace TrickalFanGame.Editor
                 RoomTrap first = fixture.PlaceTrap(RoomTrapKind.PeriodicSpikes, Origin, "periodic-a");
                 RoomTrap second = fixture.PlaceTrap(RoomTrapKind.PeriodicSpikes, Origin + Vector2.right * 3f,
                     "periodic-b", true);
-                // Spike-Timing (2026-11-26): 1.5 s down (the last 0.4 s a harmless warning), 1.5 s up, every 3 s.
-                Assert(RoomTrap.PeriodicLoweredSeconds == 1.5f && RoomTrap.PeriodicRaisedSeconds == 1.5f &&
-                       RoomTrap.PeriodicWarningSeconds == 0.4f,
-                    "Periodic spikes are 1.5 seconds down (0.4 warning) and 1.5 seconds up.");
+                // Spike-Timing (2026-11-26, warning 0.8 s since 2026-12-15): 1.5 s down (the last 0.8 s a harmless warning),
+                // 1.5 s up, every 3 s.
+                Assert(Mathf.Approximately(RoomTrap.PeriodicLoweredSeconds, 1.95f) &&
+                       Mathf.Approximately(RoomTrap.PeriodicRaisedSeconds, 1.3f) &&
+                       Mathf.Approximately(RoomTrap.PeriodicWarningSeconds, 0.75f),
+                    "Periodic spikes are 1.2 s safe, 0.75 s warning and 1.3 s up (3.25 s cycle).");
                 Assert(first.StateAt(time + 0.1f) == PeriodicSpikeState.Lowered &&
-                       first.StateAt(time + 1.0f) == PeriodicSpikeState.Lowered &&
-                       first.StateAt(time + 1.2f) == PeriodicSpikeState.Warning &&
-                       first.StateAt(time + 1.6f) == PeriodicSpikeState.Raised &&
-                       first.StateAt(time + 2.9f) == PeriodicSpikeState.Raised &&
-                       first.StateAt(time + 3.1f) == PeriodicSpikeState.Lowered &&
-                       first.StateAt(time + 4.2f) == PeriodicSpikeState.Warning,
-                    "Phase A must start lowered, warn, rise and repeat every 3 seconds.");
+                       first.StateAt(time + 1.1f) == PeriodicSpikeState.Lowered &&
+                       first.StateAt(time + 1.3f) == PeriodicSpikeState.Warning &&
+                       first.StateAt(time + 1.9f) == PeriodicSpikeState.Warning &&
+                       first.StateAt(time + 2.0f) == PeriodicSpikeState.Raised &&
+                       first.StateAt(time + 3.2f) == PeriodicSpikeState.Raised &&
+                       first.StateAt(time + 3.3f) == PeriodicSpikeState.Lowered &&
+                       first.StateAt(time + 4.5f) == PeriodicSpikeState.Warning,
+                    "Phase A must start lowered, warn, rise and repeat every 3.25 seconds.");
                 for (float offset = 0.05f; offset < 6f; offset += 0.25f)
                 {
-                    Assert((first.StateAt(time + offset) == PeriodicSpikeState.Raised) !=
-                           (second.StateAt(time + offset) == PeriodicSpikeState.Raised),
-                        $"Phase B must be half a cycle from phase A (offset {offset}).");
+                    Assert(!(first.StateAt(time + offset) == PeriodicSpikeState.Raised &&
+                             second.StateAt(time + offset) == PeriodicSpikeState.Raised),
+                        $"Phase A and B must never be raised together (offset {offset}).");
                 }
 
                 // A delayed cell waits lowered, then runs the same cycle that many 0.25 s steps later.
                 RoomTrap delayed = fixture.PlaceTrap(RoomTrapKind.PeriodicSpikes, Origin + Vector2.right * 6f,
                     "periodic-delayed");
                 delayed.ConfigureTiming(4);
-                Assert(delayed.TimingDelay == 1f && delayed.StateAt(time + 2.0f) == PeriodicSpikeState.Lowered &&
-                       delayed.StateAt(time + 2.2f) == PeriodicSpikeState.Warning &&
-                       delayed.StateAt(time + 2.6f) == PeriodicSpikeState.Raised &&
-                       delayed.StateAt(time + 4.1f) == PeriodicSpikeState.Lowered,
+                Assert(delayed.TimingDelay == 1f && delayed.StateAt(time + 2.1f) == PeriodicSpikeState.Lowered &&
+                       delayed.StateAt(time + 2.3f) == PeriodicSpikeState.Warning &&
+                       delayed.StateAt(time + 3.0f) == PeriodicSpikeState.Raised &&
+                       delayed.StateAt(time + 4.3f) == PeriodicSpikeState.Lowered,
                     "A 4-step cell must rise 1 second after phase A.");
                 bool rejected = false;
                 try { delayed.ConfigureTiming(RoomTrap.PeriodicMaximumTimingStep + 1); }
@@ -280,11 +283,11 @@ namespace TrickalFanGame.Editor
                 fixture.StandOn(Origin);
                 first.Tick(time + 0.1f);
                 Sprite loweredSprite = first.Visual.sprite;
-                first.Tick(time + 1.2f);
+                first.Tick(time + 1.5f);
                 Assert(first.Visual.color != Color.white || first.Visual.sprite != loweredSprite,
                     "Warning spikes must look different from lowered spikes.");
                 Assert(fixture.PlayerUnits == 10f, "Warning spikes must not hurt.");
-                first.Tick(time + 1.6f);
+                first.Tick(time + 2.0f);
                 Assert(fixture.PlayerUnits == 10f - HalfHeart && first.Visual.color.a == 1f,
                     "Raised spikes must hurt for half a heart.");
 
