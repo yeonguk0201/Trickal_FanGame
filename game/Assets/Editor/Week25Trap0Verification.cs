@@ -44,11 +44,12 @@ namespace TrickalFanGame.Editor
             ValidateFloorSpikes();
             ValidatePeriodicSpikes();
             ValidateDamagePuddle();
+            ValidatePuddleConnections();
             ValidateSpiderweb();
             ValidateFireAndSpikedRock();
             ValidatePoisonMushroom();
             Debug.Log("Trap-0 verification passed: every trap Prefab (seven kinds and Trap-2 mud cake) bound to its drawing; every player hit is " +
-                      "half a heart judged by the feet center down to the soles against the drawn ellipse, shares the post-hit window and " +
+                      "half a heart judged from the feet center down to the soles, connected puddles share damage timing and leave diagonal gaps. Each hit " +
                       "repeats after 1 " +
                       "second; floor traps hurt or slow grounded enemies by the same line from their feet without crediting the " +
                       "kill and ignore flying bodies; periodic spikes run 2s down and 2s up with no warning in two " +
@@ -108,6 +109,7 @@ namespace TrickalFanGame.Editor
                            view.LocalWidth == RoomTrap.ArtworkWidthOf(kind) &&
                            (kind == RoomTrapKind.MudCake
                                ? trap.HitSize == RoomTrap.MudCakeHitSize
+                               : kind == RoomTrapKind.DamagePuddle ? trap.HitSize == Vector2.one * 0.84f
                                : trap.HitSize.x == RoomTrap.ArtworkWidthOf(kind)) && trap.HitSize.y > 0.1f &&
                            // A drawing taller than wide (진흙케이크) is clamped to its cell.
                            trap.HitSize.y <= RoomTrap.CellSize,
@@ -289,6 +291,59 @@ namespace TrickalFanGame.Editor
                 first.RestartCycle(time + 2.5f);
                 Assert(first.StateAt(time + 2.6f) == PeriodicSpikeState.Lowered,
                     "Entering the room must restart the cycle from lowered.");
+            }
+            finally
+            {
+                fixture.Dispose();
+            }
+        }
+
+        private static void ValidatePuddleConnections()
+        {
+            Fixture fixture = new("Art-0 Connected Puddles");
+            try
+            {
+                RoomTrap Place(int x, int y) => fixture.PlaceTrap(RoomTrapKind.DamagePuddle,
+                    Origin + new Vector2(x, y), $"pool-{x}-{y}");
+                RoomTrap a = Place(0, 0), b = Place(1, 0), c = Place(0, 1);
+                RoomTrap[] elbow = { a, b, c };
+                PuddleTiles.Connect(elbow);
+                Assert(a.Contains(Origin + new Vector2(0.5f, 0.3f)) &&
+                       a.Contains(Origin + new Vector2(0.3f, 0.5f)) &&
+                       !elbow.Any(tile => tile.Contains(Origin + new Vector2(0.5f, 0.5f))),
+                    "An L must connect on both arms while leaving its missing corner open.");
+                RoomTrap d = Place(1, 1);
+                RoomTrap isolated = Place(2, 2);
+                RoomTrap[] tiles = { a, b, c, d, isolated };
+                PuddleTiles.Connect(tiles);
+                PuddleTiles.Connect(tiles);
+                foreach (RoomTrap tile in tiles)
+                    Assert(!tile.Visual.enabled && tile.GetComponentsInChildren<SpriteRenderer>(true)
+                        .Count(r => r.enabled && r.sprite != null && r.sprite.rect.width == 62) == 4,
+                        "Each puddle needs four visible quarters, including on a rebuild.");
+                Assert(isolated.Contains(Origin + new Vector2(2.41f, 2f)) &&
+                       !isolated.Contains(Origin + new Vector2(2.43f, 2f)), "Single pool radius must be 0.42.");
+                for (int i = 0; i <= 100; i++)
+                {
+                    float t = i / 100f;
+                    Assert(tiles.Any(tile => tile.Contains(Origin + new Vector2(t, 0.5f))) &&
+                           tiles.Any(tile => tile.Contains(Origin + new Vector2(0.5f, t))),
+                        "A 2x2 pool must have no dry seam or center.");
+                    Vector2 feet = Origin + new Vector2(1f + t, 2f - t + PlayerFeet.Radius * 0.5f);
+                    Assert(!tiles.Any(tile => tile.ContainsFeet(feet)), "Diagonal gap must stay passable.");
+                }
+                Health seamEnemy = fixture.CreateEnemy(Origin + Vector2.right * 0.5f, false);
+                fixture.StandOn(Origin + Vector2.right * 0.5f);
+                float time = Time.time;
+                a.Tick(time);
+                fixture.EndHitWindow();
+                b.Tick(time + 0.5f);
+                Assert(fixture.PlayerUnits == 10f - HalfHeart &&
+                       seamEnemy.CurrentHealth == seamEnemy.MaxHealth - RoomTrap.EnemyDamage,
+                    "A shared boundary must deal one hit per body.");
+                b.Tick(time + 1.05f);
+                Assert(fixture.PlayerUnits == 10f - 2 * HalfHeart && seamEnemy.IsDead,
+                    "Connected damage must resume after one second.");
             }
             finally
             {

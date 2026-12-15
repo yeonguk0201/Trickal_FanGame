@@ -1132,8 +1132,17 @@ namespace TrickalFanGame.Run
                 if (!AssistedButton($"Place {prefab.Kind}")) continue;
                 Transform content = room.Node.ContentRoot.transform;
                 Vector2 local = content.InverseTransformPoint(player.StandingPosition + Vector2.right * 1.5f);
+                Vector3 slot = new(Mathf.Floor(local.x) + 0.5f, Mathf.Floor(local.y) + 0.5f);
+                if (prefab.Kind == RoomTrapKind.DamagePuddle &&
+                    room.GetComponentsInChildren<RoomTrap>(true).Any(existing =>
+                        existing.Kind == RoomTrapKind.DamagePuddle &&
+                        (existing.transform.position - content.TransformPoint(slot)).sqrMagnitude < 0.001f))
+                {
+                    status = "A damage puddle already occupies this cell.";
+                    continue;
+                }
                 RoomTrap trap = Instantiate(prefab, content);
-                trap.transform.localPosition = new Vector3(Mathf.Floor(local.x) + 0.5f, Mathf.Floor(local.y) + 0.5f);
+                trap.transform.localPosition = slot;
                 string id = $"dev-trap-{++placedTrapCount:000}";
                 trap.name = $"{prefab.name} ({id})";
                 trap.ConfigurePlacement(id, trapSecondPhase);
@@ -1145,6 +1154,8 @@ namespace TrickalFanGame.Run
                 }
 
                 trap.Bind(state, player, Time.time);
+                if (trap.Kind == RoomTrapKind.DamagePuddle)
+                    PuddleTiles.Connect(room.GetComponentsInChildren<RoomTrap>(true));
                 status = $"Placed {prefab.Kind} {id} to the right of the player.";
             }
 #else

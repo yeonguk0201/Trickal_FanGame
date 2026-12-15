@@ -877,7 +877,8 @@ namespace TrickalFanGame.Room
         private bool BindTraps(RoomPrefab instance, GeneratedRoomNode node, RoomRunState state, out string error)
         {
             HashSet<string> ids = new(StringComparer.Ordinal);
-            foreach (RoomTrap trap in instance.GetComponentsInChildren<RoomTrap>(true))
+            RoomTrap[] traps = instance.GetComponentsInChildren<RoomTrap>(true);
+            foreach (RoomTrap trap in traps)
             {
                 if (!trap.TryValidate(out error) || !ids.Add(trap.TrapId))
                 {
@@ -888,6 +889,7 @@ namespace TrickalFanGame.Room
                 trap.Bind(state, graph.Player, Time.time);
                 EnvironmentHazardArtwork.Preload(EnvironmentHazardArtwork.SheetsFor(trap.Kind));
             }
+            PuddleTiles.Connect(traps);
 
             error = null;
             return true;

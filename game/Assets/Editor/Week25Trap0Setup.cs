@@ -132,6 +132,7 @@ namespace TrickalFanGame.Editor
         // gives the size it covers, clamped to the cell.
         public static Vector2 DrawnSize(RoomTrapKind kind)
         {
+            if (kind == RoomTrapKind.DamagePuddle) return Vector2.one * PuddleTiles.Diameter;
             // 진흙케이크 is judged on its whole cell although it is drawn smaller (user decision 2026-11-16).
             if (kind == RoomTrapKind.MudCake) return RoomTrap.MudCakeHitSize;
             string artworkId = RoomTrap.ArtworkIdOf(kind);

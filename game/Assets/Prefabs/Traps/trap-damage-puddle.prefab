@@ -157,4 +157,4 @@ MonoBehaviour:
   kind: 3
   secondPhase: 0
   visual: {fileID: 2242314706436825801}
-  hitSize: {x: 1, y: 0.366985}
+  hitSize: {x: 0.84, y: 0.84}

@@ -32,8 +32,8 @@ namespace TrickalFanGame.Room
 
     // Trap-0: one authored room trap on a 1x1 cell. Every trap hit takes half a heart from the player and shares the
     // player's post-hit invulnerability window, so a hit from an enemy and a trap never chain.
-    // - Floor kinds (바닥 가시, 주기 가시, 장판, 거미줄) have no collider. The hit area is the ellipse the drawing
-    //   covers, which is smaller than the cell. The player stands on one when any part of the line from the feet
+    // - Floor kinds have no collider. PuddleTiles extends the usual ellipse along joined edges.
+    //   The player stands on a trap when any part of the line from the feet
     //   center down to the soles is inside it, so stepping onto the drawing from above hits as soon as the drawn
     //   feet are on it. An enemy uses the same line from its feet (EnemyFeet.GroundCircle). Flying bodies skip it.
     // - Obstacle kinds (불, 가시 돌, 독버섯) sit on a fixed-kind DestructibleObstacle, which gives them the hit count,
@@ -105,10 +105,12 @@ namespace TrickalFanGame.Room
         [SerializeField] private bool secondPhase;
         [SerializeField, Range(0, PeriodicMaximumTimingStep)] private int timingStep;
         [SerializeField] private SpriteRenderer visual;
-        [Tooltip("바닥형 함정의 그림이 차지하는 크기(칸 단위)입니다. 이 크기에 내접한 타원 안에 발 중심이 들어오면 밟은 것입니다.")]
+        [Tooltip("바닥형 함정의 기본 판정 타원 크기(칸 단위). 독 장판은 이웃과 연결된 변까지 판정합니다.")]
         [SerializeField] private Vector2 hitSize = Vector2.one;
 
-        private readonly Dictionary<Health, float> nextHitTimes = new();
+        private Dictionary<Health, float> nextHitTimes = new();
+        private PuddleTiles puddle;
+
         private readonly List<Collider2D> enemyHits = new();
         private readonly HashSet<Health> tickedEnemies = new();
         private RoomRunState runState;
@@ -322,6 +324,16 @@ namespace TrickalFanGame.Room
             }
         }
 
+        internal void JoinPuddle(PuddleTiles tiles, Dictionary<Health, float> sharedTimes)
+        {
+            // F1 can extend a live pool or join two pools during a hit window.
+            foreach (var pair in nextHitTimes)
+                if (!sharedTimes.TryGetValue(pair.Key, out float time) || time < pair.Value)
+                    sharedTimes[pair.Key] = pair.Value;
+            nextHitTimes = sharedTimes;
+            puddle = tiles;
+        }
+
         public void RestartCycle(float currentTime)
         {
             cycleStartTime = currentTime;
@@ -379,7 +391,7 @@ namespace TrickalFanGame.Room
                 layerMask = LayerMask.GetMask(EnemyLayerName),
                 useTriggers = true,
             };
-            Physics2D.OverlapBox(center, hitSize, 0f, filter, enemyHits);
+            Physics2D.OverlapBox(center, puddle != null ? Vector2.one * CellSize : hitSize, 0f, filter, enemyHits);
             tickedEnemies.Clear();
             foreach (Collider2D hit in enemyHits)
             {
@@ -672,7 +684,9 @@ namespace TrickalFanGame.Room
         public bool ContainsFeet(Vector2 feetCenter) => ContainsFeet(feetCenter, PlayerFeet.Radius);
 
         public bool ContainsFeet(Vector2 feetCenter, float feetRadius) =>
-            ContainsFeetIn(feetCenter, feetRadius, transform.position, hitSize);
+            puddle != null
+                ? puddle.Contains(feetCenter - (Vector2)transform.position, feetRadius)
+                : ContainsFeetIn(feetCenter, feetRadius, transform.position, hitSize);
 
         // The same feet line against any ellipse; 진흙케이크 uses it for its puddle.
         public static bool ContainsFeetIn(Vector2 feetCenter, float feetRadius, Vector2 center, Vector2 size)
@@ -688,6 +702,7 @@ namespace TrickalFanGame.Room
         public bool Contains(Vector2 point)
         {
             Vector2 offset = point - (Vector2)transform.position;
+            if (puddle != null) return puddle.Contains(offset, 0f);
             float x = offset.x / (hitSize.x * 0.5f);
             float y = offset.y / (hitSize.y * 0.5f);
             return x * x + y * y <= 1f;
