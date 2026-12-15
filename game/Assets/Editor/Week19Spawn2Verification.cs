@@ -192,11 +192,12 @@ namespace TrickalFanGame.Editor
                         candidate != null && candidate.EncounterId == id);
                     Assert(definition != null, $"Spawn-2 is missing Encounter '{id}'.");
                     Assert(definition.TryValidate(out string error), error);
-                    Assert(definition.AllowedProfiles.Count == 1 &&
-                           definition.AllowedProfiles[0].ProfileId == spec.ProfileId &&
+                    // Ell-1: the Large Encounters also allow the ㄱ·ㄴ profiles, which have none of their own.
+                    Assert(Ell1MultiCellRoomVerification.TryGetAuthoredProfile(definition, out string profileId,
+                               out error) && profileId == spec.ProfileId &&
                            // Density-0 gives bigger rooms more waves; small keeps two.
                            (definition.Waves.Count == 2 || !Density0Setup.IsSmall(spec.ProfileId)),
-                        $"Encounter '{id}' must be profile-specific and contain two waves in a small room.");
+                        $"Encounter '{id}' must be profile-specific and contain two waves in a small room. {error}");
                     EncounterSpawnRule rear = pattern == "pressure"
                         ? definition.Waves[0].SpawnRules[1]
                         : definition.Waves[0].SpawnRules[0];

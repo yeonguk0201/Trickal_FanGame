@@ -220,9 +220,10 @@ namespace TrickalFanGame.Editor
                 if (!nest) continue;
                 nests++;
 
+                // Ell-1: the Large nest also allows the ㄱ·ㄴ profiles, which have no nest of their own.
                 Assert(definition.MinimumFloor == 3 && definition.MaximumFloor == 3 &&
-                       definition.AllowedProfiles.Count == 1,
-                    $"'{definition.EncounterId}' must be a floor-3 Encounter of one profile.");
+                       Ell1MultiCellRoomVerification.TryGetAuthoredProfile(definition, out _, out error),
+                    $"'{definition.EncounterId}' must be a floor-3 Encounter of one profile. {error}");
                 Assert(definition.Waves[0].SpawnRules[0].Count == 1 &&
                        definition.Waves[0].SpawnRules[0].Candidates.Count == 1 &&
                        definition.Waves[0].SpawnRules[0].Candidates[0].EnemyRole == EncounterEnemyRole.JyubiKing,
@@ -283,7 +284,10 @@ namespace TrickalFanGame.Editor
                         $"Seed {seed} room '{room.RoomId}' placed a Jyubi king outside a nest, or a nest without one.");
                     if (!nest) continue;
                     // Density-0 gives bigger rooms more kings and waves (Density0Verification); small keeps one.
-                    string profileId = room.Template.Profile.ProfileId;
+                    // Ell-1: a ㄱ·ㄴ room rolls the Large nest, so the size comes from the Encounter's own profile.
+                    Assert(room.Encounter != null, $"Seed {seed} room '{room.RoomId}' lost its nest Encounter.");
+                    Assert(Ell1MultiCellRoomVerification.TryGetAuthoredProfile(room.Encounter,
+                        out string profileId, out error), error);
                     Assert(room.FloorNumber == 3 && kings.Length ==
                            Density0Setup.Layout(profileId, Week27Enemy11Setup.Pattern).Sum(wave => wave
                                .Where(slot => slot.Kind == Density0Setup.SlotKind.JyubiKing).Sum(slot => slot.Count)),

@@ -495,6 +495,41 @@ namespace TrickalFanGame.Editor
         private static bool Approximately(Rect first, Rect second) =>
             Approximately(first.min, second.min) && Approximately(first.max, second.max);
 
+        // For per-profile Encounter checks: the ㄱ·ㄴ profiles own no Encounters and every Large Encounter also allows
+        // all of them, so an Encounter's authored profile is its one non-multi-cell profile. False (with a reason) when
+        // it has not exactly one, or when it carries ㄱ·ㄴ profiles other than all of them on a Large Encounter.
+        public static bool TryGetAuthoredProfile(EncounterDefinition definition, out string profileId,
+            out string error)
+        {
+            profileId = null;
+            HashSet<string> ell = new(RoomShapes.MultiCellKinds.Select(RoomShapes.Id), StringComparer.Ordinal);
+            string[] ids = definition.AllowedProfiles.Select(profile => profile == null ? null : profile.ProfileId)
+                .ToArray();
+            string[] own = ids.Where(id => id == null || !ell.Contains(id)).ToArray();
+            HashSet<string> shared = new(ids.Where(id => id != null && ell.Contains(id)), StringComparer.Ordinal);
+            if (own.Length != 1 || own[0] == null)
+            {
+                error = $"'{definition.EncounterId}' must be authored for exactly one room profile, found " +
+                        $"{own.Length} besides the ㄱ·ㄴ profiles.";
+                return false;
+            }
+
+            HashSet<string> expected = own[0] == Ell1MultiCellRoomSetup.EncounterSourceProfileId
+                ? new HashSet<string>(Ell1MultiCellRoomSetup.LoadProfiles().Select(profile => profile.ProfileId),
+                    StringComparer.Ordinal)
+                : new HashSet<string>(StringComparer.Ordinal);
+            if (!shared.SetEquals(expected) || ids.Length != 1 + expected.Count)
+            {
+                error = $"'{definition.EncounterId}' ({own[0]}) must allow the ㄱ·ㄴ profiles only if it is a Large " +
+                        $"Encounter, and then all {expected.Count} once; found [{string.Join(", ", shared)}].";
+                return false;
+            }
+
+            profileId = own[0];
+            error = null;
+            return true;
+        }
+
         private static void Assert(bool condition, string message)
         {
             if (!condition) throw new InvalidOperationException(message);
