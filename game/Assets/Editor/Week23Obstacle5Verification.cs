@@ -145,8 +145,9 @@ namespace TrickalFanGame.Editor
             {
                 ObstacleVariantDefinition common = variants[order[index - 1].VariantId];
                 ObstacleVariantDefinition rare = variants[order[index].VariantId];
-                Assert(order[index].TableWeight < order[index - 1].TableWeight &&
-                       rare.DropCount > common.DropCount && rare.DropTable.DropChance > common.DropTable.DropChance,
+                Assert(order[index].TableWeight < order[index - 1].TableWeight && rare.DropCount >= common.DropCount &&
+                       rare.DropTable.DropChance > common.DropTable.DropChance &&
+                       rare.DropCount * rare.DropTable.DropChance > common.DropCount * common.DropTable.DropChance,
                     $"'{rare.VariantId}' must be rarer than '{common.VariantId}' and drop more.");
             }
 
@@ -274,22 +275,31 @@ namespace TrickalFanGame.Editor
             try
             {
                 RunProgress progress = progressHolder.AddComponent<RunProgress>();
+                // Drop-0: Ricotta's food box and Mayo's key bundle always drop, whatever the seed.
+                ObstacleVariantDefinition keyBundle = variants[Week23Obstacle5Setup.MayoKeyBundle.VariantId];
+                Assert(ricotta.DropTable.DropChance >= 1f && ricotta.DropCount == 2 &&
+                       keyBundle.DropTable.DropChance >= 1f && keyBundle.DropCount == 1,
+                    "Drop-0: Ricotta's food box must always drop two pickups and Mayo's key bundle one.");
                 DestructibleObstacle probe = CreateObstacle(root.transform, ricotta);
-                int fullSeed = 0;
-                int emptySeed = 0;
-                for (int seed = 1; seed < 100000 && (fullSeed == 0 || emptySeed == 0); seed++)
+                DestructibleObstacle keyProbe = CreateObstacle(root.transform, keyBundle);
+                const int fullSeed = 1;
+                for (int seed = 1; seed <= 2000; seed++)
                 {
                     probe.Bind(new RoomRunState("floor-01-room-02"), seed, root.transform, progress);
-                    int count = probe.RollDrops().Count;
-                    Assert(count == 0 || count == ricotta.DropCount,
-                        "A food box without a secret room must drop nothing or its full drop count.");
-                    if (count == ricotta.DropCount && fullSeed == 0) fullSeed = seed;
-                    if (count == 0 && emptySeed == 0) emptySeed = seed;
+                    keyProbe.Bind(new RoomRunState("floor-01-room-02"), seed, root.transform, progress);
+                    Assert(probe.RollDrops().Count == ricotta.DropCount && keyProbe.RollDrops().Count == 1,
+                        $"Drop-0: a sure-drop obstacle came up empty on seed {seed}.");
                 }
 
-                Assert(fullSeed != 0 && emptySeed != 0, "No room seed matched the food box drop verification cases.");
-
                 DestructibleObstacle eshurProbe = CreateObstacle(root.transform, eshur);
+                int emptySeed = 0;
+                for (int seed = 1; seed < 100000 && emptySeed == 0; seed++)
+                {
+                    eshurProbe.Bind(new RoomRunState("floor-01-room-02"), seed, root.transform, progress);
+                    if (eshurProbe.RollDrops().Count == 0) emptySeed = seed;
+                }
+
+                Assert(emptySeed != 0, "No room seed missed Eshur's bread box drop roll.");
                 eshurProbe.Bind(new RoomRunState("floor-01-room-02"), FindDropSeed(eshurProbe, root.transform, progress),
                     root.transform, progress);
                 Assert(eshurProbe.RollDrops().Count == eshur.DropCount && eshur.DropCount == 2,
@@ -326,7 +336,7 @@ namespace TrickalFanGame.Editor
                 Assert(replay.LastDrops.Select(drop => drop.name).SequenceEqual(box.LastDrops.Select(drop => drop.name)),
                     "The same room seed and obstacle ID must replay the same pickups in another Run.");
 
-                DestructibleObstacle empty = CreateObstacle(root.transform, ricotta);
+                DestructibleObstacle empty = CreateObstacle(root.transform, eshur);
                 empty.Bind(new RoomRunState("floor-01-room-03"), emptySeed, root.transform, progress);
                 BreakWithHits(empty);
                 Assert(empty.IsBroken && empty.LastDrops.Count == 0 && empty.LastDrop == null,

@@ -18,7 +18,7 @@ MonoBehaviour:
   intactColor: {r: 1, g: 0.97, b: 0.88, a: 1}
   crackedColor: {r: 0.6, g: 0.55, b: 0.45, a: 1}
   breakRule: 0
-  dropCount: 3
+  dropCount: 2
   rareItemChance: 0
   rareArtifactShare: 0
   rareSpells: []

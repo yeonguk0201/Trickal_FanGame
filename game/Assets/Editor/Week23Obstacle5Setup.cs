@@ -89,7 +89,8 @@ namespace TrickalFanGame.Editor
         }
 
         // The three food boxes share one candidate mix of hearts and SP. The rarer the box, the more likely it drops
-        // and the more pickups it leaves: 에르핀 < 에슈르 < 리코타.
+        // and the more pickups it leaves on average: 에르핀 < 에슈르 < 리코타. Drop-0 (user decision 2026-12-15): 리코타
+        // always drops two (was 50% for three), and 마요의 열쇠꾸러미 always drops one (was 20%).
         private static readonly (string dropId, int weight)[] FoodBoxWeights =
         {
             ("heart", 45), ("sp", 45), ("gold", 8), ("pit", 2),
@@ -100,7 +101,7 @@ namespace TrickalFanGame.Editor
             new Color(1f, 0.82f, 0.25f), new Color(0.55f, 0.4f, 0.08f));
 
         public static readonly VariantSpec MayoKeyBundle = new("mayo-key-bundle", "마요의 열쇠꾸러미", 15,
-            ObstacleBreakRule.Hits, 0.2f, 1,
+            ObstacleBreakRule.Hits, 1f, 1,
             new[] { ("key", 60), ("gold", 12), ("heart", 9), ("sp", 9), ("bomb", 8), ("pit", 2) },
             new Color(0.75f, 0.8f, 0.9f), new Color(0.35f, 0.4f, 0.5f));
 
@@ -113,7 +114,7 @@ namespace TrickalFanGame.Editor
             new Color(0.93f, 0.75f, 0.5f), new Color(0.5f, 0.35f, 0.18f));
 
         public static readonly VariantSpec RicottaFoodBox = new("ricotta-food-box", "리코타의 음식상자", 5,
-            ObstacleBreakRule.Hits, 0.5f, 3, FoodBoxWeights,
+            ObstacleBreakRule.Hits, 1f, 2, FoodBoxWeights,
             new Color(1f, 0.97f, 0.88f), new Color(0.6f, 0.55f, 0.45f));
 
         // A bomb or a key is the cost, so the vault always pays out: three pickups of gold or keys, and rarely one
