@@ -91,3 +91,12 @@ MonoBehaviour:
     itemPityClears: 3
   powerBatteryPrefab: {fileID: 3287124051743439314, guid: baa43f53fdc1f73468c6d7b77befb8aa, type: 3}
   normalBatteryChance: 0.1
+  powerPool:
+  - {fileID: 11400000, guid: f83326b0b6c3d514e8c7c3072e4e5fc3, type: 2}
+  - {fileID: 11400000, guid: 8b2fbe5767d3aad438f571b4a5857645, type: 2}
+  - {fileID: 11400000, guid: 3f64ff1c549b99a43b4ec8be6ff36bf7, type: 2}
+  - {fileID: 11400000, guid: 9f07f8926653b0b43b8435dc5abaf545, type: 2}
+  - {fileID: 11400000, guid: 4d222251776e6f542bcaa6c1d2c80f84, type: 2}
+  - {fileID: 11400000, guid: 8ecd1bdc7195ed14da7875583d81ef81, type: 2}
+  powerPickupPrefab: {fileID: 9214048043007460452, guid: b88738a24fa077c48998b9aeccee9adb, type: 3}
+  powerChance: 0.05

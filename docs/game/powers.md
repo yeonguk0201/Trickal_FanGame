@@ -39,11 +39,12 @@ R로 쓰는 교주의 권능(`ItemKind.Active`, `active-*`) 6종의 목록과 �
 | 1층 시작방 인접 보물방 3택1 | 보장 칸 1개 | `IsGuaranteedInTreasureRoom`(`FloorGenerator.StartTreasureFloor` = 1) |
 | 비밀방 3택1(보물형 비밀방) | 30% | `SecretRoomPercent`. 골디 상점으로 바뀐 비밀방과 행운방은 제외 |
 | 상점 아이템 칸 | 25% | `ShopPercent`. 가격은 희귀 아이템 가격 규칙 |
+| 상자(일반·황금·다이아몬드) | 5% | `ChestContentTable.PowerChance`(`Power3ChestPowerSetup.ChestChance`). 다른 내용물과 별개로 1개 더. 2026-12-15 사용자 결정(42 Power-3) |
 | 개발 패널·테스트 씬 | 6종 직접 지급 | F1 패널 |
 
 - 추첨할 때 지금 들고 있는 권능은 다른 선택지가 남아 있으면 제외한다(`Choose`).
 - 같은 권능이 비밀방·상점에 따로 나오면 서로 다른 인스턴스이므로 각각 처음 줍기로 가득 찬 게이지로 시작한다(33 §3.1).
-- 일반상자·선택 보상 풀·다이아몬드 상자에는 나오지 않는다(23 §3).
+- 선택 보상 풀에는 나오지 않는다. 상자의 권능은 처음 줍는 인스턴스라 게이지가 가득 찬 채로 시작한다.
 
 ## 권능 목록 (6종)
 

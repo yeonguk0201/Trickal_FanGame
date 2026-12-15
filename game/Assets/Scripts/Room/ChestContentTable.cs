@@ -96,9 +96,11 @@ namespace TrickalFanGame.Room
     {
         public ChestContents(ChestKind kind, IReadOnlyList<ResourceDropEntry> consumables, ItemDefinition spell,
             bool hasSpecialReward = false, float specialRewardPick = 0f, bool hasArtifact = false,
-            ItemDefinition fallbackSpell = null, GameObject battery = null)
+            ItemDefinition fallbackSpell = null, GameObject battery = null, bool hasPower = false, float powerPick = 0f)
         {
             Battery = battery;
+            HasPower = hasPower;
+            PowerPick = powerPick;
             Kind = kind;
             Consumables = consumables ?? Array.Empty<ResourceDropEntry>();
             Spell = spell;
@@ -117,6 +119,10 @@ namespace TrickalFanGame.Room
         // weights are Chest-1 rules). Null when the chest holds none.
         public GameObject Battery { get; }
         public bool HasBattery => Battery != null;
+        // Power-3: whether the chest also holds one 교주의 권능. Which one is chosen when it opens, from PowerPick and
+        // the power the player then holds (ChestContentTable.ResolvePower). Not an item for the item pity.
+        public bool HasPower { get; }
+        public float PowerPick { get; }
 
         public ChestKind Kind { get; }
         public IReadOnlyList<ResourceDropEntry> Consumables { get; }
@@ -134,6 +140,7 @@ namespace TrickalFanGame.Room
     public sealed class ChestContentTable : ScriptableObject
     {
         public const uint ContentSeedSalt = 0x3C6EF372u;
+        public const uint PowerPickSalt = 0x50573343u;
 
         [SerializeField, Range(0f, 1f)] private float chestChance;
         [SerializeField] private ChestKindRule[] kinds = Array.Empty<ChestKindRule>();
@@ -154,8 +161,17 @@ namespace TrickalFanGame.Room
         // their rates.
         [SerializeField] private GameObject powerBatteryPrefab;
         [SerializeField, Range(0f, 1f)] private float normalBatteryChance;
+        // Power-3 (user decision 2026-12-15): every chest kind also holds one 교주의 권능 at this chance, below the
+        // artifact and spell chances so the gauge keeps its meaning. The last draw, after the battery, so a seed keeps
+        // the rest of its contents.
+        [SerializeField] private ItemDefinition[] powerPool = Array.Empty<ItemDefinition>();
+        [SerializeField] private ActivePowerPickup powerPickupPrefab;
+        [SerializeField, Range(0f, 1f)] private float powerChance;
 
         public float ChestChance => chestChance;
+        public IReadOnlyList<ItemDefinition> PowerPool => powerPool ?? Array.Empty<ItemDefinition>();
+        public ActivePowerPickup PowerPickupPrefab => powerPickupPrefab;
+        public float PowerChance => powerChance;
         public IReadOnlyList<ChestRewardRates> RewardRates => rewardRates ?? Array.Empty<ChestRewardRates>();
         public IReadOnlyList<ChestKindRule> Kinds => kinds;
         public GameObject PowerBatteryPrefab => powerBatteryPrefab;
@@ -198,6 +214,21 @@ namespace TrickalFanGame.Room
             powerBatteryPrefab = configuredPrefab;
             normalBatteryChance = Mathf.Clamp01(configuredNormalChance);
         }
+
+        public void ConfigurePowers(ItemDefinition[] configuredPool, ActivePowerPickup configuredPickupPrefab,
+            float configuredChance)
+        {
+            powerPool = configuredPool ?? Array.Empty<ItemDefinition>();
+            powerPickupPrefab = configuredPickupPrefab;
+            powerChance = Mathf.Clamp01(configuredChance);
+        }
+
+        // Power-3: the chest's 권능, skipping the one the player holds while another is left. Null without one.
+        public ItemDefinition ResolvePower(ChestContents contents, ItemDefinition held) =>
+            contents != null && contents.HasPower
+                ? ActivePowerOffers.Choose(PowerPool, held, unchecked((uint)FloorGenerator.DeriveSeed(
+                    (int)(contents.PowerPick * 16777216f), 0, PowerPickSalt)))
+                : null;
 
         public void ConfigureRewardRates(ChestRewardRates[] configuredRates)
         {
@@ -376,6 +407,13 @@ namespace TrickalFanGame.Room
                 return false;
             }
 
+            if (powerChance > 0f &&
+                (powerPickupPrefab == null || ActivePowerOffers.ValidPowers(PowerPool).Count == 0))
+            {
+                error = $"{name} gives chest 권능 but has no valid 권능 or no 권능 pickup Prefab.";
+                return false;
+            }
+
             if (chestPrefab == null)
             {
                 error = $"{name} needs the chest Prefab.";
@@ -534,8 +572,17 @@ namespace TrickalFanGame.Room
                 ? powerBatteryPrefab
                 : null;
 
+            // Power-3: after the battery, so adding it changed nothing above for the same seed.
+            bool hasPower = false;
+            float powerPick = 0f;
+            if (powerChance > 0f && ActivePowerOffers.ValidPowers(PowerPool).Count > 0)
+            {
+                hasPower = NextUnit(ref state) < Luck.Chance(powerChance, luck);
+                powerPick = NextUnit(ref state);
+            }
+
             return new ChestContents(kind, picked, spell, hasSpecialReward, specialRewardPick, hasArtifact,
-                fallbackSpell, battery);
+                fallbackSpell, battery, hasPower, powerPick);
         }
 
         // Rarity-0 (2026-12-03): a golden chest's special reward is one artifact of at least GoldenMinimumRarity,

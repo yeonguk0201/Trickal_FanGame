@@ -236,8 +236,14 @@ namespace TrickalFanGame.Room
             ItemDefinition spellItem = contents.Spell ??
                                        (contents.HasArtifact && special == null ? contents.FallbackSpell : null);
             int batteryIndex = contents.HasBattery ? contents.Consumables.Count : -1;
-            int total = contents.Consumables.Count + (contents.HasBattery ? 1 : 0) + (spellItem != null ? 1 : 0) +
-                        (special != null ? 1 : 0);
+            // Power-3: the chest's 권능 comes after the battery; none when the player holds the only one there is.
+            ItemDefinition power = table.ResolvePower(contents, site.Player != null
+                ? ActivePowerOffers.HeldPower(site.Player.GetComponentInParent<PlayerInventory>())
+                : null);
+            if (power != null && table.PowerPickupPrefab == null) power = null;
+            int powerIndex = power != null ? contents.Consumables.Count + (contents.HasBattery ? 1 : 0) : -1;
+            int total = contents.Consumables.Count + (contents.HasBattery ? 1 : 0) + (power != null ? 1 : 0) +
+                        (spellItem != null ? 1 : 0) + (special != null ? 1 : 0);
             Transform room = site.Room.transform;
             RoomObstacleLayout.TryCollectFootprints(site.Room.gameObject, out List<RoomObstacleFootprint> footprints,
                 out _);
@@ -272,6 +278,19 @@ namespace TrickalFanGame.Room
                         Quaternion.identity, site.Parent);
                     battery.name = $"Chest Battery - {site.State.RoomId} {chest.ChestId}";
                     spawned.Add(battery);
+                    continue;
+                }
+
+                if (index == powerIndex)
+                {
+                    ActivePowerPickup powerPickup = UnityEngine.Object.Instantiate(table.PowerPickupPrefab, position,
+                        Quaternion.identity, site.Parent);
+                    powerPickup.name = $"Chest Power {power.ItemId} - {site.State.RoomId} {chest.ChestId}";
+                    // Never held, so it starts with a full gauge. The player is touching the chest, so a held 권능
+                    // does not swap until they step off and back on.
+                    powerPickup.Configure(power, $"{site.State.RoomId}-{chest.ChestId}-power",
+                        ActivePowerPickup.NoStoredCharge, true);
+                    spawned.Add(powerPickup.gameObject);
                     continue;
                 }
 
