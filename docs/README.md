@@ -25,7 +25,7 @@
 | [38 베타 공개·사이트 리뉴얼](plans/active/38-beta-launch-and-site-renewal-plan.md) | 실제 빌드, 사이트, 공개 | Build-0, Site-2·3, Beta-0 |
 | [40 여러 칸 방](plans/active/40-multi-cell-rooms-plan.md) | ㄱ·ㄴ자 방(격자 3칸) | Ell-0~3 전부 |
 | [41 도전과제·계정 해금](plans/active/41-achievements-plan.md) | 공용 해금 구조, 클로버·꽃 해금 | Achv-0~3 전부, G1~G4 |
-| [42 베타 피드백 패치](plans/active/42-beta-feedback-patch-plan.md) | 난이도 3단계(버터·기본·칸나), 도움말, 편의성 | Diff-0~3, Help-0, Codex-1, Wave-0, Tele-0~2, Occl-0, Drop-0, Art-0, QoL-0, Power-3 |
+| [42 베타 피드백 패치](plans/active/42-beta-feedback-patch-plan.md) | 난이도 3단계(버터·기본·칸나), 도움말, 편의성 | Diff-0~3, Help-0, Codex-1, Wave-0, Tele-0~2, Occl-0, Drop-0, Art-0, QoL-0~3, Power-3 |
 
 ## 기준 문서 — `reference/`
 

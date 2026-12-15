@@ -156,6 +156,10 @@
 - [x] 커밋 전 `Verify Variant-0 With Regressions`(Encounter 선택·점수·웨이브·적 피해 묶음): 16개 중 13개 통과. 실패 3개
   (`Week27Enemy11` 대왕쥬비 둥지 프로필 수, `Week25Enemy7` ㄱ자 쥬비 떼 Encounter 누락, `Week19Spawn2` 프로필별 웨이브 수)는
   Encounter 에셋 구성 검사이고 이번 변경은 에셋을 바꾸지 않아 기존 불일치로 본다. 따로 고쳐야 한다.
+  - 2026-12-15 해결: 셋 다 에셋 문제가 아니라 검증기가 Ell-1(ㄱ·ㄴ 방이 큰 방 Encounter를 함께 씀)을 몰랐던 것이다. 큰 방
+    Encounter의 `AllowedProfiles`에 ㄱ·ㄴ 프로필 4개가 붙어 "프로필 1개" 검사가 실패했다. `Week25Enemy7`은 ffb01020에서
+    고쳤고, `Week27Enemy11`·`Week19Spawn2`는 `Ell1MultiCellRoomVerification.TryGetAuthoredProfile`(ㄱ·ㄴ을 뺀 본래 프로필
+    1개, ㄱ·ㄴ은 큰 방 Encounter에만 4개 모두)로 검사하게 고쳤다. 에셋·밸런스는 그대로다. 단독 `Verify` 배치 둘 다 통과.
 - [ ] 수동 확인: `FrontendScene` Play → 캐릭터 선택에서 칸나 → 1층 보스까지. 피격마다 반 칸 더, 2웨이브 방이 가끔 3웨이브, 엘리트가
   1층에도 가끔 나오는지 본다. 개발 패널 F1 Difficulty 전환은 이미 생성한 방에는 소급되지 않으니 칸나로 시작해서 본다.
 - 2026-12-14 사용자 플레이: "생각보다 많이 빡세다". 값 조정은 **Wave-0(웨이브 안내·스폰 예고)·Tele-0 등 억울한 피격 작업 뒤에
@@ -168,6 +172,37 @@
 
 - Run 기록 난이도 필드(Backend Prisma·DTO·서비스·seed, Unity DTO, Web 전적·랭킹 필터). 오프라인 대기열에 쌓인 옛 기록은
   `difficulty-normal`로 받는다.
+
+#### Diff-3 구현 및 검증 (2026-12-15)
+
+- 계약: 난이도 ID는 `backend/src/contracts/run-difficulty.ts`의 `RUN_DIFFICULTY_IDS`(`difficulty-butter`·`difficulty-normal`·
+  `difficulty-kanna`, 기본 `difficulty-normal`)이고 Unity `DifficultyDefinition.id`·`RunDifficultyIds`(`RunDto.cs`)와 같다.
+- Backend: Prisma `Run.difficulty`(VARCHAR(32), 기본 `difficulty-normal`, 인덱스 `runs_difficulty_idx`), 마이그레이션
+  `20261215000000_add_run_difficulty`(기존 Run은 기본값으로 채워짐). `CreateRunDto.difficulty`는 선택이며 없거나 빈 문자열·`null`이면
+  기본, 모르는 값은 `VALIDATION_ERROR`. 저장은 `normalizeRunDifficulty`. Run 상세·유저 전적 목록이 `difficulty`를 돌려주고, 전적 목록은
+  `?difficulty=` 선택 필터(없으면 전부)를 받는다. 랭킹 `GET /api/rankings`는 `difficulty`(기본 `difficulty-normal`)로 Run을 먼저 거른
+  뒤 순위를 매기고 `meta.difficulty`를 돌려준다(D9). 통계·유저 통계·엘리프·경험치는 난이도를 나누지 않는다(D7). seed에는 Run이 없어
+  바꿀 것이 없다.
+- 멱등성: 요청 지문은 버터·칸나일 때만 `difficulty`를 넣고, 없거나 기본이면 도입 전 지문 그대로다. 대기열의 옛 요청 재전송이 409가
+  되지 않는다. 저장 트랜잭션·중복 지급 방지 경로는 바뀌지 않았다.
+- Unity: `CreateRunRequest.difficulty`를 `RunSession.RunDifficultyId()`(Run이 끝날 때의 `Difficulty.id`, 없으면 기본)로 채운다. F1로
+  중간에 바꾸면 끝날 때 난이도가 기록된다. `ApiClient.SerializeRunRequest`는 난이도가 빈 옛 대기열 요청을 사본으로 `difficulty-normal`로
+  보낸다(저장본은 그대로). 클리어 요청 형태에도 필드를 더했다.
+- Web: 랭킹 화면 위에 난이도 버튼 버터·기본·칸나(처음 기본, 바꾸면 세 랭킹을 다시 불러옴). 전적 목록은 캐릭터 이름 옆, 모험 상세는
+  결과 태그 옆에 난이도를 보인다.
+- 문서: 06(§9 runs 표·지문, §22·§23 인덱스·랭킹), 07(§8.2 필드·§8.5 지문·§10 전적·§11.2 상세·§12 랭킹), `docs/game/terms.md` 전적 사이트.
+- [x] `backend/`: `npx jest`(31 suites, 253 tests 통과. 지문 호환·DTO·저장·랭킹 난이도 분리·전적 필터 테스트 추가), `pnpm build` 통과.
+- [x] `web/`: `pnpm lint`, `npx vitest run`(8 tests, 난이도 전환 테스트 추가), `pnpm build` 통과.
+- [x] Unity C# 컴파일: Unity 배치 잠금이 잡혀 있어 배치 대신 Unity 6000.3.22f1 Roslyn `csc`로 런타임 스크립트 전체와 새 검증기를
+  scratch 출력에 컴파일해 오류 없음을 확인했다(Editor 전체 어셈블리는 컴파일하지 않음).
+- [ ] Unity 검증기 `Trickal Fan Game/Menu/Verify Diff-3 Run Difficulty`(`Diff3RunDifficultyVerification.VerifyBatch`): 세 에셋 ID,
+  클리어·사망 요청 직렬화, 옛 대기열 요청 → 기본, `RunSession` 기록, Backend 계약 문자열을 검사한다. 아직 실행하지 않았다. 같은 Run
+  요청 형태를 쓰는 `Luck3RunLuckVerification.VerifyWithRegressionsBatch`도 커밋 전에 함께 돌린다.
+- [ ] 마이그레이션은 로컬·운영 DB 어디에도 적용하지 않았다. 배포 때 `pnpm prisma:migrate:deploy`로 적용한다. Backend를 먼저 배포한 뒤
+  새 Unity 빌드를 내야 한다. 옛 Backend는 `ValidationPipe`의 `forbidNonWhitelisted`(`backend/src/main.ts`) 때문에 `difficulty`가 든
+  요청을 `VALIDATION_ERROR`로 거절한다.
+- [ ] 수동 확인: `FrontendScene` Play → 칸나로 모험 → 결과 저장 뒤 사이트 `/rankings`에서 칸나 버튼, `/users/<닉네임>` 목록과 모험 상세의
+  "칸나" 표시를 본다.
 
 ### Help-0 도움말·키 설명
 
@@ -197,7 +232,10 @@
 | 홈 `도움말` 화면, 11개 탭(조작·기본 공격·스킬·스펠·권능·아티팩트·체력·재화·폭탄·방과 지도·장애물) | 구현. `Help0Verification.SetupAndVerifyBatch` 통과, Play 확인 전 |
 | 일시정지 창 아래 키 표 | 구현. 같은 배치 통과, Play 확인 전 |
 | 탭별 그림과 주석 | 조작을 뺀 10개 탭 모두 구현: 스킬·스펠·권능·체력(사용자 캡처), 기본 공격·폭탄·아티팩트·방과 지도(Play 캡처), 재화·장애물(원화). 단독 Verify 통과, Play 확인 전 |
-| 첫 방 조작 안내, HUD 키 글자, 첫 폭탄 알림, 사이트 조작표 대조 | 남음 |
+| HUD 키 글자 | 스킬 SPACE·Q, 스펠 SHIFT, 권능 R은 이미 있다. 폭탄 개수 옆 F는 넣었다가 2026-12-15 사용자 결정으로 뺐다. 코드는 Setup 재실행이 배지를 지우고 검증기가 없음을 확인하게 고쳤으나, 사용자 Editor가 열려 있어 재실행·검증 전이다(Game Scene에는 아직 배지가 남아 있음) |
+| 첫 방 조작 안내 | 첫 모험 첫 방 화면 아래 가운데 2줄(WASD 이동·방향키 공격, 문구와 설정 이름 `첫 방 조작 안내`는 2026-12-15 사용자 승인. 홈 도움말에는 토글 설명을 넣지 않기로 함), 방을 나가면 사라지고 한 번만. 설정 HUD 묶음에 `첫 방 조작 안내` 토글(홈 설정·일시정지 설정 공용, `LocalSettings.ControlGuidePending`)을 더해 다시 켤 수 있다. 같은 배치와 `Menu5SettingsVerification`·`Week25Ux0Verification` 단독 Verify 통과, Play 확인 전 |
+| 첫 폭탄 알림 | 처음 폭탄을 주우면 "F로 폭탄 놓기" 3초(`LocalSettings.BombNoticePending`, 토글을 켜면 다시 나옴). 같은 배치 통과, Play 확인 전 |
+| 사이트 조작표 대조 | 2026-12-15 대조. `GameControls.Bindings`(일시정지 키 줄·홈 도움말 조작 탭의 기준) 9개와 사이트 `CONTROLS`(`web/src/lib/site-config.ts`)를 비교했다. 키·동작 이름·순서는 같고 사이트 홈 조작표에만 `Esc 일시정지`가 없어 `CONTROLS`에 넣었다(다운로드 페이지는 따로 붙이던 Esc를 빼고 같은 목록을 씀). 일시정지 한 줄 표의 짧은 이름(공격·저학년·고학년·권능)과 사이트 키캡 표기(W A S D, 화살표)는 의도된 표기 차이로 둔다. Unity 쪽 변경 없음. `web/` `pnpm lint`·`pnpm build` 통과, 사이트 화면 확인 전. 홈 조작표가 2열 9줄이 되어 마지막 줄이 한 칸만 차므로 모양이 마음에 안 들면 되돌릴 수 있다 |
 
 - 회귀 묶음 중 이번 변경과 관계없이 이미 깨져 있던 두 가지를 확인했다. ① `FrontendScene` 도감 목록에 최근
   아티팩트 4종(`artifact-beni-honey-pot`, `artifact-elena-enhanced-drone`, `artifact-elf-shotgun`, `artifact-sist-pistol`)이
@@ -342,6 +380,30 @@
 - 나무 머리 뒤에 장판·가시바위·플레이어·적이 있으면 그 물체를 나무 위에 실루엣으로 보이게 한다(F2). 나무를 반투명하게 하는
   방식이 아니다.
 
+상태(2026-12-15, 구현):
+
+- 방식: 나무 머리 그림(`FairyKingdomArtworkView` 캐노피, 정렬 15)마다 그 그림으로 자른 `SpriteMask`를 붙이고, 가려진 물체의
+  보이는 몸 스프라이트를 검정 0.55 알파(공중 보스 뒤 플레이어와 같은 표현)로 한 번 더 그려 마스크 안쪽만 보이게 한다(정렬 16,
+  산울타리 전경 20 아래). 나무는 불투명 그대로다. 대상은 플레이어(`PlayerMovement`), 적(`TestEnemy`), 모든 함정(`RoomTrap`:
+  독 장판·가시·가시 돌·거미줄·진흙케이크·불·독버섯), 바닥 픽업(`ItemPickup`·`ActivePowerPickup`·`SingleUseItemPickup`·
+  `PowerBatteryPickup`·`HealthPickup`·`RunResourcePickup`·`SPPickup`: 아이템·재화·하트·SP·배터리 등), 상자(`TreasureChest`:
+  일반·황금·다이아 상자). 픽업·상자는 사용자 결정(2026-12-15)으로 추가했고 같은 검정 0.55이며, 캐노피가 덮는 부분만 보인다.
+  투사체·보스는 대상이 아니다. 캐노피가 보이는 방에서만 0.5초마다 대상을 찾아 붙이고, 겹칠 때만 그린다.
+  Room·함정 Prefab은 바꾸지 않는다.
+- 코드: `TreeCanopyOcclusion`(마스크·대상 탐색), `TreeCanopySilhouette`(대상별 복사본, 몸에 자식을 만들지 않음),
+  `FairyKingdomArtworkView.RefreshTreeCanopy`에서 마스크 동기화. 개발 패널 `F1` → `— Obstacle —` →
+  `Tree canopy silhouettes (N showing)` 토글로 켜고 끈다.
+- [x] 자동 검증: `Occl0CanopySilhouetteVerification.Verify`(메뉴 `Trickal Fan Game/Artwork/Verify Tree Canopy Silhouettes
+  (Occl-0)`, 렌더 포함이라 `-nographics` 없이) 배치 통과(2026-12-15). 합성 캐노피·몸으로 마스크 1개·정렬 범위, 렌더 픽셀
+  (가려진 곳만 어두운 실루엣, 투명한 곳·캐노피만 있는 곳은 그대로), 좌우 반전, 페이드, 위·밖·숨김·사망·토글 끔·캐노피 숨김 시
+  미표시를 확인한다. 캐노피 연결(`FairyKingdomArtworkView`)은 Play 전용이라 수동 확인으로 본다. 픽업(정렬 10, 그림자 자식
+  제외, 렌더 픽셀로 덮인 쪽만 실루엣)·상자 사례는 같은 검증기에 더했다.
+- [ ] 픽업·상자를 더한 검증기 재실행: 2026-12-15 배치는 열린 Editor의 프로젝트 잠금으로 실행되지 않았다. 같은 메뉴를 열린
+  Editor에서 실행해 "Occl-0 canopy silhouette verification passed (pickup and chest included)" 로그를 확인한다.
+- [ ] 수동 확인(실제 Play): 나무가 있는 방에서 나무 머리 뒤(위 칸)로 걸어 들어가면 플레이어가 나무 위에 어두운 실루엣으로
+  보이고 나무는 반투명해지지 않는지, 적·독 장판·가시 돌·바닥 픽업·상자가 나무 머리 뒤에 있을 때도 같은지, 나무 밖으로 나오면 실루엣이
+  사라지는지, 나무를 쳐서 흔들릴 때·쓰러질 때 실루엣이 어긋나지 않는지 본다. 개발 패널 토글로 켜고 끈 모습을 비교한다.
+
 ### Drop-0 부수는 오브젝트 보상 정리
 
 - 방향(D12 포함): 특수 장애물은 **수를 줄이거나 한 번에 나오는 양을 줄이는 대신 드랍률을 높여, 부수면 거의 무언가 나오게** 한다
@@ -362,6 +424,9 @@
 ### QoL-0 상점 설명
 
 - 상점에서 돈이 없어도 물건을 골라 설명을 읽을 수 있게 하고 구매만 막는다(F1 3).
+- 상태(2026-12-15): 구현. 판매 완료·빈 칸이 아닌 상품은 모두 칸을 눌러(또는 Enter) 구매 창을 연다(`ShopView.CanReadOffer`).
+  돈이 모자라면 창은 `취소`가 골라진 채 열리고 `구매` 버튼은 꺼지며, Enter로 `구매`를 고르면 "골드 부족"만 뜨고 아무것도 사지
+  않는다. "보유 한도" 상품도 읽기 전용으로 열린다(2026-12-15 사용자 결정). 투자 목록은 줄에 설명이 이미 보여 바꾸지 않았다. `Week22Shop0Verification.Verify` 통과(새 검사 포함), Play 확인 전.
 
 ### QoL-1 HUD·일시정지 가독성(2026-12-14 사용자 추가)
 
@@ -373,6 +438,87 @@
 - 상태: 구현. 에디터에서 `Week13Hud1Verification`(반 칸 하트), `Week21Spell0Verification`(반 칸 SP),
   `InGamePresentationVerification`(스탯 이름·겹침) 통과, 캡처 `output/menu-review/hud-half-heart-sp-*.png`·
   `ingame-pause-*.png`. Play 확인 전.
+
+### QoL-2 도감·도움말 뒤로가기 위치(2026-12-14 사용자 추가)
+
+- 도감(`CodexScreenSetup`)과 도움말(`Help0Setup`)의 뒤로가기 버튼은 지금 화면 좌상단(`CodexScreenSetup.BackPosition`)에
+  있다. 다른 화면처럼 **좌하단**으로 옮긴다. 기준이 되는 화면과 버튼 모양·크기는 착수 때 다른 화면의 뒤로가기에서 확인해 맞춘다.
+- 키보드·패드 이동 순서도 새 위치에 맞게 고친다.
+- 구현(2026-12-15): 기준은 캐릭터 선택·설정·크레딧이 쓰는 공용 뒤로가기(`MenuUiBuilder.StyleBackButton`,
+  `BackPosition` (-790, -450), `BackSize` 220×64, 크림색 버튼·왼쪽 화살표·"뒤로")다. 두 화면 모두
+  `CodexScreenSetup.BuildBackButton`으로 같은 버튼(`FrontendStartButton`)을 만들고, 예전 원형 유리 버튼의 `Button`·`Edge`는
+  재실행 때 교체한다. 버튼 자리를 비우려고 도감 격자 창 아래 끝(높이 808→704)과 도움말 탭 열(900→796, 탭 높이 62→58·간격
+  10→8, 11개 탭이 스크롤 없이 들어감)을 올렸고, 도감 제목은 탭·격자 왼쪽 끝에 맞췄다(x -670→-766).
+- 이동 순서: 도감은 탭(좌우) → 격자(행·열, 섹션마다 새 행) → 맨 아래 행에서 뒤로가기, 뒤로가기 위는 선택한 아이템
+  (없으면 열린 탭). 화면을 열면 열린 탭에 포커스. 도움말은 탭을 위아래로 지나 마지막 탭 아래가 뒤로가기, 뒤로가기 위는 보고
+  있는 주제의 탭. 런타임(`FrontendCodexView.LinkNavigation`, `FrontendHelpView.LinkBack`)에서 명시 이동으로 잇는다.
+- 검증: `CodexScreenVerification.SetupAndVerifyBatch` 통과(캡처 `output/menu-review/codex-*.png`),
+  `Help0Verification.SetupHomeAndVerifyBatch`(Game Scene 저장 없이 홈 도움말만 Setup) 통과. 두 검증기에 공용 버튼 위치·크기·
+  모양, 위 창과의 간격, 이동 순서 검사를 넣었다. 커밋 전 회귀 묶음(`CodexScreenVerification`·`Help0Verification`의
+  `VerifyWithRegressionsBatch`)과 Play 확인 전.
+- 2026-12-15 사용자 결정: 뒤로가기 위 이동(선택한 아이템·보고 있는 탭), 도감 제목 이동, 도움말 탭 축소를 그대로 쓴다.
+
+### QoL-3 키보드 우선 포커스(2026-12-15 사용자 추가)
+
+- 피드백: 상점을 열 때 마우스 커서가 구매·취소 버튼 위에 있으면 키보드로 조작해도 그 버튼이 눌린다. 호버가 키보드 포커스보다
+  먼저 잡힌다(`MenuPopEffect`의 "호버하면 선택" 규칙, Beta-0 `e97fe0ba`).
+- 방향: 키보드를 우선한다. 화면이 열릴 때 커서가 버튼 위에 그냥 있는 것으로는 포커스를 가져가지 않고, **마우스가 실제로
+  움직였을 때만** 호버를 인식한다. 키보드·패드 입력이 들어오면 다시 키보드 포커스를 따른다.
+- 상점만이 아니라 모든 메뉴·팝업(홈, 캐릭터 선택, 도감, 도움말, 일시정지, 보상 선택, 상점 확인창 등)에 공통으로 적용한다.
+- 원인(2026-12-15 확인): 상점은 키보드를 직접 읽고 Unity 선택을 비워 두므로 Enter는 상점 자신의 포커스(칸, 확인창의
+  구매·취소 선택)를 누른다. 그 포커스를 호버 이벤트(`ShopHoverTarget`)가 옮겼는데, 상점을 열 때 `keyboardOwnsFocus`를
+  false로 초기화해 커서가 그냥 있던 칸·버튼의 pointer enter가 포커스를 가져갔고, 마우스 delta가 0만 아니면(미세한 떨림 포함)
+  다시 마우스 쪽으로 넘어갔다. 클릭으로 연 확인창이 커서 밑에 취소 버튼을 띄우면 그 pointer enter가 선택을 취소로 바꿔
+  Enter가 취소를 눌렀다. 메뉴 버튼(`MenuPopEffect`)과 보상 카드(`ItemRewardCardView`)는 pointer enter만으로 선택을 가져갔다.
+- 구현: 공용 `MenuInputMode`(`Frontend/MenuInputMode.cs`)가 `InputSystem.onAfterUpdate`에서 마우스 이동과 키보드·패드
+  입력을 기록한다. 마우스가 4px(`MoveThresholdPixels`, 0.3초 안에 누적) 이상 움직이면 마우스 모드, 키보드 아무 키나 패드
+  버튼·방향 입력이 들어오면 키보드 모드다. 호버는 **마우스 모드이면서 그 프레임에 마우스가 움직였을 때만** 포커스를 가져간다
+  (`HoverMayTakeFocus`). 커서가 이미 올라가 있던 컨트롤은 그 위에서 마우스를 움직이면 그때 포커스를 가져간다.
+  `MenuPopEffect`(커지는 표시도 같은 규칙, 한 컨트롤만 커지는 Beta-0 규칙 유지), `ItemRewardCardView`, `ShopView`(칸·투자 줄·
+  확인창 구매/취소, 키보드로 연 확인창 툴팁)가 이 규칙을 쓴다. 클릭은 그대로 동작한다.
+- 호버 테두리(2026-12-15 사용자 결정): 설정 화면 슬라이더 등의 테두리(`FrontendSelectableHighlight`)와 테두리 버튼
+  (`FrontendStartButton`)도 같은 규칙을 따른다. 가만히 있는 커서 위에서는 호버 테두리를 보이지 않고, 마우스가 실제로
+  움직였을 때만 보이며, 키보드·패드 입력이 들어오면 지운다. 기준값은 당분간 4px·0.3초로 둔다.
+- 검증기: `Trickal Fan Game/Beta/Verify QoL-3 Keyboard First Focus`(`QoL3KeyboardFirstFocusVerification.Verify`).
+  규칙·`MenuPopEffect` 부분은 배치 통과. 호버 테두리 확장 부분은 사용자 Editor가 열려 있어 배치 미실행 — Editor에서 위
+  메뉴를 실행해 "QoL-3 verification passed" 로그를 확인한다.
+- Play 확인 전: (1) 상점 칸 위에 커서를 두고 E로 상점 열기 → 포커스가 첫 판매 칸에 있고 Enter가 그 칸을 연다.
+  (2) 칸을 클릭해 확인창을 열고 커서가 취소 버튼 위에 오게 둔 채 Enter → 구매된다. (3) 홈·일시정지에서 커서를 버튼 위에
+  둔 채 화면을 열고 방향키·Enter → 키보드 포커스 버튼만 커지고 눌린다. 마우스를 움직이면 호버 버튼이 포커스를 가져가고,
+  방향키를 누르면 다시 키보드 포커스로 돌아간다. (4) 보상 3택1에서 카드 위에 커서를 둔 채 열기 → 첫 카드가 선택돼 있다.
+  (5) 설정 화면을 슬라이더 위에 커서를 둔 채 열기 → 호버 테두리가 없다. 마우스를 움직이면 보이고 방향키를 누르면 사라진다.
+
+### QoL-4 상자 내용물을 플레이어와 함정에서 떨어뜨리기(2026-12-15 사용자 추가, 착수 전)
+
+- 피드백: 상자를 열면 나온 아티팩트·스펠·SP·하트·재화를 플레이어가 그 자리에서 바로 먹는다. 상자는 닿으면 열리고(일반),
+  내용물은 상자 둘레에 놓이며 픽업은 닿으면 먹히므로, 상자에 붙어 있던 플레이어가 원하지 않는 아티팩트나 드랍까지 먹게 된다.
+- 지금 배치(`ChestPlacement.TryFindContentPositions`): 상자 중심에서 안쪽 고리(`InnerContentRadius`)와 바깥 고리를
+  위쪽부터 12방향 순서(`RingOrder`)로 돌며 벽·장애물·다른 상자와 겹치지 않는 점을 고른다. **플레이어 위치와 바닥 함정은
+  보지 않는다**(장애물 발자국 `TryCollectFootprints`에 바닥 함정이 없다).
+- 방향(2026-12-15 사용자 결정): 획득 방식은 지금처럼 닿으면 자동으로 먹는다. 대신 내용물이 **플레이어가 없는 곳**에 나오게 해서
+  열자마자 먹지 않게 한다. **바닥 함정이 있으면 함정 칸을 피해서** 놓는다.
+  - 상자를 연 순간 플레이어 위치에서 픽업 반지름만큼 떨어진 점만 쓰고, 플레이어 반대편 점을 먼저 고른다.
+  - 바닥 함정(`RoomObstacleLayout.CollectFloorTraps`) 칸과 겹치는 점은 쓰지 않는다.
+  - 둘레 두 고리에 자리가 모자라면 더 바깥 고리로 넓힌다. 그래도 모자라면 플레이어·함정 조건을 지키는 첫 자리에 겹쳐 놓는다
+    (지금처럼 물리가 떼어 놓는다). 플레이어 자리에 겹쳐 놓는 대체 동작은 없앤다.
+- 범위: 일반·황금·다이아 상자(폭탄으로 연 다이아 상자는 플레이어가 멀리 있을 수 있지만 같은 규칙), 개발 패널 상자,
+  멜룬카드로 복제한 상자. 방 클리어 보상·부수는 오브젝트 드랍은 이번 범위 밖이며 같은 문제가 보이면 따로 묻는다.
+- 문서: `docs/game/`의 상자 설명에 "내용물은 플레이어와 함정에서 떨어진 곳에 나온다"를 적는다(착수 때 해당 파일 확인).
+- 검증: 상자 내용물 배치 검증기(착수 때 `unity-verification-runner`에서 확인)에 플레이어가 상자에 붙어 연 경우, 바닥 함정이
+  둘레에 있는 경우, 자리가 모자란 경우를 더한다. 수동 확인: Game Scene `F1` 개발 패널에서 상자를 만들어 붙어서 연다 →
+  내용물이 즉시 먹히지 않고 플레이어 반대편·함정 밖에 놓이는지 본다.
+
+### Room-0 문 앞 금지 칸 1칸으로 줄이기(2026-12-15 사용자 추가, 착수 전)
+
+- 작은 방이 답답하다. 지금 장애물·구덩이·바닥 함정의 문 앞 금지 깊이는 안전 진입점 0.65 + 몸 반지름 0.5(`ActorRadius`) =
+  1.15칸이라 격자에서 2칸이 된다. 여유를 발 반지름(`LaneRadius` 0.35)으로 바꾸면 정확히 1.0칸이 되어 1칸으로 준다.
+- 바꿀 곳: `RoomObstacleLayout`의 문 통로 검사 두 곳(장애물·구덩이, 바닥 함정). 상자·스폰 간격(`O` 칸)은 그대로 둔다.
+- 검증기: `RoomLayoutImporterVerification`의 "문 통로 바닥 함정" 사례가 2번째 칸 `(3,1,'^')`을 써서 1번째 칸으로 옮긴다.
+  나머지는 방 관련 회귀 묶음으로 확인한다.
+- 편집기: 31번 §4.5 금지 칸 지도(편집기 빗금의 원본)와 ㄱ/ㄴ 방 마스크(`ell_drafts.py`)를 고친다. 31번 §4.1 설명도 고친다.
+- 위험: 문 정면 2번째 칸 돌은 진입점과 0.35칸만 떨어져 연결 검사 경계선이다. 막히면 정면은 두고 옆 칸만 푼다.
+- 전체 방 `Validate/Import Room Layouts` 재실행이 방 Prefab을 다시 쓰므로, 진행 중인 방 Prefab 작업을 커밋한 뒤 착수한다.
+- Play 확인: 문으로 들어오자마자 앞이 막힌 느낌이 없는지.
 
 ### Power-3 권능 쓰게 만들기(2026-12-15 사용자 추가, 착수 전)
 
@@ -416,7 +562,8 @@
 
 1. **Help-0**, **QoL-0** — 작고 모든 플레이어에게 바로 효과가 있다.
 2. **Diff-0** → §2.2 값이 정해지면 **Diff-1**.
-3. **Wave-0**, **Tele-0** — 억울한 피격의 큰 원인. Wave-0은 Diff-0의 웨이브 수를 쓴다.
+3. **Wave-0**, **Tele-0**, **Tele-1** — 억울한 피격의 큰 원인. Wave-0은 Diff-0의 웨이브 수를 쓴다.
+   **QoL-2**·**QoL-3**·**QoL-4**는 작아서 언제든 끼워 넣는다. **Room-0**은 진행 중인 방 Prefab 작업을 커밋한 뒤 끼워 넣는다.
 4. **Occl-0**, **Drop-0**(G7 결정 뒤), **Codex-1**(Drop-0 드롭률이 정해진 뒤).
 5. **Art-0**, **Diff-3**, **Diff-2**.
 
