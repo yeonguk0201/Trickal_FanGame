@@ -205,7 +205,11 @@ namespace TrickalFanGame.Frontend
             if (!Application.isPlaying) return;
             if (!isTree || visual.sprite == null)
             {
-                if (treeCanopy != null) treeCanopy.enabled = false;
+                if (treeCanopy != null)
+                {
+                    treeCanopy.enabled = false;
+                    TreeCanopyOcclusion.SyncMask(treeCanopy);
+                }
                 return;
             }
 
@@ -235,6 +239,8 @@ namespace TrickalFanGame.Frontend
             treeCanopy.sortingLayerID = visual.sortingLayerID;
             treeCanopy.sortingOrder = TreeCanopySortingOrder;
             treeCanopy.enabled = visual.enabled;
+            // Occl-0: what the canopy covers shows through as a silhouette clipped to this drawing.
+            TreeCanopyOcclusion.SyncMask(treeCanopy);
         }
 
         // The artifact drawing has wide transparent margins around a diagonal stick, so it is drawn larger than

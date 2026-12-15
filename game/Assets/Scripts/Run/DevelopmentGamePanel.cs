@@ -977,6 +977,9 @@ namespace TrickalFanGame.Run
             RoomPrefab room = CurrentRoom(assembler);
             Transform player = assembler.Graph?.Player != null ? assembler.Graph.Player.transform : null;
             DrawTreeBurnRows(assembler, room, player);
+            // Occl-0: compare with and without the silhouettes behind tree canopies. Visual only, not assisted.
+            TreeCanopyOcclusion.Enabled = GUILayout.Toggle(TreeCanopyOcclusion.Enabled,
+                $"Tree canopy silhouettes ({TreeCanopyOcclusion.ShowingCount} showing)");
             DrawBeehiveRows(assembler, room, player);
             RoomObstacleVariantSlot nearest = room == null || player == null
                 ? null
