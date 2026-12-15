@@ -17,6 +17,7 @@ namespace TrickalFanGame.Frontend
 
         private Selectable selectable;
         private bool hovered;
+        private bool hoverLive; // hovered and the mouse moved since the last keyboard input
         private bool focused;
         private bool pressed;
 
@@ -39,15 +40,24 @@ namespace TrickalFanGame.Frontend
 
         private void OnDisable()
         {
-            hovered = focused = pressed = false;
+            hovered = hoverLive = focused = pressed = false;
             Target.localScale = Vector3.one;
         }
 
         // The mouse takes over keyboard focus: when another control is focused, hovering this one moves the focus
         // here, so only one control is grown. Screens that never select controls (the shop) are left alone.
+        // Keyboard first (QoL-3): hover counts only once the mouse really moves (MenuInputMode), so a cursor resting
+        // where a screen opens neither grows the control nor takes the focus, and keyboard input takes it back.
         public void OnPointerEnter(PointerEventData eventData)
         {
             hovered = true;
+            TakeHover();
+        }
+
+        private void TakeHover()
+        {
+            if (!MenuInputMode.HoverMayTakeFocus) return;
+            hoverLive = true;
             EventSystem events = EventSystem.current;
             if (events == null || selectable == null || !selectable.IsInteractable() ||
                 selectable.navigation.mode == Navigation.Mode.None) return;
@@ -55,7 +65,8 @@ namespace TrickalFanGame.Frontend
             if (current != null && current != gameObject && current.activeInHierarchy)
                 events.SetSelectedGameObject(gameObject);
         }
-        public void OnPointerExit(PointerEventData eventData) { hovered = false; pressed = false; }
+
+        public void OnPointerExit(PointerEventData eventData) { hovered = hoverLive = false; pressed = false; }
         public void OnSelect(BaseEventData eventData) => focused = true;
         public void OnDeselect(BaseEventData eventData) => focused = false;
         public void OnPointerDown(PointerEventData eventData) => pressed = true;
@@ -63,8 +74,10 @@ namespace TrickalFanGame.Frontend
 
         private void Update()
         {
+            if (hoverLive && !MenuInputMode.PointerActive) hoverLive = false;
+            else if (hovered && !hoverLive) TakeHover();
             bool active = selectable == null || selectable.IsInteractable();
-            float goal = !active ? 1f : pressed ? pressScale : hovered || focused ? hoverScale : 1f;
+            float goal = !active ? 1f : pressed ? pressScale : hoverLive || focused ? hoverScale : 1f;
             float current = Target.localScale.x;
             float next = Mathf.Lerp(current, goal, 1f - Mathf.Exp(-speed * Time.unscaledDeltaTime));
             if (Mathf.Abs(next - goal) < 0.001f) next = goal;

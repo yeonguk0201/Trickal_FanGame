@@ -400,9 +400,9 @@ namespace TrickalFanGame.Frontend
             if (Time.frameCount != shownFrame) ReadKeyboard();
             // A popup opened with Enter shows the tooltip at once; once the mouse moves, the tooltip follows the
             // mouse resting on the item picture like a popup opened with a click.
-            if (confirmByKeyboard && PointerMovedThisFrame)
+            if (confirmByKeyboard && MenuInputMode.HoverMayTakeFocus)
                 confirmByKeyboard = false;
-            if (keyboardOwnsFocus && PointerMovedThisFrame) keyboardOwnsFocus = false;
+            if (IsVisible) ApplyMovedHover();
             if (IsVisible) Refresh();
         }
 
@@ -410,7 +410,6 @@ namespace TrickalFanGame.Frontend
         {
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null) return;
-            if (keyboard.anyKey.wasPressedThisFrame) keyboardOwnsFocus = true;
             if (keyboard.escapeKey.wasPressedThisFrame)
             {
                 // Escape closes the purchase popup first, then leaves the invest list, then closes the shop.
@@ -590,17 +589,36 @@ namespace TrickalFanGame.Frontend
             if (IsConfirming && !IsStillPointerEnter) SetConfirmChoice(false);
         }
 
-        // Set by a key press, cleared when the mouse moves. While the keyboard drives the focus, a pointer enter
-        // the mouse did not move into comes from a raycast blocker going away under a resting cursor (the purchase
-        // popup closing, the invest list toggling) and must not take the focus from the keyboard's cell.
-        private bool keyboardOwnsFocus;
+        // Keyboard first (QoL-3, MenuInputMode): a pointer enter the mouse did not move into comes from the shop or
+        // the purchase popup opening under a resting cursor, or a raycast blocker going away, and must not move the
+        // keyboard's focus or the popup's 구매/취소 choice.
+        private static bool IsStillPointerEnter => !MenuInputMode.HoverMayTakeFocus;
 
-        private static bool PointerMovedThisFrame =>
-            Mouse.current != null && Mouse.current.delta.ReadValue().sqrMagnitude > 0f;
+        // A cursor that rested on a cell or popup button takes the focus once the mouse moves on it.
+        private void ApplyMovedHover()
+        {
+            if (!MenuInputMode.HoverMayTakeFocus) return;
+            if (IsConfirming)
+            {
+                if (buyHover != null && buyHover.IsHovered) SetConfirmChoice(true);
+                else if (cancelHover != null && cancelHover.IsHovered) SetConfirmChoice(false);
+                return;
+            }
 
-        private bool IsStillPointerEnter => keyboardOwnsFocus && !PointerMovedThisFrame;
+            if (IsInvesting)
+            {
+                foreach (ShopUpgradeRowView row in investRows)
+                    if (row != null && row.Hover != null && row.Hover.IsHovered) SetInvestFocus(row.RowIndex);
+                return;
+            }
 
-        // Opens the purchase popup for the focused offer or upgrade when the player can take it now.
+            for (int index = 0; index < cells.Length; index++)
+                if (cells[index] != null && cells[index].Hover != null && cells[index].Hover.IsHovered)
+                    SetFocus(cells[index].CellIndex);
+        }
+
+        // Opens the purchase popup for the focused offer (QoL-0: also one the player cannot pay for, to read it) or
+        // for an upgrade the player can take now.
         public bool OpenConfirm(bool byKeyboard)
         {
             if (!usesArtwork || !IsVisible || IsConfirming || !CanConfirmFocused()) return false;
@@ -1100,7 +1118,6 @@ namespace TrickalFanGame.Frontend
             // Button must not also receive Submit.
             if (activeEventSystem != null) activeEventSystem.SetSelectedGameObject(null);
             shownFrame = Time.frameCount;
-            keyboardOwnsFocus = false;
             FocusedIndex = FirstOfferOnSale();
             FocusedAction = ShopFocusAction.None;
             ApplyTheme(session.Shop != null ? session.Shop.Kind : ShopKind.General);

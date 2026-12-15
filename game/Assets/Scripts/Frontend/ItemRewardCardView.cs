@@ -18,7 +18,8 @@ namespace TrickalFanGame.Frontend
 
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Button))]
-    public sealed class ItemRewardCardView : MonoBehaviour, ISelectHandler, IDeselectHandler, IPointerEnterHandler
+    public sealed class ItemRewardCardView : MonoBehaviour, ISelectHandler, IDeselectHandler, IPointerEnterHandler,
+        IPointerExitHandler
     {
         [SerializeField] private Button button;
         [SerializeField] private TMP_Text stateText;
@@ -34,6 +35,7 @@ namespace TrickalFanGame.Frontend
         [SerializeField] private GameObject selectionClover;
         [SerializeField] private GameObject selectionRibbon;
         private bool chosen;
+        private bool hovered;
 
         public void ConfigureArtwork(Image image, GameObject highlight, GameObject clover = null, GameObject ribbon = null)
         {
@@ -172,10 +174,29 @@ namespace TrickalFanGame.Frontend
             if (State == ItemRewardCardState.Focused) ApplyState(ItemRewardCardState.Available);
         }
 
+        // Keyboard first (QoL-3): hovering a card selects it only when the mouse really moves, so a cursor resting
+        // where the cards open does not take the keyboard's focus.
         public void OnPointerEnter(PointerEventData eventData)
         {
-            if (button != null && button.interactable && EventSystem.current != null)
-                EventSystem.current.SetSelectedGameObject(button.gameObject);
+            hovered = true;
+            SelectWhenPointerMoves();
+        }
+
+        public void OnPointerExit(PointerEventData eventData) => hovered = false;
+
+        private void Update()
+        {
+            if (hovered) SelectWhenPointerMoves();
+        }
+
+        private void OnDisable() => hovered = false;
+
+        private void SelectWhenPointerMoves()
+        {
+            if (!MenuInputMode.HoverMayTakeFocus || button == null || !button.interactable ||
+                EventSystem.current == null || EventSystem.current.currentSelectedGameObject == button.gameObject)
+                return;
+            EventSystem.current.SetSelectedGameObject(button.gameObject);
         }
 
         private void ApplyState(ItemRewardCardState nextState)
