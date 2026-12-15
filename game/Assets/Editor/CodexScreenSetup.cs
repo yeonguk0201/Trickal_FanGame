@@ -30,17 +30,19 @@ namespace TrickalFanGame.Editor
         public static readonly Color DescriptionColor = new(0.914f, 0.925f, 0.973f, 1f);
         public static readonly Color StackHeadingColor = new(1f, 0.914f, 0.659f, 1f);
 
-        // Concept positions converted to the centred frame.
-        public static readonly Vector2 BackPosition = new(-858, 458);
-        public static readonly Vector2 BackSize = new(76, 76);
-        public static readonly Vector2 TitlePosition = new(-670, 460);
+        // Concept positions converted to the centred frame. QoL-2 (docs/42): the back button left the top-left corner
+        // for the shared bottom-left one (MenuUiBuilder.BackPosition / BackSize), so the title starts at the left edge
+        // of the tabs and grid, and the grid pane ends above the back button.
+        public static readonly Vector2 TitlePosition = new(-766, 460);
         public static readonly Vector2 TitleSize = new(260, 80);
         public static readonly Vector2 TabsPosition = new(-536, 364);
         public static readonly Vector2 TabSize = new(232, 72);
         public const float TabGap = 12f;
-        public static readonly Vector2 GridPanelPosition = new(-281, -96);
-        public static readonly Vector2 GridPanelSize = new(1230, 808);
-        public static readonly Vector2 GridViewportSize = new(1174, 756);
+        public static readonly Vector2 GridPanelPosition = new(-281, -44);
+        public static readonly Vector2 GridPanelSize = new(1230, 704);
+        public static readonly Vector2 GridViewportSize = new(1174, 652);
+        // Space kept between a pane above the back button and the button's top edge.
+        public const float BackClearance = 20f;
         public static readonly Vector2 DetailPanelPosition = new(631, -50);
         public static readonly Vector2 DetailPanelSize = new(530, 900);
         public static readonly Vector2 DetailArtPosition = new(631, 203);
@@ -167,7 +169,7 @@ namespace TrickalFanGame.Editor
             dim.raycastTarget = false;
             dim.transform.SetSiblingIndex(0);
 
-            Button back = BackButton(root);
+            Button back = BuildBackButton(root, "CodexBackButton");
             TMP_Text title = Label(root, "CodexTitle", FrontendCodexView.ScreenTitle, TitlePosition, TitleSize,
                 TitleFontSize, Color.white, TextAlignmentOptions.Left);
             title.fontStyle = FontStyles.Bold;
@@ -234,18 +236,26 @@ namespace TrickalFanGame.Editor
             return view;
         }
 
-        private static Button BackButton(RectTransform root)
+        // QoL-2 (docs/42): the 도감 and 도움말 back buttons are the shared cream "뒤로" button at the bottom left, like
+        // character select, settings and credits. Earlier builds made a round glass arrow button at the top left; its
+        // plain Button and edge ring are replaced. Navigation is explicit: the views link it at runtime to the
+        // selection above it, so it never jumps to a hidden grid slot or tab.
+        internal static FrontendStartButton BuildBackButton(RectTransform root, string name)
         {
-            RectTransform rect = Node(root, "CodexBackButton", BackPosition, BackSize);
-            Image image = Glass(rect, BackSize.y / 2f, raycast: true);
-            Button button = Ensure<Button>(rect.gameObject);
-            button.targetGraphic = image;
-            button.transition = Selectable.Transition.ColorTint;
-            button.colors = Colors();
-            button.navigation = new Navigation { mode = Navigation.Mode.Automatic };
-            Picture(rect, "ArrowIcon", MenuArtSetup.ArrowLeft, new Vector2(-3, 0), new Vector2(30, 42), Color.white)
-                .raycastTarget = false;
-            Pop(button);
+            RectTransform rect = Node(root, name, BackPosition, BackSize);
+            Button plain = rect.GetComponent<Button>();
+            if (plain != null && plain is not FrontendStartButton)
+            {
+                // MenuPopEffect requires a Selectable, so it goes first; StyleButton adds it back.
+                MenuPopEffect pop = rect.GetComponent<MenuPopEffect>();
+                if (pop != null) Undo.DestroyObjectImmediate(pop);
+                Undo.DestroyObjectImmediate(plain);
+            }
+            RemoveChild(rect, "Edge");
+            FrontendStartButton button = Ensure<FrontendStartButton>(rect.gameObject);
+            Label(rect, "Label", CreditsScreenSetup.BackLabel, Vector2.zero, BackSize, 26f, Ink);
+            StyleBackButton(button);
+            button.navigation = new Navigation { mode = Navigation.Mode.Explicit };
             return button;
         }
 

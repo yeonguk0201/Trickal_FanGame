@@ -145,12 +145,16 @@ namespace TrickalFanGame.Frontend
                 if (tab != null) tab.onClick.RemoveAllListeners();
         }
 
-        // Activating the panel runs OnEnable, which rebuilds the grid, so a reopened codex shows new finds.
+        // Activating the panel runs OnEnable, which rebuilds the grid, so a reopened codex shows new finds. Keyboard
+        // focus starts on the open tab at the top left; the back button waits at the bottom left (QoL-2).
         public void Show()
         {
             gameObject.SetActive(true);
-            Focus(backButton);
+            Focus(CurrentTabButton != null ? CurrentTabButton : backButton);
         }
+
+        public Button CurrentTabButton =>
+            (int)CurrentTab >= 0 && (int)CurrentTab < tabButtons.Length ? tabButtons[(int)CurrentTab] : null;
 
         public void Hide() => gameObject.SetActive(false);
 
@@ -187,6 +191,7 @@ namespace TrickalFanGame.Frontend
             ItemDefinition selected = tabItems.FirstOrDefault(item => item.ItemId == selectedId) ??
                                       tabItems.FirstOrDefault(item => ItemDiscoveryLog.IsDiscovered(item.ItemId)) ??
                                       tabItems.FirstOrDefault();
+            LinkNavigation();
             Select(selected);
             if (gridScroll != null)
             {
@@ -201,6 +206,71 @@ namespace TrickalFanGame.Frontend
             if (item != null) selectedIds[CurrentTab] = item.ItemId;
             foreach (CodexItemSlotView slot in slots) slot.SetSelected(slot.Definition == item);
             BindDetail(item);
+            LinkBack();
+        }
+
+        public CodexItemSlotView SelectedSlot =>
+            SelectedItem == null ? null : slots.FirstOrDefault(slot => slot.Definition == SelectedItem);
+
+        // The grid as rows of slot buttons, top to bottom; each section starts a new row.
+        public List<List<Button>> GridRows()
+        {
+            var rows = new List<List<Button>>();
+            foreach (GameObject entry in built)
+            {
+                if (entry == null || !entry.TryGetComponent(out GridLayoutGroup grid)) continue;
+                List<Button> buttons = entry.GetComponentsInChildren<CodexItemSlotView>(true)
+                    .Where(slot => slot.Button != null).Select(slot => slot.Button).ToList();
+                int columns = grid.constraint == GridLayoutGroup.Constraint.FixedColumnCount
+                    ? Mathf.Max(1, grid.constraintCount)
+                    : Mathf.Max(1, buttons.Count);
+                for (int start = 0; start < buttons.Count; start += columns)
+                    rows.Add(buttons.Skip(start).Take(columns).ToList());
+            }
+            return rows;
+        }
+
+        // QoL-2: screen order is tabs (top) → grid → back button (bottom left). Tabs run left and right and lead down
+        // into the grid; the grid moves by row and column; its last row leads down to the back button.
+        private void LinkNavigation()
+        {
+            List<List<Button>> rows = GridRows();
+            Button first = rows.Count > 0 ? rows[0][0] : null;
+            for (int i = 0; i < tabButtons.Length; i++)
+            {
+                if (tabButtons[i] == null) continue;
+                tabButtons[i].navigation = new Navigation
+                {
+                    mode = Navigation.Mode.Explicit,
+                    selectOnLeft = i > 0 ? tabButtons[i - 1] : null,
+                    selectOnRight = i + 1 < tabButtons.Length ? tabButtons[i + 1] : null,
+                    selectOnDown = first != null ? first : backButton,
+                };
+            }
+            for (int r = 0; r < rows.Count; r++)
+            for (int c = 0; c < rows[r].Count; c++)
+            {
+                rows[r][c].navigation = new Navigation
+                {
+                    mode = Navigation.Mode.Explicit,
+                    selectOnLeft = c > 0 ? rows[r][c - 1] : null,
+                    selectOnRight = c + 1 < rows[r].Count ? rows[r][c + 1] : null,
+                    selectOnUp = r > 0 ? rows[r - 1][Mathf.Min(c, rows[r - 1].Count - 1)] : CurrentTabButton,
+                    selectOnDown = r + 1 < rows.Count ? rows[r + 1][Mathf.Min(c, rows[r + 1].Count - 1)] : backButton,
+                };
+            }
+        }
+
+        // Up from the back button returns to the selected item, or to the open tab when nothing is selected.
+        private void LinkBack()
+        {
+            if (backButton == null) return;
+            CodexItemSlotView selected = SelectedSlot;
+            backButton.navigation = new Navigation
+            {
+                mode = Navigation.Mode.Explicit,
+                selectOnUp = selected != null && selected.Button != null ? selected.Button : CurrentTabButton,
+            };
         }
 
         private void UpdateTabs()

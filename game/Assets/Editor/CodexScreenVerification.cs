@@ -18,7 +18,8 @@ namespace TrickalFanGame.Editor
     // - every playable artifact, one-use spell, 짱셈스펠 and 권능 is in the codex once, with artwork;
     // - unfound items never show their name, rarity or description; found ones do;
     // - every artifact stack rule has a readable stack line (no rule effect without a name);
-    // - the 도감 button sits on the home menu after 스킬 강화 and opens the codex in place of the menu.
+    // - the 도감 button sits on the home menu after 스킬 강화 and opens the codex in place of the menu;
+    // - the back button is the shared bottom-left one, and keyboard order runs tabs → grid → back (QoL-2).
     public static class CodexScreenVerification
     {
         private const string ArtworkFolder = "Assets/Resources/UserArtwork/";
@@ -153,6 +154,75 @@ namespace TrickalFanGame.Editor
                    view.StackText.textWrappingMode == TextWrappingModes.Normal, "The description must wrap.");
             Assert(view.SlotTemplate.Button != null && view.DetailArt.Button == null,
                 "Grid slots are buttons; the detail picture is not.");
+            VerifyBackButton(view.BackButton, "도감", view.transform.Find("CodexGridPanel") as RectTransform,
+                (RectTransform)view.GridScroll.transform);
+        }
+
+        // QoL-2 (docs/42): the 도감 and 도움말 back buttons are the shared bottom-left "뒤로" button of character select,
+        // settings and credits (MenuUiBuilder.StyleBackButton), clear of the panes above it, with explicit navigation.
+        internal static void VerifyBackButton(Button back, string screen, params RectTransform[] panesAbove)
+        {
+            Assert(back is FrontendStartButton, $"The {screen} back button must be the shared menu button (QoL-2).");
+            var rect = (RectTransform)back.transform;
+            Assert(rect.anchoredPosition == MenuUiBuilder.BackPosition && rect.sizeDelta == MenuUiBuilder.BackSize,
+                $"The {screen} back button must sit at the shared bottom-left spot {MenuUiBuilder.BackPosition} " +
+                $"with size {MenuUiBuilder.BackSize} (now {rect.anchoredPosition}, {rect.sizeDelta}).");
+            Image image = back.GetComponent<Image>();
+            Assert(image != null && image.sprite == MenuArtSetup.Load(MenuArtSetup.ButtonSecondary) &&
+                   back.targetGraphic == image,
+                $"The {screen} back button must use the cream secondary button art like the other screens.");
+            Assert(rect.Find("ArrowIcon") != null && rect.Find("Edge") == null &&
+                   rect.Find("Label")?.GetComponent<TMP_Text>()?.text == CreditsScreenSetup.BackLabel,
+                $"The {screen} back button must read {CreditsScreenSetup.BackLabel} after a left arrow, without the old glass edge.");
+            Assert(back.GetComponent<MenuPopEffect>() != null && back.GetComponents<Selectable>().Length == 1,
+                $"The {screen} back button must be one selectable with the menu pop effect.");
+            Assert(back.navigation.mode == Navigation.Mode.Explicit,
+                $"The {screen} back button needs explicit navigation, linked at runtime to the selection above it.");
+            float backTop = rect.anchoredPosition.y + rect.sizeDelta.y / 2f;
+            float backLeft = rect.anchoredPosition.x - rect.sizeDelta.x / 2f;
+            float backRight = rect.anchoredPosition.x + rect.sizeDelta.x / 2f;
+            foreach (RectTransform pane in panesAbove)
+            {
+                Assert(pane != null, $"The {screen} screen lost a pane the back-button check needs.");
+                float paneLeft = pane.anchoredPosition.x - pane.sizeDelta.x / 2f;
+                float paneRight = pane.anchoredPosition.x + pane.sizeDelta.x / 2f;
+                if (paneRight <= backLeft || paneLeft >= backRight) continue;
+                float paneBottom = pane.anchoredPosition.y - pane.sizeDelta.y / 2f;
+                Assert(paneBottom >= backTop + CodexScreenSetup.BackClearance - 0.5f,
+                    $"{pane.name} must end {CodexScreenSetup.BackClearance} px above the {screen} back button " +
+                    $"(bottom {paneBottom}, button top {backTop}).");
+            }
+        }
+
+        // QoL-2: tabs → grid rows → back button, in screen order.
+        private static void VerifyNavigation(FrontendCodexView view)
+        {
+            List<List<Button>> rows = view.GridRows();
+            Assert(rows.Count > 0 && rows.All(row => row.Count > 0), $"The {view.CurrentTab} tab has no grid rows.");
+            for (int i = 0; i < view.TabButtons.Count; i++)
+            {
+                Navigation tab = view.TabButtons[i].navigation;
+                Assert(tab.mode == Navigation.Mode.Explicit && tab.selectOnDown == rows[0][0] &&
+                       tab.selectOnLeft == (i > 0 ? view.TabButtons[i - 1] : null) &&
+                       tab.selectOnRight == (i + 1 < view.TabButtons.Count ? view.TabButtons[i + 1] : null),
+                    $"Codex tab {i} must step left/right along the tabs and down into the first slot.");
+            }
+            for (int r = 0; r < rows.Count; r++)
+            for (int c = 0; c < rows[r].Count; c++)
+            {
+                Navigation slot = rows[r][c].navigation;
+                Selectable up = r > 0 ? rows[r - 1][Mathf.Min(c, rows[r - 1].Count - 1)] : view.CurrentTabButton;
+                Selectable down = r + 1 < rows.Count ? rows[r + 1][Mathf.Min(c, rows[r + 1].Count - 1)] : view.BackButton;
+                Assert(slot.mode == Navigation.Mode.Explicit && slot.selectOnUp == up && slot.selectOnDown == down &&
+                       slot.selectOnLeft == (c > 0 ? rows[r][c - 1] : null) &&
+                       slot.selectOnRight == (c + 1 < rows[r].Count ? rows[r][c + 1] : null),
+                    $"Codex slot row {r} column {c} ({view.CurrentTab}) must move by row and column; the top row " +
+                    "leads up to the open tab and the bottom row down to the back button.");
+            }
+            CodexItemSlotView selected = view.SelectedSlot;
+            Assert(view.BackButton.navigation.mode == Navigation.Mode.Explicit &&
+                   view.BackButton.navigation.selectOnUp == (selected != null ? selected.Button : view.CurrentTabButton),
+                "Up from the codex back button must return to the selected item.");
         }
 
         // Builds every tab in a copy of the home screen with a chosen record, then checks what the player would see.
@@ -204,6 +274,9 @@ namespace TrickalFanGame.Editor
                         $"material {hidden.Art.material?.name}).");
 
                     view.Select(belt);
+                    VerifyNavigation(view);
+                    Assert(view.BackButton.navigation.selectOnUp == beltSlot.Button,
+                        "Up from the codex back button must return to the selected slot.");
                     Assert(beltSlot.SelectedRing.activeSelf && beltSlot.Glow.activeSelf &&
                            beltSlot.SelectedRing.GetComponent<Image>().color == rarity,
                         "The selected slot gets a ring and glow in its rarity color.");
@@ -242,6 +315,13 @@ namespace TrickalFanGame.Editor
                     Assert(view.BuiltRows[2].GetComponentsInChildren<CodexItemSlotView>(true)
                             .All(slot => slot.Definition.Kind == ItemKind.JjangsemSpell),
                         "Only 짱셈스펠 belong below the divider.");
+                    VerifyNavigation(view);
+                    int columns = CodexScreenSetup.GridColumns;
+                    int spellRows = (spells + columns - 1) / columns;
+                    List<List<Button>> rows = view.GridRows();
+                    Assert(rows.Count == spellRows + (jjangsem + columns - 1) / columns &&
+                           rows[spellRows][0].GetComponent<CodexItemSlotView>().Definition.Kind == ItemKind.JjangsemSpell,
+                        "Keyboard rows must follow the sections: spells, then 짱셈스펠 from a new row.");
                     CodexItemSlotView spellSlot = view.Slots.Single(slot => slot.Definition == foundSpell);
                     Assert(spellSlot.Rim.color == UserArtwork.FrameColor(foundSpell.Rarity) && !spellSlot.Question.gameObject.activeSelf,
                         "A found spell card has a rarity frame.");
@@ -253,6 +333,7 @@ namespace TrickalFanGame.Editor
                     int powers = expected.Count(item => item.Kind == ItemKind.Active);
                     Assert(view.Slots.Count == powers && view.Slots.All(slot => slot.Definition.Kind == ItemKind.Active),
                         "The 권능 tab must show every 권능.");
+                    VerifyNavigation(view);
                 }
 
                 home.ReturnHome();

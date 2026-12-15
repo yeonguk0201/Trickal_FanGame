@@ -42,12 +42,13 @@ namespace TrickalFanGame.Editor
         };
         public const string PauseStripName = "Controls Strip";
 
-        // Centred 1920 x 1080 frame; back button and title match the 도감 screen.
-        public static readonly Vector2 TabPanelPosition = new(-660, -50);
-        public static readonly Vector2 TabPanelSize = new(440, 900);
-        public static readonly Vector2 TabViewportSize = new(400, 860);
-        public static readonly Vector2 TabSize = new(360, 62);
-        public const float TabGap = 10f;
+        // Centred 1920 x 1080 frame; back button and title match the 도감 screen. QoL-2 (docs/42): the tab column ends
+        // above the shared bottom-left back button, with slimmer tabs so every topic still fits without scrolling.
+        public static readonly Vector2 TabPanelPosition = new(-660, 2);
+        public static readonly Vector2 TabPanelSize = new(440, 796);
+        public static readonly Vector2 TabViewportSize = new(400, 776);
+        public static readonly Vector2 TabSize = new(360, 58);
+        public const float TabGap = 8f;
         public static readonly Vector2 ContentPanelPosition = new(250, -50);
         public static readonly Vector2 ContentPanelSize = new(1300, 900);
         public static readonly Vector2 ScreenshotPosition = new(250, 125);
@@ -86,6 +87,16 @@ namespace TrickalFanGame.Editor
             Debug.Log($"Help-0 setup complete. {catalog.Topics.Count} help topics " +
                       $"({catalog.Topics.Count(topic => topic.Screenshot != null)} with screenshots), the home 도움말 " +
                       "button and the pause key strip.");
+        }
+
+        // The Frontend part alone (catalog and home help screen), for layout changes that leave the Game Scene pause
+        // strip as it is (QoL-2).
+        public static void SetupHomeScreen()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Exit Play Mode before Help-0 setup.");
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            SetupHome(SetupCatalog());
         }
 
         // ---------- Catalog ----------
@@ -334,7 +345,7 @@ namespace TrickalFanGame.Editor
             dim.raycastTarget = false;
             dim.transform.SetSiblingIndex(0);
 
-            Button back = BackButton(root);
+            Button back = CodexScreenSetup.BuildBackButton(root, "HelpBackButton");
             TMP_Text title = Label(root, "HelpTitle", FrontendHelpView.ScreenTitle, CodexScreenSetup.TitlePosition,
                 CodexScreenSetup.TitleSize, CodexScreenSetup.TitleFontSize, Color.white, TextAlignmentOptions.Left);
             title.fontStyle = FontStyles.Bold;
@@ -367,21 +378,6 @@ namespace TrickalFanGame.Editor
             view.ConfigureLayout(frame, calloutLayer, calloutTemplate, TopicTitlePosition, TextOnlyTitlePosition,
                 new Rect(BodyPosition, BodySize), new Rect(TextOnlyBodyPosition, TextOnlyBodySize));
             return view;
-        }
-
-        private static Button BackButton(RectTransform root)
-        {
-            RectTransform rect = Node(root, "HelpBackButton", CodexScreenSetup.BackPosition, CodexScreenSetup.BackSize);
-            Image image = CodexScreenSetup.Glass(rect, CodexScreenSetup.BackSize.y / 2f, raycast: true);
-            Button button = Ensure<Button>(rect.gameObject);
-            button.targetGraphic = image;
-            button.transition = Selectable.Transition.ColorTint;
-            button.colors = Colors();
-            button.navigation = new Navigation { mode = Navigation.Mode.Automatic };
-            Picture(rect, "ArrowIcon", MenuArtSetup.ArrowLeft, new Vector2(-3, 0), new Vector2(30, 42), Color.white)
-                .raycastTarget = false;
-            Pop(button);
-            return button;
         }
 
         // The hidden tab the view copies once per topic.

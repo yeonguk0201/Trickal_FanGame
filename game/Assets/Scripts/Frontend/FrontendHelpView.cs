@@ -136,6 +136,7 @@ namespace TrickalFanGame.Frontend
         {
             SelectedIndex = index;
             for (int i = 0; i < tabs.Count; i++) Paint(tabs[i], i == index);
+            LinkBack();
             HelpTopic topic = TopicAt(index);
             bool textOnly = topic != null && topic.IsTextOnly;
             Sprite picture = textOnly ? null : topic?.Screenshot;
@@ -306,13 +307,14 @@ namespace TrickalFanGame.Frontend
                 tab.onClick.AddListener(() => Select(index));
                 tabs.Add(tab);
             }
+            // QoL-2: the back button sits under the tab column at the bottom left, so the last tab leads down to it.
             for (int i = 0; i < tabs.Count; i++)
             {
                 tabs[i].navigation = new Navigation
                 {
                     mode = Navigation.Mode.Explicit,
-                    selectOnUp = i > 0 ? tabs[i - 1] : backButton,
-                    selectOnDown = i + 1 < tabs.Count ? tabs[i + 1] : null,
+                    selectOnUp = i > 0 ? tabs[i - 1] : null,
+                    selectOnDown = i + 1 < tabs.Count ? tabs[i + 1] : backButton,
                 };
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(tabContent);
@@ -324,6 +326,17 @@ namespace TrickalFanGame.Frontend
             if (tab.targetGraphic != null) tab.targetGraphic.color = active ? TabActiveColor : TabIdleColor;
             TMP_Text label = tab.GetComponentInChildren<TMP_Text>(true);
             if (label != null) label.color = active ? TabActiveText : Color.white;
+        }
+
+        // Up from the back button returns to the shown topic's tab.
+        private void LinkBack()
+        {
+            if (backButton == null) return;
+            backButton.navigation = new Navigation
+            {
+                mode = Navigation.Mode.Explicit,
+                selectOnUp = SelectedIndex >= 0 && SelectedIndex < tabs.Count ? tabs[SelectedIndex] : null,
+            };
         }
 
         private void RequestBack() => OnBackRequested?.Invoke();

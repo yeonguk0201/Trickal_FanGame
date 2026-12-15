@@ -55,6 +55,20 @@ namespace TrickalFanGame.Editor
 
         public static void VerifyBatch() => Batch(Verify);
 
+        // QoL-2: rebuilds only the Frontend help screen (twice, for duplicates), leaving the Game Scene unsaved.
+        public static void SetupHomeAndVerifyBatch() => Batch(() =>
+        {
+            string frontendGuid = AssetDatabase.AssetPathToGUID(Week13FrontendSetup.ScenePath);
+            Help0Setup.SetupHomeScreen();
+            int frontend = CountTransforms(Week13FrontendSetup.ScenePath);
+            Help0Setup.SetupHomeScreen();
+            Assert(frontend == CountTransforms(Week13FrontendSetup.ScenePath),
+                "Repeated Help-0 home setup duplicated scene objects.");
+            Assert(frontendGuid == AssetDatabase.AssetPathToGUID(Week13FrontendSetup.ScenePath),
+                "Help-0 setup changed the FrontendScene GUID.");
+            Verify();
+        });
+
         // Help-0 adds a sixth home button (moving 설정·나가기·크레딧), so the home layout, the Frontend screens, the
         // codex route and the pause presentation are re-checked.
         public static void VerifyWithRegressionsBatch() => Batch(() =>
@@ -128,6 +142,8 @@ namespace TrickalFanGame.Editor
                 "The description must wrap and allow bold text.");
             Assert(view.ScreenshotFrame != null && view.ScreenshotFrame.GetComponent<Mask>() != null,
                 "The screenshot frame must clip the picture and its callouts.");
+            CodexScreenVerification.VerifyBackButton(view.BackButton, "도움말",
+                view.transform.Find("HelpTabPanel") as RectTransform, (RectTransform)view.TabContent.parent);
         }
 
         // Opens the help screen in a copy of the home screen and checks what the player would see.
@@ -156,6 +172,18 @@ namespace TrickalFanGame.Editor
                 }
                 Assert(view.SelectedIndex == 0 && view.TopicTitle.text == catalog.Topics[0].Title,
                     "The help screen must open on the first topic.");
+                // QoL-2: the back button sits under the tab column, so keyboard order runs down the tabs to it.
+                for (int i = 0; i < view.Tabs.Count; i++)
+                {
+                    Navigation tab = view.Tabs[i].navigation;
+                    Assert(tab.mode == Navigation.Mode.Explicit &&
+                           tab.selectOnUp == (i > 0 ? view.Tabs[i - 1] : null) &&
+                           tab.selectOnDown == (i + 1 < view.Tabs.Count ? view.Tabs[i + 1] : view.BackButton),
+                        $"Help tab {i} must step up and down the column; the last tab leads down to the back button.");
+                }
+                Assert(view.BackButton.navigation.mode == Navigation.Mode.Explicit &&
+                       view.BackButton.navigation.selectOnUp == view.Tabs[0],
+                    "Up from the help back button must return to the shown topic's tab.");
                 LayoutRebuilder.ForceRebuildLayoutImmediate(view.TabContent);
                 float listHeight = LayoutUtility.GetPreferredHeight(view.TabContent);
                 float viewport = ((RectTransform)view.TabContent.parent).rect.height;
@@ -180,6 +208,8 @@ namespace TrickalFanGame.Editor
                 Assert(view.SelectedIndex == power && view.TopicTitle.text == topic.Title &&
                        view.BodyText.text == topic.DisplayBody,
                     "Clicking a tab must show that topic.");
+                Assert(view.BackButton.navigation.selectOnUp == view.Tabs[power],
+                    "Up from the help back button must follow the shown topic's tab.");
                 Assert(view.Tabs[power].targetGraphic.color == FrontendHelpView.TabActiveColor &&
                        view.Tabs.Where((tab, i) => i != power)
                            .All(tab => tab.targetGraphic.color == FrontendHelpView.TabIdleColor),

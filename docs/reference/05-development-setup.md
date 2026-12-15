@@ -2551,6 +2551,8 @@ python tools/sfx-synth/render_sfx.py output/sfx --burst=5
   (`output/menu-review/help-*.png`, `ingame-pause-*.png`).
 - 배치(Setup 포함): `TrickalFanGame.Editor.Help0Verification.SetupAndVerifyBatch`. Setup을 두 번 실행해 중복 오브젝트·
   탭과 Scene GUID를 확인하고 검사한 뒤 캡처한다. 렌더링하므로 `-nographics`를 쓰지 않는다.
+- 배치(홈 화면만 Setup, QoL-2): `TrickalFanGame.Editor.Help0Verification.SetupHomeAndVerifyBatch`. FrontendScene의
+  도움말 화면만 두 번 다시 만들고(Game Scene 일시정지 키 표는 저장하지 않음) 검사한다. 캡처하지 않는다.
 - 배치(커밋 전 회귀): `TrickalFanGame.Editor.Help0Verification.VerifyWithRegressionsBatch`. Menu-2 홈, Codex-0,
   Frontend Flow, Credits-0, 일시정지 화면을 함께 돌린다. 홈 버튼이 여섯 개가 되고 일시정지 창 아래에 키 표가 생기기
   때문이다.
