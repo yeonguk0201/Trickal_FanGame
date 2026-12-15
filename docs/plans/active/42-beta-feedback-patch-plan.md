@@ -195,8 +195,8 @@
 - [x] `web/`: `pnpm lint`, `npx vitest run`(8 tests, 난이도 전환 테스트 추가), `pnpm build` 통과.
 - [x] Unity C# 컴파일: Unity 배치 잠금이 잡혀 있어 배치 대신 Unity 6000.3.22f1 Roslyn `csc`로 런타임 스크립트 전체와 새 검증기를
   scratch 출력에 컴파일해 오류 없음을 확인했다(Editor 전체 어셈블리는 컴파일하지 않음).
-- [ ] Unity 검증기 `Trickal Fan Game/Menu/Verify Diff-3 Run Difficulty`(`Diff3RunDifficultyVerification.VerifyBatch`): 세 에셋 ID,
-  클리어·사망 요청 직렬화, 옛 대기열 요청 → 기본, `RunSession` 기록, Backend 계약 문자열을 검사한다. 아직 실행하지 않았다. 같은 Run
+- [x] Unity 검증기 `Trickal Fan Game/Menu/Verify Diff-3 Run Difficulty`(`Diff3RunDifficultyVerification.VerifyBatch`): 세 에셋 ID,
+  클리어·사망 요청 직렬화, 옛 대기열 요청 → 기본, `RunSession` 기록, Backend 계약 문자열을 검사한다. 2026-12-15 배치 통과, 커밋 전 `Luck3RunLuckVerification.VerifyWithRegressionsBatch` 통과. 같은 Run
   요청 형태를 쓰는 `Luck3RunLuckVerification.VerifyWithRegressionsBatch`도 커밋 전에 함께 돌린다.
 - [ ] 마이그레이션은 로컬·운영 DB 어디에도 적용하지 않았다. 배포 때 `pnpm prisma:migrate:deploy`로 적용한다. Backend를 먼저 배포한 뒤
   새 Unity 빌드를 내야 한다. 옛 Backend는 `ValidationPipe`의 `forbidNonWhitelisted`(`backend/src/main.ts`) 때문에 `difficulty`가 든
@@ -233,8 +233,8 @@
 | 일시정지 창 아래 키 표 | 구현. 같은 배치 통과, Play 확인 전 |
 | 탭별 그림과 주석 | 조작을 뺀 10개 탭 모두 구현: 스킬·스펠·권능·체력(사용자 캡처), 기본 공격·폭탄·아티팩트·방과 지도(Play 캡처), 재화·장애물(원화). 단독 Verify 통과, Play 확인 전 |
 | HUD 키 글자 | 스킬 SPACE·Q, 스펠 SHIFT, 권능 R은 이미 있다. 폭탄 개수 옆 F는 넣었다가 2026-12-15 사용자 결정으로 뺐다. 코드는 Setup 재실행이 배지를 지우고 검증기가 없음을 확인하게 고쳤으나, 사용자 Editor가 열려 있어 재실행·검증 전이다(Game Scene에는 아직 배지가 남아 있음) |
-| 첫 방 조작 안내 | 첫 모험 첫 방 화면 아래 가운데 2줄(WASD 이동·방향키 공격, 문구와 설정 이름 `첫 방 조작 안내`는 2026-12-15 사용자 승인. 홈 도움말에는 토글 설명을 넣지 않기로 함), 방을 나가면 사라지고 한 번만. 설정 HUD 묶음에 `첫 방 조작 안내` 토글(홈 설정·일시정지 설정 공용, `LocalSettings.ControlGuidePending`)을 더해 다시 켤 수 있다. 같은 배치와 `Menu5SettingsVerification`·`Week25Ux0Verification` 단독 Verify 통과, Play 확인 전 |
-| 첫 폭탄 알림 | 처음 폭탄을 주우면 "F로 폭탄 놓기" 3초(`LocalSettings.BombNoticePending`, 토글을 켜면 다시 나옴). 같은 배치 통과, Play 확인 전 |
+| 첫 방 조작 안내 | 첫 모험 첫 방 화면 아래 가운데 2줄(WASD 이동·방향키 공격, 문구와 설정 이름 `첫 방 조작 안내`는 2026-12-15 사용자 승인. 홈 도움말에는 토글 설명을 넣지 않기로 함), 방을 나가면 사라지고 한 번만. 설정 HUD 묶음에 `첫 방 조작 안내` 토글(홈 설정·일시정지 설정 공용, `LocalSettings.ControlGuidePending`)을 더해 다시 켤 수 있다. 같은 배치와 `Menu5SettingsVerification`·`Week25Ux0Verification` 단독 Verify 통과, 2026-12-15 사용자 Play 확인 |
+| 첫 폭탄 알림 | 처음 폭탄을 주우면 "F로 폭탄 놓기" 3초(`LocalSettings.BombNoticePending`, 토글을 켜면 다시 나옴). 같은 배치 통과, 2026-12-15 사용자 Play 확인 |
 | 사이트 조작표 대조 | 2026-12-15 대조. `GameControls.Bindings`(일시정지 키 줄·홈 도움말 조작 탭의 기준) 9개와 사이트 `CONTROLS`(`web/src/lib/site-config.ts`)를 비교했다. 키·동작 이름·순서는 같고 사이트 홈 조작표에만 `Esc 일시정지`가 없어 `CONTROLS`에 넣었다(다운로드 페이지는 따로 붙이던 Esc를 빼고 같은 목록을 씀). 일시정지 한 줄 표의 짧은 이름(공격·저학년·고학년·권능)과 사이트 키캡 표기(W A S D, 화살표)는 의도된 표기 차이로 둔다. Unity 쪽 변경 없음. `web/` `pnpm lint`·`pnpm build` 통과, 사이트 화면 확인 전. 홈 조작표가 2열 9줄이 되어 마지막 줄이 한 칸만 차므로 모양이 마음에 안 들면 되돌릴 수 있다 |
 
 - 회귀 묶음 중 이번 변경과 관계없이 이미 깨져 있던 두 가지를 확인했다. ① `FrontendScene` 도감 목록에 최근
@@ -398,9 +398,10 @@
   (가려진 곳만 어두운 실루엣, 투명한 곳·캐노피만 있는 곳은 그대로), 좌우 반전, 페이드, 위·밖·숨김·사망·토글 끔·캐노피 숨김 시
   미표시를 확인한다. 캐노피 연결(`FairyKingdomArtworkView`)은 Play 전용이라 수동 확인으로 본다. 픽업(정렬 10, 그림자 자식
   제외, 렌더 픽셀로 덮인 쪽만 실루엣)·상자 사례는 같은 검증기에 더했다.
-- [ ] 픽업·상자를 더한 검증기 재실행: 2026-12-15 배치는 열린 Editor의 프로젝트 잠금으로 실행되지 않았다. 같은 메뉴를 열린
-  Editor에서 실행해 "Occl-0 canopy silhouette verification passed (pickup and chest included)" 로그를 확인한다.
-- [ ] 수동 확인(실제 Play): 나무가 있는 방에서 나무 머리 뒤(위 칸)로 걸어 들어가면 플레이어가 나무 위에 어두운 실루엣으로
+- [x] 픽업·상자를 더한 검증기 재실행: 2026-12-15 열린 Editor와 배치에서 "Occl-0 canopy silhouette verification passed (pickup and chest
+  included)" 확인. 커밋 전 `FairyKingdomArtworkVerification.VerifyWithCombatRegressionsBatch`는 이번 변경과 무관한 기존 실패
+  (`Week16Artifact1` 케틀벨 2스택 검사, Stack-0 `da9653be`에서 스택 제한을 푼 뒤 남은 기대값)에서 멈춰 뒤 검사는 실행되지 않았다.
+- [x] 수동 확인(실제 Play, 2026-12-15 사용자 확인): 나무가 있는 방에서 나무 머리 뒤(위 칸)로 걸어 들어가면 플레이어가 나무 위에 어두운 실루엣으로
   보이고 나무는 반투명해지지 않는지, 적·독 장판·가시 돌·바닥 픽업·상자가 나무 머리 뒤에 있을 때도 같은지, 나무 밖으로 나오면 실루엣이
   사라지는지, 나무를 쳐서 흔들릴 때·쓰러질 때 실루엣이 어긋나지 않는지 본다. 개발 패널 토글로 켜고 끈 모습을 비교한다.
 
@@ -426,7 +427,7 @@
 - 상점에서 돈이 없어도 물건을 골라 설명을 읽을 수 있게 하고 구매만 막는다(F1 3).
 - 상태(2026-12-15): 구현. 판매 완료·빈 칸이 아닌 상품은 모두 칸을 눌러(또는 Enter) 구매 창을 연다(`ShopView.CanReadOffer`).
   돈이 모자라면 창은 `취소`가 골라진 채 열리고 `구매` 버튼은 꺼지며, Enter로 `구매`를 고르면 "골드 부족"만 뜨고 아무것도 사지
-  않는다. "보유 한도" 상품도 읽기 전용으로 열린다(2026-12-15 사용자 결정). 투자 목록은 줄에 설명이 이미 보여 바꾸지 않았다. `Week22Shop0Verification.Verify` 통과(새 검사 포함), Play 확인 전.
+  않는다. "보유 한도" 상품도 읽기 전용으로 열린다(2026-12-15 사용자 결정). 투자 목록은 줄에 설명이 이미 보여 바꾸지 않았다. `Week22Shop0Verification.Verify` 통과(새 검사 포함), 커밋 전 `VerifyWithRegressionsBatch` 통과, 2026-12-15 사용자 Play 확인.
 
 ### QoL-1 HUD·일시정지 가독성(2026-12-14 사용자 추가)
 
@@ -455,7 +456,7 @@
 - 검증: `CodexScreenVerification.SetupAndVerifyBatch` 통과(캡처 `output/menu-review/codex-*.png`),
   `Help0Verification.SetupHomeAndVerifyBatch`(Game Scene 저장 없이 홈 도움말만 Setup) 통과. 두 검증기에 공용 버튼 위치·크기·
   모양, 위 창과의 간격, 이동 순서 검사를 넣었다. 커밋 전 회귀 묶음(`CodexScreenVerification`·`Help0Verification`의
-  `VerifyWithRegressionsBatch`)과 Play 확인 전.
+  `VerifyWithRegressionsBatch`) 중 `Help0Verification` 묶음 통과(Codex-0 포함), 2026-12-15 사용자 Play 확인.
 - 2026-12-15 사용자 결정: 뒤로가기 위 이동(선택한 아이템·보고 있는 탭), 도감 제목 이동, 도움말 탭 축소를 그대로 쓴다.
 
 ### QoL-3 키보드 우선 포커스(2026-12-15 사용자 추가)
@@ -482,7 +483,7 @@
 - 검증기: `Trickal Fan Game/Beta/Verify QoL-3 Keyboard First Focus`(`QoL3KeyboardFirstFocusVerification.Verify`).
   규칙·`MenuPopEffect` 부분은 배치 통과. 호버 테두리 확장 부분은 사용자 Editor가 열려 있어 배치 미실행 — Editor에서 위
   메뉴를 실행해 "QoL-3 verification passed" 로그를 확인한다.
-- Play 확인 전: (1) 상점 칸 위에 커서를 두고 E로 상점 열기 → 포커스가 첫 판매 칸에 있고 Enter가 그 칸을 연다.
+- [x] Play 확인(2026-12-15 사용자 확인): (1) 상점 칸 위에 커서를 두고 E로 상점 열기 → 포커스가 첫 판매 칸에 있고 Enter가 그 칸을 연다.
   (2) 칸을 클릭해 확인창을 열고 커서가 취소 버튼 위에 오게 둔 채 Enter → 구매된다. (3) 홈·일시정지에서 커서를 버튼 위에
   둔 채 화면을 열고 방향키·Enter → 키보드 포커스 버튼만 커지고 눌린다. 마우스를 움직이면 호버 버튼이 포커스를 가져가고,
   방향키를 누르면 다시 키보드 포커스로 돌아간다. (4) 보상 3택1에서 카드 위에 커서를 둔 채 열기 → 첫 카드가 선택돼 있다.
