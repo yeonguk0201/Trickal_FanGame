@@ -37,7 +37,8 @@
 | --- | --- | --- | --- |
 | 게임 시작 → 캐릭터 선택 | `FrontendCharacterSelectionView` | "캐릭터를 선택해 주세요." | `game/Assets/Scripts/Frontend/FrontendHomeView.cs` |
 | 스킬 강화 | `FrontendSkillUpgradeView` | 스킬 포인트로 스킬 레벨업("1 포인트로 강화") | 같은 파일 |
-| 도감 | `FrontendCodexView` | 얻어 본 아이템 기록. 탭: 아티팩트·스펠(짱셈스펠 구분선)·권능 | `FrontendCodexView.cs` |
+| 도감 | `FrontendCodexView` | 얻어 본 아이템 기록. 탭: 아티팩트·스펠(짱셈스펠 구분선)·권능·장애물(함정 구분선). 장애물은 한 번이라도 부순 것만, 함정은 처음부터 모두 보임 | `FrontendCodexView.cs`, `CodexObstacleCatalog.cs` |
+| 비밀 구덩이 | `SecretPit` | 장애물을 부순 자리에 생기는 비밀방 입구. 화면 이름(도감 드롭 문구 등)은 "비밀 구덩이"(사용자 확인 2026-12-16) | `CodexObstacleDrops.SecretPitName` |
 | 도움말 | `FrontendHelpView`, `HelpCatalog` | 탭: 조작·기본 공격·스킬·스펠·권능·아티팩트·체력·재화·폭탄·방과 지도·장애물 | `Help0Setup.DefaultTopics()` |
 | 크레딧 | `FrontendCreditsView` | | 같은 파일 |
 | 일시정지 (Esc) | `GamePauseArtifactView` | 게임 재개·설정·홈으로 나가기·처음부터 다시하기. 현재 시드·상세 스탯·찾은 아티팩트 | `game/Assets/Editor/InGamePresentationSetup.cs`, `Week13Hud7BSetup.cs` |

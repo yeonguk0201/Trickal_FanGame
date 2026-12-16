@@ -37,6 +37,8 @@ namespace TrickalFanGame.Frontend
         public GameObject Glow => glow;
         public TMP_Text Question => question;
         public ItemDefinition Definition { get; private set; }
+        // Codex-1: the 장애물 tab entry this slot shows (null for an item slot).
+        public CodexObstacleEntry Obstacle { get; private set; }
         public bool Discovered { get; private set; }
         public bool Selected { get; private set; }
 
@@ -62,6 +64,7 @@ namespace TrickalFanGame.Frontend
         public void Bind(ItemDefinition definition, bool discovered, bool selected)
         {
             Definition = definition;
+            Obstacle = null;
             Discovered = discovered;
             Selected = selected;
             if (definition == null) return;
@@ -93,13 +96,51 @@ namespace TrickalFanGame.Frontend
 
             if (rim != null) rim.color = !artifact && discovered ? rarity : EdgeColor;
             if (question != null) question.gameObject.SetActive(!discovered && !artifact);
+            selectedColor = discovered ? rarity : UnknownRingColor;
             SetSelected(selected);
         }
+
+        // Codex-1: an obstacle or trap drawing on its group color, or a dark silhouette on grey glass while the kind
+        // has not been broken yet (the artifact look, docs/39).
+        public void BindObstacle(CodexObstacleEntry entry, Sprite sprite, bool discovered, bool selected)
+        {
+            Definition = null;
+            Obstacle = entry;
+            Discovered = discovered;
+            Selected = selected;
+            if (entry == null) return;
+            Color group = ObstacleColor(entry.Group);
+            if (background != null) background.color = discovered ? WithAlpha(group, RarityAlpha) : GlassColor;
+            if (art != null)
+            {
+                art.sprite = sprite;
+                art.material = null;
+                art.color = discovered ? Color.white : SilhouetteColor;
+                art.preserveAspect = true;
+                RectTransform rect = art.rectTransform;
+                float inset = ((RectTransform)transform).rect.width * ArtifactPadding;
+                rect.offsetMin = new Vector2(inset, inset);
+                rect.offsetMax = new Vector2(-inset, -inset);
+            }
+            if (rim != null) rim.color = EdgeColor;
+            if (question != null) question.gameObject.SetActive(false);
+            selectedColor = discovered ? group : UnknownRingColor;
+            SetSelected(selected);
+        }
+
+        // Codex-1: slot colors of the two groups of the 장애물 tab (obstacles sandy, traps a muted red).
+        public static readonly Color ObstacleGroupColor = new(0.78f, 0.66f, 0.45f, 1f);
+        public static readonly Color TrapGroupColor = new(0.8f, 0.42f, 0.42f, 1f);
+
+        public static Color ObstacleColor(CodexObstacleGroup group) =>
+            group == CodexObstacleGroup.Trap ? TrapGroupColor : ObstacleGroupColor;
+
+        private Color selectedColor = UnknownRingColor;
 
         public void SetSelected(bool selected)
         {
             Selected = selected;
-            Color color = Definition != null && Discovered ? UserArtwork.FrameColor(Definition.Rarity) : UnknownRingColor;
+            Color color = selectedColor;
             if (selectedRing != null)
             {
                 selectedRing.SetActive(selected);

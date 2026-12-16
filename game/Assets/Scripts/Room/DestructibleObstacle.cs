@@ -510,6 +510,8 @@ namespace TrickalFanGame.Room
             RoomTrap trap = GetComponent<RoomTrap>();
             if (trap == null || trap.Kind != RoomTrapKind.Fire) CombatSfx.Play(CombatSfxCue.ObstacleBreak);
             bool firstBreak = runState == null || runState.TryMarkObstacleDestroyed(obstacleId);
+            // Codex-1: the 도감 장애물 tab shows a kind once it has been broken in any Run.
+            TrickalFanGame.Meta.ObstacleDiscoveryLog.Record(variantId);
             if (firstBreak && isBurning && runProgress != null) runProgress.RecordBurnedObstacle();
             if (firstBreak && TryRollDevelopmentPit(out ResourceDropEntry forcedPit)) SpawnDrop(forcedPit);
             else if (firstBreak && TryForceDevelopmentEnemies()) SpawnEnemies();

@@ -77,11 +77,14 @@ namespace TrickalFanGame.Frontend
             if (GUILayout.Button("DEV: CODEX ALL", GUILayout.Height(28f)))
             {
                 ItemDiscoveryLog.ReplaceAll(codex.Items.Select(item => item.ItemId));
+                // Codex-1: every obstacle kind of the 장애물 tab counts as broken too.
+                ObstacleDiscoveryLog.ReplaceAll(codex.Obstacles.Where(entry => !entry.IsTrap).Select(entry => entry.Id));
                 codex.Refresh();
             }
             if (GUILayout.Button("DEV: CODEX CLEAR", GUILayout.Height(28f)))
             {
                 ItemDiscoveryLog.ReplaceAll(null);
+                ObstacleDiscoveryLog.ReplaceAll(null);
                 codex.Refresh();
             }
             GUILayout.EndHorizontal();

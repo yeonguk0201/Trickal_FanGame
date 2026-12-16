@@ -138,8 +138,9 @@ namespace TrickalFanGame.Editor
                 "The codex item list is out of date. Missing: " + string.Join(", ", wanted.Except(actual)) +
                 "; extra: " + string.Join(", ", actual.Except(wanted)) + ". Run Setup Codex Screen.");
 
-            Assert(view.BackButton != null && view.TabButtons.Count == 3 && view.TabButtons.All(tab => tab != null) &&
-                   view.TabLabelTexts.Count == 3 && view.GridScroll != null && view.GridContent != null &&
+            Assert(view.BackButton != null && view.TabButtons.Count == CodexScreenSetup.TabCount &&
+                   view.TabButtons.All(tab => tab != null) &&
+                   view.TabLabelTexts.Count == CodexScreenSetup.TabCount && view.GridScroll != null && view.GridContent != null &&
                    view.SlotTemplate != null && view.DetailArt != null && view.DetailName != null &&
                    view.DescriptionScroll != null && view.DescriptionText != null && view.StackText != null &&
                    view.StackDivider != null, "Missing codex references.");
@@ -195,7 +196,7 @@ namespace TrickalFanGame.Editor
         }
 
         // QoL-2: tabs → grid rows → back button, in screen order.
-        private static void VerifyNavigation(FrontendCodexView view)
+        internal static void VerifyNavigation(FrontendCodexView view)
         {
             List<List<Button>> rows = view.GridRows();
             Assert(rows.Count > 0 && rows.All(row => row.Count > 0), $"The {view.CurrentTab} tab has no grid rows.");

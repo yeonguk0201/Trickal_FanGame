@@ -16,6 +16,8 @@ namespace TrickalFanGame.Frontend
         Artifact = 0,
         Spell = 1,
         Power = 2,
+        // Codex-1 (docs/42): obstacles and traps.
+        Obstacle = 3,
     }
 
     // Codex-0 (docs/39): the 도감 opened from the home menu. Tabs split artifacts, spells (one-use spells, then
@@ -24,6 +26,10 @@ namespace TrickalFanGame.Frontend
     // stacks change it. The grid and the description scroll with the wheel or by dragging.
     // Items come from the serialized list Codex setup collects from Assets/Items; what is found comes from
     // ItemDiscoveryLog.
+    // Codex-1 (docs/42): a fourth tab, 장애물, lists the obstacle kinds (rock and tree first, then the special ones)
+    // and under a 함정 divider the traps. An obstacle shows once it has been broken (ObstacleDiscoveryLog); traps
+    // always show. The detail pane gives how it breaks, its description, and what it leaves in words
+    // (CodexObstacleDrops) or, for a trap, its damage and effects.
     public sealed class FrontendCodexView : MonoBehaviour
     {
         public const string ScreenTitle = "도감";
@@ -31,16 +37,17 @@ namespace TrickalFanGame.Frontend
         public const string StackDividerLabel = "스택 효과";
         public const string UnknownName = "???";
         public const string UnknownRarity = "미획득";
-        public static readonly string[] TabLabels = { "아티팩트", "스펠", "권능" };
+        public static readonly string[] TabLabels = { "아티팩트", "스펠", "권능", "장애물" };
         public static readonly Color TabActiveColor = new(1f, 0.914f, 0.659f, 1f);
         public static readonly Color TabActiveText = new(0.165f, 0.13f, 0.25f, 1f);
         public static readonly Color TabIdleColor = new(0.086f, 0.102f, 0.204f, 0.72f);
         public static readonly Color UnknownBadgeColor = new(1f, 1f, 1f, 0.18f);
 
         [SerializeField] private List<ItemDefinition> items = new();
+        [SerializeField] private List<CodexObstacleEntry> obstacles = new();
         [SerializeField] private Button backButton;
-        [SerializeField] private Button[] tabButtons = new Button[3];
-        [SerializeField] private TMP_Text[] tabLabels = new TMP_Text[3];
+        [SerializeField] private Button[] tabButtons = new Button[4];
+        [SerializeField] private TMP_Text[] tabLabels = new TMP_Text[4];
         [SerializeField] private ScrollRect gridScroll;
         [SerializeField] private RectTransform gridContent;
         [SerializeField] private GridLayoutGroup sectionTemplate;
@@ -63,6 +70,7 @@ namespace TrickalFanGame.Frontend
         private bool listening;
 
         public IReadOnlyList<ItemDefinition> Items => items;
+        public IReadOnlyList<CodexObstacleEntry> Obstacles => obstacles;
         public Button BackButton => backButton;
         public IReadOnlyList<Button> TabButtons => tabButtons;
         public IReadOnlyList<TMP_Text> TabLabelTexts => tabLabels;
@@ -81,12 +89,18 @@ namespace TrickalFanGame.Frontend
         public IReadOnlyList<GameObject> BuiltRows => built;
         public CodexTab CurrentTab { get; private set; }
         public ItemDefinition SelectedItem { get; private set; }
+        public CodexObstacleEntry SelectedObstacle { get; private set; }
 
         public event Action OnBackRequested;
 
         public void ConfigureItems(IEnumerable<ItemDefinition> configuredItems)
         {
             items = configuredItems?.Where(item => item != null).ToList() ?? new List<ItemDefinition>();
+        }
+
+        public void ConfigureObstacles(IEnumerable<CodexObstacleEntry> configuredObstacles)
+        {
+            obstacles = configuredObstacles?.Where(entry => entry != null).ToList() ?? new List<CodexObstacleEntry>();
         }
 
         public void ConfigureControls(Button back, Button[] tabs, TMP_Text[] labels, ScrollRect grid,
@@ -186,6 +200,12 @@ namespace TrickalFanGame.Frontend
             CurrentTab = tab;
             UpdateTabs();
             BuildGrid();
+            if (tab == CodexTab.Obstacle)
+            {
+                ShowObstacleTab();
+                return;
+            }
+            SelectedObstacle = null;
             List<ItemDefinition> tabItems = SectionsOf(tab).SelectMany(ItemsOf).ToList();
             selectedIds.TryGetValue(tab, out string selectedId);
             ItemDefinition selected = tabItems.FirstOrDefault(item => item.ItemId == selectedId) ??
@@ -200,6 +220,47 @@ namespace TrickalFanGame.Frontend
             }
         }
 
+        // The 장애물 tab keeps its selection as an obstacle entry; the grid scroll restores like the other tabs.
+        private void ShowObstacleTab()
+        {
+            SelectedItem = null;
+            List<CodexObstacleEntry> entries = ObstaclesOf(CodexObstacleGroup.Obstacle)
+                .Concat(ObstaclesOf(CodexObstacleGroup.Trap)).ToList();
+            selectedIds.TryGetValue(CodexTab.Obstacle, out string selectedId);
+            CodexObstacleEntry selected = entries.FirstOrDefault(entry => entry.Id == selectedId) ??
+                                          entries.FirstOrDefault(IsObstacleVisible) ?? entries.FirstOrDefault();
+            LinkNavigation();
+            SelectObstacle(selected);
+            if (gridScroll != null)
+            {
+                Canvas.ForceUpdateCanvases();
+                gridScroll.verticalNormalizedPosition =
+                    gridPositions.TryGetValue(CodexTab.Obstacle, out float position) ? position : 1f;
+            }
+        }
+
+        public List<CodexObstacleEntry> ObstaclesOf(CodexObstacleGroup group) => obstacles
+            .Where(entry => entry != null && entry.Group == group)
+            .Select((entry, index) => (entry, index))
+            .OrderBy(pair => CodexObstacleCatalog.OrderOf(pair.entry.Id) < 0 ? int.MaxValue
+                : CodexObstacleCatalog.OrderOf(pair.entry.Id))
+            .ThenBy(pair => pair.index)
+            .Select(pair => pair.entry)
+            .ToList();
+
+        public static bool IsObstacleVisible(CodexObstacleEntry entry) =>
+            CodexObstacleCatalog.IsVisible(entry, ObstacleDiscoveryLog.IsDiscovered);
+
+        public void SelectObstacle(CodexObstacleEntry entry)
+        {
+            SelectedObstacle = entry;
+            SelectedItem = null;
+            if (entry != null) selectedIds[CodexTab.Obstacle] = entry.Id;
+            foreach (CodexItemSlotView slot in slots) slot.SetSelected(entry != null && slot.Obstacle == entry);
+            BindObstacleDetail(entry);
+            LinkBack();
+        }
+
         public void Select(ItemDefinition item)
         {
             SelectedItem = item;
@@ -210,7 +271,8 @@ namespace TrickalFanGame.Frontend
         }
 
         public CodexItemSlotView SelectedSlot =>
-            SelectedItem == null ? null : slots.FirstOrDefault(slot => slot.Definition == SelectedItem);
+            SelectedObstacle != null ? slots.FirstOrDefault(slot => slot.Obstacle == SelectedObstacle)
+            : SelectedItem == null ? null : slots.FirstOrDefault(slot => slot.Definition == SelectedItem);
 
         // The grid as rows of slot buttons, top to bottom; each section starts a new row.
         public List<List<Button>> GridRows()
@@ -278,14 +340,24 @@ namespace TrickalFanGame.Frontend
             for (int i = 0; i < tabButtons.Length; i++)
             {
                 var tab = (CodexTab)i;
-                List<ItemDefinition> tabItems = SectionsOf(tab).SelectMany(ItemsOf).ToList();
-                int found = tabItems.Count(item => ItemDiscoveryLog.IsDiscovered(item.ItemId));
+                int found, total;
+                if (tab == CodexTab.Obstacle)
+                {
+                    found = obstacles.Count(IsObstacleVisible);
+                    total = obstacles.Count(entry => entry != null);
+                }
+                else
+                {
+                    List<ItemDefinition> tabItems = SectionsOf(tab).SelectMany(ItemsOf).ToList();
+                    found = tabItems.Count(item => ItemDiscoveryLog.IsDiscovered(item.ItemId));
+                    total = tabItems.Count;
+                }
                 bool active = tab == CurrentTab;
                 if (tabButtons[i] != null && tabButtons[i].targetGraphic != null)
                     tabButtons[i].targetGraphic.color = active ? TabActiveColor : TabIdleColor;
                 if (i < tabLabels.Length && tabLabels[i] != null)
                 {
-                    tabLabels[i].text = $"{TabLabels[i]}  <size=62%>{found} / {tabItems.Count}</size>";
+                    tabLabels[i].text = $"{TabLabels[i]}  <size=62%>{found} / {total}</size>";
                     tabLabels[i].color = active ? TabActiveText : Color.white;
                 }
             }
@@ -295,6 +367,11 @@ namespace TrickalFanGame.Frontend
         {
             if (gridContent == null || sectionTemplate == null || slotTemplate == null) return;
             Clear();
+            if (CurrentTab == CodexTab.Obstacle)
+            {
+                BuildObstacleGrid();
+                return;
+            }
             ItemKind[] sections = SectionsOf(CurrentTab);
             for (int s = 0; s < sections.Length; s++)
             {
@@ -322,12 +399,56 @@ namespace TrickalFanGame.Frontend
                     slots.Add(slot);
                 }
             }
+            FinishGrid();
+        }
+
+        private void FinishGrid()
+        {
             sectionTemplate.gameObject.SetActive(false);
             slotTemplate.gameObject.SetActive(false);
             if (dividerTemplate != null) dividerTemplate.SetActive(false);
             LayoutRebuilder.ForceRebuildLayoutImmediate(gridContent);
             AlignSectionsLeft();
         }
+
+        // Codex-1: obstacles, then traps under a 함정 divider, like the spell tab's 짱셈스펠 split.
+        private void BuildObstacleGrid()
+        {
+            CodexObstacleGroup[] groups = { CodexObstacleGroup.Obstacle, CodexObstacleGroup.Trap };
+            for (int g = 0; g < groups.Length; g++)
+            {
+                if (g > 0) AddDivider(CodexObstacleCatalog.TrapDividerLabel);
+                GridLayoutGroup section = Instantiate(sectionTemplate, gridContent);
+                section.name = "Codex Section " + groups[g];
+                section.gameObject.SetActive(true);
+                built.Add(section.gameObject);
+                foreach (CodexObstacleEntry entry in ObstaclesOf(groups[g]))
+                {
+                    CodexItemSlotView slot = Instantiate(slotTemplate, section.transform);
+                    slot.name = "Codex Slot " + entry.Id;
+                    slot.gameObject.SetActive(true);
+                    slot.BindObstacle(entry, ObstacleSprite(entry), IsObstacleVisible(entry), false);
+                    slot.Clicked += clicked => SelectObstacle(clicked.Obstacle);
+                    slots.Add(slot);
+                }
+            }
+            FinishGrid();
+        }
+
+        private void AddDivider(string text)
+        {
+            if (dividerTemplate == null) return;
+            GameObject divider = Instantiate(dividerTemplate, gridContent);
+            divider.name = "Codex Divider";
+            divider.SetActive(true);
+            TMP_Text label = divider.GetComponentInChildren<TMP_Text>(true);
+            if (label != null) label.text = text;
+            built.Add(divider);
+        }
+
+        // The room drawing of the kind (FairyKingdomArtwork catalog), fitted one unit wide; UI only reads its rect.
+        public static Sprite ObstacleSprite(CodexObstacleEntry entry) =>
+            entry == null ? null : FairyKingdomArtwork.Fit(entry.ArtworkId, 1f);
 
         // A centred grid narrows to its child count, so a section shorter than one row (six powers) would sit
         // off the full-row columns. Fill from the left inside the centred full-row block instead.
@@ -383,6 +504,7 @@ namespace TrickalFanGame.Frontend
                 rarityLabel.color = found && item.Rarity == ItemRarity.Common ? TabActiveText : Color.white;
             }
 
+            SetStackHeading(StackDividerLabel);
             List<string> stacks = found ? CodexStackSummary.Lines(item) : new List<string>();
             if (stackDivider != null) stackDivider.SetActive(stacks.Count > 0);
             if (stackText != null)
@@ -396,6 +518,74 @@ namespace TrickalFanGame.Frontend
                 descriptionScroll.verticalNormalizedPosition = 1f;
             }
         }
+
+        private void BindObstacleDetail(CodexObstacleEntry entry)
+        {
+            bool visible = IsObstacleVisible(entry);
+            if (detailArt != null)
+            {
+                detailArt.gameObject.SetActive(entry != null);
+                if (entry != null) detailArt.BindObstacle(entry, ObstacleSprite(entry), visible, true);
+            }
+            if (entry == null)
+            {
+                BindDetail(null);
+                return;
+            }
+
+            CodexObstacleText text = entry.Text;
+            SetText(detailName, visible ? text?.Name ?? entry.Id : UnknownName);
+            SetText(kindText, visible ? CodexObstacleCatalog.RemovalLine(entry) : string.Empty);
+            SetText(descriptionText, visible ? text?.Description ?? string.Empty : CodexObstacleCatalog.UnknownDescription);
+            if (descriptionText != null) descriptionText.alpha = visible ? 1f : 0.6f;
+            if (rarityBadge != null)
+            {
+                rarityBadge.gameObject.SetActive(true);
+                rarityBadge.color = visible ? BadgeShade(CodexItemSlotView.ObstacleColor(entry.Group)) : UnknownBadgeColor;
+            }
+            if (rarityLabel != null)
+            {
+                rarityLabel.text = !visible ? CodexObstacleCatalog.UnknownBadge
+                    : entry.IsTrap ? CodexObstacleCatalog.TrapBadge : CodexObstacleCatalog.ObstacleBadge;
+                rarityLabel.color = Color.white;
+            }
+
+            SetStackHeading(entry.IsTrap ? CodexObstacleCatalog.EffectsHeading : CodexObstacleCatalog.DropsHeading);
+            string body = visible ? ObstacleDetailBody(entry) : string.Empty;
+            if (stackDivider != null) stackDivider.SetActive(body.Length > 0);
+            if (stackText != null)
+            {
+                stackText.gameObject.SetActive(body.Length > 0);
+                stackText.text = body;
+            }
+            if (descriptionScroll != null)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(descriptionScroll.content);
+                descriptionScroll.verticalNormalizedPosition = 1f;
+            }
+        }
+
+        // Under the heading: a trap's effects, then (a trap that breaks into pickups) its drops under a small heading;
+        // an obstacle's drops.
+        public static string ObstacleDetailBody(CodexObstacleEntry entry)
+        {
+            if (entry == null) return string.Empty;
+            List<string> drops = CodexObstacleDrops.Lines(entry);
+            if (!entry.IsTrap) return BulletList(drops);
+            string effects = BulletList(entry.Text?.Effects ?? Array.Empty<string>());
+            bool hasDrops = entry.Breakable && CodexObstacleDrops.Chances(entry).Count > 0;
+            if (!hasDrops) return effects;
+            return effects + $"\n\n<color=#FFE9A8><b>{CodexObstacleCatalog.DropsHeading}</b></color>\n" + BulletList(drops);
+        }
+
+        private void SetStackHeading(string heading)
+        {
+            if (stackDivider == null) return;
+            Transform label = stackDivider.transform.Find("Label");
+            if (label != null && label.TryGetComponent(out TMP_Text text)) text.text = heading;
+        }
+
+        private static Color BadgeShade(Color color) => color * new Color(0.72f, 0.72f, 0.72f, 1f);
 
         // The rarity badge: a darker shade of the rarity color so white text reads; 일반 stays a white pill.
         public static Color BadgeColor(ItemRarity rarity)

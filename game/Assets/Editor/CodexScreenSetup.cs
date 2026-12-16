@@ -4,6 +4,8 @@ using System.Linq;
 using TMPro;
 using TrickalFanGame.Frontend;
 using TrickalFanGame.Item;
+using TrickalFanGame.Resource;
+using TrickalFanGame.Room;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -23,6 +25,10 @@ namespace TrickalFanGame.Editor
         public const string HomeButtonName = "HomeCodexButton";
         public const string ButtonLabel = "도감";
         public const string ItemsFolder = "Assets/Items";
+        // Codex-1 (docs/42): the 장애물 tab reads the special obstacle kinds and the trap Prefabs from here.
+        public const string ObstacleVariantsFolder = "Assets/Rooms/ObstacleVariants";
+        public const string TrapPrefabsFolder = "Assets/Prefabs/Traps";
+        public const int TabCount = 4;
 
         public static readonly Color PanelColor = new(0.086f, 0.102f, 0.204f, 0.72f);
         public static readonly Color EdgeColor = new(1f, 1f, 1f, 0.3f);
@@ -35,9 +41,11 @@ namespace TrickalFanGame.Editor
         // of the tabs and grid, and the grid pane ends above the back button.
         public static readonly Vector2 TitlePosition = new(-766, 460);
         public static readonly Vector2 TitleSize = new(260, 80);
-        public static readonly Vector2 TabsPosition = new(-536, 364);
         public static readonly Vector2 TabSize = new(232, 72);
         public const float TabGap = 12f;
+        // Codex-1: four tabs from the same left edge as the earlier three (the grid pane's left edge, x = -896).
+        public static readonly Vector2 TabsPosition =
+            new(-896f + (TabSize.x * TabCount + TabGap * (TabCount - 1)) / 2f, 364);
         public static readonly Vector2 GridPanelPosition = new(-281, -44);
         public static readonly Vector2 GridPanelSize = new(1230, 704);
         public static readonly Vector2 GridViewportSize = new(1174, 652);
@@ -85,7 +93,8 @@ namespace TrickalFanGame.Editor
             // After opening the scene: a single-mode open unloads item assets no scene uses yet, which would turn an
             // earlier list into missing references.
             List<ItemDefinition> items = CollectItems();
-            PreloadGlyphs(items);
+            List<CodexObstacleEntry> obstacles = CollectObstacles();
+            PreloadGlyphs(items, obstacles);
             FrontendHomeView home = FindSingle<FrontendHomeView>(scene);
             if (home.QuitButton == null || home.SkillUpgradeButton == null || home.SettingsButton == null)
                 throw new InvalidOperationException("The home menu is missing. Run the Frontend setups first.");
@@ -99,6 +108,7 @@ namespace TrickalFanGame.Editor
             FrontendCodexView view = BuildPanel(home.transform);
             Undo.RecordObject(view, "Configure codex items");
             view.ConfigureItems(items);
+            view.ConfigureObstacles(obstacles);
             FrontendStartButton button = HomeButton(homeMenu);
             Undo.RecordObject(home, "Configure codex route");
             home.ConfigureCodex(button, view);
@@ -118,7 +128,8 @@ namespace TrickalFanGame.Editor
                       $"({items.Count(i => i.Kind == ItemKind.Artifact)} artifacts, " +
                       $"{items.Count(i => i.Kind == ItemKind.SingleUseSpell)} spells, " +
                       $"{items.Count(i => i.Kind == ItemKind.JjangsemSpell)} 짱셈스펠, " +
-                      $"{items.Count(i => i.Kind == ItemKind.Active)} 권능), opened from the home 도감 button.");
+                      $"{items.Count(i => i.Kind == ItemKind.Active)} 권능) and {obstacles.Count} obstacles " +
+                      $"({obstacles.Count(o => o.IsTrap)} traps), opened from the home 도감 button.");
         }
 
         public static bool BelongsInCodex(ItemDefinition item) =>
@@ -135,8 +146,52 @@ namespace TrickalFanGame.Editor
             .OrderBy(item => item.ItemId, StringComparer.Ordinal)
             .ToList();
 
+        // Codex-1: the 장애물 tab in screen order. Rock and tree have no variant asset: the rock takes the basic
+        // obstacle drop table and hit count every room rock is built with, the tree the tree hit count and no drops.
+        // A special obstacle keeps a reference to its variant, so its hits and drops are always the asset's. A trap
+        // that breaks (불, 가시 돌, 독버섯) takes its Prefab's hit count and drop table. Every kind needs words in
+        // CodexObstacleCatalog; a new variant or trap without them stops the setup.
+        public static List<CodexObstacleEntry> CollectObstacles()
+        {
+            var entries = new List<CodexObstacleEntry>();
+            ResourceDropTable basic = AssetDatabase.LoadAssetAtPath<ResourceDropTable>(Week18Obstacle1Setup.DropTablePath);
+            if (basic == null) throw new InvalidOperationException("Missing " + Week18Obstacle1Setup.DropTablePath);
+            entries.Add(new CodexObstacleEntry("rock", CodexObstacleGroup.Obstacle, null, basic,
+                DestructibleObstacle.DefaultRequiredHits, ObstacleBreakRule.Hits));
+            entries.Add(new CodexObstacleEntry(DestructibleObstacle.TreeVariantId, CodexObstacleGroup.Obstacle, null,
+                null, Week23Obstacle6Setup.TreeHits, ObstacleBreakRule.Hits));
+            foreach (ObstacleVariantDefinition variant in CollectVariants())
+                entries.Add(new CodexObstacleEntry(variant.VariantId, CodexObstacleGroup.Obstacle, variant, null, 0,
+                    variant.BreakRule));
+            foreach (RoomTrapKind kind in Enum.GetValues(typeof(RoomTrapKind)).Cast<RoomTrapKind>())
+            {
+                string id = RoomTrap.ArtworkIdOf(kind);
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{TrapPrefabsFolder}/{id}.prefab");
+                if (prefab == null || !prefab.TryGetComponent(out RoomTrap trap) || trap.Kind != kind)
+                    throw new InvalidOperationException($"Missing the {kind} trap Prefab {TrapPrefabsFolder}/{id}.prefab.");
+                DestructibleObstacle breakable = prefab.GetComponent<DestructibleObstacle>();
+                entries.Add(new CodexObstacleEntry(id, CodexObstacleGroup.Trap, null, breakable?.DropTable,
+                    breakable != null ? breakable.RequiredHits : 0, ObstacleBreakRule.Hits));
+            }
+
+            string[] missing = entries.Where(entry => CodexObstacleCatalog.TextOf(entry.Id) == null)
+                .Select(entry => entry.Id).ToArray();
+            if (missing.Length > 0)
+                throw new InvalidOperationException("CodexObstacleCatalog has no words for: " + string.Join(", ", missing));
+            return entries.OrderBy(entry => CodexObstacleCatalog.OrderOf(entry.Id)).ToList();
+        }
+
+        public static List<ObstacleVariantDefinition> CollectVariants() => AssetDatabase
+            .FindAssets("t:ObstacleVariantDefinition", new[] { ObstacleVariantsFolder })
+            .Select(guid => AssetDatabase.LoadAssetAtPath<ObstacleVariantDefinition>(AssetDatabase.GUIDToAssetPath(guid)))
+            .Where(variant => variant != null && !string.IsNullOrWhiteSpace(variant.VariantId))
+            .GroupBy(variant => variant.VariantId)
+            .Select(group => group.First())
+            .OrderBy(variant => variant.VariantId, StringComparer.Ordinal)
+            .ToList();
+
         // The Frontend font is dynamic; every string the codex can show goes into the atlas for builds.
-        private static void PreloadGlyphs(IEnumerable<ItemDefinition> items)
+        private static void PreloadGlyphs(IEnumerable<ItemDefinition> items, IEnumerable<CodexObstacleEntry> obstacles)
         {
             var text = new System.Text.StringBuilder();
             text.Append(ButtonLabel).Append(FrontendCodexView.ScreenTitle).Append(FrontendCodexView.JjangsemDividerLabel)
@@ -148,6 +203,18 @@ namespace TrickalFanGame.Editor
                 text.Append(item.DisplayName).Append(ItemKindText.GetDisplayName(item.Kind))
                     .Append(ArtifactEffectDescription.PlainText(ArtifactEffectDescription.Build(item)));
                 foreach (string line in CodexStackSummary.Lines(item)) text.Append(line);
+            }
+            text.Append(CodexObstacleCatalog.TrapDividerLabel).Append(CodexObstacleCatalog.DropsHeading)
+                .Append(CodexObstacleCatalog.EffectsHeading).Append(CodexObstacleCatalog.ObstacleBadge)
+                .Append(CodexObstacleCatalog.TrapBadge).Append(CodexObstacleCatalog.UnknownBadge)
+                .Append(CodexObstacleCatalog.UnknownDescription).Append(CodexObstacleCatalog.NoDrops)
+                .Append("열쇠나 폭탄으로 열림공격번이나부서짐꺼짐개마리, ");
+            foreach (CodexObstacleEntry entry in obstacles)
+            {
+                CodexObstacleText words = entry.Text;
+                text.Append(words.Name).Append(words.Description).Append(words.Removal)
+                    .Append(CodexObstacleCatalog.RemovalLine(entry)).Append(string.Concat(words.Effects));
+                foreach (string line in CodexObstacleDrops.Lines(entry)) text.Append(line);
             }
             string characters = new(text.ToString().Distinct().Where(c => !char.IsControl(c)).ToArray());
             Menu2HomeSetup.AddGlyphs(characters);
@@ -175,12 +242,12 @@ namespace TrickalFanGame.Editor
             title.fontStyle = FontStyles.Bold;
 
             RectTransform tabs = Node(root, "CodexTabs", TabsPosition,
-                new Vector2(TabSize.x * 3 + TabGap * 2, TabSize.y));
-            var tabButtons = new Button[3];
-            var tabLabels = new TMP_Text[3];
-            for (int i = 0; i < 3; i++)
+                new Vector2(TabSize.x * TabCount + TabGap * (TabCount - 1), TabSize.y));
+            var tabButtons = new Button[TabCount];
+            var tabLabels = new TMP_Text[TabCount];
+            for (int i = 0; i < TabCount; i++)
             {
-                float x = (i - 1) * (TabSize.x + TabGap);
+                float x = (i - (TabCount - 1) / 2f) * (TabSize.x + TabGap);
                 (tabButtons[i], tabLabels[i]) = Tab(tabs, "CodexTab" + i, new Vector2(x, 0), FrontendCodexView.TabLabels[i]);
             }
 
