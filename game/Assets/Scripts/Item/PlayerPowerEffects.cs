@@ -100,7 +100,6 @@ namespace TrickalFanGame.Item
         private float overdriveRemainingSeconds;
         private float overdriveAttackSpeed;
         private float overdriveMoveSpeed;
-        private float overdriveCooldownReduction;
 
         // 날먹보호막 (2026-12-08 user): the shield pool is shared and the power's part counts as its bottom, so the
         // bubble and the speed last while any shield is left after the power is used and end when the pool runs out.
@@ -246,10 +245,6 @@ namespace TrickalFanGame.Item
 
             if (IsOverdriveActive)
             {
-                float step = Mathf.Min(deltaSeconds, overdriveRemainingSeconds);
-                // The cooldown runs at 1 / (1 - reduction) speed: the extra share is advanced here.
-                if (ultimate != null && overdriveCooldownReduction > 0f)
-                    ultimate.AdvanceCooldown(step * (1f / (1f - overdriveCooldownReduction) - 1f));
                 overdriveRemainingSeconds -= deltaSeconds;
                 if (overdriveRemainingSeconds <= TickTolerance) EndOverdrive();
             }
@@ -415,7 +410,14 @@ namespace TrickalFanGame.Item
                     overdriveRemainingSeconds = effect.DurationSeconds;
                     overdriveAttackSpeed = effect.Magnitude;
                     overdriveMoveSpeed = effect.SecondaryMagnitude;
-                    overdriveCooldownReduction = effect.ScaleMultiplier;
+                    // Power-3 C (2026-12-16 user): a running high-grade cooldown loses ScaleMultiplier of its full
+                    // length at once, and cooldowns started during 급발진 get 1 - ScaleMultiplier of their length.
+                    float cooldownReduction = Mathf.Clamp01(effect.ScaleMultiplier);
+                    if (ultimate != null && cooldownReduction > 0f)
+                    {
+                        ultimate.AdvanceCooldown(ultimate.Cooldown * cooldownReduction);
+                        ultimate.SetCooldownStartMultiplier(1f - cooldownReduction);
+                    }
                     if (Application.isPlaying)
                     {
                         presentation ??= new PlayerPowerPresentation(gameObject);
@@ -825,7 +827,7 @@ namespace TrickalFanGame.Item
             overdriveRemainingSeconds = 0f;
             overdriveAttackSpeed = 0f;
             overdriveMoveSpeed = 0f;
-            overdriveCooldownReduction = 0f;
+            if (ultimate != null) ultimate.SetCooldownStartMultiplier(1f);
             ApplyStatBonuses();
         }
 

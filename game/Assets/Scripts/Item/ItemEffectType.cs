@@ -156,8 +156,8 @@ namespace TrickalFanGame.Item
         PowerRoomEnemyVulnerability = 69,
         // 날먹보호막: Magnitude HP units of shield, within the 15 heart health + shield limit.
         PowerGainShield = 70,
-        // 급발진: for DurationSeconds attack speed +Magnitude, move speed +SecondaryMagnitude and the high-grade
-        // skill cooldown runs as if ScaleMultiplier shorter.
+        // 급발진: for DurationSeconds attack speed +Magnitude, move speed +SecondaryMagnitude; a running high-grade
+        // skill cooldown loses ScaleMultiplier of its full length at once and ones started meanwhile are that shorter.
         PowerOverdrive = 71,
         // 급발진: IntegerAmount full SP at once.
         PowerRestoreSP = 72,

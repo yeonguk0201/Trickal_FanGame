@@ -49,6 +49,10 @@ namespace TrickalFanGame.Player
         private float nextReadyTime;
         private bool hasImpacted;
         private float configuredBaseCooldown = 30f;
+        // 급발진 (Power-3 C): the share of its length a cooldown that starts now is given, and the length the
+        // running cooldown was started with (0 = none started yet).
+        private float cooldownStartMultiplier = 1f;
+        private float runningCooldownLength;
         private int progressionLevel = SkillProgressionRules.MinimumLevel;
 
         // Exclusive-0: item cooldown reductions apply to every cooldown that starts after they are gained.
@@ -60,6 +64,9 @@ namespace TrickalFanGame.Player
         public float ImpactRecoveryDuration => impactRecoveryDuration;
         public float CoastRecoveryDuration => coastRecoveryDuration;
         public float NextReadyTime => nextReadyTime;
+        // The length the running cooldown started with (development panel); Cooldown before any has started.
+        public float RunningCooldownLength => runningCooldownLength > 0f ? runningCooldownLength : Cooldown;
+        public float CooldownStartMultiplier => cooldownStartMultiplier;
         public bool IsDashing => actionState != null && actionState.IsDashing;
         public bool IsReady => IsReadyAt(Time.time);
         public float CooldownRemaining => GetCooldownRemaining(Time.time);
@@ -189,11 +196,19 @@ namespace TrickalFanGame.Player
             return Mathf.Max(0f, nextReadyTime - currentTime);
         }
 
-        // 급발진 (Power-1): moves the next ready time earlier by the given seconds, never before now.
+        // 급발진 (Power-3 C): moves the next ready time of a running cooldown earlier by the given seconds, never
+        // before now. The HUD overlay is a share of the full Cooldown, so it drops at once.
         public void AdvanceCooldown(float seconds)
         {
             if (seconds <= 0f || nextReadyTime <= Time.time) return;
             nextReadyTime = Mathf.Max(Time.time, nextReadyTime - seconds);
+        }
+
+        // 급발진 (Power-3 C): cooldowns that start while this is below 1 get that share of their length and keep it
+        // after it returns to 1.
+        public void SetCooldownStartMultiplier(float multiplier)
+        {
+            cooldownStartMultiplier = Mathf.Clamp(multiplier, 0.01f, 1f);
         }
 
         public bool TryActivate(float currentTime)
@@ -338,7 +353,8 @@ namespace TrickalFanGame.Player
                 : coastRecoveryDuration;
             recoveryEndTime = currentTime + duration;
             float cooldownMultiplier = reason == UltimateEndReason.Cancelled ? 0.8f : 1f;
-            nextReadyTime = currentTime + Cooldown * cooldownMultiplier;
+            runningCooldownLength = Cooldown * cooldownMultiplier * cooldownStartMultiplier;
+            nextReadyTime = currentTime + runningCooldownLength;
             if (reason == UltimateEndReason.Impact)
             {
                 movement.StopImmediately();

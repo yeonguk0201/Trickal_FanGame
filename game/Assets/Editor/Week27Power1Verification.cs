@@ -466,24 +466,93 @@ namespace TrickalFanGame.Editor
                 float attackSpeed = rig.Stats.AttackSpeed;
                 float moveSpeed = rig.Stats.MoveSpeed;
                 PlayerUltimate ultimate = rig.Player.GetComponent<PlayerUltimate>();
+                InvokeLifecycle(rig.Player.GetComponent<PlayerMovement>(), "Awake");
+                InvokeLifecycle(ultimate, "Awake");
                 FieldInfo nextReady = typeof(PlayerUltimate).GetField("nextReadyTime",
                     BindingFlags.Instance | BindingFlags.NonPublic);
-                nextReady.SetValue(ultimate, Time.time + 30f);
+                float full = ultimate.Cooldown;
+                float reduction = Load(Week27Power1Setup.SuddenAccelerationId).Effects
+                    .First(effect => effect.EffectType == ItemEffectType.PowerOverdrive).ScaleMultiplier;
+                Assert(Mathf.Approximately(reduction, 0.4f), "급발진 cuts the high-grade cooldown by 40% (its asset).");
+
+                // Power-3 C rule 1: a running cooldown loses 40% of the full cooldown at once.
+                nextReady.SetValue(ultimate, Time.time + 20f);
                 int spBefore = sp.CurrentSP;
                 rig.Use(Week27Power1Setup.SuddenAccelerationId);
                 Assert(sp.CurrentSP == spBefore + 1, "급발진 restores one SP at once.");
                 Assert(Mathf.Approximately(rig.Stats.AttackSpeed, attackSpeed * 1.6f) &&
                        Mathf.Approximately(rig.Stats.MoveSpeed, moveSpeed * 1.2f),
                     "급발진 gives attack speed +60% and move speed +20%.");
+                float cutReadyTime = Time.time + 20f - full * reduction;
+                Assert(Mathf.Abs(ultimate.NextReadyTime - cutReadyTime) < 0.01f,
+                    "급발진 must cut a running high-grade cooldown by 40% of the full cooldown at once.");
+                Assert(Mathf.Abs(GameHudView.HighGradeCooldownFillShare(ultimate, Time.time) -
+                                 (20f - full * reduction) / full) < 0.001f,
+                    "The HUD overlay must drop by the 급발진 cut at once (share of the full cooldown).");
+                Assert(Mathf.Approximately(ultimate.CooldownStartMultiplier, 1f - reduction),
+                    "During 급발진 a cooldown that starts must get 60% of its length.");
+
+                // Rule 3: the remaining cooldown no longer runs faster while 급발진 lasts.
                 rig.Effects.Advance(6f);
-                // 6 seconds at 1 / 0.6 speed spend 10 seconds of cooldown: 4 beyond the 6 that real time passes.
-                // Editor time does not move here, so only the extra 4 show.
-                Assert(Mathf.Abs(ultimate.NextReadyTime - (Time.time + 26f)) < 0.05f,
-                    "급발진 makes the high-grade skill cooldown run 40% shorter.");
+                Assert(Mathf.Abs(ultimate.NextReadyTime - cutReadyTime) < 0.01f,
+                    "급발진 must no longer make the remaining high-grade cooldown run faster.");
+
+                // Rule 2: cooldowns that start during 급발진 are 60% long, for an ended and a cancelled dash.
+                float dashStart = Mathf.Max(ultimate.NextReadyTime, Time.time) + 1f;
+                Assert(ultimate.TryActivate(dashStart), "The 급발진 check needs the high grade to start.");
+                float dashEnd = dashStart + ultimate.MaximumDuration;
+                ultimate.Tick(dashEnd);
+                Assert(Mathf.Approximately(ultimate.RunningCooldownLength, full * (1f - reduction)) &&
+                       Mathf.Abs(ultimate.NextReadyTime - (dashEnd + full * (1f - reduction))) < 0.01f,
+                    "A high-grade cooldown started during 급발진 must be 60% long from its start.");
+                Assert(Mathf.Abs(GameHudView.HighGradeCooldownFillShare(ultimate, dashEnd) - (1f - reduction)) < 0.001f,
+                    "The HUD overlay of a cooldown started during 급발진 must start at 60% of the full cooldown.");
+                ultimate.Tick(dashEnd + ultimate.CoastRecoveryDuration);
+                float cancelStart = ultimate.NextReadyTime;
+                Assert(ultimate.TryActivate(cancelStart) && ultimate.TryCancel(cancelStart + 1f),
+                    "The 급발진 check needs a cancelled high grade.");
+                float cancelledLength = full * 0.8f * (1f - reduction);
+                float cancelledReadyTime = cancelStart + 1f + cancelledLength;
+                Assert(Mathf.Approximately(ultimate.RunningCooldownLength, cancelledLength) &&
+                       Mathf.Abs(ultimate.NextReadyTime - cancelledReadyTime) < 0.01f,
+                    "A cancelled high grade during 급발진 must keep both cuts (80% x 60%).");
+                Assert(Mathf.Abs(GameHudView.HighGradeCooldownFillShare(ultimate, cancelStart + 1f) -
+                                 0.8f * (1f - reduction)) < 0.001f,
+                    "The HUD overlay of a cancel during 급발진 must start at 48% of the full cooldown.");
+                ultimate.Tick(cancelStart + 1f + ultimate.CoastRecoveryDuration);
+
                 rig.Effects.Advance(9.1f);
                 Assert(!rig.Effects.IsOverdriveActive && Mathf.Approximately(rig.Stats.AttackSpeed, attackSpeed) &&
                        Mathf.Approximately(rig.Stats.MoveSpeed, moveSpeed),
                     "급발진 ends after fifteen seconds.");
+                Assert(Mathf.Approximately(ultimate.CooldownStartMultiplier, 1f) &&
+                       Mathf.Approximately(ultimate.RunningCooldownLength, cancelledLength) &&
+                       Mathf.Abs(ultimate.NextReadyTime - cancelledReadyTime) < 0.01f,
+                    "A cooldown started during 급발진 must keep its length after 급발진 ends.");
+                float afterStart = ultimate.NextReadyTime;
+                Assert(ultimate.TryActivate(afterStart), "The high grade must start again after the short cooldown.");
+                ultimate.Tick(afterStart + ultimate.MaximumDuration);
+                Assert(Mathf.Approximately(ultimate.RunningCooldownLength, full),
+                    "A high-grade cooldown started after 급발진 must be full length again.");
+                Assert(Mathf.Abs(GameHudView.HighGradeCooldownFillShare(ultimate,
+                           afterStart + ultimate.MaximumDuration) - 1f) < 0.001f,
+                    "The HUD overlay of a normal cooldown must start full.");
+                ultimate.Tick(afterStart + ultimate.MaximumDuration + ultimate.CoastRecoveryDuration);
+                float normalCancelStart = ultimate.NextReadyTime;
+                Assert(ultimate.TryActivate(normalCancelStart) && ultimate.TryCancel(normalCancelStart + 1f),
+                    "The HUD check needs a cancelled high grade after 급발진.");
+                Assert(Mathf.Abs(GameHudView.HighGradeCooldownFillShare(ultimate, normalCancelStart + 1f) - 0.8f) < 0.001f,
+                    "The HUD overlay of a Q-cancel cooldown must start at 80% of the full cooldown.");
+                ultimate.Tick(normalCancelStart + 1f + ultimate.CoastRecoveryDuration);
+
+                // A ready high grade gains nothing at once from 급발진.
+                nextReady.SetValue(ultimate, Time.time - 1f);
+                rig.Use(Week27Power1Setup.SuddenAccelerationId);
+                Assert(Mathf.Approximately(ultimate.NextReadyTime, Time.time - 1f),
+                    "급발진 must not move a ready high grade's cooldown.");
+                rig.Effects.Advance(15.1f);
+                Assert(!rig.Effects.IsOverdriveActive && Mathf.Approximately(ultimate.CooldownStartMultiplier, 1f),
+                    "급발진 must return the cooldown length to normal when it ends.");
             }
             finally
             {

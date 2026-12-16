@@ -495,9 +495,8 @@ namespace TrickalFanGame.Frontend
             if (highGradeSkillState != null) highGradeSkillState.color = Color.white;
             if (highGradeCooldownFill != null)
             {
-                float duration = highGradeSkill != null ? Mathf.Max(0.01f, highGradeSkill.Cooldown) : 1f;
                 highGradeCooldownFill.fillAmount = HighGradeCooldownRemaining > 0.001f
-                    ? Mathf.Clamp01(HighGradeCooldownRemaining / duration)
+                    ? HighGradeCooldownFillShare(highGradeSkill, currentTime)
                     : IsHighGradeSkillAvailable ? 0f : 1f;
             }
             if (highGradeCooldownText != null)
@@ -505,6 +504,14 @@ namespace TrickalFanGame.Frontend
                     ? Mathf.CeilToInt(HighGradeCooldownRemaining).ToString()
                     : string.Empty;
             HideStatus(highGradeSkillText);
+        }
+
+        // Power-3 C (2026-12-16 user): the overlay is the remaining share of the FULL cooldown, so a shorter cooldown
+        // (Q cancel 80%, started during 급발진 60%) starts below full and a 급발진 cut drops it at once.
+        public static float HighGradeCooldownFillShare(PlayerUltimate skill, float currentTime)
+        {
+            if (skill == null) return 0f;
+            return Mathf.Clamp01(skill.GetCooldownRemaining(currentTime) / Mathf.Max(0.01f, skill.Cooldown));
         }
 
         private static void HideStatus(TMP_Text status)

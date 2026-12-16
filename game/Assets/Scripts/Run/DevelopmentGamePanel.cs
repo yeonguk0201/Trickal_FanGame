@@ -487,6 +487,11 @@ namespace TrickalFanGame.Run
                                       (effects.IsFreeloaderShieldLow ? " (blinking)" : string.Empty)
                                     : string.Empty);
                 if (active.Length > 0) GUILayout.Label(active);
+                // Power-3 C: the high-grade cooldown 급발진 cuts at once and shortens while it lasts.
+                PlayerUltimate ultimate = slot.GetComponent<PlayerUltimate>();
+                if (ultimate != null)
+                    GUILayout.Label($"High grade CD {ultimate.CooldownRemaining:F1}/{ultimate.RunningCooldownLength:F1}s" +
+                                    $"   (full {ultimate.Cooldown:F1}s, new x{ultimate.CooldownStartMultiplier:0.##})");
                 // A one-heart hit through the normal damage path: ripples, then blinks and pops the shield bubble.
                 Health health = slot.GetComponent<Health>();
                 if (effects.IsFreeloaderShieldActive && health != null &&
