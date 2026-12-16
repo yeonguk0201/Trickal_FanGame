@@ -24,5 +24,7 @@ import { FeedbackService } from './feedback.service';
       useFactory: () => readFeedbackAdminToken(process.env),
     },
   ],
+  // The notices admin routes share this guard, token and lockout.
+  exports: [FeedbackAdminGuard, FeedbackRateLimiter, FEEDBACK_ADMIN_TOKEN],
 })
 export class FeedbackModule {}

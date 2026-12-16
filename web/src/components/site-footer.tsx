@@ -9,6 +9,7 @@ export default function SiteFooter() {
           <Link href="/download">다운로드</Link>
           <Link href="/credits">크레딧</Link>
           <Link href="/feedback">피드백</Link>
+          <Link href="/notices">공지사항</Link>
         </nav>
       </div>
     </footer>
