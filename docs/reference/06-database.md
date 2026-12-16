@@ -151,6 +151,7 @@ MVP에서는 다음 테이블을 우선 사용한다.
 | user_shop_upgrades | 유저별 영구 상점 업그레이드 단계(§9.2) |
 | run_upgrade_purchases | Run에서 산 상점 업그레이드 기록(§9.2) |
 | feedback_posts | 전적 사이트 피드백 게시판 글(§14.1) |
+| notices | 전적 사이트 공지사항(§14.2) |
 
 초기에는 이 정도로 시작한다.
 필요한 경우 개발 과정에서 다음 테이블을 추가할 수 있다.
@@ -475,6 +476,22 @@ Run에서 획득한 아이템을 기록한다.
 
 인덱스: `(is_hidden, created_at DESC)`, `(kind, created_at DESC)`. 작성자가 비밀번호로 지우면 행을 삭제한다. 작성자 IP는
 저장하지 않는다(요청 빈도 제한은 API 메모리에서만 쓴다).
+
+## 14.2 notices
+
+전적 사이트 공지사항(`docs/38` §4.5, API는 `docs/07` §17.3). 운영자만 관리 화면 `/admin/notices`에서 쓴다. 게임 데이터와
+관계가 없는 독립 테이블이다. 마이그레이션 `20261217000000_add_notices`.
+
+| Column | Type | 설명 |
+|---|---|---|
+| id | UUID | PK |
+| title | VARCHAR(80) | 제목(2자 이상은 API에서 검증) |
+| body | TEXT | 본문, 줄바꿈 그대로의 일반 글. 최대 10,000자는 API에서 검증 |
+| is_hidden | BOOLEAN | 숨김(초안·내린 공지). API는 숨김 공지를 공개 목록·상세에서 뺀다 |
+| created_at | TIMESTAMPTZ | 올린 시각. 목록 순서와 홈 화면 최신 공지의 기준 |
+| updated_at | TIMESTAMPTZ | 마지막으로 고친 시각 |
+
+인덱스: `(is_hidden, created_at DESC)`. 삭제는 행을 지운다.
 
 ## 15. Item 획득 순서
 아이템 획득 순서는 중요하게 기록한다.

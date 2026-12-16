@@ -216,3 +216,42 @@ export interface CreateFeedbackRequest {
   nickname?: string;
   gameVersion?: string;
 }
+
+// Site notices (backend src/modules/notices). The list carries title and date; the body comes with the detail.
+export interface NoticeSummaryDto {
+  id: string;
+  title: string;
+  createdAt: string;
+}
+
+export interface NoticeDto extends NoticeSummaryDto {
+  body: string;
+  updatedAt: string;
+}
+
+export interface NoticeListDto {
+  notices: NoticeSummaryDto[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+// Admin screen (backend admin/notices, same Bearer token as admin/feedback). Hidden notices (drafts) included.
+export interface AdminNoticeDto extends NoticeDto {
+  isHidden: boolean;
+}
+
+export interface AdminNoticeListDto {
+  notices: AdminNoticeDto[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface NoticeWriteRequest {
+  title: string;
+  body: string;
+  isHidden: boolean;
+}

@@ -12,8 +12,6 @@ export const SITE = {
   releasedAt: "2026-12",
   exeName: "DungeonAndBall.exe",
   platform: "Windows 10 / 11 (64비트)",
-  // One-line notice on the home page. Null hides it.
-  notice: null as { text: string; date: string } | null,
 };
 
 // In-game keys (2026-12-07 code: PlayerMovement WASD, PlayerAttack arrows, PlayerSkill Space,

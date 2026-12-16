@@ -15,6 +15,7 @@ const TABS = [
   { href: "/rankings", label: "랭킹", match: (path: string) => path.startsWith("/rankings") },
   { href: "/statistics", label: "통계", match: (path: string) => path.startsWith("/statistics") },
   { href: "/feedback", label: "피드백", match: (path: string) => path.startsWith("/feedback") },
+  { href: "/notices", label: "공지사항", match: (path: string) => path.startsWith("/notices") },
 ];
 
 export default function SiteHeader() {

@@ -3,10 +3,24 @@ import Link from "next/link";
 import ControlKeys from "@/components/control-keys";
 import DownloadButton from "@/components/download-button";
 import IntroVideo from "@/components/intro-video";
+import { getLatestNotice } from "@/lib/api-client";
+import type { NoticeSummaryDto } from "@/lib/meta-api-contract";
+import { formatNoticeDate } from "@/lib/notice-date";
 import { SITE } from "@/lib/site-config";
 import styles from "./home.module.css";
 
-export default function Home() {
+// The home stays a static page refreshed at most once a minute, so the latest notice never waits on the API host
+// waking up. A failed refresh keeps the last page; with no notice yet (or the API down at build) the strip is hidden.
+export const revalidate = 60;
+
+export default async function Home() {
+  let latest: NoticeSummaryDto | null = null;
+  try {
+    latest = await getLatestNotice();
+  } catch {
+    latest = null;
+  }
+
   return (
     <>
       <section className={styles.hero} data-fade>
@@ -38,12 +52,12 @@ export default function Home() {
       </section>
 
       <main className={styles.main}>
-        {SITE.notice && (
-          <div className={styles.notice}>
+        {latest && (
+          <Link className={styles.notice} href={`/notices/${latest.id}`}>
             <span className="tag">공지</span>
-            <p>{SITE.notice.text}</p>
-            <time>{SITE.notice.date}</time>
-          </div>
+            <p>{latest.title}</p>
+            <time dateTime={latest.createdAt}>{formatNoticeDate(latest.createdAt)}</time>
+          </Link>
         )}
 
         <h2 className="section-title">이런 게임이에요</h2>
