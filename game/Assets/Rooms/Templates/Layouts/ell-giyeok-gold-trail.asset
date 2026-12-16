@@ -61,12 +61,15 @@ MonoBehaviour:
   - {x: -2, y: 6.5}
   - {x: 8, y: 3.5}
   - {x: 8, y: -3.5}
-  spawnPointRoles: 030000000300000006000000030000000300000003000000030000000300000003000000
+  - {x: 1, y: 7.5}
+  - {x: 3, y: 5.5}
+  - {x: 6, y: 1.5}
+  spawnPointRoles: 030000000300000006000000030000000300000003000000030000000300000003000000050000000100000005000000
   layoutDifficultyModifier: 1
   selectionWeight: 100
   authoredChests: []
   layoutWaves: []
-  customSpawnPointRoles: 0
+  customSpawnPointRoles: 1
   excludedEnemies: 
   combatFree: 0
   noClearChest: 0

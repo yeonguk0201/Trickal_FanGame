@@ -6,14 +6,14 @@ note: 네 구석과 가운데가 꺼진 구덩이 방
 spawns: auto
 roles: 6=rear+lane
 grid:
-ooo##...##ooo
+ooo##...uuooo
 ooo.......ooo
 .............
 .............
-..1.##csG.4..
+..1.#ucsG.4..
 ....sooos....
 ...3.ooo.....
-..5.G#s.T.2..
+..5.u#s.T.2..
 .............
 ooo.......ooo
-ooo##...QGooo
+ooo##...Quooo

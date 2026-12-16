@@ -5,14 +5,14 @@ difficulty: 1
 note: 거미줄 구석에 독버섯이 자라고 장판이 깔린 정원
 roles: 2=fly, 8=rear+lane, 11=rear+lane
 grid:
-ww~~~~ww....ww.ws.~~w
-.sww........wPPw.w..~
-.~wP.PP~....X~P..Pw..
-~...X.~.w.P.w~~Pww~~.
-....1.P..~..ww..4w~..
-......Pw~~3www...w~..
-..~..ws...6..PPXww...
-~..P.w~~www..~~......
-~.wPX5.~..P.w~.2PP...
+.w~~..ww.....w..s..~w
+.s.w........wPPw.w..~
+.~wP.uu~....X~P..Pw..
+~...X...w.P.w.~uw..~.
+....1.u..~...w..4....
+......P..~3..w...w~..
+.....ws...6..PuXww...
+...P.w.~wuu...~......
+..wPX5....P.w~.2PP...
 ......~.....w.....w.M
-wws.~~~.....w..~~Xsww
+wus.~.......w..~~Xsww
