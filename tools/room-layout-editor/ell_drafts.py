@@ -65,9 +65,10 @@ def build():
                     continue
                 r, c = 9*y+3+3*dy, 16*x+6+6*dx
                 doors[profile].append([r,c])
+                # Room-0 (docs/31 §4.5): the door passage X is one cell deep; the chest/spawn clearance O two.
                 for depth in range(2):
                     for side in range(-2,3):
-                        mask[r-depth*dy+side*dx][c-depth*dx+side*dy] = 'O' if abs(side)==2 else 'X'
+                        mask[r-depth*dy+side*dx][c-depth*dx+side*dy] = 'O' if abs(side)==2 or depth else 'X'
         masks[profile] = [''.join(row) for row in mask]
     for shape, slug, title, motifs in DRAFTS:
         profile = list(SHAPES)[shape]

@@ -48,9 +48,13 @@ namespace TrickalFanGame.Room
         public const float GridStep = 0.5f;
         // Grid-1: the narrowest gap a Layout may leave open between walls, obstacles and pits (one Layout cell).
         public const float MinimumPassageWidth = 1f;
-        // Entry-Hold (2026-11-26): a floor trap only stays out of the door passage, like an obstacle (2 deep x 3 wide).
-        // The player stops for RoomGraphController.EntryMovementHold after a door, so the old 1.5 clearance from the
-        // safe entry (3 x 3) is no longer needed to keep a held key off a trap.
+        // Entry-Hold (2026-11-26): a floor trap only stays out of the door passage, like an obstacle. The player
+        // stops for RoomGraphController.EntryMovementHold after a door, so the old 1.5 clearance from the safe entry
+        // (3 x 3) is no longer needed to keep a held key off a trap.
+        // Room-0 (2026-12-16): the passage reaches the safe entry plus the feet (LaneRadius), not the body
+        // (ActorRadius): 0.65 + 0.35 = 1.0, so it bans one cell deep x 3 wide instead of two. Walls and obstacles stop
+        // only the feet, and the reachability check still proves the entry joins the room.
+        public static float DoorPassageDepthMargin => LaneRadius;
         private const float Tolerance = 0.0001f;
 
         public static bool TryCollectFootprints(GameObject roomPrefab, out List<RoomObstacleFootprint> footprints,
@@ -184,7 +188,7 @@ namespace TrickalFanGame.Room
                 foreach (RoomTemplateDoor door in doors)
                 {
                     Rect passage = ExpandAlongDoor(RoomTemplateGeometry.RequiredDoorPassageBounds(door),
-                        door.Direction, ActorRadius);
+                        door.Direction, DoorPassageDepthMargin);
                     if (!Overlaps(passage, bounds)) continue;
                     error = $"Layout '{layoutId}' floor trap '{trap.ObstacleId}' sits in the {door.Direction} " +
                             "required door passage.";
@@ -254,13 +258,13 @@ namespace TrickalFanGame.Room
             if (!TryValidateFootprints(layoutId, movementBounds, footprints, out error)) return false;
 
             // Obstacles and pits only have to stay out of the door opening itself: the door width, and the depth to
-            // the safe entry plus a body radius so an arriving player never overlaps one. They may flank the opening:
-            // it is wider than a body, and the reachability check below still judges every route with the full body
-            // circle. Chests keep their wider clearance in ChestPlacement.
+            // the safe entry plus the feet radius (Room-0) so an arriving player's feet never meet one. They may flank
+            // the opening: it is wider than a body, and the reachability check below still judges every route with
+            // the feet circle. Chests keep their wider clearance in ChestPlacement.
             foreach (RoomTemplateDoor door in doors)
             {
                 Rect passage = ExpandAlongDoor(RoomTemplateGeometry.RequiredDoorPassageBounds(door), door.Direction,
-                    ActorRadius);
+                    DoorPassageDepthMargin);
                 foreach (RoomObstacleFootprint footprint in footprints)
                 {
                     if (Overlaps(passage, footprint.Bounds))

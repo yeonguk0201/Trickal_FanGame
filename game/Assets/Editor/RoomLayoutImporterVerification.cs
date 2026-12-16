@@ -289,7 +289,8 @@ namespace TrickalFanGame.Editor
                 ("two chests side by side", Basic(id, (0, 1, 'c'), (0, 2, 'g')), "Chest at"),
                 // Trap-1: an obstacle trap follows the obstacle rules, a floor trap its own.
                 ("a fire in a door passage", Basic(id, (3, 0, '*')), "door passage"),
-                ("a floor trap in a door passage", Basic(id, (3, 1, '^')), "door passage"),
+                // Room-0: the passage is one cell deep (safe entry 0.65 + feet 0.35).
+                ("a floor trap in a door passage", Basic(id, (3, 0, '^')), "door passage"),
                 ("a floor trap column that every path between the doors must cross",
                     Basic(id, Enumerable.Range(0, 7).Select(row => (row, 3, '^')).ToArray()),
                     "avoids permanent floor spikes"),
@@ -329,6 +330,29 @@ namespace TrickalFanGame.Editor
                    !RoomLayoutImporter.TryValidateGeometry(flankingChest, out error) &&
                    error.Contains("Chest at", StringComparison.Ordinal),
                 $"A chest beside a door opening must stay rejected. Got: {error}");
+
+            // Room-0 (2026-12-16): the door passage bans only the first cell in front of a door. The second cell takes
+            // a rock, a pit or a floor trap in front of all four doors at once, and the safe entries stay connected:
+            // the entry keeps 0.375 of clearance on the 0.25 flood grid and a feet-wide lane runs along the wall.
+            // Chests keep the two-cell clearance.
+            (int row, int column)[] secondCells = { (3, 1), (3, 11), (1, 6), (5, 6) };
+            Assert(RoomObstacleLayout.DoorPassageDepthMargin == RoomObstacleLayout.LaneRadius &&
+                   Mathf.Abs(RoomLayout.EntryDepthFromFloor + RoomObstacleLayout.DoorPassageDepthMargin - 1f) < 0.001f,
+                "The door passage must reach exactly one cell: the safe entry depth plus the feet radius.");
+            foreach (char symbol in new[] { '#', 'o', '^', 'T', '*' })
+            {
+                Assert(RoomLayoutFormat.TryParse(
+                           Basic(id, secondCells.Select(cell => (cell.row, cell.column, symbol)).ToArray()), file,
+                           out RoomLayoutDocument secondRow, out error) &&
+                       RoomLayoutImporter.TryValidateGeometry(secondRow, out error),
+                    $"'{symbol}' on the second cell in front of every door must be allowed. {error}");
+            }
+
+            Assert(RoomLayoutFormat.TryParse(Basic(id, (1, 6, 'c')), file, out RoomLayoutDocument secondChest,
+                       out error) &&
+                   !RoomLayoutImporter.TryValidateGeometry(secondChest, out error) &&
+                   error.Contains("Chest at", StringComparison.Ordinal),
+                $"A chest on the second cell in front of a door must stay rejected. Got: {error}");
 
             // Destruction and timed traversal are valid ways to connect a room. Permanent hazards are not.
             foreach (char passable in new[] { '#', '*', 'Z', 'P', 'a', 'b', '~', 'w', 'm' })

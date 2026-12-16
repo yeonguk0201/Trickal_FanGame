@@ -33,7 +33,7 @@ const assert = require('node:assert/strict');
  await page.locator('[data-symbol="1"]').click();await cell(4,10).click();await cell(4,12).click();
  assert.equal(await cell(4,10).textContent(),'');assert.equal(await cell(4,12).textContent(),'1');
  await page.locator('[data-symbol="#"]').click();await cell(4,13).click();assert.equal(await cell(4,13).textContent(),'#');await page.click('#undo');assert.equal(await cell(4,13).textContent(),''); // A rock beside a spawn is allowed (2026-11-26: Unity checks all sides alike).
- await page.locator('[data-symbol="a"]').click();await cell(2,11).click();assert.equal(await cell(2,11).textContent(),'');
+ await page.locator('[data-symbol="a"]').click();await cell(1,11).click();assert.equal(await cell(1,11).textContent(),''); // Room-0: the door passage is the first row only.
  await page.click('[data-tool="rect"]');
  a=await cell(7,4).boundingBox();b=await cell(8,6).boundingBox();
  await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:5});await page.mouse.up();
@@ -170,6 +170,8 @@ const assert = require('node:assert/strict');
  await page.click('#import');await page.fill('#textValue',empty.text.replace('basic-broken-domino','basic-empty-roundtrip'));await page.click('#applyText');
  assert.equal(await page.evaluate(()=>room().id+':'+room().noEnemies),'basic-empty-roundtrip:true');
  for(const bad of ['waves: auto','waves: none'+String.fromCharCode(10)+'roles: 1=melee']){await page.click('#import');await page.fill('#textValue',empty.text.replace('basic-broken-domino','basic-empty-bad').replace('waves: none',bad));await page.click('#applyText');assert(await page.locator('#textDialog').isVisible(),bad);await page.locator('#textDialog [data-close]').click()}
+ // Room-0: the passage X is one cell deep, so the second cell in front of a door takes terrain but not a chest.
+ assert.deepEqual(await page.evaluate(()=>{const keep=current;current=rooms.find(r=>r.profile==='basic').id;const g=room().grid.map(()=>'.'.repeat(13));const out=[MASK.basic[3][0]+MASK.basic[3][1]+MASK.basic[1][6]+MASK.basic[0][6],...['#','o','^','c'].map(ch=>[[3,0],[3,1],[1,6]].map(([r,c])=>localError(r,c,ch,g)?'1':'0').join(''))];current=keep;return out}),['XOOX','100','100','100','111']);
  await page.click('#undo');await page.click('#undo'); // The import, then the toggle.
  assert.equal(await page.evaluate(()=>{const r=rooms.find(r=>r.id==='basic-broken-domino');return !r.noEnemies&&spawnList(r).length>0}),true);
  // Clear-Chest (2026-11-30): the no-clear-chest toggle exports "clearChest: none", round-trips, is undoable, and an

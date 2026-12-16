@@ -159,9 +159,10 @@ namespace TrickalFanGame.Editor
                 {
                     new RoomObstacleFootprint("trap-a", profile.CellRect(-1, 5), false),
                 }, "movement bounds"),
-                // Entry-Hold (2026-11-26): only the door passage (2 deep x 3 wide) is closed to floor traps.
-                ("a trap in the Left door passage", new[] { Trap("trap-a", 1, 3) }, "Left required door passage"),
-                ("a trap in the Up door passage", new[] { Trap("trap-a", 6, 1) }, "Up required door passage"),
+                // Entry-Hold (2026-11-26): only the door passage is closed to floor traps. Room-0 (2026-12-16): the
+                // passage is 1 deep x 3 wide (safe entry 0.65 + feet 0.35); it was 2 deep with the body radius.
+                ("a trap in the Left door passage", new[] { Trap("trap-a", 0, 3) }, "Left required door passage"),
+                ("a trap in the Up door passage", new[] { Trap("trap-a", 6, 0) }, "Up required door passage"),
                 ("a trap wall between the doors",
                     Enumerable.Range(0, 7).Select(row => Trap($"trap-{row}", 4, row)).ToArray(),
                     "avoids permanent floor spikes"),
@@ -172,10 +173,14 @@ namespace TrickalFanGame.Editor
                     $"Floor trap placement must reject {label} with its reason. Got: {reason}");
             }
 
-            // The cells right after each passage (the old 1.5 safe entry ring) are free now.
+            // The cells right after each passage (the old 1.5 safe entry ring) are free now, and Room-0 frees the
+            // second cell in front of each door.
             Assert(Validate(out reason, Trap("trap-a", 2, 2), Trap("trap-b", 7, 2), Trap("trap-c", 6, 4),
                     Trap("trap-d", 0, 1)),
                 $"Traps just past the door passages must be accepted. {reason}");
+            Assert(Validate(out reason, Trap("trap-a", 1, 3), Trap("trap-b", 11, 3), Trap("trap-c", 6, 1),
+                    Trap("trap-d", 6, 5)),
+                $"Traps on the second cell in front of every door must be accepted. {reason}");
         }
 
         private static void ValidateLayout(RoomLayoutDocument document, RoomTemplateDefinition template,
