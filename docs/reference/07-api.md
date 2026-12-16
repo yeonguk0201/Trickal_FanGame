@@ -210,6 +210,15 @@ DELETE /api/feedback/:id
 
 전적 사이트 피드백 게시판. 로그인 없이 비밀번호로 비공개 글 열람·삭제(§17.1).
 
+## Notice API
+
+```text
+GET    /api/notices?page=&limit=
+GET    /api/notices/:id
+```
+
+전적 사이트 공지사항. 읽기만 공개하고, 쓰기는 관리자 토큰이 필요한 `/api/admin/notices`로 한다(§17.3).
+
 ---
 
 # 8. Game API
@@ -1127,6 +1136,35 @@ Unity는 사이트 링크만 열고 이 API를 호출하지 않는다.
 | `GET /api/admin/feedback` | 숨긴 글 포함 전체 목록. `kind`, `page`, `limit`은 공개 목록과 같다. 항목은 `FeedbackPostDto` + `isHidden` |
 | `PATCH /api/admin/feedback/:id` | `{ "isHidden": boolean }`. 숨긴 글은 공개 목록·상세·열기·삭제에서 404다 |
 | `DELETE /api/admin/feedback/:id` | 삭제. `{ "id" }` 응답. 없는 글은 404 `FEEDBACK_NOT_FOUND` |
+
+## 17.3 Notice API
+
+전적 사이트 공지사항(`docs/38` §4.5). 운영자가 관리 화면(Web `/admin/notices`)에서 쓰고, 공지사항 탭(`/notices`)과 홈 화면
+최신 공지 줄이 읽는다. Unity는 호출하지 않는다.
+
+| 요청 | 설명 |
+|---|---|
+| `GET /api/notices` | 목록. `page`(기본 1), `limit`(기본 20, 최대 50). 최신 공지부터. 숨김 공지 제외. 항목(`NoticeSummaryDto`)은 `id, title, createdAt` |
+| `GET /api/notices/:id` | 상세(`NoticeDto`): 목록 항목 + `body, updatedAt`. 숨김·없는 공지는 404 `NOTICE_NOT_FOUND` |
+
+관리 요청은 §17.2와 같은 `FEEDBACK_ADMIN_TOKEN` Bearer 토큰·틀린 토큰 잠금·`Cache-Control: no-store`를 쓴다(잠금 카운터도
+피드백 관리와 공유한다). 쓰기·고치기·삭제는 서버 로그에 공지 ID를 남긴다.
+
+| 요청 | 설명 |
+|---|---|
+| `GET /api/admin/notices` | 숨김 공지 포함 전체 목록. `page`, `limit`은 공개 목록과 같다. 항목은 `NoticeDto` + `isHidden` |
+| `POST /api/admin/notices` | `{ "title", "body", "isHidden"? }`. 201과 관리 항목. `isHidden` 기본 false(바로 올림) |
+| `PATCH /api/admin/notices/:id` | `title`·`body`·`isHidden` 중 보낸 것만 바꾼다. 없는 공지는 404 `NOTICE_NOT_FOUND` |
+| `DELETE /api/admin/notices/:id` | 삭제. `{ "id" }` 응답 |
+
+| 필드 | 규칙 |
+|---|---|
+| `title` | 앞뒤 공백 제거 후 2~80자 |
+| `body` | 앞뒤 공백 제거 후 1~10,000자. 일반 글이며 Web은 줄바꿈을 그대로 보이고 `http(s)://` 주소만 링크로 바꾼다(HTML은 글자로 보인다) |
+| `isHidden` | boolean |
+
+홈 화면은 정적 페이지로 두고 최신 공지를 최대 1분마다 새로 받는다(Web `getLatestNotice`, `revalidate` 60). API가 잠든 동안에도
+홈이 기다리지 않으며, 새로 받기에 실패하면 이전 화면을 그대로 둔다. 그래서 공지를 올리거나 내린 뒤 홈에 반영되기까지 1분쯤 걸린다.
 
 ---
 

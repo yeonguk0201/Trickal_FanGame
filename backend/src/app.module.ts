@@ -9,6 +9,7 @@ import { RunsModule } from './modules/runs/runs.module';
 import { UsersModule } from './modules/users/users.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
+import { NoticesModule } from './modules/notices/notices.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { FeedbackModule } from './modules/feedback/feedback.module';
     UsersModule,
     AnalyticsModule,
     FeedbackModule,
+    NoticesModule,
   ],
   controllers: [AppController, HealthController],
   providers: [AppService, HealthService],

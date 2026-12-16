@@ -47,7 +47,7 @@
 | 결과 화면 | `FrontendRunResultView` | n층 도달, 적 n마리 처치, 경험치, 스킬 포인트. 다시 도전·홈으로 | `FrontendRunResultView.cs`, `RunResultStageView.cs` |
 | 오프라인 기록 | `OfflineSaveStatus` | "오프라인 기록 · 서버에 연결되면 저장돼요" | `Menu2HomeSetup.cs` |
 
-전적 사이트: 상단 탭 홈·전적·랭킹·통계·피드백, 다운로드·크레딧 링크(`web/src/components/site-header.tsx`,
+전적 사이트: 상단 탭 홈·전적·랭킹·통계·피드백·공지사항, 다운로드·크레딧 링크(`web/src/components/site-header.tsx`,
 `site-footer.tsx`). 통계 화면의 "아이템" 구역은 도감처럼 아티팩트·스펠(짱셈스펠 포함)·권능 탭으로 나뉜다
 (`web/src/app/statistics/statistics-dashboard.tsx`, 분류는 ID 접두사 `itemKind`).
 랭킹 화면 위쪽의 난이도 버튼 버터·기본·칸나로 난이도별 랭킹을 본다. 처음엔 기본이 골라져 있다(42번 D9, Diff-3,

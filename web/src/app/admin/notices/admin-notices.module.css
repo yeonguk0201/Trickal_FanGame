@@ -1,0 +1,16 @@
+/* 개발자용 공지 관리. 카드·버튼은 피드백 관리(admin-feedback.module.css)를 같이 쓴다. */
+.form { background: #fff; border: 2px solid var(--purple); border-radius: 14px; padding: 18px 20px; margin-bottom: 16px; }
+.formTitle { font: 18px var(--pop); color: var(--purple-deep); margin-bottom: 14px; }
+.bodyHead { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.tabs { display: inline-flex; gap: 4px; }
+.tabs button {
+  border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 12px;
+  font: 13px var(--pop); color: var(--purple-deep); cursor: pointer;
+}
+.tabs button.on { background: var(--purple); border-color: var(--purple); color: #fff; }
+.preview {
+  min-height: 160px; font-size: 14.5px; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere;
+  background: var(--cream); border-radius: 10px; padding: 12px 14px;
+}
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 8px; cursor: pointer; }
+.check input { width: 17px; height: 17px; accent-color: var(--purple); }

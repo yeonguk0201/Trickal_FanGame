@@ -1,6 +1,8 @@
 import type {
   AdminFeedbackListDto,
   AdminFeedbackPostDto,
+  AdminNoticeDto,
+  AdminNoticeListDto,
   ApiFailure,
   ApiSuccess,
   CharacterStatisticsDto,
@@ -12,6 +14,10 @@ import type {
   FeedbackSummaryDto,
   FloorStatisticsDto,
   ItemStatisticsDto,
+  NoticeDto,
+  NoticeListDto,
+  NoticeSummaryDto,
+  NoticeWriteRequest,
   RankingMetaDto,
   RankingType,
   RunDetailDto,
@@ -37,6 +43,14 @@ interface FeedbackListResponse extends ApiSuccess<FeedbackSummaryDto[]> {
 }
 
 interface AdminFeedbackListResponse extends ApiSuccess<AdminFeedbackPostDto[]> {
+  meta: { page: number; limit: number; total: number; totalPages: number };
+}
+
+interface NoticeListResponse extends ApiSuccess<NoticeSummaryDto[]> {
+  meta: { page: number; limit: number; total: number; totalPages: number };
+}
+
+interface AdminNoticeListResponse extends ApiSuccess<AdminNoticeDto[]> {
   meta: { page: number; limit: number; total: number; totalPages: number };
 }
 
@@ -164,6 +178,33 @@ export async function deleteFeedback(
   );
 }
 
+export async function getNoticeList(
+  page: number | string = 1,
+  limit = 20,
+): Promise<NoticeListDto> {
+  const response = await requestEnvelope<NoticeListResponse>(
+    `/notices?page=${encodeURIComponent(page)}&limit=${limit}`,
+  );
+  return { notices: response.data, ...response.meta };
+}
+
+export async function getNotice(id: string): Promise<NoticeDto> {
+  return request<NoticeDto>(`/notices/${encodeURIComponent(id)}`);
+}
+
+// Home page strip. Cached for a minute so the home stays a fast static page even while the API host is asleep:
+// a failed refresh keeps the last notice. Throws on failure; the caller decides what to show.
+export const LATEST_NOTICE_REVALIDATE_SECONDS = 60;
+
+export async function getLatestNotice(): Promise<NoticeSummaryDto | null> {
+  const response = await requestEnvelope<NoticeListResponse>("/notices?page=1&limit=1", {
+    cache: "force-cache",
+    next: { revalidate: LATEST_NOTICE_REVALIDATE_SECONDS },
+    signal: AbortSignal.timeout(10_000),
+  });
+  return response.data[0] ?? null;
+}
+
 // Admin calls run in the browser only; the token comes from the developer, never from the build.
 function adminInit(token: string, method = "GET", body?: unknown): RequestInit {
   return {
@@ -208,6 +249,46 @@ export async function adminDeleteFeedback(
 ): Promise<{ id: string }> {
   return request(
     `/admin/feedback/${encodeURIComponent(id)}`,
+    adminInit(token, "DELETE"),
+  );
+}
+
+export async function adminListNotices(
+  token: string,
+  page = 1,
+  limit = 20,
+): Promise<AdminNoticeListDto> {
+  const response = await requestEnvelope<AdminNoticeListResponse>(
+    `/admin/notices?page=${page}&limit=${limit}`,
+    adminInit(token),
+  );
+  return { notices: response.data, ...response.meta };
+}
+
+export async function adminCreateNotice(
+  token: string,
+  body: NoticeWriteRequest,
+): Promise<AdminNoticeDto> {
+  return request("/admin/notices", adminInit(token, "POST", body));
+}
+
+export async function adminUpdateNotice(
+  token: string,
+  id: string,
+  body: Partial<NoticeWriteRequest>,
+): Promise<AdminNoticeDto> {
+  return request(
+    `/admin/notices/${encodeURIComponent(id)}`,
+    adminInit(token, "PATCH", body),
+  );
+}
+
+export async function adminDeleteNotice(
+  token: string,
+  id: string,
+): Promise<{ id: string }> {
+  return request(
+    `/admin/notices/${encodeURIComponent(id)}`,
     adminInit(token, "DELETE"),
   );
 }

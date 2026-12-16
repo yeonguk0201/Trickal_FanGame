@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import PageBanner from "@/components/page-banner";
 import {
   adminDeleteFeedback,
@@ -10,34 +11,20 @@ import {
   getErrorMessage,
 } from "@/lib/api-client";
 import type { AdminFeedbackListDto, AdminFeedbackPostDto, FeedbackKind } from "@/lib/meta-api-contract";
+import AdminLogin from "../admin-login";
+import { adminTokenStore as tokenStore, useAdminToken } from "../admin-token";
 import styles from "./admin-feedback.module.css";
 
-// sessionStorage: the token is gone when the tab closes. Post text is rendered as React text only, never as HTML.
-const TOKEN_KEY = "feedbackAdminToken";
+// Post text is rendered as React text only, never as HTML.
 const PAGE_SIZE = 20;
 const KINDS: FeedbackKind[] = ["BUG", "BALANCE", "OPINION"];
 const KIND_LABEL: Record<FeedbackKind, string> = { BUG: "버그", BALANCE: "밸런스", OPINION: "의견" };
 const KIND_CLASS: Record<FeedbackKind, string> = { BUG: "bug", BALANCE: "balance", OPINION: "opinion" };
 
-// The token lives in sessionStorage; components read it through this store (undefined while rendering on the server).
-const tokenListeners = new Set<() => void>();
-const tokenStore = {
-  subscribe(listener: () => void) {
-    tokenListeners.add(listener);
-    return () => { tokenListeners.delete(listener); };
-  },
-  get: () => sessionStorage.getItem(TOKEN_KEY),
-  set(value: string | null) {
-    if (value) sessionStorage.setItem(TOKEN_KEY, value);
-    else sessionStorage.removeItem(TOKEN_KEY);
-    tokenListeners.forEach((listener) => listener());
-  },
-};
-
 type LoadResult = { key: string; list: AdminFeedbackListDto | null; error: string | null };
 
 export default function AdminFeedback() {
-  const token = useSyncExternalStore(tokenStore.subscribe, tokenStore.get, () => undefined);
+  const token = useAdminToken();
   const [kind, setKind] = useState<FeedbackKind | null>(null);
   const [page, setPage] = useState(1);
   const [reloads, setReloads] = useState(0);
@@ -83,7 +70,8 @@ export default function AdminFeedback() {
   if (token === undefined) return null;
   if (!token) {
     return (
-      <Login
+      <AdminLogin
+        title="피드백 관리"
         error={loginError}
         onSubmit={(value) => {
           setLoginError(null);
@@ -117,6 +105,7 @@ export default function AdminFeedback() {
             </div>
             <div className={styles.tools}>
               {list && <span className={styles.count}>글 {list.total.toLocaleString("ko-KR")}개</span>}
+              <Link className="btn-ghost btn-sm" href="/admin/notices">공지 관리</Link>
               <button type="button" className="btn-ghost btn-sm" onClick={reload} disabled={loading}>새로고침</button>
               <button type="button" className="btn-ghost btn-sm" onClick={() => logout()}>로그아웃</button>
             </div>
@@ -164,39 +153,6 @@ export default function AdminFeedback() {
             </nav>
           )}
         </section>
-      </main>
-    </>
-  );
-}
-
-function Login({ error, onSubmit }: { error: string | null; onSubmit: (token: string) => void }) {
-  const [value, setValue] = useState("");
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const trimmed = value.trim();
-    if (trimmed) onSubmit(trimmed);
-  };
-
-  return (
-    <>
-      <PageBanner ribbon="개발자 전용" title="피드백 관리" />
-      <main className="page">
-        <form className={`panel ${styles.login}`} onSubmit={submit}>
-          <label className="field">
-            <span>관리자 토큰</span>
-            <input
-              type="password"
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              autoComplete="current-password"
-              autoFocus
-            />
-            <small>API 서버의 FEEDBACK_ADMIN_TOKEN 값이에요. 이 탭을 닫으면 지워져요.</small>
-          </label>
-          {error && <p className={styles.error} role="alert">{error}</p>}
-          <button type="submit" className="btn-primary btn-sm">들어가기</button>
-        </form>
       </main>
     </>
   );
