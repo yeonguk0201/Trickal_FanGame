@@ -78,7 +78,12 @@ namespace TrickalFanGame.Editor
 
         // Shared by every drop source (room clear, obstacles): creates or updates a table asset in place.
         public static ResourceDropTable EnsureTable(string assetPath, float dropChance,
-            (string dropId, int weight)[] weights, string undoLabel)
+            (string dropId, int weight)[] weights, string undoLabel) =>
+            EnsureTable(assetPath, dropChance, weights, undoLabel, null);
+
+        // Drop-1: mainDropId names the candidate whose chance 버터 leaves alone (ResourceDropTable.MainDropId).
+        public static ResourceDropTable EnsureTable(string assetPath, float dropChance,
+            (string dropId, int weight)[] weights, string undoLabel, string mainDropId)
         {
             ResourceDropEntry[] entries = weights
                 .Select(entry => new ResourceDropEntry(entry.dropId, LoadDropPrefab(entry.dropId), entry.weight))
@@ -96,7 +101,7 @@ namespace TrickalFanGame.Editor
             }
 
             Undo.RecordObject(table, undoLabel);
-            table.Configure(dropChance, entries);
+            table.Configure(dropChance, entries, mainDropId);
             EditorUtility.SetDirty(table);
             AssetDatabase.SaveAssets();
             return table;

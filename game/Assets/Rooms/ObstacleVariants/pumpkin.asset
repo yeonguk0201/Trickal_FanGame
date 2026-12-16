@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f31ad270df414de2a1f0d78528528d15, type: 3}
+  m_Name: pumpkin
+  m_EditorClassIdentifier: Assembly-CSharp::TrickalFanGame.Room.ObstacleVariantDefinition
+  variantId: pumpkin
+  requiredHits: 1
+  dropTable: {fileID: 11400000, guid: 0ac7a073e41c8ac44b5c3cafdffaef6d, type: 2}
+  intactColor: {r: 0.85, g: 0.5, b: 0.35, a: 1}
+  crackedColor: {r: 0.45, g: 0.24, b: 0.15, a: 1}
+  breakRule: 0
+  dropCount: 1
+  rareItemChance: 0
+  rareArtifactShare: 0
+  rareSpells: []
+  spellPickupPrefab: {fileID: 0}
+  artifactPickupPrefab: {fileID: 0}
+  explosionChance: 0
+  explosionFuse: 0
+  explosionChainDelay: 0.12
+  explosionPrefab: {fileID: 0}
+  enemyChance: 0
+  enemyCount: 1
+  enemyPrefab: {fileID: 0}
+  enemiesPerHit: 0
+  hitEnemyPrefab: {fileID: 0}
+  featuredArtifactChance: 0
+  featuredArtifact: {fileID: 0}

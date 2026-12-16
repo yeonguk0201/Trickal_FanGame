@@ -28,7 +28,7 @@ R로 쓰는 교주의 권능(`ItemKind.Active`, `active-*`) 6종의 목록과 �
 
 - 전투방·보스방이 아닌 방(시작·보물·상점·비밀방 등)은 충전하지 않는다(`GetClearCharge`). 게이지를 넘는 몫은 버려진다.
 - **과충전**: 마도공학배터리(`artifact-magitech-battery`)를 들고 있으면 게이지에 필요 칸의 2배까지 쌓인다(`ChargeCapacity`). R은 필요 칸만큼만 쓰고 나머지는 남는다. 과충전 칸은 빨간색으로 표시된다. 배터리를 잃으면 들고 있는 게이지가 필요 칸으로 잘리고, 바닥의 권능은 다시 주울 때 잘린다(33 §3.4).
-- 배터리 드롭: 일반상자 10%(`Battery1PowerBatterySetup.NormalChestChance`), 기본 장애물 약 2.4%, 엘리트 처치 드롭 후보, 상점 소모품(드롭·소모품 ID `battery`). 정확한 값은 `Battery1PowerBatterySetup`과 33 §3.3을 본다.
+- 배터리 드롭: 일반상자 10%(`Battery1PowerBatterySetup.NormalChestChance`), 기본 장애물(돌) 약 0.8%(Drop-1, 2026-12-16: 돌 드롭 5.4% 중 15%), 엘리트 처치 드롭 후보, 상점 소모품(드롭·소모품 ID `battery`). 정확한 값은 `Battery1PowerBatterySetup`과 33 §3.3을 본다.
 
 ## 얻는 곳
 
@@ -88,7 +88,7 @@ R로 쓰는 교주의 권능(`ItemKind.Active`, `active-*`) 6종의 목록과 �
 
 - 23 §9.4 게이지 기록 문구가 "처음 줍기 가득 참"과 Run 저장 계약에 어떻게 반영되었는지는 이 문서에서 확인하지 않았다.
 - 전투방 크기별 충전량(`small`·`basic`·`wide`·`tall`·`large`)을 에셋(`RoomProfile` 에셋)에서 확인하지 않았다. 코드 기본값 1과 `large` 2만 근거로 적었다.
-- 엘리트 처치 시 배터리 드롭 가중치(약 9%)와 장애물 2.4%는 33 §3.3 구현 메모와 `Battery1PowerBatterySetup` 주석을 옮긴 것이고 에셋 값을 직접 확인하지 않았다.
+- 엘리트 처치 시 배터리 드롭 가중치(약 9%)는 33 §3.3 구현 메모와 `Battery1PowerBatterySetup` 주석을 옮긴 것이고 에셋 값을 직접 확인하지 않았다. 돌 0.8%는 Drop-1 검증(`Battery1PowerBatteryVerification`)으로 확인했다.
 - 3층 이후 L자·ㄱ자 방 추가 시 충전량 설정.
 - 일반 보물방(2~3층)에서 권능이 나오는 조건부 후보는 23 §9.3이 "후보로 남김"이라 적었고 코드에는 없다(`IsOfferedInRewardRoom`).
 - 마도공학배터리 설명과 33 P3의 "획득 시 1칸 충전"이 실제 `PowerOvercharge` 효과의 `integerAmount`와 일치하는지 에셋 값 확인.

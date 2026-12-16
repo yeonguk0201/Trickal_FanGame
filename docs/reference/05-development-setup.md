@@ -2635,6 +2635,30 @@ Edit Mode에서 `Trickal Fan Game > Artwork > Setup Lively Fairy Motion`으로 �
   (key-free floor)`인지, 열쇠 0개로 상점 문을 지나갈 수 있는지 본다. 1층 전투방 클리어 상자가 황금으로 나오지 않는지 본다.
   `— Chest —`의 개발용 황금 상자는 1층에서도 황금 그대로다.
 
+## 특수 장애물 드롭 재조정·호박 Drop-1 (42번, 2026-12-16)
+
+- 28번의 같은 이름 조각(1층 열쇠 콘텐츠)과 다르다. 클래스 이름은 `Drop1ObstacleDrops…`다.
+- 메뉴 `Trickal Fan Game > Beta > Setup Drop-1 Obstacle Drops and Pumpkin`이 돌 드롭 표(`Week18Obstacle1Setup`),
+  특수 장애물 종류·드롭 표(`Week23Obstacle5Setup`, 마리의 폭탄상자는 `Week20Obstacle4Setup`)를 다시 만들고, 호박 원화 10장
+  (`obstacle-pumpkin`, `obstacle-pumpkin-break-01`~`09`)을 요정왕국 원화 카탈로그(60종)·표시 Prefab에 넣고, 고정 장애물
+  종류 `Assets/Rooms/ObstacleVariants/pumpkin.asset`과 드롭 표 `obstacle-pumpkin-drop-table.asset`을 만든 뒤 도감
+  Setup(`CodexScreenSetup`)을 돌린다. FrontendScene을 저장한다. 방은 건드리지 않는다.
+- 수치는 각 Setup 스펙에 있다. 에셋만 고치면 다음 Setup에 덮인다. 주력 드롭(`ResourceDropTable.MainDropId`)이 있는 표는
+  버터가 주력 확률을 두고 나머지만 1.5배 한다. 상점 장식 드롭 표는 돌 비중을 더 이상 복사하지 않고
+  `ShopDecorSetup.DropWeights`(예전 값)를 쓴다.
+- 호박 방 파일 글자는 `u`다. 방에 넣은 뒤 `Validate/Import Room Layouts`로 들여온다. 레이아웃 편집기(`python
+  tools/room-layout-editor/build.py`)의 지형 묶음에 `호박`이 있다.
+- 자동 검증: 메뉴 `Trickal Fan Game > Beta > Verify Drop-1 Obstacle Drops`, 배치
+  `-executeMethod TrickalFanGame.Editor.Drop1ObstacleDropsVerification.SetupAndVerifyBatch`(Setup 포함, FrontendScene 저장).
+  회귀 `VerifyWithRegressionsBatch`(Obstacle-5 회귀 묶음·Obstacle-1·Battery-1·Honey-0·Codex-1·요정왕국 원화).
+- 수동 확인: Game Scene Play → `F1` → `— Obstacle —` → `Place pumpkins (3)`으로 플레이어 오른쪽에 호박 3개를 놓는다.
+  한 번 치면 즉시 통과할 수 있고 균열 → 껍질과 씨앗 → 바닥 파편(9프레임, 0.5초) 뒤 0.5초 유지하고 0.35초에 걸쳐 사라지는지, 크기·지면 그림자, 패널 `Pumpkins in this room` 줄을 본다.
+  특수 상자는 같은 패널의 `Make <종류>`로 만들어 부순다.
+- 그림자 검수 페이지(`output/ground-shadow-review`, 위 "에셋별 그림자 검수 페이지")에 벌집 169번·호박 170번을 끝에 붙였다.
+  특수 장애물 목록 중간에 끼지 않게 `GroundShadowPreviewExporter.AppendedObstacleKinds`로 따로 뽑는다. 페이지에는 미리보기 전용
+  `몸 크기`·`몸 위치 Y`가 있다. 이 두 값은 `GroundShadowProfiles.json`에 들어가지 않고, 정해지면 원화 표시(예:
+  `FairyKingdomArtworkView.PumpkinWidthScale`)에 따로 반영한다.
+
 ## 서버 없이 성장·스킬 강화 Offline-1 (2026-11-09)
 
 - 규칙은 런타임 코드에 있다. Setup 없음. 경험치·레벨·스킬 포인트 계산은 `MetaProgressionRules`(Backend

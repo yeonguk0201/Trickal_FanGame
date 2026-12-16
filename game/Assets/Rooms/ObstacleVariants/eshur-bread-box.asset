@@ -18,7 +18,7 @@ MonoBehaviour:
   intactColor: {r: 0.93, g: 0.75, b: 0.5, a: 1}
   crackedColor: {r: 0.5, g: 0.35, b: 0.18, a: 1}
   breakRule: 0
-  dropCount: 2
+  dropCount: 1
   rareItemChance: 0
   rareArtifactShare: 0
   rareSpells: []
@@ -31,3 +31,7 @@ MonoBehaviour:
   enemyChance: 0
   enemyCount: 1
   enemyPrefab: {fileID: 0}
+  enemiesPerHit: 0
+  hitEnemyPrefab: {fileID: 0}
+  featuredArtifactChance: 0
+  featuredArtifact: {fileID: 0}

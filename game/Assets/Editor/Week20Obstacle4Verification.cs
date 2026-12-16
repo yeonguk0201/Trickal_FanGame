@@ -83,7 +83,7 @@ namespace TrickalFanGame.Editor
             Debug.Log("Obstacle-4 verification passed: setup is idempotent, four new profile-sized obstacle " +
                       "Layouts pass the room contract, all seven obstacle Layouts expose safe candidate slots, " +
                       "the room-level seeded roll produces at most one deterministic special obstacle near 40%, " +
-                      "and the Marie bomb box's 20% drop table favors bombs at weight 60.");
+                      "and the Marie bomb box drops bombs 60% of breaks and anything 75.4% (Drop-1).");
         }
 
         [MenuItem("Trickal Fan Game/Week 20/Verify Obstacle-4 With Regressions")]
@@ -145,21 +145,26 @@ namespace TrickalFanGame.Editor
             Assert(table != null, "The Marie bomb box drop table is missing.");
             Assert(table.TryValidate(out string error) &&
                    Mathf.Approximately(table.DropChance, Week20Obstacle4Setup.MarieDropChance), error);
-            Assert(table.Entries.Single(entry => entry.DropId == "bomb").Weight == 60,
-                "Marie bomb box must keep bomb weight 60.");
+            // Drop-1: bombs 60% of breaks and anything 75.4%, with bombs as the main drop 버터 leaves alone.
+            Assert(table.Entries.Select(entry => (entry.DropId, entry.Weight))
+                       .SequenceEqual(Week20Obstacle4Setup.MarieDropWeights) &&
+                   table.MainDropId == Week20Obstacle4Setup.MarieMainDropId &&
+                   table.Entries.All(entry => entry.DropId != "key"),
+                "Marie bomb box must keep its Drop-1 weights, bombs as its main drop and no key.");
             int drops = 0;
             int bombs = 0;
             for (int seed = 0; seed < SeedCount * 4; seed++)
             {
-                if (!table.TryRoll(seed, out ResourceDropEntry entry)) continue;
+                if (!table.TryRoll(seed, null, 1f, out ResourceDropEntry entry)) continue;
                 drops++;
                 if (entry.DropId == "bomb") bombs++;
             }
 
             float dropRate = drops / (float)(SeedCount * 4);
-            float bombShare = bombs / (float)drops;
-            Assert(dropRate >= 0.18f && dropRate <= 0.22f && bombShare >= 0.56f && bombShare <= 0.64f,
-                $"Marie drops were {dropRate:P1} overall with {bombShare:P1} bombs.");
+            float bombRate = bombs / (float)(SeedCount * 4);
+            Assert(Mathf.Abs(dropRate - Week20Obstacle4Setup.MarieDropChance) <= 0.02f &&
+                   Mathf.Abs(bombRate - 0.6f) <= 0.02f,
+                $"Marie drops were {dropRate:P1} overall with {bombRate:P1} bombs; expected 75.4% and 60%.");
         }
 
         private static void ValidateCatalogSelection(FloorGenerator generator, IReadOnlyCollection<string> layoutIds)

@@ -269,6 +269,86 @@ MonoBehaviour:
       y: 117
       width: 1247
       height: 1051
+  - id: obstacle-pumpkin-break-01
+    sprite: {fileID: 21300000, guid: b72c1d8a9dbc45eba492d4caa0902a29, type: 3}
+    visibleRect:
+      serializedVersion: 2
+      x: 43
+      y: 107
+      width: 426
+      height: 298
+  - id: obstacle-pumpkin-break-02
+    sprite: {fileID: 21300000, guid: 86067e6a890c410a8cd4d5c77a41881d, type: 3}
+    visibleRect:
+      serializedVersion: 2
+      x: 45
+      y: 110
+      width: 423
+      height: 305
+  - id: obstacle-pumpkin-break-03
+    sprite: {fileID: 21300000, guid: a71f400c787a4ec28206d7f86f303219, type: 3}
+    visibleRect:
+      serializedVersion: 2
+      x: 32
+      y: 104
+      width: 450
+      height: 332
+  - id: obstacle-pumpkin-break-04
+    sprite: {fileID: 21300000, guid: 7337c9873a36477bbd28a56a0661c4a1, type: 3}
+    visibleRect:
+      serializedVersion: 2
+      x: 29
+      y: 95
+      width: 454
+      height: 359
+  - id: obstacle-pumpkin-break-05
+    sprite: {fileID: 21300000, guid: c759fb892a594cf3a0ac543e96cfe0e3, type: 3}
+    visibleRect:
+      serializedVersion: 2
+      x: 17
+      y: 77
+      width: 477
+      height: 385
+  - id: obstacle-pumpkin-break-06
+    sprite: {fileID: 21300000, guid: 74a8d39cc12a4cf7a9629d6bf9d95e73, type: 3}
+    visibleRect:
+      serializedVersion: 2
+      x: 22
+      y: 83
+      width: 470
+      height: 359
+  - id: obstacle-pumpkin-break-07
+    sprite: {fileID: 21300000, guid: db05be983aa341999f2d079a933e0634, type: 3}
+    visibleRect:
+      serializedVersion: 2
+      x: 26
+      y: 96
+      width: 460
+      height: 266
+  - id: obstacle-pumpkin-break-08
+    sprite: {fileID: 21300000, guid: a0e4e43f257e442e95e67f194408e957, type: 3}
+    visibleRect:
+      serializedVersion: 2
+      x: 37
+      y: 101
+      width: 439
+      height: 184
+  - id: obstacle-pumpkin-break-09
+    sprite: {fileID: 21300000, guid: f3502cbada9b4e928509666bc1a9e4ba, type: 3}
+    visibleRect:
+      serializedVersion: 2
+      x: 94
+      y: 118
+      width: 325
+      height: 76
+  - id: obstacle-pumpkin
+    sprite: {fileID: 21300000, guid: b24b4cbc726a435783037aebddeccbb6, type: 3}
+    visibleRect:
+      serializedVersion: 2
+      x: 43
+      y: 107
+      width: 426
+      height: 298
   - id: obstacle-ricotta-food-box
     sprite: {fileID: 21300000, guid: 902bf8cf0eec4c5fafbffaf4d2178433, type: 3}
     visibleRect:

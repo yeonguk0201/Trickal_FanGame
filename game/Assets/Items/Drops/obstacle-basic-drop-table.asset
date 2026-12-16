@@ -16,22 +16,23 @@ MonoBehaviour:
   entries:
   - dropId: heart
     prefab: {fileID: 303849290133622444, guid: fe735d51964ab6243baf43f8c7221f9a, type: 3}
-    weight: 25
+    weight: 200
   - dropId: sp
     prefab: {fileID: 2738873779375130701, guid: f489f72f9eabdf54283b6dabf115cc48, type: 3}
-    weight: 25
+    weight: 200
   - dropId: key
     prefab: {fileID: 5401781955347040268, guid: 0488521fa1d47a84d95253f53e50f9d7, type: 3}
-    weight: 10
+    weight: 49
   - dropId: bomb
     prefab: {fileID: 55609960391072830, guid: 523aa0bd7b8a129418565809a9f40126, type: 3}
-    weight: 8
+    weight: 60
   - dropId: elif
     prefab: {fileID: 1421089735375027616, guid: 615b40b3d6223ad4a9363c3e586e6072, type: 3}
-    weight: 30
+    weight: 330
   - dropId: pit
     prefab: {fileID: 7750439286643652206, guid: 57d675207a33ad145a3bd3dd8b5f7312, type: 3}
-    weight: 2
+    weight: 11
   - dropId: battery
     prefab: {fileID: 3287124051743439314, guid: baa43f53fdc1f73468c6d7b77befb8aa, type: 3}
-    weight: 80
+    weight: 150
+  mainDropId: 

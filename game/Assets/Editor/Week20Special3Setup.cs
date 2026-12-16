@@ -24,9 +24,7 @@ namespace TrickalFanGame.Editor
         {
             EnsureSecretPitPrefab();
             Week18Obstacle1Setup.EnsureDropTable();
-            Week17Resource3Setup.EnsureTable(Week20Obstacle4Setup.MarieDropTablePath,
-                Week20Obstacle4Setup.MarieDropChance, Week20Obstacle4Setup.MarieDropWeights,
-                "Configure Special-3 Marie bomb box pit drop");
+            Week20Obstacle4Setup.EnsureMarieDropTable("Configure Special-3 Marie bomb box pit drop");
             ConfigureGenerator();
             Selection.activeObject = AssetDatabase.LoadAssetAtPath<GameObject>(SecretPitPrefabPath);
             Debug.Log("Special-3 ready: floors roll a 50% secret room beside the most rooms (not next to start or " +

@@ -99,6 +99,7 @@ namespace TrickalFanGame.Frontend
             new("rock", O, "돌", "방 곳곳에서 길을 막는 돌입니다."),
             new("tree", O, "나무", "날아서도 지나갈 수 없습니다. 나무 뒤에 가려진 것은 어두운 그림자로 보입니다."),
             // Drop-1: the one-hit pot, after the basic obstacles.
+            new(PumpkinBreakEffect.VariantId, O, "호박", "한 번만 쳐도 부서지는 호박입니다."),
             new("marie-bomb-box", O, "마리의 폭탄상자", "폭탄이 많이 든 상자입니다."),
             new("gold-rock", O, "황금돌", "골드가 박힌 돌입니다."),
             new("mayo-key-bundle", O, "마요의 열쇠꾸러미", "열쇠가 든 꾸러미입니다."),

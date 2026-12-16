@@ -21,7 +21,8 @@ namespace TrickalFanGame.Editor
         // Existing seeds keep their special slot but may now resolve another kind.
         public const int RoomContentVersion = 11;
         public const int MarieWeight = 25;
-        public const float VaultRareItemChance = 0.05f;
+        // Drop-1 (user decision 2026-12-16): the vault no longer returns keys, so the rare item doubles.
+        public const float VaultRareItemChance = 0.1f;
         public const float VaultRareArtifactShare = 0.3f;
         // Bomb-Chain (2026-10-19): the exploding box goes off when it breaks; this is only the gap before one caught
         // in another explosion goes off. It replaced a 0.5 s fuse. Shady's random box keeps the visible 0.5 s fuse
@@ -43,8 +44,9 @@ namespace TrickalFanGame.Editor
                 float dropChance, int dropCount, (string dropId, int weight)[] dropWeights, Color intactColor,
                 Color crackedColor, float rareItemChance = 0f, float rareArtifactShare = 0f,
                 int requiredHits = DestructibleObstacle.DefaultRequiredHits, float explosionChance = 0f,
-                float enemyChance = 0f, int enemyCount = 1, float explosionFuse = 0f)
+                float enemyChance = 0f, int enemyCount = 1, float explosionFuse = 0f, string mainDropId = null)
             {
+                MainDropId = mainDropId;
                 ExplosionFuse = explosionFuse;
                 RequiredHits = requiredHits;
                 ExplosionChance = explosionChance;
@@ -82,45 +84,49 @@ namespace TrickalFanGame.Editor
             public int EnemyCount { get; }
             // A kind that always explodes has no drop table.
             public bool HasDropTable => DropWeights != null && DropWeights.Length > 0;
-            public string MainDropId => DropWeights.OrderByDescending(entry => entry.weight).First().dropId;
+            // Drop-1: the box's main pickup, whose chance 버터 leaves alone (ResourceDropTable.MainDropId). Null when
+            // the kind has none.
+            public string MainDropId { get; }
+            public bool HasMainDrop => !string.IsNullOrEmpty(MainDropId);
+            // The chance one break drops the main pickup, before luck and 버터.
+            public float MainDropChance => !HasMainDrop ? 0f
+                : DropChance * DropWeights.Where(entry => entry.dropId == MainDropId).Sum(entry => entry.weight) /
+                  DropWeights.Sum(entry => entry.weight);
             public string VariantPath => $"{Week20Obstacle4Setup.VariantFolder}/{VariantId}.asset";
             public string DropTablePath =>
                 $"{Week17Resource3Setup.DropTableFolder}/obstacle-{VariantId}-drop-table.asset";
         }
 
-        // The three food boxes share one candidate mix of hearts and SP. The rarer the box, the more likely it drops
-        // and the more pickups it leaves on average: 에르핀 < 에슈르 < 리코타. Drop-0 (user decision 2026-12-15): 리코타
-        // always drops two (was 50% for three), and 마요의 열쇠꾸러미 always drops one (was 20%).
-        private static readonly (string dropId, int weight)[] FoodBoxWeights =
-        {
-            ("heart", 45), ("sp", 45), ("gold", 8), ("pit", 2),
-        };
+        // Drop-1 (user decision 2026-12-16): the special boxes do not always drop. Each gives its main pickup at a set
+        // chance and splits a smaller rest between other pickups and the secret pit; the remainder is nothing.
+        // Weights are per mille of a break, so DropChance is their sum / 1000 and the 0.4% pit fits a whole number.
+        // 에르핀 gives SP, 에슈르 hearts, 리코타 two of either. Drop-0's always-two 리코타 is undone.
+        public static readonly VariantSpec GoldRock = new("gold-rock", "황금돌", 25, ObstacleBreakRule.Hits, 0.594f, 1,
+            new[] { ("gold", 500), ("heart", 30), ("sp", 30), ("bomb", 30), ("pit", 4) },
+            new Color(1f, 0.82f, 0.25f), new Color(0.55f, 0.4f, 0.08f), mainDropId: "gold");
 
-        public static readonly VariantSpec GoldRock = new("gold-rock", "황금돌", 25, ObstacleBreakRule.Hits, 0.2f, 1,
-            new[] { ("gold", 60), ("heart", 10), ("sp", 10), ("bomb", 10), ("key", 8), ("pit", 2) },
-            new Color(1f, 0.82f, 0.25f), new Color(0.55f, 0.4f, 0.08f));
-
+        // Drop-1: always one key and nothing else.
         public static readonly VariantSpec MayoKeyBundle = new("mayo-key-bundle", "마요의 열쇠꾸러미", 15,
-            ObstacleBreakRule.Hits, 1f, 1,
-            new[] { ("key", 60), ("gold", 12), ("heart", 9), ("sp", 9), ("bomb", 8), ("pit", 2) },
+            ObstacleBreakRule.Hits, 1f, 1, new[] { ("key", 1) },
             new Color(0.75f, 0.8f, 0.9f), new Color(0.35f, 0.4f, 0.5f));
 
         public static readonly VariantSpec ErpinSnackBox = new("erpin-snack-box", "에르핀의 간식상자", 15,
-            ObstacleBreakRule.Hits, 0.2f, 1, FoodBoxWeights,
-            new Color(0.6f, 0.9f, 0.55f), new Color(0.25f, 0.45f, 0.2f));
+            ObstacleBreakRule.Hits, 0.604f, 1, new[] { ("sp", 450), ("heart", 100), ("gold", 50), ("pit", 4) },
+            new Color(0.6f, 0.9f, 0.55f), new Color(0.25f, 0.45f, 0.2f), mainDropId: "sp");
 
         public static readonly VariantSpec EshurBreadBox = new("eshur-bread-box", "에슈르의 빵상자", 10,
-            ObstacleBreakRule.Hits, 0.35f, 2, FoodBoxWeights,
-            new Color(0.93f, 0.75f, 0.5f), new Color(0.5f, 0.35f, 0.18f));
+            ObstacleBreakRule.Hits, 0.604f, 1, new[] { ("heart", 450), ("sp", 100), ("gold", 50), ("pit", 4) },
+            new Color(0.93f, 0.75f, 0.5f), new Color(0.5f, 0.35f, 0.18f), mainDropId: "heart");
 
+        // Two pickups, hearts and SP half and half, 60% of the time. No main pickup, so 버터 scales the whole chance.
         public static readonly VariantSpec RicottaFoodBox = new("ricotta-food-box", "리코타의 음식상자", 5,
-            ObstacleBreakRule.Hits, 1f, 2, FoodBoxWeights,
+            ObstacleBreakRule.Hits, 0.6f, 2, new[] { ("heart", 1), ("sp", 1) },
             new Color(1f, 0.97f, 0.88f), new Color(0.6f, 0.55f, 0.45f));
 
-        // A bomb or a key is the cost, so the vault always pays out: three pickups of gold or keys, and rarely one
-        // spell or artifact on top.
+        // A bomb or a key is the cost, so the vault always pays out three pickups, and sometimes one spell or artifact
+        // on top. Drop-1: no keys, so opening one spends a key instead of giving it back.
         public static readonly VariantSpec SistVault = new("sist-vault", "시스트의 금고", 5,
-            ObstacleBreakRule.BombOrKey, 1f, 3, new[] { ("gold", 65), ("key", 35) },
+            ObstacleBreakRule.BombOrKey, 1f, 3, new[] { ("gold", 60), ("heart", 15), ("sp", 15), ("bomb", 10) },
             new Color(0.35f, 0.38f, 0.5f), new Color(0.15f, 0.16f, 0.22f),
             VaultRareItemChance, VaultRareArtifactShare);
 
@@ -194,7 +200,7 @@ namespace TrickalFanGame.Editor
         {
             ResourceDropTable dropTable = spec.HasDropTable
                 ? Week17Resource3Setup.EnsureTable(spec.DropTablePath, spec.DropChance, spec.DropWeights,
-                    $"Configure {spec.VariantId} drops")
+                    $"Configure {spec.VariantId} drops", spec.MainDropId)
                 : null;
             ObstacleVariantDefinition variant =
                 AssetDatabase.LoadAssetAtPath<ObstacleVariantDefinition>(spec.VariantPath);

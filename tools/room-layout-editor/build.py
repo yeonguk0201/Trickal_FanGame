@@ -87,6 +87,10 @@ def preview_art():
     hive = ROOT / 'game/Assets/Art/Drafts/FairyKingdom/Obstacles/obstacle-beehive.png'
     art['symbols']['H'] = dict(src='data:image/png;base64,' + base64.b64encode(hive.read_bytes()).decode('ascii'),
                                min=[-0.6, -0.5], max=[0.6, 0.7])
+    # Drop-1: 호박 ('u') draws a little inside its cell, like FairyKingdomArtworkView.PumpkinWidthScale.
+    pumpkin = ROOT / 'game/Assets/Art/Drafts/FairyKingdom/Obstacles/obstacle-pumpkin.png'
+    art['symbols']['u'] = dict(src='data:image/png;base64,' + base64.b64encode(pumpkin.read_bytes()).decode('ascii'),
+                               min=[-0.6, -0.6], max=[0.6, 0.6])
     return art
 art=json.dumps(preview_art()).replace('<','\\u003c')
 from ell_drafts import build as build_ell

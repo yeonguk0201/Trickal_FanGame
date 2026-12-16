@@ -29,3 +29,4 @@ MonoBehaviour:
   - dropId: heart
     prefab: {fileID: 303849290133622444, guid: fe735d51964ab6243baf43f8c7221f9a, type: 3}
     weight: 12
+  mainDropId: 

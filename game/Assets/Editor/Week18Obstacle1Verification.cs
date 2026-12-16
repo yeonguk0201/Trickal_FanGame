@@ -57,8 +57,8 @@ namespace TrickalFanGame.Editor
             ValidateDropOnceAndRevisit(table);
             Debug.Log("Obstacle-1 verification passed: the 1x1 Environment obstacle blocks players, enemies, " +
                       "projectiles and charges, breaks on exactly the 4th player attack or skill hit regardless of " +
-                      "attack power, ignores enemy projectiles and charges, rolls its seeded 3% drop (heart 25 / SP " +
-                      "25 / key 10 / bomb 8 / elif 30 / pit 2, pit re-weighted without a secret room) once, and stays broken " +
+                      "attack power, ignores enemy projectiles and charges, rolls its seeded 5.4% drop (Drop-1 weights, " +
+                      "pit re-weighted without a secret room) once, and stays broken " +
                       "without a second drop when the room is rebuilt from its state.");
         }
 
@@ -116,7 +116,7 @@ namespace TrickalFanGame.Editor
                 "The basic obstacle must drop 5.4% of the time (3% before the Battery-1 battery).");
             Assert(table.Entries.Select(entry => (entry.DropId, entry.Weight))
                     .SequenceEqual(Week18Obstacle1Setup.DropWeights),
-                "Obstacle drops must be heart 25 / sp 25 / key 10 / bomb 8 / elif 30 / pit 2 / battery 80.");
+                "Obstacle drops must be heart 200 / sp 200 / key 49 / bomb 60 / elif 330 / pit 11 / battery 150 (Drop-1).");
             Dictionary<string, ResourceDropEntry> byId = table.Entries.ToDictionary(entry => entry.DropId);
             Assert(byId["heart"].Prefab.GetComponent<HealthPickup>() != null &&
                    byId["sp"].Prefab.GetComponent<SPPickup>() != null &&

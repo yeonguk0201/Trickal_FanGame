@@ -189,9 +189,9 @@ namespace TrickalFanGame.Editor
             float batteryChance = table.DropChance * battery.Weight / total;
             float otherChance = table.DropChance * (total - battery.Weight) / total;
             Assert(Mathf.Abs(batteryChance - Battery1PowerBatterySetup.ObstacleBatteryChance) < 0.0005f &&
-                   Mathf.Abs(otherChance - 0.03f) < 0.0005f,
-                $"A basic obstacle must drop a battery {Battery1PowerBatterySetup.ObstacleBatteryChance:P1} and its " +
-                $"other drops 3%, found {batteryChance:P2} and {otherChance:P2}.");
+                   Mathf.Abs(otherChance - (table.DropChance - Battery1PowerBatterySetup.ObstacleBatteryChance)) < 0.0005f,
+                $"A basic obstacle must drop a battery {Battery1PowerBatterySetup.ObstacleBatteryChance:P2} and its " +
+                $"other drops the rest of {table.DropChance:P1}, found {batteryChance:P2} and {otherChance:P2}.");
 
             int batteries = 0;
             for (int index = 0; index < SampleCount; index++)

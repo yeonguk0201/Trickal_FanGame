@@ -41,6 +41,13 @@ namespace TrickalFanGame.Editor
             ExcludedDropId, TrickalFanGame.Item.PowerBatteryPickup.DropId,
         };
 
+        // Drop-1 (2026-12-16): the rock's weights changed (battery 15%, per mille), so shop decor keeps the weights it
+        // had copied from the rock before, with the rock's pickup Prefabs. Shop decor drops are unchanged.
+        public static readonly (string dropId, int weight)[] DropWeights =
+        {
+            ("heart", 25), ("sp", 25), ("key", 10), ("bomb", 8), ("elif", 30),
+        };
+
         public static string DropTablePath(string art) => $"Assets/Items/Drops/obstacle-shop-decor-{art}-drop-table.asset";
 
         // The room art's registration: 1572 source pixels are the 16-unit room, and the door axes cross at this pixel.
@@ -219,8 +226,8 @@ namespace TrickalFanGame.Editor
                 }
 
                 Undo.RecordObject(table, "Configure shop decor drops");
-                table.Configure(chance, basic.Entries.Where(entry => !ExcludedDropIds.Contains(entry.DropId))
-                    .Select(entry => new ResourceDropEntry(entry.DropId, entry.Prefab, entry.Weight)).ToArray());
+                table.Configure(chance, DropWeights.Select(weight => new ResourceDropEntry(weight.dropId,
+                    basic.Entries.Single(entry => entry.DropId == weight.dropId).Prefab, weight.weight)).ToArray());
                 EditorUtility.SetDirty(table);
                 tables[art] = table;
             }

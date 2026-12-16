@@ -12,17 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 31c07cd820c95894f86f90494aa4b27b, type: 3}
   m_Name: obstacle-eshur-bread-box-drop-table
   m_EditorClassIdentifier: Assembly-CSharp::TrickalFanGame.Resource.ResourceDropTable
-  dropChance: 0.35
+  dropChance: 0.604
   entries:
   - dropId: heart
     prefab: {fileID: 303849290133622444, guid: fe735d51964ab6243baf43f8c7221f9a, type: 3}
-    weight: 45
+    weight: 450
   - dropId: sp
     prefab: {fileID: 2738873779375130701, guid: f489f72f9eabdf54283b6dabf115cc48, type: 3}
-    weight: 45
+    weight: 100
   - dropId: gold
     prefab: {fileID: 1421089735375027616, guid: 615b40b3d6223ad4a9363c3e586e6072, type: 3}
-    weight: 8
+    weight: 50
   - dropId: pit
     prefab: {fileID: 7750439286643652206, guid: 57d675207a33ad145a3bd3dd8b5f7312, type: 3}
-    weight: 2
+    weight: 4
+  mainDropId: heart

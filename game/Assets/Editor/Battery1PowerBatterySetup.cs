@@ -26,9 +26,10 @@ namespace TrickalFanGame.Editor
         public const int ChargeAmount = PowerBatteryPickup.DefaultChargeAmount;
 
         public const float NormalChestChance = 0.1f;
-        // Week18Obstacle1Setup: the basic obstacle table rises from 3% to 5.4% with this weight beside the old 100.
-        public const int ObstacleBatteryWeight = 80;
-        public const float ObstacleBatteryChance = 0.024f;
+        // Week18Obstacle1Setup: the basic obstacle table rose from 3% to 5.4% with the battery. Drop-1 (2026-12-16) cut
+        // the battery to 15% of the drops (150 of 1000), about 0.81% of breaks.
+        public const int ObstacleBatteryWeight = 150;
+        public const float ObstacleBatteryChance = 0.0081f;
         // Beside the 100 of the other elite candidates: about 9% of elite drops.
         public const int EliteBatteryWeight = 10;
         public const int ShopPrice = 5;

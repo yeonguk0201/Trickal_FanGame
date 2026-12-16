@@ -48,3 +48,7 @@ MonoBehaviour:
   enemyChance: 0
   enemyCount: 1
   enemyPrefab: {fileID: 0}
+  enemiesPerHit: 0
+  hitEnemyPrefab: {fileID: 0}
+  featuredArtifactChance: 0
+  featuredArtifact: {fileID: 0}

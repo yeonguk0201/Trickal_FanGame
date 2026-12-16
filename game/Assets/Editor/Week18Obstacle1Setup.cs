@@ -15,17 +15,19 @@ namespace TrickalFanGame.Editor
         public const string DefaultObstacleId = "obstacle-01";
         // Battery-1 (plan 33 §3.3): 3% → 5.4% with the battery at weight 80, so the older candidates keep their 3%
         // (5.4% × 100/180) and a broken obstacle drops a battery 2.4% of the time.
+        // Drop-1 (user decision 2026-12-16): the chance stays, the battery falls from 44.4% to 15% of drops. Weights are
+        // per mille of a drop: gold 33, heart 20, SP 20, battery 15, bomb 6, key 4.9, secret pit 1.1 (%).
         public const float DropChance = 0.054f;
         public const string VisualName = "Visual";
 
         public static readonly (string dropId, int weight)[] DropWeights =
         {
-            ("heart", 25),
-            ("sp", 25),
-            ("key", 10),
-            ("bomb", 8),
-            ("elif", 30),
-            ("pit", 2),
+            ("heart", 200),
+            ("sp", 200),
+            ("key", 49),
+            ("bomb", 60),
+            ("elif", 330),
+            ("pit", 11),
             ("battery", Battery1PowerBatterySetup.ObstacleBatteryWeight),
         };
 
@@ -36,8 +38,8 @@ namespace TrickalFanGame.Editor
             DestructibleObstacle prefab = EnsurePrefab();
             Selection.activeObject = prefab.gameObject;
             Debug.Log("Obstacle-1 destructible obstacle ready: a 1x1 Environment block that breaks after 5 player " +
-                      "attack or skill hits and rolls a 3% drop (heart 25 / SP 25 / key 10 / bomb 8 / elif 30 / " +
-                      "pit 2, pit drops nothing until Special-3). Obstacle-2 places it in room layouts.", prefab);
+                      "attack or skill hits and rolls a 5.4% drop (Drop-1: gold 33 / heart 20 / SP 20 / battery 15 / " +
+                      "bomb 6 / key 4.9 / pit 1.1 %). Obstacle-2 places it in room layouts.", prefab);
         }
 
         public static ResourceDropTable EnsureDropTable()

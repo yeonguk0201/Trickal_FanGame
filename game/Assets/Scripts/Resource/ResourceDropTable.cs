@@ -32,14 +32,26 @@ namespace TrickalFanGame.Resource
     {
         [SerializeField, Range(0f, 1f)] private float dropChance;
         [SerializeField] private ResourceDropEntry[] entries = Array.Empty<ResourceDropEntry>();
+        [Tooltip("주력 드롭 ID입니다. 정하면 버터 같은 재화 확률 배율이 이 후보의 확률은 그대로 두고 나머지 확률에만 곱해집니다. " +
+                 "비워 두면 드롭 확률 전체에 곱합니다.")]
+        [SerializeField] private string mainDropId;
 
         public float DropChance => dropChance;
         public IReadOnlyList<ResourceDropEntry> Entries => entries;
+        // Drop-1: the candidate a special box is known for. Empty means none (rocks, room clears, shop decor).
+        // Unity saves an unset string as empty; both read as no main drop.
+        public string MainDropId => string.IsNullOrEmpty(mainDropId) ? null : mainDropId;
+        public bool HasMainDrop => !string.IsNullOrEmpty(mainDropId);
 
-        public void Configure(float configuredDropChance, ResourceDropEntry[] configuredEntries)
+        public void Configure(float configuredDropChance, ResourceDropEntry[] configuredEntries) =>
+            Configure(configuredDropChance, configuredEntries, null);
+
+        public void Configure(float configuredDropChance, ResourceDropEntry[] configuredEntries,
+            string configuredMainDropId)
         {
             dropChance = Mathf.Clamp01(configuredDropChance);
             entries = configuredEntries ?? Array.Empty<ResourceDropEntry>();
+            mainDropId = string.IsNullOrEmpty(configuredMainDropId) ? null : configuredMainDropId;
         }
 
         public bool TryValidate(out string error)
@@ -72,15 +84,53 @@ namespace TrickalFanGame.Resource
                 }
             }
 
+            if (HasMainDrop && Array.FindIndex(entries, entry => entry?.DropId == mainDropId) < 0)
+            {
+                error = $"{name} main drop '{mainDropId}' is not one of its candidates.";
+                return false;
+            }
+
             error = null;
             return true;
+        }
+
+        // Drop-1: the chance this table drops its main candidate and the chance it drops any other candidate, before
+        // luck. currencyScale (버터 currencyChance) multiplies only the rest when the table has a main drop, and the
+        // whole chance when it has none. Unavailable candidates leave the split like they leave the weighted pick.
+        public void SplitChance(float currencyScale, Predicate<ResourceDropEntry> isAvailable, out float main,
+            out float rest)
+        {
+            int totalWeight = 0;
+            int mainWeight = 0;
+            foreach (ResourceDropEntry candidate in entries)
+            {
+                if (candidate == null || (isAvailable != null && !isAvailable(candidate))) continue;
+                totalWeight += candidate.Weight;
+                if (HasMainDrop && candidate.DropId == mainDropId) mainWeight += candidate.Weight;
+            }
+
+            float scale = Mathf.Max(0f, currencyScale);
+            if (!HasMainDrop || totalWeight <= 0)
+            {
+                main = 0f;
+                rest = Mathf.Clamp01(dropChance * scale);
+                return;
+            }
+
+            main = Mathf.Clamp01(dropChance * mainWeight / totalWeight);
+            rest = Mathf.Clamp(dropChance * (totalWeight - mainWeight) / totalWeight * scale, 0f, 1f - main);
         }
 
         public bool TryRoll(int seed, out ResourceDropEntry entry) => TryRoll(seed, null, out entry);
 
         // Unavailable candidates (such as the secret pit on a floor without a secret room) leave the weighted pick,
         // so the drop chance stays the same and the remaining candidates share their weight.
-        public bool TryRoll(int seed, Predicate<ResourceDropEntry> isAvailable, out ResourceDropEntry entry)
+        public bool TryRoll(int seed, Predicate<ResourceDropEntry> isAvailable, out ResourceDropEntry entry) =>
+            TryRoll(seed, isAvailable, Run.RunDifficulty.Current.currencyChance, out entry);
+
+        // currencyScale: the difficulty's currency chance (버터 1.5), passed in so a check can roll another difficulty.
+        public bool TryRoll(int seed, Predicate<ResourceDropEntry> isAvailable, float currencyScale,
+            out ResourceDropEntry entry)
         {
             entry = null;
             if (!TryValidate(out _))
@@ -89,14 +139,37 @@ namespace TrickalFanGame.Resource
             }
 
             uint state = unchecked((uint)seed);
-            // Luck-0: luck raises the drop chance; which pickup comes out has no better order and keeps its weights.
-            float chance = Mathf.Clamp01(dropChance * Run.RunDifficulty.Current.currencyChance);
-            if (NextUnit(ref state) >= TrickalFanGame.Item.Luck.Chance(chance, TrickalFanGame.Item.Luck.Current))
+            if (!HasMainDrop)
             {
-                return false;
+                // Luck-0: luck raises the drop chance; which pickup comes out has no better order and keeps its weights.
+                float chance = Mathf.Clamp01(dropChance * currencyScale);
+                if (NextUnit(ref state) >= TrickalFanGame.Item.Luck.Chance(chance, TrickalFanGame.Item.Luck.Current))
+                {
+                    return false;
+                }
+
+                return TryPick(ref state, isAvailable, out entry);
             }
 
-            return TryPick(ref state, isAvailable, out entry);
+            // Drop-1: the main candidate keeps its own chance and 버터 scales only the rest. Luck still raises the
+            // whole chance, and the main candidate keeps its share of whatever drops.
+            SplitChance(currencyScale, isAvailable, out float main, out float rest);
+            float total = Mathf.Clamp01(main + rest);
+            float lucky = TrickalFanGame.Item.Luck.Chance(total, TrickalFanGame.Item.Luck.Current);
+            float roll = NextUnit(ref state);
+            if (total <= 0f || roll >= lucky) return false;
+            if (roll / lucky * total < main)
+            {
+                foreach (ResourceDropEntry candidate in entries)
+                {
+                    if (candidate.DropId != mainDropId || (isAvailable != null && !isAvailable(candidate))) continue;
+                    entry = candidate;
+                    return true;
+                }
+            }
+
+            return TryPick(ref state, candidate => candidate.DropId != mainDropId &&
+                                                   (isAvailable == null || isAvailable(candidate)), out entry);
         }
 
         // Obstacle-5: one weighted candidate without the drop chance, for the extra pickups of a source that already

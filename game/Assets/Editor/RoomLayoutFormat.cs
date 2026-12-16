@@ -989,6 +989,9 @@ namespace TrickalFanGame.Editor
                 // Honey-0: never seeded; it is only where a Layout puts it.
                 new RoomLayoutSymbol(Honey0BeehiveSetup.LayoutSymbol, RoomLayoutCellKind.FixedObstacle,
                     "벌집 (맞을 때마다 쥬비)", Honey0BeehiveSetup.VariantId),
+                // Drop-1: never seeded either, and never a special obstacle candidate; one hit breaks it.
+                new RoomLayoutSymbol(Drop1ObstacleDropsSetup.PumpkinLayoutSymbol, RoomLayoutCellKind.FixedObstacle,
+                    "호박 (1타)", Drop1ObstacleDropsSetup.PumpkinVariantId),
                 new RoomLayoutSymbol('^', RoomLayoutCellKind.FloorTrap, "바닥 가시", trapKind: RoomTrapKind.FloorSpikes),
                 new RoomLayoutSymbol('a', RoomLayoutCellKind.FloorTrap, "주기 가시 (A 위상, 내려간 상태로 시작)",
                     trapKind: RoomTrapKind.PeriodicSpikes),

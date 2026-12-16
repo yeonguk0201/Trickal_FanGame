@@ -20,6 +20,13 @@ const assert = require('node:assert/strict');
    await page.click('#new');await page.selectOption('#newProfile',profile);await page.fill('#newSlug','test-'+profile);await page.uncheck('#newSpawns');await page.click('#create');
    assert.equal(await page.locator('.cell').count(),count);
  }
+ // Drop-1: the fixed pumpkin keeps the 'u' layout symbol and uses its intact art.
+ const pumpkin=page.locator('[data-symbol="u"]');
+ assert.match(await pumpkin.innerText(),/호박/);
+ await pumpkin.click();await cell(4,5).click();assert.equal(await sym(4,5),'u');
+ await page.check('#gameView');
+ assert(await page.evaluate(()=>[...document.querySelectorAll('#gameLayer img')].some(img=>img.src===ART.symbols.u.src)));
+ await page.uncheck('#gameView');await page.click('#undo');assert.equal(await sym(4,5),'.');
  await page.locator('[data-symbol="#"]').click();
  await cell(1,11).click();assert.equal(await cell(1,11).textContent(),''); // Door protection.
  await cell(4,5).click();assert.equal(await cell(4,5).textContent(),'#');
@@ -163,6 +170,8 @@ const assert = require('node:assert/strict');
  for(const broken of ['.....5.......','...z0...00...']){await page.click('#import');await page.fill('#textValue',timed.replace('basic-spike-check','basic-spike-bad').replace('...00...00...',broken));await page.click('#applyText');assert(await page.locator('#textDialog').isVisible(),broken);await page.locator('#textDialog [data-close]').click()}
  // Obstacles, pits and traps avoid only the door passage X; chests and SpawnPoints also its side O (docs/31 §4.5).
  assert.deepEqual(await page.evaluate(()=>{const keep=current;current=rooms.find(r=>r.profile==='basic').id;const grid=room().grid;const out=['#','o','*','^','c'].map(ch=>[MASK.basic[0][4],localError(0,4,ch,grid.map(()=>'.'.repeat(13))),localError(0,5,ch,grid.map(()=>'.'.repeat(13)))]);current=keep;return out.map(([m,o,x])=>m+(o?'1':'0')+(x?'1':'0'))}),['O01','O01','O01','O01','O11']);
+ // Room-0: the passage X is one cell deep, so the second cell in front of a door takes terrain but not a chest.
+ assert.deepEqual(await page.evaluate(()=>{const keep=current;current=rooms.find(r=>r.profile==='basic').id;const g=room().grid.map(()=>'.'.repeat(13));const out=[MASK.basic[3][0]+MASK.basic[3][1]+MASK.basic[1][6]+MASK.basic[0][6],...['#','o','^','c'].map(ch=>[[3,0],[3,1],[1,6]].map(([r,c])=>localError(r,c,ch,g)?'1':'0').join(''))];current=keep;return out}),['XOOX','100','100','100','111']);
  // Authored-Spawns: numbered 1~9 then extra 's' in reading order; roles follow an 's' when another is added before
  // it; the auto fill flag round-trips; a manual room with fewer spawns than the size's largest wave is warned.
  const extraCheck=await page.evaluate(()=>{const keep=current;const x=clone(rooms.find(r=>r.profile==='wide'));x.id='wide-extra-check';x.autoSpawns=false;
@@ -171,8 +180,6 @@ const assert = require('node:assert/strict');
    let before=snapshot();set(...p1,'s');record(before);const first=spawnNumberAt(room(),...p1);
    before=snapshot();room().roles={[first]:['rear']};record(before);
    before=snapshot();paint(...p2,'s');record(before);const moved=spawnNumberAt(room(),...p1),early=spawnNumberAt(room(),...p2);
- // Room-0: the passage X is one cell deep, so the second cell in front of a door takes terrain but not a chest.
- assert.deepEqual(await page.evaluate(()=>{const keep=current;current=rooms.find(r=>r.profile==='basic').id;const g=room().grid.map(()=>'.'.repeat(13));const out=[MASK.basic[3][0]+MASK.basic[3][1]+MASK.basic[1][6]+MASK.basic[0][6],...['#','o','^','c'].map(ch=>[[3,0],[3,1],[1,6]].map(([r,c])=>localError(r,c,ch,g)?'1':'0').join(''))];current=keep;return out}),['XOOX','100','100','100','111']);
    const text=serialize(room());const res={kept:room().grid[p1[0]][p1[1]],first,moved,early,roleAt:Object.keys(room().roles).join(),auto:text.includes('spawns: auto'),warn:checkRoom().some(i=>i.text.includes('큰 Encounter'))};current=keep;return res});
  assert.equal(extraCheck.kept,'s');assert.equal(extraCheck.first,6);assert.equal(extraCheck.early,6);assert.equal(extraCheck.moved,7);assert.equal(extraCheck.roleAt,'7');
  assert.equal(extraCheck.auto,false);
@@ -210,6 +217,7 @@ const assert = require('node:assert/strict');
    x.waves=[{entries:[{roles:['jyubi'],count:1}]}];render();res.serial=serialize(x).includes('roles: 1=fly');current=keep;return res});
  assert.deepEqual(fly,{one:true,unreachable:true,autoWarn:true,fixedWarn:false,flyOk:true,walker:0,walkerPinned:true,serial:true});
  await page.fill('#search','tall-fly-check');await page.locator('.room').click();await page.fill('#search','');
+ await page.waitForFunction(()=>document.querySelector('#spawnCount')?.textContent.startsWith('스폰 1개'));
  assert.equal(await page.locator('#spawnCount').innerText(),'스폰 1개 · 권장 9 · 최대 16');
  await page.click('#roles [data-point="1"][data-role="melee"]');assert.equal(await page.evaluate(()=>room().roles[1].join()),'melee');
  await page.click('#roles [data-point="1"][data-role="fly"]');assert.equal(await page.evaluate(()=>room().roles[1].join()),'fly');
@@ -217,7 +225,6 @@ const assert = require('node:assert/strict');
  assert.equal(await page.evaluate(()=>room().id+':'+room().roles[1].join()),'tall-fly-copy:fly');
  // Clean visual review of a built-in layout in the isolated test browser.
  await page.fill('#search','large-clockwork-carpet');await page.locator('.room').click();await page.fill('#search','');await page.selectOption('#zoom','32');await page.screenshot({path:path.resolve(__dirname,'../../tmp/room-layout-editor-preview.png'),fullPage:true});
- await page.waitForFunction(()=>document.querySelector('#spawnCount')?.textContent.startsWith('스폰 1개'));
  assert.deepEqual(errors,[]);console.log(`PASS: ${initial} rooms; 5 sizes, placement guards, drag/move/zoom, undo/redo, rectangle, reload, reset, JSON/text round-trip, download, malformed import, duplicate/delete, layout waves, wave variants and spawn pins, game art preview, spawn roles and exclusions, spike timing, authored spawns, empty rooms, one-spawn rooms and fly points.`);
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

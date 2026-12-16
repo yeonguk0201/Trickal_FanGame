@@ -66,8 +66,9 @@ namespace TrickalFanGame.Editor
                 variants[Week23Obstacle5Setup.GoldRock.VariantId]);
             Debug.Log("Obstacle-5 verification passed: setup is idempotent, the 40% room-level roll still resolves at " +
                       "most one seeded special obstacle among the Marie bomb box and the Obstacle-5 kinds near their " +
-                      "table weights, each kind keeps its drop chance, main resource and drop count, the food boxes " +
-                      "grow rarer and richer from Erpin to Eshur to Ricotta, multiple pickups replay per seed and " +
+                      "table weights, each kind keeps its drop chance, main drop chance and drop count, the key bundle " +
+                      "always leaves one key, the vault never a key, Ricotta's box two hearts or SP at its chance, " +
+                      "multiple pickups replay per seed and " +
                       "never drop again after a rebuild, a candidate slot keeps its footprint under every kind, and " +
                       "the vault ignores hits, opens once by a bomb or one key, and rolls its rare spell or artifact.");
         }
@@ -112,26 +113,28 @@ namespace TrickalFanGame.Editor
             if (drops == null) return variant;
             Assert(Mathf.Approximately(drops.DropChance, spec.DropChance) &&
                    drops.Entries.Select(entry => (entry.DropId, entry.Weight)).SequenceEqual(spec.DropWeights) &&
-                   drops.Entries.All(entry => entry.Prefab != null),
-                $"Obstacle kind '{spec.VariantId}' must keep its drop chance and candidates.");
+                   drops.Entries.All(entry => entry.Prefab != null) && drops.MainDropId == spec.MainDropId,
+                $"Obstacle kind '{spec.VariantId}' must keep its drop chance, candidates and main drop.");
 
+            // Drop-1: with the normal currency chance a break drops its main pickup at the spec's chance (before
+            // luck), and anything at the drop chance.
             int rolled = 0;
             int main = 0;
             for (int seed = 0; seed < SeedCount * 2; seed++)
             {
-                if (!drops.TryRoll(DestructibleObstacle.DeriveDropSeed(seed, ObstacleId), out ResourceDropEntry entry))
+                if (!drops.TryRoll(DestructibleObstacle.DeriveDropSeed(seed, ObstacleId), null, 1f,
+                        out ResourceDropEntry entry))
                     continue;
                 rolled++;
                 if (entry.DropId == spec.MainDropId) main++;
             }
 
             float rate = rolled / (float)(SeedCount * 2);
-            float share = rolled > 0 ? main / (float)rolled : 0f;
-            float expectedShare = spec.DropWeights.Max(entry => entry.weight) /
-                                  (float)spec.DropWeights.Sum(entry => entry.weight);
-            Assert(Mathf.Abs(rate - spec.DropChance) <= 0.02f && Mathf.Abs(share - expectedShare) <= 0.04f,
-                $"Obstacle kind '{spec.VariantId}' dropped {rate:P1} of the time with {share:P1} " +
-                $"{spec.MainDropId}; expected {spec.DropChance:P0} and {expectedShare:P0}.");
+            float mainRate = main / (float)(SeedCount * 2);
+            Assert(Mathf.Abs(rate - spec.DropChance) <= 0.02f &&
+                   (!spec.HasMainDrop || Mathf.Abs(mainRate - spec.MainDropChance) <= 0.02f),
+                $"Obstacle kind '{spec.VariantId}' dropped {rate:P1} of the time with {mainRate:P1} " +
+                $"{spec.MainDropId}; expected {spec.DropChance:P1} and {spec.MainDropChance:P1}.");
             return variant;
         }
 
@@ -142,14 +145,19 @@ namespace TrickalFanGame.Editor
                 Week23Obstacle5Setup.ErpinSnackBox, Week23Obstacle5Setup.EshurBreadBox,
                 Week23Obstacle5Setup.RicottaFoodBox,
             };
+            // Drop-1: the snack box gives SP and the bread box hearts, one at a time; Ricotta's rarer box gives two of
+            // either and leaves more pickups per break than both.
+            Assert(Week23Obstacle5Setup.ErpinSnackBox.MainDropId == "sp" &&
+                   Week23Obstacle5Setup.EshurBreadBox.MainDropId == "heart" &&
+                   !Week23Obstacle5Setup.RicottaFoodBox.HasMainDrop,
+                "Drop-1: the snack box must be known for SP, the bread box for hearts, and Ricotta's box for neither.");
             for (int index = 1; index < order.Length; index++)
             {
                 ObstacleVariantDefinition common = variants[order[index - 1].VariantId];
                 ObstacleVariantDefinition rare = variants[order[index].VariantId];
                 Assert(order[index].TableWeight < order[index - 1].TableWeight && rare.DropCount >= common.DropCount &&
-                       rare.DropTable.DropChance > common.DropTable.DropChance &&
-                       rare.DropCount * rare.DropTable.DropChance > common.DropCount * common.DropTable.DropChance,
-                    $"'{rare.VariantId}' must be rarer than '{common.VariantId}' and drop more.");
+                       rare.DropCount * rare.DropTable.DropChance >= common.DropCount * common.DropTable.DropChance,
+                    $"'{rare.VariantId}' must be rarer than '{common.VariantId}' and leave at least as many pickups.");
             }
 
             foreach (Week23Obstacle5Setup.VariantSpec spec in order)
@@ -276,21 +284,33 @@ namespace TrickalFanGame.Editor
             try
             {
                 RunProgress progress = progressHolder.AddComponent<RunProgress>();
-                // Drop-0: Ricotta's food box and Mayo's key bundle always drop, whatever the seed.
+                // Drop-1: Mayo's key bundle always leaves exactly one key. Ricotta's food box leaves two hearts or SP
+                // when its roll hits and nothing otherwise.
                 ObstacleVariantDefinition keyBundle = variants[Week23Obstacle5Setup.MayoKeyBundle.VariantId];
-                Assert(ricotta.DropTable.DropChance >= 1f && ricotta.DropCount == 2 &&
-                       keyBundle.DropTable.DropChance >= 1f && keyBundle.DropCount == 1,
-                    "Drop-0: Ricotta's food box must always drop two pickups and Mayo's key bundle one.");
+                Assert(keyBundle.DropTable.DropChance >= 1f && keyBundle.DropCount == 1 &&
+                       keyBundle.DropTable.Entries.All(entry => entry.DropId == "key") &&
+                       ricotta.DropCount == 2 && ricotta.DropTable.DropChance < 1f,
+                    "Drop-1: Mayo's key bundle must always drop one key, and Ricotta's food box two pickups at a chance.");
                 DestructibleObstacle probe = CreateObstacle(root.transform, ricotta);
                 DestructibleObstacle keyProbe = CreateObstacle(root.transform, keyBundle);
-                const int fullSeed = 1;
+                int ricottaDrops = 0;
                 for (int seed = 1; seed <= 2000; seed++)
                 {
                     probe.Bind(new RoomRunState("floor-01-room-02"), seed, root.transform, progress);
                     keyProbe.Bind(new RoomRunState("floor-01-room-02"), seed, root.transform, progress);
-                    Assert(probe.RollDrops().Count == ricotta.DropCount && keyProbe.RollDrops().Count == 1,
-                        $"Drop-0: a sure-drop obstacle came up empty on seed {seed}.");
+                    List<ResourceDropEntry> keys = keyProbe.RollDrops();
+                    Assert(keys.Count == 1 && keys[0].DropId == "key",
+                        $"Drop-1: Mayo's key bundle did not leave one key on seed {seed}.");
+                    List<ResourceDropEntry> food = probe.RollDrops();
+                    Assert((food.Count == 0 || food.Count == ricotta.DropCount) &&
+                           food.All(entry => entry.DropId is "heart" or "sp"),
+                        $"Drop-1: Ricotta's food box must leave nothing or two hearts or SP (seed {seed}).");
+                    if (food.Count > 0) ricottaDrops++;
                 }
+
+                Assert(Mathf.Abs(ricottaDrops / 2000f - Week23Obstacle5Setup.RicottaFoodBox.DropChance) <= 0.04f,
+                    $"Ricotta's food box dropped {ricottaDrops / 2000f:P1} of the time.");
+                int fullSeed = FindDropSeed(probe, root.transform, progress);
 
                 DestructibleObstacle eshurProbe = CreateObstacle(root.transform, eshur);
                 int emptySeed = 0;
@@ -303,8 +323,8 @@ namespace TrickalFanGame.Editor
                 Assert(emptySeed != 0, "No room seed missed Eshur's bread box drop roll.");
                 eshurProbe.Bind(new RoomRunState("floor-01-room-02"), FindDropSeed(eshurProbe, root.transform, progress),
                     root.transform, progress);
-                Assert(eshurProbe.RollDrops().Count == eshur.DropCount && eshur.DropCount == 2,
-                    "Eshur's bread box must leave two pickups when it drops.");
+                Assert(eshurProbe.RollDrops().Count == eshur.DropCount && eshur.DropCount == 1,
+                    "Drop-1: Eshur's bread box must leave one pickup when it drops.");
 
                 RoomRunState state = new("floor-01-room-02");
                 DestructibleObstacle box = CreateObstacle(root.transform, ricotta);
@@ -393,12 +413,15 @@ namespace TrickalFanGame.Editor
                 Assert(vault.TryOpenWithKey() && vault.IsBroken && !vault.gameObject.activeSelf &&
                        state.IsObstacleDestroyed(ObstacleId) && progress.GetResourceCount(RunResourceType.Key) == 1,
                     "Touching the vault with a key must spend exactly one key and open it.");
-                int resources = vault.LastDrops.Count(drop => drop.GetComponent<RunResourcePickup>() != null);
+                // Drop-1: three pickups of gold, hearts, SP or bombs, never a key, so a vault costs the key it takes.
+                int resources = vault.LastDrops.Count(drop => drop.GetComponent<RunResourcePickup>() != null ||
+                                                              drop.GetComponent<HealthPickup>() != null ||
+                                                              drop.GetComponent<TrickalFanGame.Player.SPPickup>() != null);
                 Assert(resources == vaultVariant.DropCount && vaultVariant.DropCount == 3 &&
-                       vault.LastDrops.Where(drop => drop.GetComponent<RunResourcePickup>() != null).All(drop =>
-                           drop.GetComponent<RunResourcePickup>().ResourceType is RunResourceType.Gold
-                               or RunResourceType.Key),
-                    "An opened vault must always leave three gold or key pickups.");
+                       vaultVariant.DropTable.Entries.All(entry => entry.DropId != "key") &&
+                       vault.LastDrops.Select(drop => drop.GetComponent<RunResourcePickup>())
+                           .All(pickup => pickup == null || pickup.ResourceType != RunResourceType.Key),
+                    "Drop-1: an opened vault must always leave three pickups and never a key.");
                 Assert(!vault.TryOpenWithKey() && !vault.TryDestroyByBomb() &&
                        progress.GetResourceCount(RunResourceType.Key) == 1,
                     "An opened vault must not open or spend a key again.");

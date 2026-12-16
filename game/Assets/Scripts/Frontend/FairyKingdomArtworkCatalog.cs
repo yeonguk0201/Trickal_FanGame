@@ -47,6 +47,30 @@ namespace TrickalFanGame.Frontend
             return null;
         }
 
+        // Drop-1: a frame drawn on the same canvas as referenceId (the 호박 break frames on the intact pumpkin's canvas),
+        // whole, at the scale and centre Fit(referenceId, width) gives the reference. Every frame of a sequence then
+        // lines up with the intact drawing however far its pieces spread.
+        public Sprite FitOnCanvasOf(string id, string referenceId, float width)
+        {
+            width = Mathf.Max(0.01f, width);
+            string key = id + "@" + referenceId + ":" + width.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+            if (fitted.TryGetValue(key, out Sprite cached) && cached != null) return cached;
+            Entry frame = Array.Find(entries, entry => entry.id == id && entry.sprite != null);
+            Entry reference = Array.Find(entries, entry => entry.id == referenceId && entry.sprite != null);
+            if (frame == null || reference == null) return null;
+            Rect visible = reference.visibleRect;
+            if (visible.width <= 0 || visible.height <= 0) visible = reference.sprite.rect;
+            Rect canvas = reference.sprite.rect;
+            Rect rect = frame.sprite.rect;
+            float scale = rect.width / canvas.width;
+            Vector2 pivot = new((visible.center.x - canvas.x) / canvas.width, (visible.center.y - canvas.y) / canvas.height);
+            Sprite sprite = Sprite.Create(frame.sprite.texture, rect, pivot, visible.width * scale / width, 0,
+                SpriteMeshType.FullRect);
+            sprite.name = id;
+            fitted[key] = sprite;
+            return sprite;
+        }
+
         private void OnDisable()
         {
             foreach (Sprite sprite in fitted.Values)

@@ -19,7 +19,7 @@ MonoBehaviour:
   crackedColor: {r: 0.15, g: 0.16, b: 0.22, a: 1}
   breakRule: 1
   dropCount: 3
-  rareItemChance: 0.05
+  rareItemChance: 0.1
   rareArtifactShare: 0.3
   rareSpells:
   - {fileID: 11400000, guid: 27abb698b3a5c524fb24c4959e1f9ce8, type: 2}
@@ -48,3 +48,7 @@ MonoBehaviour:
   enemyChance: 0
   enemyCount: 1
   enemyPrefab: {fileID: 0}
+  enemiesPerHit: 0
+  hitEnemyPrefab: {fileID: 0}
+  featuredArtifactChance: 0
+  featuredArtifact: {fileID: 0}

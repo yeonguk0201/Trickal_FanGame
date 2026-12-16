@@ -81,6 +81,9 @@ namespace TrickalFanGame.Frontend
         {
             if (Application.isPlaying && broken.VariantId == DestructibleObstacle.TreeVariantId)
                 TreeFallEffect.Create(broken, visual);
+            // Drop-1: a broken 호박 shatters in its nine drawn frames instead of vanishing.
+            else if (Application.isPlaying && broken.VariantId == PumpkinBreakEffect.VariantId)
+                PumpkinBreakEffect.Create(visual, localWidth * WidthScale(PumpkinBreakEffect.IntactArtworkId));
         }
         private void Cache()
         {
@@ -94,7 +97,18 @@ namespace TrickalFanGame.Frontend
         // Honey-0: the beehive drawing is tall (about 1.37 high per wide), so it draws narrower. 0.8 still read too
         // big in Play (user check, 2026-12-08); 0.65 stands it a little under one cell tall.
         public const float BeehiveWidthScale = 0.65f;
-        public static float WidthScale(string id) => id == "obstacle-beehive" ? BeehiveWidthScale : 1f;
+        // Drop-1: 호박 is a light obstacle and stands a little inside its cell. Size kept and drawing lowered 0.13 so it
+        // sits on its shadow (user shadow review 170, 2026-12-16).
+        public const float PumpkinWidthScale = 0.85f;
+        public const float PumpkinOffsetY = -0.13f;
+        // World units the drawing moves from its cell. The ground shadow follows the collider, so it stays put.
+        public static float ArtworkOffsetY(string id) => id == PumpkinBreakEffect.IntactArtworkId ? PumpkinOffsetY : 0f;
+        public static float WidthScale(string id) => id switch
+        {
+            "obstacle-beehive" => BeehiveWidthScale,
+            PumpkinBreakEffect.IntactArtworkId => PumpkinWidthScale,
+            _ => 1f,
+        };
 
         public void SetArtwork(string id) { artworkId = id; shown = null; Refresh(); }
         private void LateUpdate() => Refresh();
@@ -134,6 +148,12 @@ namespace TrickalFanGame.Frontend
                     ? FitDynamite(localWidth)
                     : FairyKingdomArtwork.Fit(id, id == "obstacle-tree" ? 1f : localWidth * WidthScale(id));
                 shown = id;
+                if (mode == FairyKingdomArtworkMode.Obstacle && id != "obstacle-tree" && visual.transform != transform)
+                {
+                    float scaleY = Mathf.Abs(transform.lossyScale.y) > 0.0001f ? transform.lossyScale.y : 1f;
+                    Vector3 local = visual.transform.localPosition;
+                    visual.transform.localPosition = new Vector3(local.x, ArtworkOffsetY(id) / scaleY, local.z);
+                }
             }
             if (fitted == null) return;
             bool rockDamage = mode == FairyKingdomArtworkMode.Obstacle && RockDamageArtwork.Supports(id);

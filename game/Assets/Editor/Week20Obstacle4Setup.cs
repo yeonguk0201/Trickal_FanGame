@@ -15,7 +15,10 @@ namespace TrickalFanGame.Editor
     {
         public const int RoomContentVersion = 5;
         public const float SpecialRoomChance = 0.4f;
-        public const float MarieDropChance = 0.2f;
+        // Drop-1 (user decision 2026-12-16): bombs 60% of breaks, then hearts, SP and gold 5% each and the secret pit
+        // 0.4%, nothing 24.6%. Weights are per mille of a break so the 0.4% pit fits a whole number.
+        public const float MarieDropChance = 0.754f;
+        public const string MarieMainDropId = "bomb";
         public const string VariantFolder = "Assets/Rooms/ObstacleVariants";
         public const string MarieDropTablePath = Week17Resource3Setup.DropTableFolder +
                                                  "/obstacle-marie-bomb-box-drop-table.asset";
@@ -25,7 +28,7 @@ namespace TrickalFanGame.Editor
 
         public static readonly (string dropId, int weight)[] MarieDropWeights =
         {
-            ("bomb", 60), ("heart", 10), ("sp", 10), ("elif", 10), ("key", 8), ("pit", 2),
+            ("bomb", 600), ("heart", 50), ("sp", 50), ("elif", 50), ("pit", 4),
         };
 
         public sealed class LayoutSpec
@@ -139,12 +142,16 @@ namespace TrickalFanGame.Editor
             .Concat(new[] { MarieDropTablePath, MarieVariantPath, FairyKingdomVariantTablePath })
             .ToArray();
 
+        // Special-3 rebuilds the same table, so both keep the main drop.
+        public static ResourceDropTable EnsureMarieDropTable(string undoLabel) =>
+            Week17Resource3Setup.EnsureTable(MarieDropTablePath, MarieDropChance, MarieDropWeights, undoLabel,
+                MarieMainDropId);
+
         // Obstacle-5 adds its resource obstacle kinds to the same table, so this always builds the full table.
         public static ObstacleVariantTable EnsureVariantAssets()
         {
             EnsureFolder(VariantFolder);
-            ResourceDropTable dropTable = Week17Resource3Setup.EnsureTable(MarieDropTablePath, MarieDropChance,
-                MarieDropWeights, "Configure Marie bomb box drops");
+            ResourceDropTable dropTable = EnsureMarieDropTable("Configure Marie bomb box drops");
 
             ObstacleVariantDefinition marie = AssetDatabase.LoadAssetAtPath<ObstacleVariantDefinition>(MarieVariantPath);
             if (marie == null)

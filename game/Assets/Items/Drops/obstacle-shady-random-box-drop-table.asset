@@ -29,3 +29,4 @@ MonoBehaviour:
   - dropId: bomb
     prefab: {fileID: 55609960391072830, guid: 523aa0bd7b8a129418565809a9f40126, type: 3}
     weight: 15
+  mainDropId: 

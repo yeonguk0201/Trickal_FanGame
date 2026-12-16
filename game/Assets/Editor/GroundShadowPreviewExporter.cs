@@ -95,6 +95,8 @@ namespace TrickalFanGame.Editor
                 foreach (string guid in AssetDatabase.FindAssets("t:ObstacleVariantDefinition").OrderBy(value => value))
                 {
                     var variant = AssetDatabase.LoadAssetAtPath<ObstacleVariantDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+                    // Layout-only kinds are appended at the end so the numbers reviewed before them stay stable.
+                    if (Array.IndexOf(AppendedObstacleKinds, variant.VariantId) >= 0) continue;
                     if (FairyKingdomArtwork.Fit("obstacle-" + variant.VariantId, 1f) == null) continue;
                     GameObject owner = Prefab("DestructibleObstacle");
                     owner.GetComponent<DestructibleObstacle>().ApplyVariant(variant);
@@ -241,6 +243,17 @@ namespace TrickalFanGame.Editor
                     PowerBatteryPickup.ArtworkKey);
                 Capture(batteryOwner, "PowerBatteryPickup", Battery1PowerBatterySetup.ShopDisplayName, "픽업·폭탄",
                     "PowerBatteryPickup.prefab");
+                // Honey-0 벌집 (159) and Drop-1 호박 (160): layout-only obstacles, appended in that order.
+                foreach (string kind in AppendedObstacleKinds)
+                {
+                    string variantPath = $"{Week20Obstacle4Setup.VariantFolder}/{kind}.asset";
+                    var variant = AssetDatabase.LoadAssetAtPath<ObstacleVariantDefinition>(variantPath);
+                    if (variant == null) throw new InvalidOperationException($"Missing obstacle kind {variantPath}.");
+                    GameObject owner = Prefab("DestructibleObstacle");
+                    owner.GetComponent<DestructibleObstacle>().ApplyVariant(variant);
+                    Capture(owner, "obstacle-" + kind, kind == "beehive" ? "벌집" : Drop1ObstacleDropsSetup.PumpkinDisplayName,
+                        "장애물", variantPath);
+                }
                 File.WriteAllText(Path.Combine(folder, "manifest.json"), JsonUtility.ToJson(manifest, true),
                     new System.Text.UTF8Encoding(false));
                 Debug.Log($"Ground shadow review exported: {manifest.entries.Count} actual gameplay appearances, " +
@@ -248,6 +261,8 @@ namespace TrickalFanGame.Editor
             }
             finally { EditorSceneManager.CloseScene(review, true); }
         }
+
+        private static readonly string[] AppendedObstacleKinds = { "beehive", Drop1ObstacleDropsSetup.PumpkinVariantId };
 
         private static GameObject Prefab(string name)
         {
