@@ -1,0 +1,93 @@
+name: 던전 앤 볼 일일 상태 점검
+
+on:
+  schedule:
+    - cron: '7 0 * * *' # 09:07 KST
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: site-health
+  cancel-in-progress: false
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 홈페이지, 서버, DB, 통계, 피드백 확인
+        shell: python
+        run: |
+          import json
+          import time
+          from datetime import datetime, timezone, timedelta
+          from email.utils import parsedate_to_datetime
+          from http.client import HTTPException
+          from urllib.error import HTTPError
+          from urllib.request import urlopen
+
+          site = "https://trickal-fan-game.vercel.app"
+          api = "https://trickal-fan-game-api.onrender.com/api"
+          ready = api + "/health/ready"
+          home = site + "/"
+          checks = {
+              home: lambda html: "<title>던전 앤 볼" in html,
+              ready: lambda body: body.get("status") == "ok" and body.get("database") == "up",
+          }
+          for base in (api, site + "/api/public"):
+              checks[base + "/statistics"] = lambda body: (
+                  body.get("success") is True and isinstance(body.get("data"), dict)
+              )
+              checks[base + "/feedback?page=1&limit=15"] = lambda body: (
+                  body.get("success") is True and isinstance(body.get("data"), list)
+              )
+
+          def retry_delay(value):
+              if not value:
+                  return 90
+              if value.isdigit():
+                  return max(90, int(value))
+              try:
+                  return max(90, parsedate_to_datetime(value).timestamp() - time.time())
+              except (ValueError, TypeError, OverflowError):
+                  return 90
+
+          def probe(url):
+              try:
+                  with urlopen(url, timeout=90) as response:
+                      if response.status != 200:
+                          return f"HTTP {response.status}", 90
+                      # Never log response bodies, including feedback and nicknames.
+                      body = response.read().decode("utf-8") if url == home else json.load(response)
+                      if (url == home or isinstance(body, dict)) and checks[url](body):
+                          return None, 0
+                      return "HTTP 200, 응답 내용 또는 DB 상태 이상", 90
+              except HTTPError as error:
+                  routing = error.headers.get("x-render-routing", "-")
+                  return f"HTTP {error.code}, x-render-routing={routing}", retry_delay(error.headers.get("Retry-After"))
+              except (OSError, HTTPException, ValueError) as error:
+                  return f"연결 또는 응답 확인 실패 ({type(error).__name__})", 90
+
+          pending = list(checks)
+          for attempt in (1, 2):
+              failures = {}
+              delay = 90
+              for url in pending:
+                  if ready in failures:
+                      break  # Avoid sending more requests to a sleeping service.
+                  problem, wait = probe(url)
+                  stamp = datetime.now(timezone(timedelta(hours=9))).strftime("%F %T KST")
+                  print(f"{stamp} [{attempt}] {url} {problem or 'OK'}", flush=True)
+                  if problem:
+                      failures[url] = problem
+                      delay = max(delay, wait)
+              if not failures:
+                  break
+              if attempt == 1 and delay <= 300:
+                  pending = [url for url in pending if url in failures or (ready in failures and url != home)]
+                  time.sleep(delay)
+                  continue
+              for url, problem in failures.items():
+                  print(f"::error::{url} — {problem}")
+              raise SystemExit("점검 실패. Render Events·Logs 및 Vercel 상태를 확인하세요.")
