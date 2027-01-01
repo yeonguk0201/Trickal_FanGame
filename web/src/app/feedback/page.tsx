@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import { getErrorMessage, getFeedbackList } from "@/lib/api-client";
-import type { FeedbackKind, FeedbackListDto } from "@/lib/meta-api-contract";
-import FeedbackBoard, { KIND_SLUGS } from "./feedback-board";
+import type { FeedbackKind } from "@/lib/meta-api-contract";
+import { KIND_SLUGS } from "./kinds";
+import FeedbackBoard from "./feedback-board";
 
 export const metadata: Metadata = { title: "피드백" };
-
-const PAGE_SIZE = 15;
 
 // URL: /feedback?kind=bug&page=2. The game may open it with ?nickname=…&version=… to fill the write form.
 export default async function FeedbackPage({ searchParams }: PageProps<"/feedback">) {
@@ -16,19 +14,11 @@ export default async function FeedbackPage({ searchParams }: PageProps<"/feedbac
   const pageNumber = Number(first(query.page) ?? 1);
   const page = Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1;
 
-  let list: FeedbackListDto | null = null;
-  let error: string | null = null;
-  try {
-    list = await getFeedbackList(kind, page, PAGE_SIZE);
-  } catch (listError) {
-    error = getErrorMessage(listError);
-  }
-
   return (
     <FeedbackBoard
       kind={kind}
-      list={list}
-      error={error}
+      key={`${kind}:${page}`}
+      page={page}
       prefill={{ nickname: first(query.nickname)?.slice(0, 20), gameVersion: first(query.version)?.slice(0, 32) }}
     />
   );

@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { clearFeedbackLists, publicRead, usePublicRead } from "@/lib/public-read";
+import WalkingLoader from "@/components/walking-loader";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import PageBanner from "@/components/page-banner";
-import { ApiClientError, createFeedback, deleteFeedback, getErrorMessage, getFeedbackPost, unlockFeedback } from "@/lib/api-client";
-import type { FeedbackKind, FeedbackListDto, FeedbackPostDto, FeedbackSummaryDto } from "@/lib/meta-api-contract";
+import { ApiClientError, createFeedback, deleteFeedback, getErrorMessage, getFeedbackList, getFeedbackPost, unlockFeedback } from "@/lib/api-client";
+import type { FeedbackKind, FeedbackPostDto, FeedbackSummaryDto } from "@/lib/meta-api-contract";
 import { KNOWN_ISSUES, SITE } from "@/lib/site-config";
+import { KIND_SLUGS } from "./kinds";
 import styles from "./feedback.module.css";
 
-export const KIND_SLUGS: Record<FeedbackKind, string> = { BUG: "bug", BALANCE: "balance", OPINION: "opinion" };
 const KIND_LABEL: Record<FeedbackKind, string> = { BUG: "버그", BALANCE: "밸런스", OPINION: "의견" };
 const KINDS: FeedbackKind[] = ["BUG", "BALANCE", "OPINION"];
 
@@ -19,13 +20,15 @@ type Modal =
   | { type: "view"; post: FeedbackPostDto; password?: string }
   | null;
 
-export default function FeedbackBoard({ kind, list, error, prefill }: {
+export default function FeedbackBoard({ kind, page, prefill }: {
   kind: FeedbackKind | null;
-  list: FeedbackListDto | null;
-  error: string | null;
+  page: number;
   prefill: { nickname?: string; gameVersion?: string };
 }) {
-  const router = useRouter();
+  const fetchList = useCallback((signal: AbortSignal, onRetry: (message: string) => void) =>
+    publicRead(`feedback:${kind}:${page}`, () => getFeedbackList(kind, page, 15), signal, onRetry),
+  [kind, page]);
+  const { data: list, error, loading, message, reload } = usePublicRead(fetchList);
   const [modal, setModal] = useState<Modal>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -57,7 +60,8 @@ export default function FeedbackBoard({ kind, list, error, prefill }: {
   const done = (message: string) => {
     setModal(null);
     setNotice(message);
-    router.refresh();
+    clearFeedbackLists();
+    void reload();
   };
 
   return (
@@ -83,10 +87,15 @@ export default function FeedbackBoard({ kind, list, error, prefill }: {
               {list && <span className={styles.count}>글 {list.total.toLocaleString("ko-KR")}개</span>}
             </div>
             {notice && <p className={styles.notice} role="status">{notice}</p>}
-            {error ? (
+            {loading ? (
+              <div className="panel empty">
+                <WalkingLoader message="글을 불러오는 중입니다…" />
+                {message && <p role="status">{message}</p>}
+              </div>
+            ) : error ? (
               <div className="inline-error" role="alert">
                 <p>{error}</p>
-                <button onClick={() => router.refresh()}>다시 시도</button>
+                <button onClick={reload}>다시 시도</button>
               </div>
             ) : list && list.posts.length > 0 ? (
               <>
