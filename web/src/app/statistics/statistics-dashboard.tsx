@@ -5,6 +5,7 @@ import Link from "next/link";
 import ItemIcon from "@/components/item-icon";
 import PageBanner from "@/components/page-banner";
 import WalkingLoader from "@/components/walking-loader";
+import { publicRead, transient, usePublicRead } from "@/lib/public-read";
 import { useState } from "react";
 import {
   getCharacterStatistics,
@@ -38,48 +39,51 @@ const emptyState: StatisticsState = {
   errors: {},
 };
 
-export default function StatisticsDashboard({ initialState }: { initialState: StatisticsState }) {
-  const [state, setState] = useState<StatisticsState>(initialState);
-  const [loading, setLoading] = useState(false);
+async function loadStatistics(signal: AbortSignal, onRetry: (message: string) => void) {
+  const next: StatisticsState = { ...emptyState, errors: {} };
+  // Wait for the first response before sending the other three requests to a sleeping server.
+  try {
+    next.overview = await publicRead("overview", getStatisticsOverview, signal, onRetry);
+  } catch (error) {
+    if (signal.aborted || transient(error)) throw error;
+    next.errors.overview = getErrorMessage(error);
+  }
+  async function section<K extends "characters" | "items" | "floors">(
+    key: K, read: () => Promise<StatisticsState[K]>,
+  ) {
+    try {
+      next[key] = await publicRead(key, read, signal, onRetry);
+    } catch (error) {
+      next.errors[key] = getErrorMessage(error);
+    }
+  }
+  await Promise.all([
+    section("characters", getCharacterStatistics),
+    section("items", getItemStatistics),
+    section("floors", getFloorStatistics),
+  ]);
+  return next;
+}
 
-  const load = async () => {
-    setLoading(true);
-    const results = await Promise.allSettled([
-      getStatisticsOverview(),
-      getCharacterStatistics(),
-      getItemStatistics(),
-      getFloorStatistics(),
-    ]);
-    const keys = ["overview", "characters", "items", "floors"] as const;
-    const next: StatisticsState = { ...emptyState, errors: {} };
-    results.forEach((result, index) => {
-      const key = keys[index];
-      if (result.status === "fulfilled") {
-        Object.assign(next, { [key]: result.value });
-      } else {
-        next.errors[key] = getErrorMessage(result.reason);
-      }
-    });
-    setState(next);
-    setLoading(false);
-  };
+export default function StatisticsDashboard({ initialState }: { initialState?: StatisticsState }) {
+  const { data: state, error, loading, message, reload: load } = usePublicRead(loadStatistics, initialState);
 
   if (loading) {
     return (
       <main className="status-page" aria-live="polite">
         <span className="tag outline">모든 교주의 기록</span>
         <WalkingLoader as="h1" message="통계를 불러오는 중입니다…" />
+        {message && <p>{message}</p>}
       </main>
     );
   }
 
-  const allFailed = Object.keys(state.errors).length === 4;
-  if (allFailed) {
+  if (!state || Object.keys(state.errors).length === 4) {
     return (
       <main className="status-page">
         <span className="tag outline">모든 교주의 기록</span>
         <h1>통계를 불러오지 못했습니다</h1>
-        <p>{state.errors.overview}</p>
+        <p>{error ?? state?.errors.overview}</p>
         <button onClick={() => void load()}>다시 시도</button>
         <Link href="/">홈으로</Link>
       </main>

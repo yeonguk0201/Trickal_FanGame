@@ -34,3 +34,9 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## 통계와 피드백 목록 조회
+
+통계와 피드백 목록은 응답이 3초 이상 걸리면 서버 대기 안내를 표시한다. 일시적인 연결 오류나 요청 제한이 발생하면
+최대 5회 자동으로 다시 시도한다. 통계는 서버와 브라우저에서 각각 60초, 피드백 목록은 브라우저에서 종류·페이지별로
+15초간 재사용한다. 글 등록·삭제에 성공하면 해당 화면의 목록 캐시를 비운다. 등록·삭제는 자동으로 재시도하지 않는다.

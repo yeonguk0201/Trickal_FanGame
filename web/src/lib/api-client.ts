@@ -58,6 +58,7 @@ export class ApiClientError extends Error {
     public readonly code: string,
     message: string,
     public readonly status: number,
+    public readonly retryAfterMs = 0,
   ) {
     super(message);
     this.name = "ApiClientError";
@@ -299,7 +300,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 async function requestEnvelope<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init });
+    const publicRead = !init && (path.startsWith("/statistics") || path.startsWith("/feedback?"));
+    const viaSite = publicRead && typeof window !== "undefined";
+    const base = viaSite ? "/api/public" : API_URL;
+    response = await fetch(`${base}${path}`, {
+      cache: viaSite ? "default" : "no-store",
+      ...(publicRead && { signal: AbortSignal.timeout(viaSite ? 25_000 : 20_000) }),
+      ...init,
+    });
   } catch {
     throw new ApiClientError(
       "NETWORK_ERROR",
@@ -314,10 +322,16 @@ async function requestEnvelope<T>(path: string, init?: RequestInit): Promise<T> 
     | null;
   if (!response.ok) {
     const failure = payload as ApiFailure | null;
+    const after = response.headers.get("retry-after");
+    const delay = after && /^\d+$/.test(after) ? Number(after) * 1000 : Date.parse(after ?? "") - Date.now();
     throw new ApiClientError(
-      failure?.error?.code || "API_ERROR",
-      failure?.error?.message || "요청을 처리하지 못했습니다.",
+      failure?.error?.code || (response.headers.get("x-render-routing") === "hibernate-rate-limited"
+        ? "WAKE_RATE_LIMITED" : "API_ERROR"),
+      failure?.error?.message || (response.status === 429
+        ? "서버 요청이 일시적으로 제한됐어요. 잠시 후 다시 시도해 주세요."
+        : "요청을 처리하지 못했습니다."),
       response.status,
+      delay > 0 ? delay : 0,
     );
   }
   if (!payload) {
